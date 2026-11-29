@@ -60,5 +60,12 @@ serde_json = { workspace = true, features = ["std"] }
 # or writes the person's own configuration or usage log.
 tempfile = { workspace = true }
 
+[dev-dependencies]
+# The reference test reads `SNAPSHOTS` through snapbox's action, as
+# crumbkit-test's golden checks do, so `skip` and `ignore` act on it as on
+# every other golden file, and a stale reference fails with snapbox's report
+# of both texts.
+snapbox = { workspace = true }
+
 [lints]
 workspace = true

@@ -68,7 +68,9 @@ crumbkit-test's `check_command_reference` runs the binary's `commands list`
 in the same way, renders the reference and compares it with the checked-in
 file. `SNAPSHOTS=overwrite` writes the file, as it does for every golden file
 ([golden files](../checks/golden-files.md)). A tool that checks in its
-reference adds this test, so a change to its help that leaves the reference
-stale fails CI. The shelf example checks in `examples/shelf/docs/commands.md`.
+reference adds this test, so CI fails on a stale reference. The shelf
+example checks in `examples/shelf/docs/commands.md`. A cargo subcommand's
+commands sit under its name, so it has its own test:
+`crates/cargo-crumbkit/tests/reference.rs`.
 
 Why: ADR-0044, ADR-0033, ADR-0004.
