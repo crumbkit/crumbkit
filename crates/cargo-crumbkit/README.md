@@ -44,11 +44,11 @@ machine, and `weigh` only reads it.
 ## Writing the command reference
 
 `cargo crumbkit docs --bin shelf` builds `shelf` as `weigh` does and writes
-the reference to `docs/commands.md` in shelf's package, or to the file that
-`--out` names. The reference for crumbkit's example tool is
-[shelf's reference]. crumbkit-test's
-`check_command_reference` fails a test when the checked-in file no longer
-matches the tool's help.
+the reference, such as [shelf's reference], to `docs/commands.md` in shelf's
+package, or to the file that `--out` names. crumbkit-test's
+`check_command_reference` fails a test when the checked-in file differs
+from the tool's help. `tests/reference.rs` checks cargo-crumbkit's
+[docs/commands.md].
 
 ## Checking the agent skill
 
@@ -93,6 +93,7 @@ option.
 [schema]: schemas/weigh-v1.json
 [ADR-0033]: ../../docs/decisions/api/help/0033-weigh.md
 [shelf's reference]: ../../examples/shelf/docs/commands.md
+[docs/commands.md]: docs/commands.md
 [ADR-0044]: ../../docs/decisions/api/help/0044-command-reference.md
 [weigh docs]: ../../docs/behaviour/help/weight.md
 [command reference docs]: ../../docs/behaviour/help/reference.md

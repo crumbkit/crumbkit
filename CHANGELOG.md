@@ -12,6 +12,9 @@ the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `self usage` findings into guide text and tool changes. It always prints a
   `cargo-crumbkit/guide-report/v1` report, and can also write Board tasks or
   entries in the caller's named place ([behaviour/help/skill-guides]).
+- cargo-crumbkit: the crate checks in its command reference at
+  `crates/cargo-crumbkit/docs/commands.md`, and a test fails when the reference
+  no longer matches the help of the built binary.
 
 ### Fixed
 
