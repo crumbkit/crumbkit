@@ -27,3 +27,4 @@ in place of crumbkit's failure document.
 - [ADR-0243. Failure causes](causes/README.md)
 - [ADR-0251. Typed recoveries](typed-recoveries/README.md)
 - [ADR-0254. Failure derive](derive/README.md)
+- [ADR-0262. Quoting](quoting/README.md)
