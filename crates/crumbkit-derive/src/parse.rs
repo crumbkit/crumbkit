@@ -471,13 +471,19 @@ impl Keys {
 }
 
 /// Returns whether `path` is one identifier that names a field of the
-/// variant, so `code = code` reads the field and is no constant.
+/// variant, so `code = code` on a variant with named fields, or `code = f0`
+/// on a tuple variant, reads the field and is no constant. A tuple
+/// variant's fields are `f0`, `f1` and so on, as its pattern binds them,
+/// so `f1` on a variant with one field and `f01` name no field.
 fn names_field(path: &Path, shape: &Shape) -> bool {
-    let Shape::Named(fields) = shape else {
+    let Some(ident) = path.get_ident() else {
         return false;
     };
-    path.get_ident()
-        .is_some_and(|ident| fields.iter().any(|field| field == ident))
+    match shape {
+        Shape::Unit => false,
+        Shape::Named(fields) => fields.iter().any(|field| field == ident),
+        Shape::Unnamed(count) => (0..*count).any(|index| *ident == format!("f{index}")),
+    }
 }
 
 /// Refuses a sentence that is empty, has a line break or has a `{`, because
