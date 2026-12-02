@@ -1,9 +1,10 @@
 # Failures
 
 This page covers how a tool reports a failure: the `Failure` trait, codes and
-their spelling, [recoveries and alternatives](recoveries/README.md), fields, quoting input, refused command lines,
-codes learned at run time, unclassified errors and the `miette` feature. The
-other pages in this directory cover [deriving `Failure`](derive.md),
+their spelling, [recoveries and alternatives](recoveries/README.md), fields,
+quoting input, refused command lines, codes learned at run time, unclassified
+errors and the `miette` feature. Other pages here cover
+[deriving `Failure`](derive.md),
 [source excerpts and failure readers](excerpts-and-readers.md) and
 [exit codes](exit-codes.md).
 [`Failure`](../../../crates/crumbkit/src/failure.rs),
@@ -23,8 +24,7 @@ item, returns them from `Failure::causes`, one sentence each, in order. The
 default is an empty list. Text prints one `cause:` line for each listed cause
 after the `cause:` lines of the `source()` chain, and the failure document
 holds them under `causes` ([the failure document](../schemas/README.md#the-failure-document)).
-A tool lists its reasons here and builds no chain of error sources to get one
-line each. A reason with its own labels is a miette `related` diagnostic, and
+A tool lists its reasons here, with no chain of error sources built for them. A reason with its own labels is a miette `related` diagnostic, and
 a reason that is a value is a field. `miette::Report` lists no causes.
 `#[failure(causes = EXPR)]` derives the method ([deriving Failure](derive.md)).
 
@@ -61,8 +61,8 @@ Why: ADR-0001, ADR-0007, ADR-0081.
 
 ## Reviewed sentences
 
-A failure can return a fixed sentence through `Failure::sentence`, which a
-person reviewed and which is safe to show to anyone. The sentence is static
+A failure can return a fixed sentence, reviewed by a person and safe to show
+to anyone, through `Failure::sentence`. The sentence is static
 text, so no value from the run reaches it, and the default is `None`.
 `Error::sentence` returns the sentence of the failure inside. The JSON failure
 document holds it under `sentence` when the failure has one, and the text form
@@ -77,19 +77,18 @@ Why: ADR-0001, ADR-0007, ADR-0226.
 A person can write a secret, such as an `op://` reference, where a name
 belongs, so a failure must not quote untrusted input as written:
 
-- A constructor that checks its input returns an error that holds no part of
-  the input.
+- A checking constructor's error holds no part of its input.
 - A message names untrusted input through
   [`Quoted`](../../../crates/crumbkit/src/quoted.rs), or `QuotedPath` for a
-  path. Each prints the input in backticks when it is name-shaped and
+  path. Each prints it in backticks when it is name-shaped and
   `(not quoted)` otherwise. Name-shaped text is 1 to 32 bytes of lowercase
   ASCII letters, digits, `-`, `_` and `.`, or of uppercase ASCII letters,
   digits and `_`. A path prints when it holds at most 104 bytes and each name
   is name-shaped. `Debug` matches `Display`, and the JSON form is the text or
   null. A one-case token of at most 32 bytes, such as an uppercase access key
   id, still prints.
-- A parsed name type whose rule admits no more than name-shaped text may
-  print itself.
+- A parsed name type whose rule admits only name-shaped text may print
+  itself.
 
 Why: ADR-0263.
 
@@ -98,11 +97,9 @@ Why: ADR-0263.
 A build with debug assertions writes one `warning:` line on standard error
 before a failure for each field that `finish` leaves out, and for each
 `Recovery::Run` or `Recovery::Terminal` call of its recovery or alternatives
-that does not render,
-with the reason. A tool's own tests then see the mistake, and
-`check_recoveries` fails on the line. A release build writes no such line.
-These lines are every output that differs between a debug build and a release
-build.
+that does not render, with the reason. A tool's own tests then see the
+mistake, and `check_recoveries` fails on the line. A release build writes no
+such line, and no other output differs between the two builds.
 
 Why: ADR-0001.
 
@@ -176,9 +173,8 @@ Only crumbkit's own codes and documents change. A tool's own codes and the
 document of its failure form print as the tool declared them. The Rust
 constants, such as `crumbkit::codes::CLI_USAGE`, and the checked-in schema files
 keep the `crumbkit` component, and the tool's output spells them with the tool's
-name. A tool's own code that equals one of crumbkit's codes spelled with the
-tool's name, such as a declared `shelf::cli::usage`, is not detected by any
-check.
+name. No check detects a tool's own code that equals one of crumbkit's codes
+spelled with the tool's name, such as a declared `shelf::cli::usage`.
 
 Why: ADR-0079.
 
@@ -229,8 +225,7 @@ hint or a call that it keeps, or the line sets a `--limit` above its
 that turned its help flag off, such as a hidden leaf that answers a shell's
 completion requests, has no `-h` page, so the recovery names the nearest
 command above it with a help flag. When no command on the typed path has a
-help flag, the recovery offers no step, and its reason says that no command
-on the line has a `-h` help page. A refused
+help flag, the recovery offers no step and its reason says so. A refused
 command line exits with 2 unless the tool record lists another code
 ([exit codes](exit-codes.md)).
 
@@ -251,8 +246,8 @@ needs arguments says that the command needs arguments.
 In text, a refusal from clap prints clap's usage under the `error:` line,
 one `usage:` line for each form that clap prints, as in
 `usage: shelf books show <ID>...`. The usage names the tool as help does.
-clap leaves out of it the options that the line does not need, so it can
-differ from the usage line of help. clap prints a usage only with its
+clap leaves out options the line does not need, so it can differ from
+help's usage line. clap prints a usage only with its
 `usage` feature, which clap's default features enable, and never for an
 empty value, a value outside the possible values, or a value that an
 argument's parser rejects. A refusal that crumbkit words
@@ -278,14 +273,14 @@ first alternative, followed by the other kept calls. A path without a help flag
 has no `-h` call, so the other kept calls follow the recovery alone. With no
 kept call, the `-h` call, or the recovery without a step, stays the recovery. A
 `--limit` above its bound keeps its `--all` recovery and offers the kept calls
-after crumbkit's own alternatives. The refusal leaves out the calls that it does
-not keep with no warning and no trace event, so a function may return a
+after crumbkit's own alternatives. The refusal drops the calls it does not keep
+with no warning or trace event, so a function may return a
 correction that it has not checked, and a trace never holds the caller's values.
 
-A leaf may also declare a function with `Leaf::refusal_hint` that returns a
-sentence for a refusal of a command line that reaches the leaf, and a tool
-record may declare one with `Failures::refusal_hint` for every command whose
-leaf sets none. The function reads the leaf's command, the kind of clap's error
+A function that a leaf declares with `Leaf::refusal_hint`, or that the tool
+record declares with `Failures::refusal_hint` for a leaf that sets none, may
+return a sentence for a refusal of a command line that reaches the leaf. The
+function reads the leaf's command, the kind of clap's error
 and the words from its `RefusalContext`, so it can tell the caller of a command
 whose last positional takes the words after `--` to put an unknown flag there.
 When it returns a sentence, the sentence becomes the recovery as a hint: the
