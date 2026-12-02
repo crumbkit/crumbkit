@@ -89,14 +89,18 @@ jobs:
       # Clippy checks the workspace's default build, where shelf turns on
       # crumbkit's `miette` and `tracing` together (RUST-1). The shared lane
       # checks the build with every feature.
-      - run: cargo clippy --locked --workspace --all-targets
+      - name: default-build clippy
+        run: cargo clippy --locked --workspace --all-targets
       # Clippy checks each feature of each package alone (LIB-5, RUST-1).
-      - run: cargo hack clippy --locked --workspace --each-feature --all-targets
+      # This step and `rustdoc` keep the shared lane's step names.
+      - name: features
+        run: cargo hack clippy --locked --workspace --each-feature --all-targets
       # rustdoc fails on a warning, such as a missing doc comment or a broken
       # link (LIB-2, DOCS-4). The first run documents the workspace, and the
       # second documents crumbkit's default build, where a link to an item
       # behind a feature breaks.
-      - run: cargo doc --locked --workspace --no-deps
+      - name: rustdoc
+        run: cargo doc --locked --workspace --no-deps
         env:
           RUSTDOCFLAGS: -D warnings
       - run: cargo doc -p crumbkit --no-deps

@@ -37,8 +37,12 @@ and on the `features` step.
 ## Consequences
 
 `lane` runs about 90 to 110 seconds less, and `crumbkit` runs about that
-much more, so both should finish within CI-3's 240 seconds. The nightly
-`cargo xtask ci-time` measures the median. A later fix to the shared lane's
+much more. In the first pull-request run after the move, `lane` took 122
+seconds and `crumbkit` 245 seconds, on a cache that held none of the new
+steps' default-build artifacts, and the run took 254 seconds. `crumbkit`
+is now the slower job and sits close to CI-3's limit, so the median that
+the nightly `cargo xtask ci-time` measures decides whether the move is
+enough. A later fix to the shared lane's
 `rustdoc` or `features` step, or to its cargo-hack pin, reaches crumbkit
 only when a pull request copies it into `ci.yml`.
 
