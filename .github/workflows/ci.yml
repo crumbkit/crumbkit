@@ -26,21 +26,22 @@ env:
 
 jobs:
   # The lane job runs the shared Rust lane of crumbkit/rust-standards, so a
-  # pull request shows its check as `lane / lane` (ADR-0260). The library
-  # profile adds the `rustdoc` step and the `features` step, which runs
-  # clippy on each feature of each package alone. The commit moves by hand,
-  # and dependabot.yml ignores crumbkit/rust-standards.
+  # pull request shows its check as `lane / lane` (ADR-0260). It runs with
+  # `library: false`, so the crumbkit job runs the library profile's rustdoc
+  # and per-feature clippy checks in parallel with it (ADR-0261). The commit
+  # moves by hand, and dependabot.yml ignores crumbkit/rust-standards.
   lane:
     permissions:
       contents: read # actions/checkout reads the repository.
     uses: crumbkit/rust-standards/.github/workflows/rust-lane.yml@5ba71ff31c5f5d8e69b34d04bb65bd0177f7ebeb
     with:
-      library: true
+      library: false
       timeout-minutes: 10
 
   # The crumbkit job runs the checks that the shared lane lacks: the commit
-  # check, the MSRV check, `cargo xtask check`, rustdoc on crumbkit's default
-  # build, and the per-package tests and doctests.
+  # check, the MSRV check, `cargo xtask check`, rustdoc on the workspace and
+  # on crumbkit's default build, clippy on the workspace's default build and
+  # on each feature alone, and the per-package tests and doctests.
   crumbkit:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -73,7 +74,7 @@ jobs:
       # are the shared lane's.
       - uses: taiki-e/install-action@cfdb7ed4ccc7c7dce37759eae89dc5674b469b39 # v2.90.3
         with:
-          tool: cargo-nextest@0.9.140
+          tool: cargo-nextest@0.9.140,cargo-hack@0.6.46
           fallback: none
       # Only a run on main saves the cache. A pull request restores the cache
       # that main saved and saves none of its own.
@@ -85,9 +86,23 @@ jobs:
       # because no code is left out when a feature is on.
       - run: cargo +1.89.0 check --workspace --all-targets --all-features
       - run: cargo xtask check
-      # rustdoc fails on a warning, such as a broken link (DOCS-4). The shared
-      # lane documents the workspace, and this run documents crumbkit's
-      # default build, where a link to an item behind a feature breaks.
+      # Clippy checks the workspace's default build, where shelf turns on
+      # crumbkit's `miette` and `tracing` together (RUST-1). The shared lane
+      # checks the build with every feature.
+      - name: default-build clippy
+        run: cargo clippy --locked --workspace --all-targets
+      # Clippy checks each feature of each package alone (LIB-5, RUST-1).
+      # This step and `rustdoc` keep the shared lane's step names.
+      - name: features
+        run: cargo hack clippy --locked --workspace --each-feature --all-targets
+      # rustdoc fails on a warning, such as a missing doc comment or a broken
+      # link (LIB-2, DOCS-4). The first run documents the workspace, and the
+      # second documents crumbkit's default build, where a link to an item
+      # behind a feature breaks.
+      - name: rustdoc
+        run: cargo doc --locked --workspace --no-deps
+        env:
+          RUSTDOCFLAGS: -D warnings
       - run: cargo doc -p crumbkit --no-deps
         env:
           RUSTDOCFLAGS: -D warnings

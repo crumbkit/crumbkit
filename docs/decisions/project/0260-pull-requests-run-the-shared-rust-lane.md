@@ -1,7 +1,7 @@
 # ADR-0260. Pull requests run the shared Rust lane
 
 - Date: 2026-11-25
-- Status: accepted
+- Status: amended by ADR-0261
 - Supersedes: ADR-0011, which it amends
 
 ## Context
