@@ -75,12 +75,12 @@ Why: ADR-0001, ADR-0007, ADR-0226.
 ## Quoting input
 
 A person can write a secret, such as an `op://` reference, where a name
-belongs, so a failure never quotes untrusted input as written:
+belongs, so a failure must not quote untrusted input as written:
 
 - A checking constructor's error holds no part of its input.
 - A message names untrusted input through
   [`Quoted`](../../../crates/crumbkit/src/quoted.rs), or `QuotedPath` for a
-  path, which prints it in backticks when it is name-shaped and
+  path. Each prints it in backticks when it is name-shaped and
   `(not quoted)` otherwise. Name-shaped text is 1 to 32 bytes of lowercase
   ASCII letters, digits, `-`, `_` and `.`, or of uppercase ASCII letters,
   digits and `_`. A path prints when it holds at most 104 bytes and each name
@@ -277,9 +277,10 @@ after crumbkit's own alternatives. The refusal drops the calls it does not keep
 with no warning or trace event, so a function may return a
 correction that it has not checked, and a trace never holds the caller's values.
 
-A leaf's `Leaf::refusal_hint`, or the tool record's `Failures::refusal_hint`
-for a leaf that sets none, may return a sentence for a refusal of a command
-line that reaches the leaf. The function reads the leaf's command, the kind of clap's error
+A function that a leaf declares with `Leaf::refusal_hint`, or that the tool
+record declares with `Failures::refusal_hint` for a leaf that sets none, may
+return a sentence for a refusal of a command line that reaches the leaf. The
+function reads the leaf's command, the kind of clap's error
 and the words from its `RefusalContext`, so it can tell the caller of a command
 whose last positional takes the words after `--` to put an unknown flag there.
 When it returns a sentence, the sentence becomes the recovery as a hint: the
