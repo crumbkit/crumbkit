@@ -162,7 +162,7 @@ fn a_tuple_variant_s_code_that_names_no_field_of_it_is_a_path_and_refuses_codes(
 }
 
 #[test]
-fn a_tuple_variant_s_code_named_f0_reads_the_field_and_not_a_constant_named_f0() {
+fn a_tuple_variant_s_code_that_names_its_field_without_codes_is_refused() {
     let message = refusal(quote! {
         enum JobError {
             #[failure(code = f0, hint = "retry")]

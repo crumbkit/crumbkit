@@ -410,10 +410,11 @@ impl Keys {
         };
         // A match on `&self` binds each field by reference, so a bare field
         // name is a `&Code<'_>`. `Code` is `Copy`, so the arm returns the
-        // field's code through `*`.
+        // field's code through `*`. The `*` takes the field's span, so a
+        // field of another type is reported at the attribute.
         let code = match code {
             Expr::Path(field) if path.is_none() && field.qself.is_none() => {
-                syn::parse_quote!(*#field)
+                syn::parse_quote_spanned!(field.span()=> *#field)
             }
             other => other,
         };
