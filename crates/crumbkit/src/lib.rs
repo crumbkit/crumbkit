@@ -75,6 +75,7 @@ mod parse;
 pub mod pick;
 mod prose;
 pub mod queries;
+mod quoted;
 mod refusal;
 #[cfg(feature = "miette")]
 mod report;
@@ -128,6 +129,7 @@ pub use crate::pick::no_input::NoInput;
 #[doc(hidden)]
 pub use crate::output::failure::RecoveryStep;
 pub use crate::prose::Prose;
+pub use crate::quoted::{Quoted, QuotedPath};
 pub use crate::row::{
     Children, Headed, Line, NoRow, Problem, Row, RowReports, Rows, Shape, Warning,
 };

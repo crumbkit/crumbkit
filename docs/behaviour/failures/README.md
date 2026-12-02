@@ -1,7 +1,7 @@
 # Failures
 
 This page covers how a tool reports a failure: the `Failure` trait, codes and
-their spelling, [recoveries and alternatives](recoveries/README.md), fields, refused command lines,
+their spelling, [recoveries and alternatives](recoveries/README.md), fields, quoting input, refused command lines,
 codes learned at run time, unclassified errors and the `miette` feature. The
 other pages in this directory cover [deriving `Failure`](derive.md),
 [source excerpts and failure readers](excerpts-and-readers.md) and
@@ -71,6 +71,26 @@ because the property is optional. [Deriving Failure](derive.md) says how
 `#[failure(reviewed)]` makes a missing sentence a compile error.
 
 Why: ADR-0001, ADR-0007, ADR-0226.
+
+## Quoting input
+
+A person can write a secret, such as an `op://` reference, where a name
+belongs, so a failure must not quote untrusted input as written:
+
+- A constructor that checks its input returns an error that holds no part of
+  the input.
+- A message names untrusted input through
+  [`Quoted`](../../../crates/crumbkit/src/quoted.rs), or `QuotedPath` for a
+  path. Each prints the input in backticks when it is name-shaped and
+  `(not quoted)` otherwise. Name-shaped text is 1 to 32 bytes of lowercase
+  ASCII letters, digits, `-`, `_` and `.`, or of uppercase ASCII letters,
+  digits and `_`. A path prints when it holds at most 104 bytes and each name
+  is name-shaped. `Debug` matches `Display`, and the JSON form is the text or
+  null. A one-case token of at most 32 bytes still prints.
+- A parsed name type whose rule admits no more than name-shaped text may
+  print itself.
+
+Why: ADR-0263.
 
 ## Debug-build warnings
 

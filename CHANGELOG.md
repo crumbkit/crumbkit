@@ -15,6 +15,9 @@ the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - cargo-crumbkit: the crate checks in its command reference at
   `crates/cargo-crumbkit/docs/commands.md`, and a test fails when the reference
   no longer matches the help of the built binary.
+- crumbkit: `Quoted` and `QuotedPath` print untrusted text or a path in a
+  message only when it is name-shaped, and `(not quoted)` otherwise. Their
+  JSON form is the text or `null` ([behaviour/failures]).
 
 ### Fixed
 
