@@ -86,7 +86,8 @@ belongs, so a failure must not quote untrusted input as written:
   ASCII letters, digits, `-`, `_` and `.`, or of uppercase ASCII letters,
   digits and `_`. A path prints when it holds at most 104 bytes and each name
   is name-shaped. `Debug` matches `Display`, and the JSON form is the text or
-  null. A one-case token of at most 32 bytes still prints.
+  null. A one-case token of at most 32 bytes, such as an uppercase access key
+  id, still prints.
 - A parsed name type whose rule admits no more than name-shaped text may
   print itself.
 

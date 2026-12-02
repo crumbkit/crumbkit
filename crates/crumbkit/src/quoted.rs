@@ -38,8 +38,9 @@ const NOT_QUOTED: &str = "(not quoted)";
 /// `?`, `#` or a space, so no secret reference and no URL with user
 /// information prints. It withholds text that mixes upper and lower case or
 /// is longer than 32 bytes, which most tokens do. A character rule cannot
-/// tell every token from a name: a token of at most 32 bytes in one case,
-/// such as a 32-digit lowercase hex key, still prints.
+/// tell every token from a name: a token of at most 32 bytes in one case
+/// still prints, such as a 32-digit lowercase hex key or a 20-byte uppercase
+/// access key id.
 ///
 /// `Debug` prints what `Display` prints, so `{:?}` cannot print the text
 /// either. `Quoted` implements [`Shown`]: its JSON form is the text as a
@@ -118,8 +119,10 @@ crate::shown!(Quoted<'_>);
 /// its names is name-shaped as [`Quoted`] describes, such as
 /// `cli/starmap.toml` or `/data`. A root, `.` and `..` count as name-shaped.
 /// Any other path, and an empty path, prints as the words `(not quoted)`, so
-/// a URL or a secret reference written where a path belongs never prints,
-/// and neither does a long token split into names by `/`.
+/// a URL or a secret reference written where a path belongs never prints.
+/// The rule judges each name on its own, so a path whose names are each
+/// name-shaped prints even when the names together spell a token, such as a
+/// 96-byte hex token split into three names by `/`, up to 104 bytes.
 ///
 /// `Debug` prints what `Display` prints, and the JSON form is the path as a
 /// string when it prints and `null` otherwise.

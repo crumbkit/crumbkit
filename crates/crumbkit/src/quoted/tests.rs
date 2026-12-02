@@ -166,6 +166,64 @@ fn a_path_of_at_most_104_bytes_prints_and_a_longer_one_does_not() {
     assert_eq!(QuotedPath::new(&longer).to_string(), "(not quoted)");
 }
 
+#[test]
+fn lowercase_text_with_one_forbidden_character_prints_not_quoted() {
+    for forbidden in [':', '@', '/', '?', '#', ' ', '`'] {
+        let text = format!("user{forbidden}hunter2");
+        let quoted = Quoted::new(&text);
+        assert!(!quoted.is_quotable(), "{text}");
+        assert_eq!(quoted.to_string(), "(not quoted)", "{text}");
+        assert_eq!(json_of(&quoted), Value::Null, "{text}");
+    }
+}
+
+#[test]
+fn lowercase_text_with_a_dash_an_underscore_or_a_dot_in_the_same_place_prints() {
+    for allowed in ['-', '_', '.'] {
+        let text = format!("user{allowed}hunter2");
+        let quoted = Quoted::new(&text);
+        assert!(quoted.is_quotable(), "{text}");
+        assert_eq!(quoted.to_string(), format!("`{text}`"));
+        assert_eq!(json_of(&quoted), json!(text));
+    }
+}
+
+#[test]
+fn a_path_whose_names_are_each_name_shaped_prints_even_when_they_spell_a_token() {
+    // The rule judges each name on its own, so a one-case token split into
+    // names of at most 32 bytes prints, as the rustdoc says.
+    let hex = "0123456789abcdef".repeat(2);
+    let token = format!("{hex}/{hex}/{hex}");
+    assert_eq!(
+        QuotedPath::new(Path::new(&token)).to_string(),
+        format!("`{token}`")
+    );
+    assert_eq!(
+        QuotedPath::new(Path::new("ghp_/ABCD/efgh")).to_string(),
+        "`ghp_/ABCD/efgh`"
+    );
+}
+
+#[cfg(windows)]
+#[test]
+fn a_windows_path_with_a_prefix_prints_not_quoted() {
+    for path in [r"C:\data", r"\\server\share\data"] {
+        let quoted = QuotedPath::new(Path::new(path));
+        assert!(!quoted.is_quotable(), "{path}");
+        assert_eq!(quoted.to_string(), "(not quoted)", "{path}");
+    }
+}
+
+#[cfg(windows)]
+#[test]
+fn a_windows_path_without_a_prefix_prints() {
+    for path in [r"\data", r"cli\starmap.toml"] {
+        let quoted = QuotedPath::new(Path::new(path));
+        assert!(quoted.is_quotable(), "{path}");
+        assert_eq!(quoted.to_string(), format!("`{path}`"));
+    }
+}
+
 /// Returns whether `text` is name-shaped, written apart from the module's
 /// rule so the property tests check the rule against a second statement.
 fn name_shaped(text: &str) -> bool {
@@ -194,6 +252,19 @@ proptest! {
             prop_assert_eq!(json_of(&quoted), Value::Null);
         }
         prop_assert_eq!(format!("{quoted:?}"), shown);
+    }
+
+    #[test]
+    fn lowercase_text_with_forbidden_characters_prints_only_when_it_is_name_shaped(
+        text in "[a-z0-9_.:@/?#` -]{1,32}",
+    ) {
+        let quoted = Quoted::new(&text);
+        prop_assert_eq!(quoted.is_quotable(), name_shaped(&text));
+        if name_shaped(&text) {
+            prop_assert_eq!(quoted.to_string(), format!("`{text}`"));
+        } else {
+            prop_assert_eq!(quoted.to_string(), "(not quoted)");
+        }
     }
 
     #[test]
