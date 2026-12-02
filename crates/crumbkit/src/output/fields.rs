@@ -23,34 +23,26 @@ pub(super) fn flags_refusal<T: Rows>(output: &Run, document: Document<T>) -> Opt
 /// command that prints `printed` with rows of type `R`. It returns `None`
 /// when the result accepts them.
 ///
-/// It first refuses a view flag that the result does not offer, by the
-/// rule of [`view::unoffered`], in the order `--fields`, `--long`,
-/// `--full`, and accepts a flag that adds nothing to the JSON, as
-/// [`view::adds_nothing`] decides. For a headed document it then refuses
-/// `--fields` without `--json`, as [`view::headed`] describes. It then
-/// refuses the first name in `view` that is not a field of `R`, as
-/// [`unknown_field`] describes.
+/// It first refuses the view flags as [`view::typed_refusal`] does, the
+/// check that `parse` also runs. It then refuses the first name in `view`
+/// that is not a field of `R`, as [`unknown_field`] describes.
 /// The pairs that cannot work together were refused when `view` was built
 /// (ADR-0093).
 pub(super) fn refusal<R: Row>(printed: &Printed, view: &View) -> Option<Refusal> {
     let names = view.names();
-    for flag in ViewFlag::ALL {
-        let typed = match flag {
-            ViewFlag::Fields => names.is_some(),
-            ViewFlag::Long => view.is_long(),
-            ViewFlag::Full => view.is_full(),
-        };
-        if typed
-            && !view::adds_nothing(printed, flag, view.is_json())
-            && let Some(reason) = view::unoffered(printed, flag)
-        {
-            return Some(view::refusal(flag, reason));
-        }
-    }
-    if printed.headed
-        && let Some(refusal) = view::headed(names.is_some(), view.is_json())
-    {
-        return Some(refusal);
+    let typed = |flag| match flag {
+        ViewFlag::Fields => names.is_some(),
+        ViewFlag::Long => view.is_long(),
+        ViewFlag::Full => view.is_full(),
+    };
+    let flags = view::typed_refusal(
+        Some(printed),
+        |flag| view::unoffered(printed, flag),
+        typed,
+        view.is_json(),
+    );
+    if flags.is_some() {
+        return flags;
     }
     unknown_field::<R>(names?)
 }

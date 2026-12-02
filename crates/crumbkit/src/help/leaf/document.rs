@@ -9,6 +9,41 @@ use crate::help::ViewFlag;
 use crate::help::view::{self, Kind, Printed};
 use crate::{Children, Document, Line, Problem, Row, Rows, Shape, Stream, Warning, row};
 
+/// The form of the document that a leaf's command prints, which decides
+/// the leaf's `Output:` line in `-h` and `--help` and the `form` that
+/// `commands list` writes.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Form {
+    /// A stream of rows, one line for each, which
+    /// [`Leaf::stream`](super::Leaf::stream) sets.
+    Stream,
+    /// One document that holds [`Bytes`](crate::Bytes), which its text
+    /// prints unchanged.
+    Bytes,
+    /// One headed document, whose text prints each answer's bytes under a
+    /// header.
+    Headed,
+    /// Any other document.
+    Document,
+}
+
+impl Form {
+    /// Every form, in the order of the `form` enum in the schema of
+    /// `commands list`.
+    pub(crate) const ALL: [Self; 4] = [Self::Bytes, Self::Document, Self::Headed, Self::Stream];
+
+    /// Returns the word that `commands list` writes for the form, such as
+    /// `stream`.
+    pub(crate) const fn as_str(self) -> &'static str {
+        match self {
+            Self::Stream => "stream",
+            Self::Bytes => "bytes",
+            Self::Headed => "headed",
+            Self::Document => "document",
+        }
+    }
+}
+
 /// The document that a leaf's command prints and the columns of its row
 /// type, as [`Leaf::document`](super::Leaf::document) or
 /// [`Leaf::stream`](super::Leaf::stream) records them.
@@ -97,7 +132,7 @@ impl LeafDocument {
 
     /// Returns what the leaf's command prints, as far as the view flags
     /// depend on it.
-    pub(super) const fn printed(&self) -> Printed {
+    pub(crate) const fn printed(&self) -> Printed {
         Printed {
             kind: self.kind,
             columns: self.compact,
@@ -231,6 +266,21 @@ impl LeafDocument {
         match self.kind {
             Kind::Document(shape) => Some(shape),
             Kind::Stream => None,
+        }
+    }
+
+    /// Returns the form of the document: a stream, one document that holds
+    /// bytes, a headed document or any other document. `-h`, `--help` and
+    /// `commands list` read it.
+    pub(crate) const fn form(&self) -> Form {
+        if self.is_stream() {
+            Form::Stream
+        } else if matches!(self.shape(), Some(Shape::Bytes)) {
+            Form::Bytes
+        } else if self.document.is_headed() {
+            Form::Headed
+        } else {
+            Form::Document
         }
     }
 

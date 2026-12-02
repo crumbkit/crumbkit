@@ -9,7 +9,7 @@ use clap::parser::ValueSource;
 use clap::{ArgMatches, Command, FromArgMatches};
 
 use super::pick;
-use crate::help::{Leaf, ViewFlag, view};
+use crate::help::{Leaf, LeafDocument, ViewFlag, view};
 use crate::output::{dry_run, fields};
 use crate::refusal::Refusal;
 use crate::view::View;
@@ -76,14 +76,13 @@ pub(super) fn deepest<'a>(
 /// Returns the view that the typed view flags select, or the refusal of
 /// the view flags that the caller typed.
 ///
-/// It first refuses the first view flag, in the order `--fields`, `--long`,
-/// `--full`, that the leaf of `tool` at `path` does not offer (ADR-0016),
-/// unless the flag adds nothing to the leaf's JSON, as
-/// `LeafDocument::adds_nothing` decides (ADR-0149). `finish` and `stream` print
-/// the note for such a flag. `path` names the deepest command that the
-/// caller typed, and `level` holds its matches. On a leaf whose
-/// document is headed, it then refuses `--fields` without `--json`, as
-/// [`view::headed`] describes (ADR-0062). It then refuses two typed flags
+/// It first refuses the view flags that the leaf of `tool` at `path` does
+/// not accept, as [`view::typed_refusal`] decides, the check that `finish`
+/// and `stream` also run, so a command line that parse admits is never
+/// refused after the handler ran. `finish` and `stream` print the note for
+/// a flag that adds nothing to the JSON (ADR-0149). `path` names the
+/// deepest command that the caller typed, and `level` holds its matches.
+/// It then refuses two typed flags
 /// that cannot work together, on every command, as [`View::try_from`]
 /// describes (ADR-0093). On a leaf
 /// with a document, it last refuses a `--fields` name that the row type of
@@ -112,22 +111,16 @@ pub(super) fn refusal(
         .iter()
         .find(|leaf| leaf.path() == path);
     let json = typed(ViewFlags::JSON_ID);
-    let unoffered = leaf.and_then(|leaf| {
-        ViewFlag::ALL.into_iter().find_map(|flag| {
-            let reason = leaf.unoffered(flag)?;
-            let adds_nothing = leaf
-                .get_document()
-                .is_some_and(|document| document.adds_nothing(flag, json));
-            (typed(flag.id()) && !adds_nothing).then(|| view::refusal(flag, reason))
-        })
+    let flags = leaf.and_then(|leaf| {
+        let printed = leaf.get_document().map(LeafDocument::printed);
+        view::typed_refusal(
+            printed.as_ref(),
+            |flag| leaf.unoffered(flag),
+            |flag: ViewFlag| typed(flag.id()),
+            json,
+        )
     });
-    if let Some(refusal) = unoffered {
-        return Err(Box::new(refusal));
-    }
-    let headed = leaf
-        .and_then(Leaf::get_document)
-        .is_some_and(|document| document.document().is_headed());
-    if headed && let Some(refusal) = view::headed(typed(ViewFlag::Fields.id()), json) {
+    if let Some(refusal) = flags {
         return Err(Box::new(refusal));
     }
     let view = View::try_from(ViewFlags::read(level)).map_err(Box::new)?;

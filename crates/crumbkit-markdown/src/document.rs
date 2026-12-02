@@ -37,6 +37,26 @@ struct Document {
     truncated: bool,
 }
 
+/// The form of a command's document, which `commands list` writes as
+/// `stream`, `bytes`, `headed` or `document`.
+#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+pub(crate) enum Form {
+    /// A stream of rows, one line for each.
+    Stream,
+    /// One document that holds bytes, which its text prints unchanged.
+    Bytes,
+    /// One document whose text prints each answer's bytes under a header.
+    Headed,
+    /// Any other document.
+    Document,
+    /// A word that a later crumbkit release writes for a form this one does
+    /// not know. The reference prints no `Output:` line for it, as for
+    /// `document`.
+    #[serde(other)]
+    Other,
+}
+
 /// One visible command.
 #[derive(Debug, Deserialize)]
 pub(crate) struct Command {
@@ -52,9 +72,9 @@ pub(crate) struct Command {
     pub(crate) examples: Vec<Example>,
     /// The columns of the result.
     pub(crate) columns: Vec<Column>,
-    /// `stream`, `bytes`, `headed`, `document`, or `None` for a command
+    /// The form of the command's document, or `None` for a command
     /// without a document.
-    pub(crate) form: Option<String>,
+    pub(crate) form: Option<Form>,
     /// The form of the text line that each row prints in place of a table
     /// row, or `None` when the rows print a table or the document comes
     /// from a crumbkit release before the field existed.
