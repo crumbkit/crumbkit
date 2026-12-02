@@ -33,8 +33,10 @@ A hand-written impl repeats one `match` per method, and a hand-written
   variant's fields, and `codes = [PATH, ...]` names the codes it returns, so
   `CODES` lists them. `codes = []` says the variant's codes are in no
   declared list. A bare field name, such as `code = code` or a tuple
-  variant's `code = f0`, reads the field and so needs `codes`. An expression `code` without `codes`, and `codes` beside a
-  path `code` or `forward`, are compile errors that name the variant. The
+  variant's `code = f0`, returns the field's code and needs `codes`, so a
+  constant that shares a field's name, such as a lowercase `f0`, is read as
+  the field. An expression `code` without `codes`, and `codes` beside a path
+  `code` or `forward`, are compile errors that name the variant. The
   derive does not check that `codes` matches what the expression returns;
   `check_recoveries` and `check_twins` report an undeclared code when a test
   provokes it.

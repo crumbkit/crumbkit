@@ -21,7 +21,7 @@ mod tests;
 /// | Key | Where | What it gives |
 /// | --- | --- | --- |
 /// | `code = PATH` | variant or struct | The code that `code()` returns, as a path to a `Code` constant. Every variant that does not forward needs it. |
-/// | `code = EXPR` | variant or struct | In place of a path, any expression of type `Code<'_>` that reads the variant's fields, as `recovery` does. It needs `codes`. |
+/// | `code = EXPR` | variant or struct | In place of a path, any expression of type `Code<'_>` that reads the variant's fields, as `recovery` does. A bare field name, such as `code = code` or a tuple variant's `code = f0`, returns the field's code. It needs `codes`. |
 /// | `codes = [PATH, ...]` | variant or struct | The codes that a `code = EXPR` returns, which `CODES` lists. The list may be empty. It is a compile error beside a path `code` or `forward`. |
 /// | `recovery = EXPR` | variant or struct | The `Recovery` that `recovery()` returns. |
 /// | `hint = "..."` | variant or struct | A `Recovery::Hint` with this text, in place of `recovery`. Text that holds `{` goes through `format!`, so `{name}` reads the field `name` or any constant in scope. |

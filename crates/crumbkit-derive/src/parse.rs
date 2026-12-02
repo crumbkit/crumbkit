@@ -408,6 +408,15 @@ impl Keys {
             }
             _ => None,
         };
+        // A match on `&self` binds each field by reference, so a bare field
+        // name is a `&Code<'_>`. `Code` is `Copy`, so the arm returns the
+        // field's code through `*`.
+        let code = match code {
+            Expr::Path(field) if path.is_none() && field.qself.is_none() => {
+                syn::parse_quote!(*#field)
+            }
+            other => other,
+        };
         let code = match (path, self.codes) {
             (Some(path), None) => CodeKey::Path(path),
             (Some(_), Some(_)) => {
@@ -472,9 +481,10 @@ impl Keys {
 
 /// Returns whether `path` is one identifier that names a field of the
 /// variant, so `code = code` on a variant with named fields, or `code = f0`
-/// on a tuple variant, reads the field and is no constant. A tuple
-/// variant's fields are `f0`, `f1` and so on, as its pattern binds them,
-/// so `f1` on a variant with one field and `f01` name no field.
+/// on a tuple variant, reads the field, which the arm returns through `*`,
+/// and is no constant. A tuple variant's fields are `f0`, `f1` and so on,
+/// as its pattern binds them, so `f1` on a variant with one field and `f01`
+/// name no field.
 fn names_field(path: &Path, shape: &Shape) -> bool {
     let Some(ident) = path.get_ident() else {
         return false;
