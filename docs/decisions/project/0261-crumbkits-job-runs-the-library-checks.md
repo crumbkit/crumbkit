@@ -36,15 +36,16 @@ and on the `features` step.
 
 ## Consequences
 
-`lane` runs about 90 to 110 seconds less, and `crumbkit` runs about that
-much more. In the first pull-request run after the move, `lane` took 122
-seconds and `crumbkit` 245 seconds, on a cache that held none of the new
-steps' default-build artifacts, and the run took 254 seconds. `crumbkit`
-is now the slower job and sits close to CI-3's limit, so the median that
-the nightly `cargo xtask ci-time` measures decides whether the move is
-enough. A later fix to the shared lane's
-`rustdoc` or `features` step, or to its cargo-hack pin, reaches crumbkit
-only when a pull request copies it into `ci.yml`.
+`lane` loses the two library steps. In the first two pull-request runs
+after the move, `lane` took 122 and 132 seconds, and `crumbkit` took 245
+and 246 seconds, 123 to 156 seconds more than the 90 to 122 seconds it
+took before. Those runs restored a `crumbkit` cache that held none of the
+stable clippy artifacts that the new steps build, and the runs took 254
+and 258 seconds. `crumbkit` is now the slower job and sits close to
+CI-3's limit, so the median that the nightly `cargo xtask ci-time`
+measures decides whether the move is enough. A later fix to the shared
+lane's `rustdoc` or `features` step, or to its cargo-hack pin, reaches
+crumbkit only when a pull request copies it into `ci.yml`.
 
 Considered: raising CI-3's limit to 300 seconds and keeping
 `library: true`, and leaving the default build to the nightly Windows job.
