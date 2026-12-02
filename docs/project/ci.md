@@ -15,15 +15,15 @@ slow pull-request run delays every change. It has two work jobs, `lane` and
 `crumbkit`, which run in parallel.
 
 - `lane` calls `rust-lane.yml` from crumbkit/rust-standards at commit
-  5ba71ff, with `library: true` and `timeout-minutes: 10`, and shows as
+  5ba71ff, with `library: false` and `timeout-minutes: 10`, and shows as
   `lane / lane`. Its one job on `ubuntu-24.04` runs rustfmt, zizmor,
   gitleaks, cargo-deny, cargo-shear, clippy with every feature, the tests
-  with cargo-nextest's default profile, the doctests, rustdoc with warnings
-  denied (DOCS-4), and clippy on each feature alone. A hand-written pull
-  request moves the commit, and Dependabot ignores the repository.
-- `crumbkit` runs on `ubuntu-latest` the steps the shared lane lacks: the
-  commit check on a pull request, the MSRV check of RUST-9,
-  `cargo xtask check`, `cargo doc -p crumbkit` and the per-package runs.
+  with cargo-nextest's default profile and the doctests. A hand-written
+  pull request moves the commit, and Dependabot ignores the repository.
+- `crumbkit` runs on `ubuntu-latest` the commit check on a pull request,
+  the MSRV check of RUST-9, `cargo xtask check`, clippy on the default
+  build and on each feature alone, rustdoc on the workspace and
+  crumbkit's default build (LIB-2, DOCS-4), and the per-package runs.
 - `gate` needs `[lane, crumbkit]`, runs even when one of them failed or was
   cancelled, and fails unless both succeeded. The ruleset requires `gate`
   alone, so a job that joins the fast lane needs no change to the ruleset.
@@ -42,7 +42,7 @@ on `main` saves a cache. A pull request restores the cache that `main` saved,
 so pull requests skip the time of saving and leave the cache storage to
 `main`.
 
-Why: ADR-0011, ADR-0260.
+Why: ADR-0011, ADR-0260, ADR-0261.
 
 ## Feature builds
 
@@ -58,11 +58,11 @@ test and lint crumbkit-process with it.
 - `crumbkit` runs crumbkit-process's tests alone with `-p`. Cargo unifies
   features only across the selected packages, so that run builds the crate
   without `forward`, which is an adopter's default build.
-- The lane's `features` step runs clippy on each feature of each package
-  alone, which covers crumbkit with `tracing` alone, the only build that
-  compiles the spans without the usage log's ids.
-- Only the nightly `windows` job runs clippy on the default build, where
-  shelf enables `miette` and `tracing`.
+- `crumbkit` runs clippy on each feature of each package alone, which
+  covers crumbkit with `tracing` alone, the only build that compiles the
+  spans without the usage log's ids.
+- `crumbkit` and the nightly `windows` job run clippy on the default
+  build, where shelf enables `miette` and `tracing`.
 
 A separate run for crumbkit-usage or crumbkit-child would repeat what the
 workspace runs check. crumbkit-child's own tests run with no usage log, so
@@ -70,7 +70,7 @@ they cover the child's SIGINT handler without the log's signal thread.
 Clippy runs once per build, because a single `--all-features`
 run misses a warning that only one build shows.
 
-Why: ADR-0011, ADR-0260.
+Why: ADR-0011, ADR-0260, ADR-0261.
 
 ## The commit check
 
