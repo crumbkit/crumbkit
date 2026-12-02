@@ -242,6 +242,45 @@ pub(crate) fn adds_nothing_note(flag: ViewFlag) -> String {
     )
 }
 
+/// Returns the first refusal of the view flags that the caller typed, or
+/// `None` when the command accepts them. `parse` calls it before the
+/// handler runs, and `finish` and `stream` after, so both refuse the same
+/// command lines (ADR-0016, ADR-0062).
+///
+/// `printed` is what the command prints, or `None` for a leaf without a
+/// document. `unoffered` says why the command does not offer a flag, as
+/// [`unoffered`] or `Leaf::unoffered` decides, `typed` says
+/// whether the caller typed a flag, and `json` whether the caller passed
+/// `--json`.
+///
+/// It first refuses a typed view flag that the command does not offer, in
+/// the order `--fields`, `--long`, `--full`, and accepts a flag that adds
+/// nothing to the JSON, as [`adds_nothing`] decides. For a headed document
+/// it then refuses `--fields` without `--json`, as [`headed`] describes.
+/// The caller checks the `--fields` names itself, because `parse` reads
+/// them from the leaf's row schema and `finish` from the row type.
+pub(crate) fn typed_refusal(
+    printed: Option<&Printed>,
+    unoffered: impl Fn(ViewFlag) -> Option<Unoffered>,
+    typed: impl Fn(ViewFlag) -> bool,
+    json: bool,
+) -> Option<Refusal> {
+    let unoffered_flag = ViewFlag::ALL.into_iter().find_map(|flag| {
+        let accepted = !typed(flag) || printed.is_some_and(|p| adds_nothing(p, flag, json));
+        if accepted {
+            return None;
+        }
+        unoffered(flag).map(|reason| refusal(flag, reason))
+    });
+    if unoffered_flag.is_some() {
+        return unoffered_flag;
+    }
+    if printed.is_some_and(|p| p.headed) {
+        return headed(typed(ViewFlag::Fields), json);
+    }
+    None
+}
+
 /// Returns the refusal of `--fields` without `--json` on a command whose
 /// document is headed, or `None` when `json` is on or `fields` is off
 /// (ADR-0062). `fields` says whether `--fields` names at least one field,
