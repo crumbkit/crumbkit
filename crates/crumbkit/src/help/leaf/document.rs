@@ -97,7 +97,7 @@ impl LeafDocument {
 
     /// Returns what the leaf's command prints, as far as the view flags
     /// depend on it.
-    pub(super) const fn printed(&self) -> Printed {
+    pub(crate) const fn printed(&self) -> Printed {
         Printed {
             kind: self.kind,
             columns: self.compact,
