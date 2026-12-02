@@ -392,3 +392,19 @@ fn help_prints_the_children_text_of_the_row_on_its_children_line() {
     let line = crate::help::children_line(text);
     assert!(page.contains(&format!("\n{line}\n")), "{page}");
 }
+
+#[test]
+fn the_schema_of_a_row_allows_the_word_of_every_form_and_null() {
+    let schema = crate::schemas::settings()
+        .into_generator()
+        .into_root_schema_for::<CommandRow>();
+
+    let allowed = &schema.as_value()["properties"]["form"]["enum"];
+
+    let mut expected: Vec<Value> = crate::help::Form::ALL
+        .iter()
+        .map(|form| json!(form.as_str()))
+        .collect();
+    expected.push(Value::Null);
+    assert_eq!(allowed, &Value::Array(expected));
+}

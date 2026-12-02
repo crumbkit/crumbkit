@@ -1,6 +1,6 @@
 //! Tests for reading the `<tool>/commands-list/v1` document.
 
-use super::read;
+use super::{Form, read};
 
 /// A document of one command with every field.
 const ONE: &str = r#"{"schema":"shelf/commands-list/v1","data":[
@@ -84,4 +84,22 @@ fn a_document_without_commands_is_refused() {
         read(empty.as_bytes()).unwrap_err().to_string(),
         "the document holds no command"
     );
+}
+
+#[test]
+fn each_form_word_reads_as_its_form_and_an_unknown_word_reads_as_another_form() {
+    for (word, form) in [
+        ("\"stream\"", Some(Form::Stream)),
+        ("\"bytes\"", Some(Form::Bytes)),
+        ("\"headed\"", Some(Form::Headed)),
+        ("\"document\"", Some(Form::Document)),
+        ("\"tabled\"", Some(Form::Other)),
+        ("null", None),
+    ] {
+        let input = ONE.replace("\"form\":null", &format!("\"form\":{word}"));
+
+        let commands = read(input.as_bytes()).unwrap();
+
+        assert_eq!(commands[0].form, form, "{word}");
+    }
 }

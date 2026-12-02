@@ -8,7 +8,7 @@ use std::fmt::Write as _;
 
 use crumbkit::help::{self, Effects as HelpEffects};
 
-use crate::document::{self, Argument, Command, Effects, Writes};
+use crate::document::{self, Argument, Command, Effects, Form, Writes};
 use crate::error::{Kind, RenderError};
 use crate::text::{anchor, code, fence, one_line, paragraphs, sentence};
 
@@ -137,34 +137,24 @@ fn section(text: &mut String, command: &Command, commands: &[Command]) {
             let _ = write!(text, "\n{line}\n");
         }
     }
-    match command.form.as_deref() {
-        Some("stream") => {
-            let _ = write!(text, "\n{}\n", help::STREAM_LINE);
-        }
-        Some("headed") => {
-            let _ = write!(text, "\n{}\n", help::HEADED_LINE);
-        }
-        Some("bytes") => {
-            let _ = write!(text, "\n{}\n", help::BYTES_LINE);
-        }
-        _ => {}
+    let output = match command.form {
+        Some(Form::Stream) => Some(help::STREAM_LINE),
+        Some(Form::Headed) => Some(help::HEADED_LINE),
+        Some(Form::Bytes) => Some(help::BYTES_LINE),
+        Some(Form::Document | Form::Other) | None => None,
+    };
+    if let Some(output) = output {
+        let _ = write!(text, "\n{output}\n");
     }
-    if let Some(line) = command
-        .line
-        .as_deref()
-        .filter(|_| command.form.as_deref() != Some("headed"))
-    {
+    let headed = command.form == Some(Form::Headed);
+    if let Some(line) = command.line.as_deref().filter(|_| !headed) {
         // A command whose rows name no column offers neither `--fields`
         // nor `--long`, so its line names no table.
         let fields = !command.columns.is_empty();
         let long = command.columns.iter().any(|column| column.long);
         let _ = write!(text, "\n{}\n", help::text_line(&code(line), fields, long));
     }
-    if let Some(children) = command
-        .children_help
-        .as_deref()
-        .filter(|_| command.form.as_deref() != Some("headed"))
-    {
+    if let Some(children) = command.children_help.as_deref().filter(|_| !headed) {
         let _ = write!(text, "\n{}\n", help::children_line(&one_line(children)));
     }
     if !command.exits.is_empty() {
@@ -303,7 +293,7 @@ fn examples(text: &mut String, command: &Command) {
 /// selects, under a heading that says so, as its help does.
 fn columns(text: &mut String, command: &Command) {
     let (long, short): (Vec<_>, Vec<_>) = command.columns.iter().partition(|column| column.long);
-    let compact = if command.form.as_deref() == Some("headed") {
+    let compact = if command.form == Some(Form::Headed) {
         "JSON fields that `--fields` selects"
     } else {
         "Columns"

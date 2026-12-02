@@ -5,9 +5,10 @@
 use std::borrow::Cow;
 
 use schemars::{JsonSchema, Schema, SchemaGenerator, json_schema};
+use serde_json::Value;
 
 use super::CommandRow;
-use crate::help::effects;
+use crate::help::{Form, effects};
 
 /// Returns the schema of one argument, which `CommandRow`'s schema lists
 /// under `arguments`.
@@ -144,6 +145,16 @@ fn goal_schema() -> Schema {
 /// This impl is written by hand so crumbkit needs no schemars `derive`
 /// feature. The nested objects are written inline, so the schema has no
 /// `$defs`.
+/// Returns the values of `form` in `CommandRow`'s schema: the word of each
+/// [`Form`], in the order of [`Form::ALL`], and null.
+fn form_words() -> Vec<Value> {
+    Form::ALL
+        .iter()
+        .map(|form| Value::from(form.as_str()))
+        .chain([Value::Null])
+        .collect()
+}
+
 impl JsonSchema for CommandRow {
     fn schema_name() -> Cow<'static, str> {
         "CommandRow".into()
@@ -217,7 +228,7 @@ impl JsonSchema for CommandRow {
                 },
                 "form": {
                     "description": "stream when the command prints a stream, one row on each line as each arrives, bytes when it prints one document that holds bytes, which its text prints unchanged, headed when it prints one document whose text prints each answer's bytes under a header, document when it prints any other document, and null when the tool record's leaf for the command declares no document.",
-                    "enum": ["bytes", "document", "headed", "stream", null],
+                    "enum": form_words(),
                 },
                 "line": {
                     "description": "The form of the text line that each row prints in place of a table row, such as `<POINTER> -> <TARGET>`, or null when the rows print a table or the command declares no document.",

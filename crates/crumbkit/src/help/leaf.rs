@@ -7,7 +7,7 @@ use clap::builder::styling::Style;
 use super::view::{self, Unoffered, ViewFlag};
 use super::{Effects, write_line};
 use crate::pick::Choices;
-use crate::{Call, Document, Row, Rows, Shape, Stream};
+use crate::{Call, Document, Row, Rows, Stream};
 
 mod children;
 mod column;
@@ -24,6 +24,7 @@ mod text;
 
 pub use children::children_line;
 pub use column::Column;
+pub(crate) use document::Form;
 pub use document::LeafDocument;
 pub use example::Example;
 pub use lines::{BYTES_LINE, HEADED_LINE, STREAM_LINE};
@@ -236,10 +237,13 @@ impl Leaf {
     pub(crate) const fn output_line(&self) -> Option<&'static str> {
         match self.document {
             None if self.no_result => Some(no_result::NO_RESULT_LINE),
-            Some(document) if document.is_stream() => Some(STREAM_LINE),
-            Some(document) if matches!(document.shape(), Some(Shape::Bytes)) => Some(BYTES_LINE),
-            Some(document) if document.document().is_headed() => Some(HEADED_LINE),
-            _ => None,
+            None => None,
+            Some(document) => match document.form() {
+                Form::Stream => Some(STREAM_LINE),
+                Form::Bytes => Some(BYTES_LINE),
+                Form::Headed => Some(HEADED_LINE),
+                Form::Document => None,
+            },
         }
     }
 
