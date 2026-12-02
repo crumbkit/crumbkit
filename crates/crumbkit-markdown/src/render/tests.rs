@@ -614,3 +614,25 @@ fn an_exit_code_from_before_the_last_field_existed_prints_as_one_code() {
         reference.text()
     );
 }
+
+#[test]
+fn a_command_whose_form_a_later_crumbkit_added_prints_no_output_line() {
+    let input = document(&[command(
+        "tool show",
+        "Show",
+        json!({
+            "form": "tabled",
+            "effects": {"read_only": true, "destructive": false, "idempotent": true, "open_world": false},
+        }),
+    )]);
+
+    let reference = render(&input).unwrap();
+
+    assert!(
+        reference
+            .text()
+            .ends_with("\n\nEffects: read-only, closed-world.\n"),
+        "{}",
+        reference.text()
+    );
+}

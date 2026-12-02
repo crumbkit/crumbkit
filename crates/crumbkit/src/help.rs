@@ -31,6 +31,8 @@ pub use self::leaf::{
 pub use self::runtime::RuntimeLeaf;
 pub use self::topic::{Step, Topic};
 pub use self::view::ViewFlag;
+
+pub(crate) use self::leaf::Form;
 pub use self::words::quote;
 
 pub(crate) use self::group::{apply, apply_root_verbs};

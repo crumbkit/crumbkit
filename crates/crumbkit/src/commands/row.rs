@@ -10,7 +10,7 @@ use crate::expect::takes_expect;
 use crate::help::effects::Guards;
 use crate::help::words::quote;
 use crate::help::{Effects, Leaf, LeafDocument, effects, goal_sections};
-use crate::{Children, Row, Shape, Tool};
+use crate::{Children, Row, Tool};
 
 mod schema;
 #[cfg(test)]
@@ -261,20 +261,11 @@ pub(super) fn built_in(path: &[&str], tool: &Tool) -> bool {
         .is_some_and(|document| document.document().is_built_in())
 }
 
-/// Returns the form of the document that `leaf` declares, as `commands
-/// list` writes it: `stream`, `bytes`, `headed`, `document`,
+/// Returns the word of the form of the document that `leaf` declares, as
+/// `commands list` writes it: `stream`, `bytes`, `headed`, `document`,
 /// or `None` when the leaf declares no document.
 fn form(leaf: &Leaf) -> Option<&'static str> {
-    let document = leaf.get_document()?;
-    Some(if document.is_stream() {
-        "stream"
-    } else if document.shape() == Some(Shape::Bytes) {
-        "bytes"
-    } else if document.document().is_headed() {
-        "headed"
-    } else {
-        "document"
-    })
+    leaf.get_document().map(|document| document.form().as_str())
 }
 
 impl Argument {
