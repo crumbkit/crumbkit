@@ -397,3 +397,28 @@ fn a_derived_recovery_can_put_a_repair_built_from_a_field_before_a_retry() {
         Recovery::after("move ids.txt away", Then::Retry)
     );
 }
+
+/// A failure whose variants carry their code in a field and name it bare.
+#[derive(Debug, crumbkit_derive::Failure)]
+#[failure(crate = ::crumbkit)]
+enum Carried {
+    #[failure(code = f1, codes = [NOT_FOUND, TIMED_OUT], hint = "retry")]
+    Tuple(u8, Code<'static>),
+    #[failure(code = code, codes = [REMOVED_FILE], hint = "retry")]
+    Named { code: Code<'static> },
+}
+
+impl fmt::Display for Carried {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("carried")
+    }
+}
+
+impl std::error::Error for Carried {}
+
+#[test]
+fn a_code_that_names_a_field_bare_returns_the_field_s_code() {
+    assert_eq!(Carried::Tuple(1, TIMED_OUT).code(), TIMED_OUT);
+    assert_eq!(Carried::Named { code: REMOVED_FILE }.code(), REMOVED_FILE);
+    assert_eq!(Carried::CODES, &[NOT_FOUND, TIMED_OUT, REMOVED_FILE]);
+}

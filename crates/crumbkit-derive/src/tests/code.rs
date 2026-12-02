@@ -125,7 +125,52 @@ fn a_code_that_names_a_field_is_an_expression_that_reads_it() {
         }
     });
     assert!(
-        output.contains("Self :: Bare { held } => held ,"),
+        output.contains("Self :: Bare { held } => * held ,"),
         "{output}"
+    );
+}
+
+#[test]
+fn a_tuple_variant_s_code_that_names_its_field_is_an_expression_that_reads_it() {
+    let output = expanded(quote! {
+        enum JobError {
+            #[failure(code = f1, codes = [], hint = "retry")]
+            Held(u8, Code<'static>),
+        }
+    });
+    assert!(
+        output.contains("Self :: Held (f0 , f1) => * f1 ,"),
+        "{output}"
+    );
+}
+
+#[test]
+fn a_tuple_variant_s_code_that_names_no_field_of_it_is_a_path_and_refuses_codes() {
+    for code in [quote!(f1), quote!(f01)] {
+        let message = refusal(quote! {
+            enum JobError {
+                #[failure(code = #code, codes = [], hint = "retry")]
+                Held(Code<'static>),
+            }
+        });
+        assert_eq!(
+            message,
+            "the variant `Held` gives `codes` beside a `code` that is a path, and `codes` goes with a `code` expression",
+            "{code}"
+        );
+    }
+}
+
+#[test]
+fn a_tuple_variant_s_code_that_names_its_field_without_codes_is_refused() {
+    let message = refusal(quote! {
+        enum JobError {
+            #[failure(code = f0, hint = "retry")]
+            Held(Code<'static>),
+        }
+    });
+    assert_eq!(
+        message,
+        "the variant `Held` gives `code` as an expression, so it needs `codes = [...]` naming each code the expression returns, or `codes = []`"
     );
 }

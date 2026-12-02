@@ -18,6 +18,9 @@ the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- crumbkit-derive: a bare field name in `code`, such as a tuple variant's
+  `f0`, returns the field's code when the field's type is `Code<'_>`, where
+  it failed to compile ([behaviour/failures/derive]).
 - crumbkit-test: when the kill of a run that passed its timeout returns an
   error, the check still reaps the run if it has exited, so the run does not
   stay a zombie process ([behaviour/checks/end-to-end]).
