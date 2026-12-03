@@ -42,6 +42,8 @@ struct Property {
     /// Whether it sits under a `oneOf` or `anyOf` branch, which the minimal
     /// copy leaves whole.
     in_branch: bool,
+    /// The property's schema, with its `$ref` followed.
+    schema: Value,
 }
 
 /// What reading a document gave: the reading written back as JSON with its
@@ -50,6 +52,8 @@ type Reading = Result<(Value, Vec<String>), String>;
 
 /// What a probe of steps 6 to 8 asks about a changed copy of the fixture.
 struct Judge<'a> {
+    /// The pinned schema.
+    root: &'a Value,
     /// The reader's reading of the copy.
     read: &'a dyn Fn(&Value) -> Reading,
     /// Whether the copy validates against the pinned schema.
@@ -153,6 +157,7 @@ where
     ];
     let valid = |value: &Value| validator.is_valid(value);
     let judge = Judge {
+        root: schema,
         read: &read::<D>,
         valid: &valid,
     };
@@ -199,6 +204,12 @@ fn zero_probe(document: &Value, property: &Property, judge: &Judge<'_>) -> Optio
         return None;
     }
     let zero = zero_of(document.pointer(&property.pointer)?)?;
+    // A key that only its branch requires, set to a zero its own schema
+    // refuses, moves the value to another branch, whose reading the deleted
+    // copy may share without any defaulting.
+    if property.required && !allows(judge.root, &property.schema, &zero) {
+        return None;
+    }
     let zeroed = changed(document, &property.pointer, Some(zero.clone()));
     match (read(&deleted), read(&zeroed)) {
         (Ok(a), Ok(b)) if a == b => Some(format!(
@@ -401,6 +412,7 @@ fn walk(
                     required: required.contains(&key.as_str()),
                     forbids_null: forbids_null(sub),
                     in_branch,
+                    schema: sub.clone(),
                 });
                 walk(root, sub, value, &child, in_branch, out);
             }
@@ -493,6 +505,21 @@ fn allows_type(kind: &Value, instance: &Value) -> bool {
     }
 }
 
+/// Reports whether the schema `node`, a part of `root`, allows `value`. A
+/// node that does not compile on its own, such as one that names an
+/// `$anchor` elsewhere in `root`, allows every value.
+fn allows(root: &Value, node: &Value, value: &Value) -> bool {
+    let mut alone = node.clone();
+    if let Value::Object(map) = &mut alone {
+        for key in ["$defs", "definitions"] {
+            if let Some(defs) = root.get(key) {
+                map.entry(key).or_insert_with(|| defs.clone());
+            }
+        }
+    }
+    jsonschema::validator_for(&alone).map_or(true, |validator| validator.is_valid(value))
+}
+
 /// Reports whether `node` forbids `null`: its `type` leaves out `"null"`, or
 /// its `const` or `enum` holds no `null`. A node with none of these allows
 /// any value.
@@ -558,9 +585,14 @@ fn find_anchor<'a>(root: &'a Value, anchor: &str) -> Option<&'a Value> {
 }
 
 /// Adds to `problems` each key of `output` that `input` lacks at the same
-/// place, such as a default the reader wrote back.
+/// place, such as a default the reader wrote back, and each place where
+/// `input` holds `null` and `output` a value, such as a null read as 0.
 fn added_keys(input: &Value, output: &Value, pointer: &str, problems: &mut Vec<String>) {
     match (input, output) {
+        (Value::Null, Value::Null) => {}
+        (Value::Null, value) => problems.push(format!(
+            "`{pointer}`: the reading writes {value} where the input holds null, so the reader fills in a null value"
+        )),
         (Value::Object(input), Value::Object(output)) => {
             for (key, value) in output {
                 let child = format!("{pointer}/{}", escape(key));

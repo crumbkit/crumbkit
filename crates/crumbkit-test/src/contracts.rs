@@ -184,12 +184,13 @@ pub struct Exempt {
 ///    validates and reads. Nodes under `oneOf` and `anyOf` are left whole;
 ///    the later probes walk the branch each value fits.
 /// 5. What the reader read from the fixture and from the minimal copy
-///    writes back with no key the input lacked, and validates against the
-///    schema.
+///    writes back with no key the input lacked and no value where the input
+///    held `null`, and validates against the schema.
 /// 6. For each optional property, the reading with the key deleted differs
 ///    from the reading with the key set to its type's zero: `0`, `""`,
 ///    `[]`, `{}` or `false`. A key that only its branch requires counts as
-///    optional when the document without it still validates.
+///    optional when the document without it still validates and the key's
+///    own schema allows the zero.
 /// 7. For each property, a document with the key set to `null` that the
 ///    schema refuses does not read. Where the property's own schema allows
 ///    `null`, the reading with `null` differs from the reading with the key

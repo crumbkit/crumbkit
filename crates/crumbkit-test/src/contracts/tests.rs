@@ -376,6 +376,34 @@ impl Data for DefaultingContacts {
 }
 
 #[derive(Debug, PartialEq, Deserialize, Serialize)]
+#[serde(rename_all = "lowercase")]
+enum Level {
+    A,
+    B,
+}
+
+#[derive(Debug, PartialEq, Deserialize, Serialize)]
+#[serde(untagged)]
+enum TicketState {
+    Graded { id: String, level: Level },
+    Plain { id: String },
+}
+
+#[derive(Debug, PartialEq, Deserialize, Serialize)]
+struct Ticket {
+    name: String,
+    state: TicketState,
+}
+
+#[derive(Debug, PartialEq, Deserialize, Serialize)]
+#[serde(transparent)]
+struct Tickets(Vec<Ticket>);
+impl Data for Tickets {
+    const SCHEMA: SchemaId = SchemaId::new("deck", "tickets-list", 1);
+    type Extras = List;
+}
+
+#[derive(Debug, PartialEq, Deserialize, Serialize)]
 struct DefaultingPerson {
     name: String,
     #[serde(default)]
@@ -411,7 +439,9 @@ fn a_reader_that_defaults_a_missing_count_to_0_fails() {
 
 #[test]
 fn a_reader_that_reads_a_null_count_as_0_fails() {
-    let found = problems::<NullAsZeroProjects>("projects.json");
+    // Every row gives `tasks_open` a number, so the null probe is what
+    // finds the reader turning a null into 0.
+    let found = problems::<NullAsZeroProjects>("projects-counted.json");
     assert!(
         found
             .iter()
@@ -551,6 +581,31 @@ fn an_untagged_reader_that_defaults_a_key_another_branch_leaves_out_fails_step_6
             .iter()
             .any(|problem| problem.starts_with("step 6") && problem.contains("/data/0/reach/phone")),
         "{found:#?}"
+    );
+}
+
+#[test]
+fn an_untagged_reader_whose_branch_refuses_the_zero_passes() {
+    // Without `level`, and with `level: ""`, the state fits only the second
+    // branch, so both copies read as `Plain` and the zero probe leaves
+    // `level` alone.
+    assert_eq!(problems::<Tickets>("tickets.json"), Vec::<String>::new());
+}
+
+#[test]
+fn a_reader_that_reads_a_fixture_s_null_as_0_fails_step_5() {
+    // A2: every row's `tasks_open` is null, so no probe has a number to
+    // compare the null with, and the round trip finds the 0.
+    let found = problems::<NullAsZeroProjects>("projects-null.json");
+    assert!(
+        found
+            .iter()
+            .any(|problem| problem.starts_with("step 5") && problem.contains("tasks_open")),
+        "{found:#?}"
+    );
+    assert_eq!(
+        problems::<FaithfulProjects>("projects-null.json"),
+        Vec::<String>::new()
     );
 }
 

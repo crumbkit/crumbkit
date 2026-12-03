@@ -1,0 +1,12 @@
+{
+  "schema": "deck/tickets-list/v1",
+  "data": [
+    {
+      "name": "t",
+      "state": {
+        "id": "1",
+        "level": "a"
+      }
+    }
+  ]
+}
