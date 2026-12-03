@@ -189,8 +189,9 @@ pub struct Exempt {
 /// 6. For each optional property, the reading with the key deleted differs
 ///    from the reading with the key set to its type's zero: `0`, `""`,
 ///    `[]`, `{}` or `false`. A key that only its branch requires counts as
-///    optional when the document without it still validates and the key's
-///    own schema allows the zero.
+///    optional when the document without it still validates. When the
+///    key's own schema refuses the zero, the reading with the key deleted
+///    instead must write no key that the copy lacks.
 /// 7. For each property, a document with the key set to `null` that the
 ///    schema refuses does not read. Where the property's own schema allows
 ///    `null`, the reading with `null` differs from the reading with the key
