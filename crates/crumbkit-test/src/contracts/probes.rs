@@ -210,7 +210,8 @@ fn zero_probe(document: &Value, property: &Property, judge: &Judge<'_>) -> Optio
     // A key that only its branch requires, set to a zero its own schema
     // refuses, moves the value to another branch, whose reading the deleted
     // copy may share without any defaulting. The reading of the deleted
-    // copy then must not write a key the copy lacks.
+    // copy then must not write a key the copy lacks or a value where it
+    // holds null.
     if property.required && !allows(judge.root, &property.schema, &zero) {
         let (written, _) = read(&deleted).ok()?;
         let mut problems = Vec::new();
