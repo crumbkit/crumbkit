@@ -5,7 +5,7 @@
 use std::path::{Path, PathBuf};
 
 use crumbkit_client::reported::{self, Nullable, Reported};
-use crumbkit_client::{Data, IgnoredSummary, Listing, SchemaId};
+use crumbkit_client::{Data, IgnoredSummary, List, Listing, SchemaId};
 use serde::{Deserialize, Deserializer, Serialize};
 
 use super::probes::is_empty_when_absent;
@@ -264,6 +264,68 @@ tasks_reader!(FaithfulTasks, FaithfulTask, Person, TaskSummary);
 tasks_reader!(SkimmingTasks, SkimmingTask, Person, IgnoredSummary);
 
 #[derive(Debug, PartialEq, Deserialize, Serialize)]
+#[serde(tag = "plan", rename_all = "lowercase")]
+enum Plan {
+    Free,
+    Paid { card: String },
+}
+
+#[derive(Debug, PartialEq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+struct Limits {
+    daily: u32,
+}
+
+/// Declares a reader of `deck/accounts-list/v1`, whose row is `$row`.
+macro_rules! accounts_reader {
+    ($name:ident, $row:ty) => {
+        #[derive(Debug, PartialEq, Deserialize, Serialize)]
+        #[serde(transparent)]
+        struct $name(Vec<$row>);
+        impl Data for $name {
+            const SCHEMA: SchemaId = SchemaId::new("deck", "accounts-list", 1);
+            type Extras = List;
+        }
+    };
+}
+
+#[derive(Debug, PartialEq, Deserialize, Serialize)]
+struct Account {
+    name: String,
+    #[serde(
+        default,
+        deserialize_with = "reported::optional_non_null",
+        skip_serializing_if = "Reported::is_absent"
+    )]
+    seats: Reported<u32>,
+    #[serde(
+        default,
+        deserialize_with = "reported::optional_non_null",
+        skip_serializing_if = "Reported::is_absent"
+    )]
+    limits: Reported<Limits>,
+    #[serde(flatten)]
+    plan: Plan,
+}
+accounts_reader!(FaithfulAccounts, Account);
+
+#[derive(Debug, PartialEq, Deserialize, Serialize)]
+struct SeatDefaultingAccount {
+    name: String,
+    #[serde(default, skip_serializing_if = "is_zero")]
+    seats: u32,
+    #[serde(
+        default,
+        deserialize_with = "reported::optional_non_null",
+        skip_serializing_if = "Reported::is_absent"
+    )]
+    limits: Reported<Limits>,
+    #[serde(flatten)]
+    plan: Plan,
+}
+accounts_reader!(SeatDefaultingAccounts, SeatDefaultingAccount);
+
+#[derive(Debug, PartialEq, Deserialize, Serialize)]
 struct DefaultingPerson {
     name: String,
     #[serde(default)]
@@ -396,6 +458,27 @@ fn the_probes_reach_a_field_under_an_any_of_branch() {
             .iter()
             .any(|problem| problem.starts_with("step 6")
                 && problem.contains("/data/0/assignee/hours")),
+        "{found:#?}"
+    );
+}
+
+#[test]
+fn a_row_with_a_flattened_tagged_enum_passes_and_keeps_its_closed_objects_closed() {
+    // The row's schema holds its own properties beside the `oneOf` of the
+    // plans; step 9 adds no `zz_probe` to the closed `limits`.
+    assert_eq!(
+        problems::<FaithfulAccounts>("accounts.json"),
+        Vec::<String>::new()
+    );
+}
+
+#[test]
+fn the_probes_reach_a_row_s_own_field_beside_its_one_of() {
+    let found = problems::<SeatDefaultingAccounts>("accounts.json");
+    assert!(
+        found
+            .iter()
+            .any(|problem| problem.starts_with("step 6") && problem.contains("/data/0/seats")),
         "{found:#?}"
     );
 }

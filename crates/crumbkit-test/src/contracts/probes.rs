@@ -349,10 +349,11 @@ fn pattern_of(pointer: &str) -> String {
 }
 
 /// Adds a property to `out` for each key of `instance` that `node`
-/// describes, and walks into each one. At a `oneOf` or `anyOf` node it
-/// walks the branch that `instance` fits, and marks what it finds there as
-/// in a branch, because a key that one branch makes optional another may
-/// require.
+/// describes, and walks into each one. At a node with `oneOf` or `anyOf`
+/// it also walks the branch that `instance` fits, and marks what it finds
+/// there as in a branch, because a key that one branch makes optional
+/// another may require. A node's own `properties` beside the branches, as
+/// a row that flattens a tagged enum has, are walked as usual.
 fn walk(
     root: &Value,
     node: &Value,
@@ -362,11 +363,8 @@ fn walk(
     out: &mut Vec<Property>,
 ) {
     let node = resolve(root, node);
-    if node.get("oneOf").is_some() || node.get("anyOf").is_some() {
-        if let Some(branch) = branch(root, node, instance) {
-            walk(root, branch, instance, pointer, true, out);
-        }
-        return;
+    if let Some(branch) = branch(root, node, instance) {
+        walk(root, branch, instance, pointer, true, out);
     }
     match instance {
         Value::Object(fields) => {
@@ -571,34 +569,33 @@ fn added_keys(input: &Value, output: &Value, pointer: &str, problems: &mut Vec<S
 }
 
 /// Adds `zz_probe: 1` to every object in `value` whose schema `node` allows
-/// more keys. An object whose node sets `additionalProperties: false`, such
-/// as an envelope's `cut` or a `next` step, gets none, because the producer
-/// promises no new key there. An object that no node describes gets one.
+/// more keys. An object whose node or fitting `oneOf` or `anyOf` branch
+/// sets `additionalProperties: false`, such as an envelope's `cut` or a
+/// `next` step, gets none, because the producer promises no new key there.
+/// An object that no node describes gets one.
 fn add_probe_field(root: &Value, node: Option<&Value>, value: &mut Value) {
     let node = node.map(|node| resolve(root, node));
-    let node = match node {
-        Some(node) if node.get("oneOf").is_some() || node.get("anyOf").is_some() => {
-            branch(root, node, value)
-        }
-        other => other,
-    };
+    let chosen = node.and_then(|node| branch(root, node, value));
+    let nodes: Vec<&Value> = node.into_iter().chain(chosen).collect();
     match value {
         Value::Object(map) => {
-            let properties = node
-                .and_then(|node| node.get("properties"))
-                .and_then(Value::as_object);
             for (key, child) in map.iter_mut() {
-                let sub = properties.and_then(|known| known.get(key));
+                let sub = nodes.iter().find_map(|node| {
+                    node.get("properties")
+                        .and_then(Value::as_object)
+                        .and_then(|known| known.get(key))
+                });
                 add_probe_field(root, sub, child);
             }
-            let closed =
-                node.and_then(|node| node.get("additionalProperties")) == Some(&Value::Bool(false));
+            let closed = nodes
+                .iter()
+                .any(|node| node.get("additionalProperties") == Some(&Value::Bool(false)));
             if !closed {
                 map.insert("zz_probe".to_owned(), Value::from(1));
             }
         }
         Value::Array(items) => {
-            let item = node.and_then(|node| node.get("items"));
+            let item = nodes.iter().find_map(|node| node.get("items"));
             for child in items {
                 add_probe_field(root, item, child);
             }

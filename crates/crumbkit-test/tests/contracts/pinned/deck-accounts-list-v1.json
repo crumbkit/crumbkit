@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "deck/accounts-list/v1",
+  "description": "The accounts, each with a plan that a tagged enum flattened into the row gives.",
+  "type": "object",
+  "properties": {
+    "schema": { "const": "deck/accounts-list/v1" },
+    "dry_run": { "const": true },
+    "data": { "type": "array", "items": { "$ref": "#/$defs/Account" } },
+    "cut": {
+      "type": "object",
+      "properties": {
+        "code": { "type": "string" },
+        "budget": { "type": "integer", "minimum": 0 }
+      },
+      "required": ["code", "budget"],
+      "additionalProperties": false
+    }
+  },
+  "required": ["schema", "data"],
+  "$defs": {
+    "Account": {
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "seats": { "type": "integer", "minimum": 0 },
+        "limits": {
+          "type": "object",
+          "properties": { "daily": { "type": "integer", "minimum": 0 } },
+          "required": ["daily"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["name"],
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": { "plan": { "const": "free" } },
+          "required": ["plan"]
+        },
+        {
+          "type": "object",
+          "properties": { "plan": { "const": "paid" }, "card": { "type": "string" } },
+          "required": ["plan", "card"]
+        }
+      ]
+    }
+  }
+}

@@ -69,7 +69,10 @@ pub struct NoSummary;
 
 /// A listing's summary that a reader does not use. It reads any summary, or
 /// none, and offers the reader nothing to look at. It keeps the summary it
-/// read only so that writing the listing back writes the same summary.
+/// read only so that writing the listing back writes the same summary. A
+/// reader that uses it names `/summary` as an `Exempt` of crumbkit-test's
+/// contract check when the listing's schema has a summary, because the
+/// check's probes otherwise find the summary unread.
 #[derive(Clone, Debug, PartialEq, Eq, Default)]
 pub struct IgnoredSummary(serde_json::Value);
 

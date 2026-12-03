@@ -199,9 +199,9 @@ pub struct Exempt {
 ///    allows more keys reads, and so does the fixture with each `kind` set
 ///    to `zz_probe`.
 ///
-/// Probes 6 to 9 leave alone each property `exempt` names and the keys
-/// below it, such as a summary the reader ignores, and probes 6, 7 and 9
-/// leave alone the keys whose absence crumbkit defines as empty: an
+/// Steps 6, 7 and 8 and the new-kind probe of step 9 leave alone each
+/// property `exempt` names and the keys below it, such as a summary the
+/// reader ignores, and the keys whose absence crumbkit defines as empty: an
 /// envelope's `next`, and
 /// the `causes`, `fields`, `labels`, `related` and `alternatives` of a
 /// failure document, of each entry of `failures`, and of each related
