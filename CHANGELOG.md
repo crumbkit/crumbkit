@@ -5,6 +5,16 @@ format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+### Added
+
+- crumbkit-client: a new crate that reads another crumbkit tool's `--json`
+  documents and failure document into typed results, and tells an absent
+  field from a null one ([behaviour/reading]).
+- crumbkit-test: the off-by-default `contracts` feature adds
+  `check_reader_fixture`, which checks a reader's fixture against a pinned
+  producer schema and probes it with absent, zero and null fields, and
+  `check_vectors` ([behaviour/reading]).
+
 ## [0.6.3](https://github.com/crumbkit/crumbkit/compare/v0.6.2...v0.6.3) - 2026-12-02
 ### Added
 
@@ -2171,6 +2181,7 @@ rustdoc, or at the page in docs/ that describes the behaviour. -->
 [behaviour/checks/end-to-end]: docs/behaviour/checks/end-to-end.md
 [behaviour/checks/recovery-chains]: docs/behaviour/checks/recovery-chains.md
 [behaviour/durable-files]: docs/behaviour/durable-files.md
+[behaviour/reading]: docs/behaviour/reading/README.md
 [behaviour/effects]: docs/behaviour/effects/README.md
 [behaviour/interrupts]: docs/behaviour/interrupts/README.md
 [behaviour/effects/pickers]: docs/behaviour/effects/pickers.md
@@ -2216,5 +2227,5 @@ rustdoc, or at the page in docs/ that describes the behaviour. -->
 [behaviour/usage-log/program]: docs/behaviour/usage-log/program/README.md
 [behaviour/usage-log/report]: docs/behaviour/usage-log/report.md
 [behaviour/usage-log/trace-context]: docs/behaviour/usage-log/trace-context.md
-[project/dependencies]: docs/project/dependencies.md
+[project/dependencies]: docs/project/dependencies/README.md
 [project/testing]: docs/project/testing.md

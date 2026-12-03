@@ -31,7 +31,7 @@ Why: ADR-0180, ADR-0184.
 A tool keeps its own clap derive types and its own `main`, and each part of
 crumbkit works on its own, so a tool adopts only the parts it wants. The
 default build depends on few crates, which `Cargo.toml` lists with a reason
-for each ([dependencies](../../project/dependencies.md)). It enables clap's
+for each ([dependencies](../../project/dependencies/README.md)). It enables clap's
 `help` feature, so a tool built with crumbkit always has `-h` and `--help`.
 
 Each part follows an existing convention:

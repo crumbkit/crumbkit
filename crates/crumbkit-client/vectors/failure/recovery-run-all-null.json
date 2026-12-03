@@ -1,0 +1,15 @@
+{
+  "name": "recovery-run-all-null",
+  "note": "A null all is refused.",
+  "document": {
+    "schema": "board/failure/v1",
+    "code": "board::path::not_found",
+    "message": "nothing is at /zz",
+    "recovery": {
+      "kind": "run",
+      "call": "x",
+      "all": null
+    }
+  },
+  "reads": false
+}

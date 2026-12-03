@@ -1,0 +1,10 @@
+{
+  "name": "no-recovery",
+  "note": "A failure with no recovery is refused.",
+  "document": {
+    "schema": "board/failure/v1",
+    "code": "board::path::not_found",
+    "message": "nothing is at /zz"
+  },
+  "reads": false
+}

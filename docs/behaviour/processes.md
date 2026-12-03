@@ -16,7 +16,7 @@ crumbkit-child, because it prints nothing and parses no command line. It
 takes a `std::process::Command` that the tool built, so the tool still
 chooses the program, its arguments and its environment. On Unix it depends
 on rustix, which crumbkit already uses, and on Windows on process-wrap
-([dependencies](../project/dependencies.md)).
+([dependencies](../project/dependencies/README.md)).
 
 `run` is the one-shot run. The type that holds a started child and its
 group is internal to the crate.

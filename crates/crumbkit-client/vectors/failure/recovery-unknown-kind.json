@@ -1,0 +1,24 @@
+{
+  "name": "recovery-unknown-kind",
+  "note": "A kind this reader does not know keeps every field, including a decimal and a null.",
+  "document": {
+    "schema": "board/failure/v1",
+    "code": "board::path::not_found",
+    "message": "nothing is at /zz",
+    "recovery": {
+      "kind": "wait",
+      "seconds": 1.5,
+      "until": null
+    }
+  },
+  "reads": true,
+  "reading": {
+    "code": "board::path::not_found",
+    "message": "nothing is at /zz",
+    "recovery": {
+      "kind": "wait",
+      "seconds": 1.5,
+      "until": null
+    }
+  }
+}

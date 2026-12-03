@@ -1,0 +1,13 @@
+{
+  "name": "no-code",
+  "note": "A failure with no code is refused.",
+  "document": {
+    "schema": "board/failure/v1",
+    "message": "nothing is at /zz",
+    "recovery": {
+      "kind": "hint",
+      "text": "run `board ls /`"
+    }
+  },
+  "reads": false
+}

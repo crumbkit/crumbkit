@@ -39,3 +39,4 @@ its trace context.
 - [ADR-0099. The types that need no clap](core/README.md)
 - [ADR-0229. Aliases](aliases/README.md)
 - [ADR-0240. Interrupts](interrupts/README.md)
+- [ADR-0265. Reading](reading/README.md)

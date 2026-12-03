@@ -53,12 +53,14 @@ Why: ADR-0003, ADR-0001, ADR-0097, ADR-0043.
 | crumbkit-process | rustix's `process` and `event` features on Unix, beside the `pty` and `termios` features that crumbkit and shelf's tests already use. On Windows it adds process-wrap with only its `std` and `job-object` features, which brings indexmap and the `windows` 0.62 crates, 19 crates in all, with syn 2 for windows-implement. A cold release build of process-wrap with those features took 5 to 9 s for `x86_64-pc-windows-gnu` on aarch64 macOS. process-wrap's Unix dependency nix appears in the lock file and never builds, because crumbkit-process depends on process-wrap on Windows alone. zeroize, with only its `alloc` feature, clears `Input::Bytes` when it drops. The off-by-default `forward` feature adds signal-hook with its `iterator` feature on Unix, which crumbkit-usage already builds. The crate is separate, so only a tool that runs a child and reads its output builds it. |
 | crumbkit-usage | The usage log's dependencies: siphasher, etcetera, jiff and signal-hook, and getrandom on Windows, which proptest already brings into the lock file, because Windows has no `/dev/urandom`. The crate is separate, so only a tool that keeps the log builds them. |
 | crumbkit-durable | rustix's `fs` feature on Unix, for `O_NOFOLLOW` and `O_NONBLOCK`, new outside the workspace. |
+| crumbkit-client | serde alone in the default build, so Board's board-types can re-export its failure types. The `envelope` feature adds serde_json with `raw_value`, and `run` adds crumbkit-process. |
+| crumbkit-test's `contracts` | jsonschema with no default features, at a version from 0.58.5 to 0.61, which brings about 50 crates, such as regex, fancy-regex, referencing and num, into the lock file. The feature is off by default, so only a tool that checks a reader of another tool's documents builds them. |
 | crumbkit-skills | No new dependency. The crate is separate, so only a tool with an agent skill builds its commands. |
 | cargo-crumbkit | crumbkit-usage, so `weigh --usage` reads a tool's log at the path that crumbkit-usage writes it to. It brings siphasher and signal-hook with signal-hook-registry and errno, and getrandom on Windows. A tool's binary never links cargo-crumbkit, so its extra build time falls only on the person who installs it. |
 
 Why: ADR-0003, ADR-0001, ADR-0016, ADR-0027, ADR-0029, ADR-0030, ADR-0033,
 ADR-0042, ADR-0043, ADR-0048, ADR-0102, ADR-0171, ADR-0172,
-ADR-0192, ADR-0240.
+ADR-0192, ADR-0240, ADR-0264.
 
 ## MSRV and toolchain
 

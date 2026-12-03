@@ -1,0 +1,120 @@
+{
+  "name": "every-field",
+  "note": "Every field the schema names.",
+  "document": {
+    "schema": "board/failure/v1",
+    "code": "board::path::not_found",
+    "message": "nothing is at /zz",
+    "recovery": {
+      "kind": "hint",
+      "text": "run `board ls /`"
+    },
+    "key": "/zz",
+    "index": 4,
+    "cause": "a",
+    "causes": [
+      "a",
+      "b"
+    ],
+    "sentence": "Nothing is there.",
+    "fields": {
+      "path": "/zz",
+      "n": [
+        1,
+        -2,
+        true,
+        null
+      ]
+    },
+    "labels": [
+      {
+        "offset": 0,
+        "length": 1,
+        "line": 1,
+        "column": 2,
+        "name": "a.json",
+        "text": "here",
+        "excerpt": {
+          "line": 1,
+          "text": "x"
+        }
+      }
+    ],
+    "related": [
+      {
+        "message": "m",
+        "severity": "warning",
+        "related": [
+          {
+            "message": "n",
+            "severity": "advice"
+          }
+        ]
+      }
+    ],
+    "alternatives": [
+      {
+        "kind": "retry"
+      }
+    ],
+    "url": "https://example.com/"
+  },
+  "reads": true,
+  "reading": {
+    "code": "board::path::not_found",
+    "message": "nothing is at /zz",
+    "recovery": {
+      "kind": "hint",
+      "text": "run `board ls /`"
+    },
+    "key": "/zz",
+    "index": 4,
+    "cause": "a",
+    "causes": [
+      "a",
+      "b"
+    ],
+    "sentence": "Nothing is there.",
+    "fields": {
+      "path": "/zz",
+      "n": [
+        1,
+        -2,
+        true,
+        null
+      ]
+    },
+    "labels": [
+      {
+        "offset": 0,
+        "length": 1,
+        "line": 1,
+        "column": 2,
+        "name": "a.json",
+        "text": "here",
+        "excerpt": {
+          "line": 1,
+          "text": "x"
+        }
+      }
+    ],
+    "related": [
+      {
+        "message": "m",
+        "severity": "warning",
+        "related": [
+          {
+            "message": "n",
+            "severity": "advice"
+          }
+        ]
+      }
+    ],
+    "alternatives": [
+      {
+        "kind": "retry"
+      }
+    ],
+    "url": "https://example.com/"
+  }
+}

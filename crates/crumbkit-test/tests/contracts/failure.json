@@ -1,0 +1,24 @@
+{
+  "schema": "deck/failure/v1",
+  "code": "deck::projects::not_found",
+  "message": "no project zz",
+  "causes": [
+    "a"
+  ],
+  "fields": {
+    "name": "zz"
+  },
+  "recovery": {
+    "kind": "after",
+    "repair": "log in",
+    "then": {
+      "kind": "retry"
+    }
+  },
+  "alternatives": [
+    {
+      "kind": "run",
+      "call": "deck projects list"
+    }
+  ]
+}

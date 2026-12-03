@@ -43,6 +43,12 @@ serde_json = { workspace = true, features = ["std"] }
 # keeps its fields in the order a reader expects: the schema id first. The
 # help check's tests also give leaves row types that derive `Serialize`.
 serde = { workspace = true, features = ["derive"] }
+# The `contracts` feature reads a reader's fixtures as the reader's
+# `crumbkit_client::Answer` and serialises the reading back (ADR-0264).
+crumbkit-client = { workspace = true, features = ["envelope"], optional = true }
+# The `contracts` feature validates a fixture and each probe of it against
+# the pinned producer schema.
+jsonschema = { workspace = true, optional = true }
 
 [dev-dependencies]
 # The help check's tests give leaves row types, which derive `JsonSchema`.
@@ -58,6 +64,16 @@ proptest = { workspace = true, features = ["std"] }
 # Paths with no version, because `cargo publish` then leaves these out and
 # the crates need no publish order among their dev-dependencies (ADR-0012).
 crumbkit-child = { path = "../crumbkit-child" }
+
+[features]
+# `check_reader_fixture` and `check_vectors`, which check a reader of another
+# tool's documents against a producer schema pinned at a version (ADR-0264).
+# Off by default, so a tool that only checks its own conventions builds no
+# JSON Schema validator.
+contracts = ["dep:crumbkit-client", "dep:jsonschema"]
+
+[package.metadata.docs.rs]
+all-features = true
 
 [lints]
 workspace = true

@@ -69,7 +69,7 @@ source. It bans these:
 - duplicate versions, and wildcard version requirements except a
   path-only dev-dependency, which `cargo publish` leaves out;
 - the async runtimes and C build tools that
-  [Dependencies](dependencies.md#admitting-a-dependency) rules out;
+  [Dependencies](dependencies/README.md#admitting-a-dependency) rules out;
 - an executable or a script inside a crate that runs at compile time,
   except the helper scripts that `deny.toml` names with the reason no build
   runs them.

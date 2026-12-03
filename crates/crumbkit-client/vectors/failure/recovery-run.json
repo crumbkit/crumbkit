@@ -1,0 +1,24 @@
+{
+  "name": "recovery-run",
+  "note": "A run recovery.",
+  "document": {
+    "schema": "board/failure/v1",
+    "code": "board::path::not_found",
+    "message": "nothing is at /zz",
+    "recovery": {
+      "kind": "run",
+      "call": "board ls",
+      "all": "path"
+    }
+  },
+  "reads": true,
+  "reading": {
+    "code": "board::path::not_found",
+    "message": "nothing is at /zz",
+    "recovery": {
+      "kind": "run",
+      "call": "board ls",
+      "all": "path"
+    }
+  }
+}
