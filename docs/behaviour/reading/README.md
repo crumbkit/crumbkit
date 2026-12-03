@@ -101,8 +101,9 @@ with copies of the fixture: the minimal copy that the schema allows, each
 optional key deleted and set to its zero, each key set to `null`, each
 required key deleted, an unknown field in every object whose schema allows
 more keys, and an unknown `kind`. A reader that defaults an absent count
-to 0, or reads a `null` as 0, fails the probes. With `SNAPSHOTS=overwrite` and `CRUMBKIT_PRODUCER` naming the
-producer's binary, the check copies the schemas again, once the binary's
-version matches the pin.
+to 0, or reads a `null` as 0, fails the probes. With
+`SNAPSHOTS=overwrite` and `CRUMBKIT_PRODUCER` naming the producer's
+binary, the check copies the schemas again, once the binary's version
+matches the pin.
 
 Why: ADR-0264.

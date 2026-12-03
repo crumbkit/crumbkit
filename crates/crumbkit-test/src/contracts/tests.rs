@@ -346,6 +346,35 @@ impl Data for Contacts {
     type Extras = List;
 }
 
+/// A reader whose first variant defaults `phone` to empty, which the copy
+/// without `phone` fits as well as the second branch of the schema.
+#[derive(Debug, PartialEq, Deserialize, Serialize)]
+#[serde(untagged)]
+enum DefaultingReach {
+    Both {
+        email: String,
+        #[serde(default)]
+        phone: String,
+    },
+    Email {
+        email: String,
+    },
+}
+
+#[derive(Debug, PartialEq, Deserialize, Serialize)]
+struct DefaultingContact {
+    name: String,
+    reach: DefaultingReach,
+}
+
+#[derive(Debug, PartialEq, Deserialize, Serialize)]
+#[serde(transparent)]
+struct DefaultingContacts(Vec<DefaultingContact>);
+impl Data for DefaultingContacts {
+    const SCHEMA: SchemaId = SchemaId::new("deck", "contacts-list", 1);
+    type Extras = List;
+}
+
 #[derive(Debug, PartialEq, Deserialize, Serialize)]
 struct DefaultingPerson {
     name: String,
@@ -510,6 +539,19 @@ fn an_untagged_reader_whose_variants_overlap_passes() {
     // second branch, so the schema requires neither and the reader reads
     // the email-only variant.
     assert_eq!(problems::<Contacts>("contacts.json"), Vec::<String>::new());
+}
+
+#[test]
+fn an_untagged_reader_that_defaults_a_key_another_branch_leaves_out_fails_step_6() {
+    // The copy without `phone` validates through the second branch, so the
+    // zero probe treats `phone` as optional and finds it read as "".
+    let found = problems::<DefaultingContacts>("contacts.json");
+    assert!(
+        found
+            .iter()
+            .any(|problem| problem.starts_with("step 6") && problem.contains("/data/0/reach/phone")),
+        "{found:#?}"
+    );
 }
 
 #[test]

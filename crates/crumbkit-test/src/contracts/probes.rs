@@ -190,14 +190,15 @@ fn is_exempt(pattern: &str, exempt: &[Exempt]) -> bool {
 }
 
 /// Step 6 for one property: an optional property's deleted reading differs
-/// from its zero reading.
+/// from its zero reading. A key that its branch requires counts as optional
+/// when the copy without it still validates against the pinned schema.
 fn zero_probe(document: &Value, property: &Property, judge: &Judge<'_>) -> Option<String> {
     let read = judge.read;
-    if property.required {
+    let deleted = changed(document, &property.pointer, None);
+    if property.required && !(judge.valid)(&deleted) {
         return None;
     }
     let zero = zero_of(document.pointer(&property.pointer)?)?;
-    let deleted = changed(document, &property.pointer, None);
     let zeroed = changed(document, &property.pointer, Some(zero.clone()));
     match (read(&deleted), read(&zeroed)) {
         (Ok(a), Ok(b)) if a == b => Some(format!(
@@ -212,7 +213,7 @@ fn zero_probe(document: &Value, property: &Property, judge: &Judge<'_>) -> Optio
 /// where the property's own schema allows null, its null reading differs
 /// from its deleted reading and from its zero reading. A null that the
 /// property's schema forbids and the document still allows, because the
-/// value then fits another `anyOf` branch, is left alone.
+/// value then fits another `oneOf` or `anyOf` branch, is left alone.
 fn null_probe(document: &Value, property: &Property, judge: &Judge<'_>) -> Option<String> {
     let read = judge.read;
     let current = document.pointer(&property.pointer)?;
@@ -251,7 +252,7 @@ fn null_probe(document: &Value, property: &Property, judge: &Judge<'_>) -> Optio
 
 /// Step 8 for one property: deleting a required key is an error, unless
 /// the copy without it still validates, because the value then fits
-/// another `anyOf` branch.
+/// another `oneOf` or `anyOf` branch.
 fn required_probe(document: &Value, property: &Property, judge: &Judge<'_>) -> Option<String> {
     if !property.required {
         return None;

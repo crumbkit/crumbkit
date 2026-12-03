@@ -188,14 +188,15 @@ pub struct Exempt {
 ///    schema.
 /// 6. For each optional property, the reading with the key deleted differs
 ///    from the reading with the key set to its type's zero: `0`, `""`,
-///    `[]`, `{}` or `false`.
+///    `[]`, `{}` or `false`. A key that only its branch requires counts as
+///    optional when the document without it still validates.
 /// 7. For each property, a document with the key set to `null` that the
 ///    schema refuses does not read. Where the property's own schema allows
 ///    `null`, the reading with `null` differs from the reading with the key
 ///    deleted and from the reading with the key set to its type's zero.
 /// 8. For each required property, the reading with the key deleted is an
 ///    error, unless the document without it still validates because the
-///    value then fits another `anyOf` branch.
+///    value then fits another `oneOf` or `anyOf` branch.
 /// 9. The fixture with `zz_probe: 1` added to every object whose schema
 ///    allows more keys reads, and so does the fixture with each `kind` set
 ///    to `zz_probe`.
