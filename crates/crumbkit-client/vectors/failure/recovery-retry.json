@@ -1,0 +1,20 @@
+{
+  "name": "recovery-retry",
+  "note": "A retry recovery.",
+  "document": {
+    "schema": "board/failure/v1",
+    "code": "board::path::not_found",
+    "message": "nothing is at /zz",
+    "recovery": {
+      "kind": "retry"
+    }
+  },
+  "reads": true,
+  "reading": {
+    "code": "board::path::not_found",
+    "message": "nothing is at /zz",
+    "recovery": {
+      "kind": "retry"
+    }
+  }
+}

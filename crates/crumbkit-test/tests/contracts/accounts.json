@@ -1,0 +1,18 @@
+{
+  "schema": "deck/accounts-list/v1",
+  "data": [
+    {
+      "name": "a",
+      "seats": 3,
+      "limits": {
+        "daily": 10
+      },
+      "plan": "free"
+    },
+    {
+      "name": "b",
+      "plan": "paid",
+      "card": "x"
+    }
+  ]
+}

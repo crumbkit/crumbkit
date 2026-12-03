@@ -1,0 +1,22 @@
+{
+  "name": "recovery-terminal",
+  "note": "A terminal recovery.",
+  "document": {
+    "schema": "board/failure/v1",
+    "code": "board::path::not_found",
+    "message": "nothing is at /zz",
+    "recovery": {
+      "kind": "terminal",
+      "call": "board login"
+    }
+  },
+  "reads": true,
+  "reading": {
+    "code": "board::path::not_found",
+    "message": "nothing is at /zz",
+    "recovery": {
+      "kind": "terminal",
+      "call": "board login"
+    }
+  }
+}

@@ -55,6 +55,8 @@
 mod allow;
 mod budget;
 mod codes;
+#[cfg(feature = "contracts")]
+mod contracts;
 mod documents;
 mod effects;
 mod examples;
@@ -85,6 +87,10 @@ mod weights;
 
 pub use crate::allow::{Allow, Rule};
 pub use crate::budget::Budget;
+#[cfg(feature = "contracts")]
+pub use crate::contracts::{
+    Exempt, PRODUCER_VARIABLE, Pinned, check_reader_fixture, check_vectors,
+};
 pub use crate::documents::{check_document_ids, check_mounts};
 pub use crate::effects::check_effects;
 pub use crate::examples::{Examples, check_examples, example_golden_name};

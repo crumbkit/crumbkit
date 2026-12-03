@@ -1,0 +1,24 @@
+{
+  "schema": "deck/projects-list/v1",
+  "data": [
+    {
+      "name": "a",
+      "tasks_open": 3,
+      "tasks_done": 2,
+      "owner": "ana",
+      "state": {
+        "kind": "open"
+      }
+    },
+    {
+      "name": "b",
+      "tasks_open": null,
+      "owner": null,
+      "state": {
+        "kind": "closed"
+      }
+    }
+  ],
+  "total": 2,
+  "truncated": false
+}

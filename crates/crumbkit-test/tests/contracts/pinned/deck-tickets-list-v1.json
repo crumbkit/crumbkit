@@ -1,0 +1,80 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "deck/tickets-list/v1",
+  "description": "The tickets, each with a state whose first branch refuses the zero of its level and its count.",
+  "type": "object",
+  "properties": {
+    "schema": {
+      "const": "deck/tickets-list/v1"
+    },
+    "dry_run": {
+      "const": true
+    },
+    "data": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Ticket"
+      }
+    }
+  },
+  "required": [
+    "schema",
+    "data"
+  ],
+  "$defs": {
+    "Ticket": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "state": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "level": {
+                  "$ref": "#/$defs/Level"
+                },
+                "count": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              },
+              "required": [
+                "id",
+                "level",
+                "count"
+              ]
+            },
+            {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id"
+              ]
+            }
+          ]
+        }
+      },
+      "required": [
+        "name",
+        "state"
+      ]
+    },
+    "Level": {
+      "type": "string",
+      "enum": [
+        "a",
+        "b"
+      ]
+    }
+  }
+}

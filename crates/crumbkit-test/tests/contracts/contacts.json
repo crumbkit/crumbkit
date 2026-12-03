@@ -1,0 +1,12 @@
+{
+  "schema": "deck/contacts-list/v1",
+  "data": [
+    {
+      "name": "a",
+      "reach": {
+        "email": "a@deck.example",
+        "phone": "555"
+      }
+    }
+  ]
+}

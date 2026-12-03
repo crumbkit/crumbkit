@@ -1,0 +1,15 @@
+{
+  "name": "cause-null",
+  "note": "A null cause is refused.",
+  "document": {
+    "schema": "board/failure/v1",
+    "code": "board::path::not_found",
+    "message": "nothing is at /zz",
+    "recovery": {
+      "kind": "hint",
+      "text": "run `board ls /`"
+    },
+    "cause": null
+  },
+  "reads": false
+}

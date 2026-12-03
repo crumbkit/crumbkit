@@ -92,6 +92,9 @@ These checks read the tool record, failure codes or crumbkit's output:
 - Opt-outs: [`check_opt_outs`] pins the opt-outs and budgets that a tool
   passes to the other checks, with their reasons and costs, in golden
   files.
+- Readers of another tool's documents: the off-by-default `contracts`
+  feature checks a reader's fixtures against the producer's pinned schemas
+  and probes the reader for absent or null fields read as zero.
 
 The [checks docs] describe the checks, the [opt-outs docs] describe
 opt-outs, the [schema commands docs] describe the document checks, and the

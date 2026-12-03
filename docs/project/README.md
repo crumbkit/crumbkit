@@ -5,7 +5,7 @@ checked, tested and released. [Behaviour](../behaviour/README.md) describes
 what crumbkit does for a tool. Each section ends with the records that give
 its reasons.
 
-- [Dependencies and platforms](dependencies.md): what each dependency and
+- [Dependencies and platforms](dependencies/README.md): what each dependency and
   feature adds, the MSRV, and the supported platforms.
 - [Checks](checks.md): lints, the xtask checks and the supply-chain checks.
 - [Testing](testing.md): golden files, end-to-end tests, property tests and
@@ -32,6 +32,7 @@ crumbkit is a virtual workspace.
 | `crates/crumbkit-skills` | The published crate that installs a tool's agent skill. |
 | `crates/crumbkit-markdown` | The published crate that writes a tool's command reference. |
 | `crates/crumbkit-durable` | The published crate that replaces a file atomically and locks a lock file. |
+| `crates/crumbkit-client` | The published crate that reads another crumbkit tool's JSON documents and failure document. |
 | `examples/shelf` | An unpublished example package with a `shelf` binary. |
 | `examples/reading` | An unpublished example package with a `reading` binary that adds a command for each reading list at run time. |
 | `examples/tutorial` | An unpublished package with one `pantry` binary for each step of the [tutorial](../tutorial.md). |

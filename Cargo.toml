@@ -10,6 +10,7 @@ members = [
     "crates/crumbkit-process",
     "crates/crumbkit-markdown",
     "crates/crumbkit-durable",
+    "crates/crumbkit-client",
     "crates/crumbkit-test",
     "crates/cargo-crumbkit",
     "examples/shelf",
@@ -58,6 +59,12 @@ crumbkit-markdown = { version = "0.6.3", path = "crates/crumbkit-markdown" }
 # through crumbkit-durable, which takes a version beside the path for the same
 # reason.
 crumbkit-durable = { version = "0.6.3", path = "crates/crumbkit-durable" }
+# crumbkit-test's `contracts` feature reads a reader's fixtures through
+# crumbkit-client, which takes a version beside the path for the same reason.
+crumbkit-client = { version = "0.6.3", path = "crates/crumbkit-client" }
+# crumbkit-client's `run` feature runs a tool through crumbkit-process, which
+# takes a version beside the path for the same reason.
+crumbkit-process = { version = "0.6.3", path = "crates/crumbkit-process" }
 
 # clap parses the command line of every tool crumbkit serves. The workspace
 # entry enables only `std`. Cargo turns on a feature for every crate in a build
@@ -162,6 +169,14 @@ tracing = { version = "0.1.44", default-features = false }
 # tests use it, for their small test subscriber. tracing already depends on
 # it, so it adds no crate to the build.
 tracing-core = { version = "0.1.36", default-features = false }
+
+# jsonschema validates a reader's fixture against a producer's schema in
+# crumbkit-test's `contracts` feature (ADR-0264). The requirement is a range
+# that admits Board's 0.58.5 and flightdeck's 0.61.2, so neither builds two
+# copies when it adopts the helper. No default features: they fetch remote
+# schemas over HTTP and read files, and the helper validates schemas that
+# reference only themselves.
+jsonschema = { version = ">=0.58.5, <0.62", default-features = false }
 
 # snapbox runs a built binary and compares its output with golden files
 # (ADR-0004, ADR-0005), and crumbkit-test's help golden check and example

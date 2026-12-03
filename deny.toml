@@ -25,6 +25,13 @@ allow = [
     # unicode-ident includes Unicode's character data, which is under the
     # Unicode-3.0 licence.
     "Unicode-3.0",
+    # jsonschema, behind crumbkit-test's `contracts` feature (ADR-0264),
+    # reaches borrow-or-share through referencing and fluent-uri, which is
+    # under MIT-0, MIT without the attribution clause.
+    "MIT-0",
+    # jsonschema's referencing and process-wrap's indexmap reach foldhash
+    # through hashbrown, which is under the zlib licence.
+    "Zlib",
 ]
 # A licence that no dependency uses any more fails the check, so the allow
 # list stays exactly the licences in use.
@@ -62,6 +69,8 @@ deny = [
 # release still fails the check.
 skip = [
     { crate = "syn@2.0.119", reason = "derive_more, which gungraun uses, still depends on syn 2" },
+    { crate = "getrandom@0.3.4", reason = "jsonschema, which crumbkit-test's contracts feature uses (ADR-0264), still depends on getrandom 0.3" },
+    { crate = "r-efi@5.3.0", reason = "getrandom 0.3, which jsonschema still depends on, depends on r-efi 5" },
 ]
 
 # A direct dependency on a crate whose function the standard library provides
@@ -144,3 +153,41 @@ allow-globs = ["test-macros/bin/macro-results.sh"]
 [[bans.build.bypass]]
 crate = "is_executable"
 allow-globs = ["tests/i_am_executable_on_windows.bat"]
+
+# jsonschema, behind crumbkit-test's off-by-default `contracts` feature
+# (ADR-0264), is in the scan through crumbkit-test's dependents, and brings
+# seven crates whose published sources hold scripts that the build check
+# rejects. Each is a helper of the crate's own tests, benchmarks, code
+# generation or wasm runtime, and no build of crumbkit runs it: bit-vec,
+# bytecount, micromap and redox_syscall have no build script that reads it,
+# email_address's file is a Rust test whose first line is `#![cfg(...)]`,
+# and the JavaScript workers of js-sys and wasm-bindgen-macro run only in a
+# wasm build. Each entry allows only those paths, so a script elsewhere in
+# the crate still fails the check.
+[[bans.build.bypass]]
+crate = "bit-vec"
+allow-globs = ["crusader.sh"]
+
+[[bans.build.bypass]]
+crate = "bytecount"
+allow-globs = ["ci/miri.sh"]
+
+[[bans.build.bypass]]
+crate = "email_address"
+allow-globs = ["tests/serde_tests"]
+
+[[bans.build.bypass]]
+crate = "js-sys"
+allow-globs = ["src/futures/task/worker.js"]
+
+[[bans.build.bypass]]
+crate = "micromap"
+allow-globs = ["rebuild_benchmark.sh"]
+
+[[bans.build.bypass]]
+crate = "redox_syscall"
+allow-globs = ["src/scheme/generate.sh"]
+
+[[bans.build.bypass]]
+crate = "wasm-bindgen-macro"
+allow-globs = ["src/worker.js"]

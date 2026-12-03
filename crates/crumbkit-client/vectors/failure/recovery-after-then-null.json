@@ -1,0 +1,15 @@
+{
+  "name": "recovery-after-then-null",
+  "note": "An after recovery with a null then is refused.",
+  "document": {
+    "schema": "board/failure/v1",
+    "code": "board::path::not_found",
+    "message": "nothing is at /zz",
+    "recovery": {
+      "kind": "after",
+      "repair": "r",
+      "then": null
+    }
+  },
+  "reads": false
+}

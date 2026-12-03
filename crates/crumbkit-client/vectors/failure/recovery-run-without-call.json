@@ -1,0 +1,13 @@
+{
+  "name": "recovery-run-without-call",
+  "note": "A known kind with a missing field is refused.",
+  "document": {
+    "schema": "board/failure/v1",
+    "code": "board::path::not_found",
+    "message": "nothing is at /zz",
+    "recovery": {
+      "kind": "run"
+    }
+  },
+  "reads": false
+}

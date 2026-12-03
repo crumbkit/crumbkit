@@ -1,0 +1,22 @@
+{
+  "name": "minimal",
+  "note": "The fewest keys a failure document has.",
+  "document": {
+    "schema": "board/failure/v1",
+    "code": "board::path::not_found",
+    "message": "nothing is at /zz",
+    "recovery": {
+      "kind": "hint",
+      "text": "run `board ls /`"
+    }
+  },
+  "reads": true,
+  "reading": {
+    "code": "board::path::not_found",
+    "message": "nothing is at /zz",
+    "recovery": {
+      "kind": "hint",
+      "text": "run `board ls /`"
+    }
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "name": "recovery-known-kind-added-key",
+  "note": "A key added to a known kind is dropped on read.",
+  "document": {
+    "schema": "board/failure/v1",
+    "code": "board::path::not_found",
+    "message": "nothing is at /zz",
+    "recovery": {
+      "kind": "retry",
+      "after_seconds": 5
+    }
+  },
+  "reads": true,
+  "reading": {
+    "code": "board::path::not_found",
+    "message": "nothing is at /zz",
+    "recovery": {
+      "kind": "retry"
+    }
+  }
+}

@@ -1,0 +1,52 @@
+[package]
+name = "crumbkit-client"
+description = "Reads another crumbkit tool's JSON documents and failure document into typed results, telling an absent field from a null one"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+readme = "README.md"
+keywords = ["cli", "json", "client", "serde", "agents"]
+categories = ["command-line-interface", "parser-implementations"]
+include = ["src/**/*.rs", "vectors/**/*.json", "README.md", "LICENSE-APACHE", "LICENSE-MIT"]
+
+# The default build depends on serde alone, so a crate such as Board's
+# board-types can re-export the failure types and stay buildable with serde
+# and this crate (ADR-0264). The crate depends on no other crumbkit crate
+# unless `run` is on.
+
+[dependencies]
+# serde derives the failure types' readers and writes the hand-written ones.
+# `std` gives the impls for `String`, `Vec` and `BTreeMap`, and `derive` the
+# derives.
+serde = { workspace = true, features = ["std", "derive"] }
+# The `envelope` feature reads a document's top-level keys as raw JSON slots,
+# so it checks `schema` before it parses `data`, whatever the key order.
+# `raw_value` gives `RawValue`, and `std` is needed to build serde_json.
+serde_json = { workspace = true, features = ["std", "raw_value"], optional = true }
+# The `run` feature runs the tool through crumbkit-process, which stops the
+# child at a deadline and keeps its output within byte limits.
+crumbkit-process = { workspace = true, optional = true }
+
+[dev-dependencies]
+# The id tests check that `SchemaId::new` accepts exactly the ids that
+# crumbkit's `Document::new` accepts, so the two copies of the id rules stay
+# equal (ADR-0264). A path with no version, because `cargo publish` leaves a
+# dev-dependency out and the crates then need no publish order (ADR-0012).
+crumbkit = { path = "../crumbkit" }
+# The tests and the doctests of the default build read JSON text, which that
+# build has no `serde_json` for.
+serde_json = { workspace = true, features = ["std", "raw_value"] }
+
+[features]
+# Reading a whole document: `Envelope`, `Answer` and the `read` functions.
+envelope = ["dep:serde_json"]
+# Running a tool and reading its output: `run_tool` and `ToolCall`.
+run = ["envelope", "dep:crumbkit-process"]
+
+[package.metadata.docs.rs]
+all-features = true
+
+[lints]
+workspace = true

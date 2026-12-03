@@ -52,3 +52,5 @@ its reasons.
   the first Ctrl-C, with crumbkit's `interrupt` feature.
 - [Durable files](durable-files.md): replacing a file atomically and
   locking a lock file, with crumbkit-durable.
+- [Reading documents](reading/README.md): reading another tool's documents
+  and failure document with crumbkit-client.
