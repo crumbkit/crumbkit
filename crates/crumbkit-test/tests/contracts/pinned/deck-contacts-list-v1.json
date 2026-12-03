@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "deck/contacts-list/v1",
+  "description": "The contacts, each reached through an untagged enum whose variants overlap.",
+  "type": "object",
+  "properties": {
+    "schema": { "const": "deck/contacts-list/v1" },
+    "dry_run": { "const": true },
+    "data": { "type": "array", "items": { "$ref": "#/$defs/Contact" } }
+  },
+  "required": ["schema", "data"],
+  "$defs": {
+    "Contact": {
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "reach": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": { "email": { "type": "string" }, "phone": { "type": "string" } },
+              "required": ["email", "phone"]
+            },
+            {
+              "type": "object",
+              "properties": { "email": { "type": "string" } },
+              "required": ["email"]
+            }
+          ]
+        }
+      },
+      "required": ["name", "reach"]
+    }
+  }
+}

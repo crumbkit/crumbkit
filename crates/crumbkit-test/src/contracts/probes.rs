@@ -48,9 +48,17 @@ struct Property {
 /// unknown envelope keys, or the error.
 type Reading = Result<(Value, Vec<String>), String>;
 
-/// One probe of steps 6 to 8: given the fixture, a property and the reader,
+/// What a probe of steps 6 to 8 asks about a changed copy of the fixture.
+struct Judge<'a> {
+    /// The reader's reading of the copy.
+    read: &'a dyn Fn(&Value) -> Reading,
+    /// Whether the copy validates against the pinned schema.
+    valid: &'a dyn Fn(&Value) -> bool,
+}
+
+/// One probe of steps 6 to 8: given the fixture, a property and the judge,
 /// the problem it finds.
-type Probe = fn(&Value, &Property, &dyn Fn(&Value) -> Reading) -> Option<String>;
+type Probe = fn(&Value, &Property, &Judge<'_>) -> Option<String>;
 
 /// Reads `document` as `Answer<D>` and writes the reading back.
 fn read<D>(document: &Value) -> Reading
@@ -143,10 +151,15 @@ where
         ("step 7, null probe", null_probe),
         ("step 8, required-key probe", required_probe),
     ];
+    let valid = |value: &Value| validator.is_valid(value);
+    let judge = Judge {
+        read: &read::<D>,
+        valid: &valid,
+    };
     for (step, probe) in steps {
         let problems: Vec<String> = probed
             .iter()
-            .filter_map(|property| probe(document, property, &read::<D>))
+            .filter_map(|property| probe(document, property, &judge))
             .collect();
         if !problems.is_empty() {
             return prefixed(step, problems);
@@ -178,11 +191,8 @@ fn is_exempt(pattern: &str, exempt: &[Exempt]) -> bool {
 
 /// Step 6 for one property: an optional property's deleted reading differs
 /// from its zero reading.
-fn zero_probe(
-    document: &Value,
-    property: &Property,
-    read: &dyn Fn(&Value) -> Reading,
-) -> Option<String> {
+fn zero_probe(document: &Value, property: &Property, judge: &Judge<'_>) -> Option<String> {
+    let read = judge.read;
     if property.required {
         return None;
     }
@@ -198,24 +208,26 @@ fn zero_probe(
     }
 }
 
-/// Step 7 for one property: its null reading differs from its deleted
-/// reading and from its zero reading, and a null the schema forbids does
-/// not read.
-fn null_probe(
-    document: &Value,
-    property: &Property,
-    read: &dyn Fn(&Value) -> Reading,
-) -> Option<String> {
+/// Step 7 for one property: a null the schema refuses does not read, and
+/// where the property's own schema allows null, its null reading differs
+/// from its deleted reading and from its zero reading. A null that the
+/// property's schema forbids and the document still allows, because the
+/// value then fits another `anyOf` branch, is left alone.
+fn null_probe(document: &Value, property: &Property, judge: &Judge<'_>) -> Option<String> {
+    let read = judge.read;
     let current = document.pointer(&property.pointer)?;
     if current.is_null() {
         return None;
     }
-    let nulled = read(&changed(document, &property.pointer, Some(Value::Null)));
-    if property.forbids_null && nulled.is_ok() {
-        return Some(format!(
-            "`{}`: the schema forbids null, and the reader reads a null",
-            property.pointer
-        ));
+    let copy = changed(document, &property.pointer, Some(Value::Null));
+    let nulled = read(&copy);
+    if property.forbids_null {
+        return ((!(judge.valid)(&copy)) && nulled.is_ok()).then(|| {
+            format!(
+                "`{}`: the schema forbids null, and the reader reads a null",
+                property.pointer
+            )
+        });
     }
     let Ok(nulled) = nulled else {
         return None;
@@ -237,23 +249,23 @@ fn null_probe(
         })
 }
 
-/// Step 8 for one property: deleting a required key is an error.
-fn required_probe(
-    document: &Value,
-    property: &Property,
-    read: &dyn Fn(&Value) -> Reading,
-) -> Option<String> {
+/// Step 8 for one property: deleting a required key is an error, unless
+/// the copy without it still validates, because the value then fits
+/// another `anyOf` branch.
+fn required_probe(document: &Value, property: &Property, judge: &Judge<'_>) -> Option<String> {
     if !property.required {
         return None;
     }
-    read(&changed(document, &property.pointer, None))
-        .ok()
-        .map(|_| {
-            format!(
-                "`{}`: the schema requires the key, and the reader reads the document without it",
-                property.pointer
-            )
-        })
+    let copy = changed(document, &property.pointer, None);
+    if (judge.valid)(&copy) {
+        return None;
+    }
+    (judge.read)(&copy).ok().map(|_| {
+        format!(
+            "`{}`: the schema requires the key, and the reader reads the document without it",
+            property.pointer
+        )
+    })
 }
 
 /// Step 9: an added field and an unknown kind read.

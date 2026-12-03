@@ -326,6 +326,27 @@ struct SeatDefaultingAccount {
 accounts_reader!(SeatDefaultingAccounts, SeatDefaultingAccount);
 
 #[derive(Debug, PartialEq, Deserialize, Serialize)]
+#[serde(untagged)]
+enum Reach {
+    Both { email: String, phone: String },
+    Email { email: String },
+}
+
+#[derive(Debug, PartialEq, Deserialize, Serialize)]
+struct Contact {
+    name: String,
+    reach: Reach,
+}
+
+#[derive(Debug, PartialEq, Deserialize, Serialize)]
+#[serde(transparent)]
+struct Contacts(Vec<Contact>);
+impl Data for Contacts {
+    const SCHEMA: SchemaId = SchemaId::new("deck", "contacts-list", 1);
+    type Extras = List;
+}
+
+#[derive(Debug, PartialEq, Deserialize, Serialize)]
 struct DefaultingPerson {
     name: String,
     #[serde(default)]
@@ -481,6 +502,14 @@ fn the_probes_reach_a_row_s_own_field_beside_its_one_of() {
             .any(|problem| problem.starts_with("step 6") && problem.contains("/data/0/seats")),
         "{found:#?}"
     );
+}
+
+#[test]
+fn an_untagged_reader_whose_variants_overlap_passes() {
+    // Without `phone` or with a null `phone`, the contact still fits the
+    // second branch, so the schema requires neither and the reader reads
+    // the email-only variant.
+    assert_eq!(problems::<Contacts>("contacts.json"), Vec::<String>::new());
 }
 
 #[test]

@@ -98,11 +98,10 @@ version and its commit, and a copy of each schema the reader needs, which
 `<tool> schemas show <id> --json` prints. `check_reader_fixture` validates
 a fixture against the pinned schema, reads it, and then probes the reader
 with copies of the fixture: the minimal copy that the schema allows, each
-optional key deleted, set to its zero and set to `null`, each required key
-deleted, an unknown field in every object whose schema allows more keys,
-and an unknown `kind`. A reader
-that defaults an absent count to 0, or reads a `null` as 0, fails the
-probes. With `SNAPSHOTS=overwrite` and `CRUMBKIT_PRODUCER` naming the
+optional key deleted and set to its zero, each key set to `null`, each
+required key deleted, an unknown field in every object whose schema allows
+more keys, and an unknown `kind`. A reader that defaults an absent count
+to 0, or reads a `null` as 0, fails the probes. With `SNAPSHOTS=overwrite` and `CRUMBKIT_PRODUCER` naming the
 producer's binary, the check copies the schemas again, once the binary's
 version matches the pin.
 
