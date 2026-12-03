@@ -115,6 +115,21 @@ fn a_listing_reads_its_keys_and_writes_back_the_same_json() {
 }
 
 #[test]
+fn a_cut_or_next_step_with_a_key_the_envelope_schema_forbids_is_refused() {
+    // crumbkit's envelope schema sets `additionalProperties: false` on
+    // `cut`, each `next` step and each command.
+    let mut cut = listing();
+    cut["cut"] = json!({"code": "c", "budget": 1, "later": 1});
+    assert!(read::<Books>(&cut).is_err());
+    let mut step = listing();
+    step["next"] = json!([{"text": "t", "commands": [], "later": 1}]);
+    assert!(read::<Books>(&step).is_err());
+    let mut command = listing();
+    command["next"] = json!([{"text": "t", "commands": [{"call": "x", "later": 1}]}]);
+    assert!(read::<Books>(&command).is_err());
+}
+
+#[test]
 fn a_listing_with_no_total_reads_as_uncounted_and_writes_no_total() {
     let mut uncounted = listing();
     uncounted.as_object_mut().unwrap().remove("total");
@@ -239,6 +254,16 @@ fn a_listing_summary_is_required_refused_or_ignored_by_its_type() {
     assert!(read::<Summed>(&without).unwrap_err().contains("summary"));
     assert!(read::<Skimmed>(&with).is_ok());
     assert!(read::<Skimmed>(&without).is_ok());
+    // An ignored summary writes back what it read, so the reading of a
+    // listing whose schema requires `summary` still validates.
+    assert_eq!(
+        serde_json::to_value(read::<Skimmed>(&with).unwrap()).unwrap(),
+        with
+    );
+    assert_eq!(
+        serde_json::to_value(read::<Skimmed>(&without).unwrap()).unwrap(),
+        without
+    );
     let mut summed = listing();
     summed["summary"] = json!({"count": 2});
     assert!(read::<Books>(&summed).is_err());

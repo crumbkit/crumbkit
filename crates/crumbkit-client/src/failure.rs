@@ -52,7 +52,9 @@ pub struct Failure {
         skip_serializing_if = "Option::is_none"
     )]
     pub index: Option<u64>,
-    /// The failure's code, such as `board::put::not_found`.
+    /// The failure's code, such as `board::put::not_found`. The readers do
+    /// not check it against the schema's pattern `^[!-~]+$`, so an empty
+    /// code reads.
     pub code: String,
     /// The message, one sentence.
     pub message: String,

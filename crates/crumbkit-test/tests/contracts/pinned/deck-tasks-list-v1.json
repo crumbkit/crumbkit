@@ -1,0 +1,76 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "deck/tasks-list/v1",
+  "description": "The tasks, with a summary.",
+  "type": "object",
+  "properties": {
+    "schema": { "const": "deck/tasks-list/v1" },
+    "dry_run": { "const": true },
+    "data": { "type": "array", "items": { "$ref": "#/$defs/Task" } },
+    "total": { "type": "integer", "minimum": 0 },
+    "truncated": { "type": "boolean" },
+    "summary": {
+      "type": "object",
+      "properties": { "open": { "type": "integer", "minimum": 0 } },
+      "required": ["open"]
+    },
+    "next": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "text": { "type": "string" },
+          "commands": {
+            "type": "array",
+            "items": {
+              "oneOf": [
+                {
+                  "type": "object",
+                  "properties": { "call": { "type": "string" } },
+                  "required": ["call"],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": { "run": { "type": "string" } },
+                  "required": ["run"],
+                  "additionalProperties": false
+                }
+              ]
+            }
+          }
+        },
+        "required": ["text", "commands"],
+        "additionalProperties": false
+      }
+    },
+    "cut": {
+      "type": "object",
+      "properties": {
+        "code": { "type": "string" },
+        "budget": { "type": "integer", "minimum": 0 }
+      },
+      "required": ["code", "budget"],
+      "additionalProperties": false
+    }
+  },
+  "required": ["schema", "data", "truncated", "summary"],
+  "$defs": {
+    "Task": {
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "assignee": { "anyOf": [{ "$ref": "#/$defs/Person" }, { "type": "null" }] }
+      },
+      "required": ["title", "assignee"]
+    },
+    "Person": {
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "hours": { "type": "integer", "minimum": 0 }
+      },
+      "required": ["name"]
+    }
+  }
+}

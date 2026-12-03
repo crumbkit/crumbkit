@@ -11,7 +11,9 @@ use serde::{Deserialize, Deserializer, Serialize, Serializer};
 /// The failure schema allows strings, integers, booleans, `null`, arrays
 /// and objects in `fields`. [`FieldValue::Decimal`] holds a number with a
 /// fraction or an exponent, which a later producer may put in a recovery of
-/// a new kind, so such a recovery still reads (ADR-0264).
+/// a new kind, so such a recovery still reads (ADR-0264). The readers also
+/// accept a `Decimal` in `fields`, where the schema has no such number,
+/// because one type reads both places.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(untagged)]
 pub enum FieldValue {

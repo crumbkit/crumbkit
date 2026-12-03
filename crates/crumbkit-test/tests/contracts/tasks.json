@@ -1,0 +1,37 @@
+{
+  "schema": "deck/tasks-list/v1",
+  "data": [
+    {
+      "title": "t",
+      "assignee": {
+        "name": "ana",
+        "hours": 2
+      }
+    },
+    {
+      "title": "u",
+      "assignee": null
+    }
+  ],
+  "truncated": false,
+  "summary": {
+    "open": 1
+  },
+  "next": [
+    {
+      "text": "See more",
+      "commands": [
+        {
+          "call": "deck tasks list --page 2"
+        },
+        {
+          "run": "open https://deck.example/tasks"
+        }
+      ]
+    }
+  ],
+  "cut": {
+    "code": "deck::output::over_budget",
+    "budget": 4096
+  }
+}

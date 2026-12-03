@@ -7,17 +7,26 @@ use serde_json::{Map, Value};
 
 use super::Exempt;
 
-/// The keys whose absence crumbkit defines as empty, which the zero, null
-/// and new-kind probes leave alone: an envelope's `next` and a failure's
-/// arrays and map, which crumbkit prints only when they hold something.
-const EMPTY_WHEN_ABSENT: [&str; 6] = [
-    "/next",
-    "*/causes",
-    "*/fields",
-    "*/labels",
-    "*/related",
-    "*/alternatives",
-];
+/// The keys of a failure whose absence crumbkit defines as empty, because
+/// crumbkit prints them only when they hold something.
+const FAILURE_EMPTY_WHEN_ABSENT: [&str; 5] =
+    ["causes", "fields", "labels", "related", "alternatives"];
+
+/// Reports whether crumbkit defines the absence of the key at `pattern` as
+/// empty: an envelope's `next`, or one of [`FAILURE_EMPTY_WHEN_ABSENT`] in
+/// a failure document, in a batch's or prose result's `failures`, or in a
+/// related failure at any depth.
+pub(super) fn is_empty_when_absent(pattern: &str) -> bool {
+    if pattern == "/next" {
+        return true;
+    }
+    let mut rest = pattern.strip_prefix("/failures/*").unwrap_or(pattern);
+    while let Some(inner) = rest.strip_prefix("/related/*") {
+        rest = inner;
+    }
+    rest.strip_prefix('/')
+        .is_some_and(|key| FAILURE_EMPTY_WHEN_ABSENT.contains(&key))
+}
 
 /// One property of the fixture that the schema describes.
 #[derive(Debug)]
@@ -30,6 +39,9 @@ struct Property {
     required: bool,
     /// Whether the schema forbids `null` for it.
     forbids_null: bool,
+    /// Whether it sits under a `oneOf` or `anyOf` branch, which the minimal
+    /// copy leaves whole.
+    in_branch: bool,
 }
 
 /// What reading a document gave: the reading written back as JSON with its
@@ -90,12 +102,12 @@ where
         Err(error) => return vec![format!("step 3, fixture reads cleanly: {error}")],
     };
     let mut properties = Vec::new();
-    walk(schema, schema, document, "", &mut properties);
+    walk(schema, schema, document, "", false, &mut properties);
     let mut minimal = document.clone();
     for property in properties
         .iter()
         .rev()
-        .filter(|property| !property.required)
+        .filter(|property| !property.required && !property.in_branch)
     {
         delete(&mut minimal, &property.pointer);
     }
@@ -142,7 +154,7 @@ where
     }
     prefixed(
         "step 9, new-field and new-kind probes",
-        new_probes::<D>(document, exempt),
+        new_probes::<D>(schema, document, exempt),
     )
 }
 
@@ -154,15 +166,14 @@ fn prefixed(step: &str, problems: Vec<String>) -> Vec<String> {
         .collect()
 }
 
-/// Reports whether the probes leave the property with `pattern` alone.
+/// Reports whether the probes leave the property with `pattern` alone: a
+/// reader's exemption covers its pointer and every key below it.
 fn is_exempt(pattern: &str, exempt: &[Exempt]) -> bool {
-    exempt.iter().any(|exempt| exempt.pointer == pattern)
-        || EMPTY_WHEN_ABSENT
-            .iter()
-            .any(|known| match known.strip_prefix('*') {
-                Some(suffix) => pattern.ends_with(suffix),
-                None => pattern == *known,
-            })
+    exempt.iter().any(|exempt| {
+        pattern
+            .strip_prefix(exempt.pointer)
+            .is_some_and(|rest| rest.is_empty() || rest.starts_with('/'))
+    }) || is_empty_when_absent(pattern)
 }
 
 /// Step 6 for one property: an optional property's deleted reading differs
@@ -246,17 +257,17 @@ fn required_probe(
 }
 
 /// Step 9: an added field and an unknown kind read.
-fn new_probes<D>(document: &Value, exempt: &[Exempt]) -> Vec<String>
+fn new_probes<D>(schema: &Value, document: &Value, exempt: &[Exempt]) -> Vec<String>
 where
     D: Data + Serialize,
     D::Extras: Serialize,
 {
     let mut problems = Vec::new();
     let mut widened = document.clone();
-    add_probe_field(&mut widened);
+    add_probe_field(schema, Some(schema), &mut widened);
     if let Err(error) = read::<D>(&widened) {
         problems.push(format!(
-            "the fixture with `zz_probe: 1` in every object does not read: {error}"
+            "the fixture with `zz_probe: 1` in every object whose schema allows more keys does not read: {error}"
         ));
     }
     let mut kinds = Vec::new();
@@ -338,12 +349,23 @@ fn pattern_of(pointer: &str) -> String {
 }
 
 /// Adds a property to `out` for each key of `instance` that `node`
-/// describes, and walks into each one. Nodes under `oneOf` and `anyOf` are
-/// left whole, because a key that one branch makes optional another may
+/// describes, and walks into each one. At a `oneOf` or `anyOf` node it
+/// walks the branch that `instance` fits, and marks what it finds there as
+/// in a branch, because a key that one branch makes optional another may
 /// require.
-fn walk(root: &Value, node: &Value, instance: &Value, pointer: &str, out: &mut Vec<Property>) {
+fn walk(
+    root: &Value,
+    node: &Value,
+    instance: &Value,
+    pointer: &str,
+    in_branch: bool,
+    out: &mut Vec<Property>,
+) {
     let node = resolve(root, node);
     if node.get("oneOf").is_some() || node.get("anyOf").is_some() {
+        if let Some(branch) = branch(root, node, instance) {
+            walk(root, branch, instance, pointer, true, out);
+        }
         return;
     }
     match instance {
@@ -367,18 +389,96 @@ fn walk(root: &Value, node: &Value, instance: &Value, pointer: &str, out: &mut V
                     pointer: child.clone(),
                     required: required.contains(&key.as_str()),
                     forbids_null: forbids_null(sub),
+                    in_branch,
                 });
-                walk(root, sub, value, &child, out);
+                walk(root, sub, value, &child, in_branch, out);
             }
         }
         Value::Array(items) => {
             if let Some(item) = node.get("items") {
                 for (index, value) in items.iter().enumerate() {
-                    walk(root, item, value, &format!("{pointer}/{index}"), out);
+                    let child = format!("{pointer}/{index}");
+                    walk(root, item, value, &child, in_branch, out);
                 }
             }
         }
         _ => {}
+    }
+}
+
+/// Returns the first `oneOf` or `anyOf` branch of `node` that `instance`
+/// fits, as [`fits`] judges.
+fn branch<'a>(root: &'a Value, node: &'a Value, instance: &Value) -> Option<&'a Value> {
+    node.get("oneOf")
+        .or_else(|| node.get("anyOf"))
+        .and_then(Value::as_array)?
+        .iter()
+        .find(|branch| fits(root, branch, instance))
+}
+
+/// Reports whether `instance` fits `node` by the keywords that tell
+/// branches apart: `const`, `enum`, `type`, `required`, a closed object's
+/// keys, and the `const` or `enum` of each property. It checks nothing
+/// else, so it can pick a branch that full validation would refuse.
+fn fits(root: &Value, node: &Value, instance: &Value) -> bool {
+    let node = resolve(root, node);
+    if let Some(constant) = node.get("const") {
+        return constant == instance;
+    }
+    if let Some(Value::Array(values)) = node.get("enum") {
+        return values.contains(instance);
+    }
+    if let Some(kind) = node.get("type")
+        && !allows_type(kind, instance)
+    {
+        return false;
+    }
+    let Value::Object(fields) = instance else {
+        return true;
+    };
+    let properties = node.get("properties").and_then(Value::as_object);
+    let required = node.get("required").and_then(Value::as_array);
+    if required.is_some_and(|names| {
+        names
+            .iter()
+            .filter_map(Value::as_str)
+            .any(|name| !fields.contains_key(name))
+    }) {
+        return false;
+    }
+    if node.get("additionalProperties") == Some(&Value::Bool(false))
+        && fields
+            .keys()
+            .any(|key| !properties.is_some_and(|known| known.contains_key(key)))
+    {
+        return false;
+    }
+    fields.iter().all(|(key, value)| {
+        let Some(sub) = properties.and_then(|known| known.get(key)) else {
+            return true;
+        };
+        let sub = resolve(root, sub);
+        if sub.get("const").is_none() && sub.get("enum").is_none() {
+            return true;
+        }
+        fits(root, sub, value)
+    })
+}
+
+/// Reports whether the schema `type` keyword `kind` allows `instance`.
+fn allows_type(kind: &Value, instance: &Value) -> bool {
+    let allows = |name: &str| match instance {
+        Value::Null => name == "null",
+        Value::Bool(_) => name == "boolean",
+        Value::Number(number) => name == "number" || (name == "integer" && !number.is_f64()),
+        Value::String(_) => name == "string",
+        Value::Array(_) => name == "array",
+        Value::Object(_) => name == "object",
+    };
+    match kind {
+        Value::String(name) => allows(name),
+        Value::Array(names) => names.iter().filter_map(Value::as_str).any(allows),
+        _ => true,
     }
 }
 
@@ -470,14 +570,39 @@ fn added_keys(input: &Value, output: &Value, pointer: &str, problems: &mut Vec<S
     }
 }
 
-/// Adds `zz_probe: 1` to every object in `value`.
-fn add_probe_field(value: &mut Value) {
+/// Adds `zz_probe: 1` to every object in `value` whose schema `node` allows
+/// more keys. An object whose node sets `additionalProperties: false`, such
+/// as an envelope's `cut` or a `next` step, gets none, because the producer
+/// promises no new key there. An object that no node describes gets one.
+fn add_probe_field(root: &Value, node: Option<&Value>, value: &mut Value) {
+    let node = node.map(|node| resolve(root, node));
+    let node = match node {
+        Some(node) if node.get("oneOf").is_some() || node.get("anyOf").is_some() => {
+            branch(root, node, value)
+        }
+        other => other,
+    };
     match value {
         Value::Object(map) => {
-            map.values_mut().for_each(add_probe_field);
-            map.insert("zz_probe".to_owned(), Value::from(1));
+            let properties = node
+                .and_then(|node| node.get("properties"))
+                .and_then(Value::as_object);
+            for (key, child) in map.iter_mut() {
+                let sub = properties.and_then(|known| known.get(key));
+                add_probe_field(root, sub, child);
+            }
+            let closed =
+                node.and_then(|node| node.get("additionalProperties")) == Some(&Value::Bool(false));
+            if !closed {
+                map.insert("zz_probe".to_owned(), Value::from(1));
+            }
         }
-        Value::Array(items) => items.iter_mut().for_each(add_probe_field),
+        Value::Array(items) => {
+            let item = node.and_then(|node| node.get("items"));
+            for child in items {
+                add_probe_field(root, item, child);
+            }
+        }
         _ => {}
     }
 }

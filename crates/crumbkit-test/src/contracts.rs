@@ -153,8 +153,9 @@ fn output(binary: &str, args: &[&str]) -> Result<Vec<u8>, String> {
     Ok(ran.stdout)
 }
 
-/// A property that the zero, null and new-kind probes of
-/// [`check_reader_fixture`] leave alone, with the reason.
+/// A property that the zero, null, required-key and new-kind probes of
+/// [`check_reader_fixture`] leave alone, together with every key below it,
+/// with the reason.
 ///
 /// `pointer` is a JSON pointer into the fixture in which `*` stands for any
 /// array index, such as `/data/*/mounts`.
@@ -180,7 +181,8 @@ pub struct Exempt {
 /// 2. The fixture validates against the schema.
 /// 3. The fixture reads as `Answer<D>`, with no unknown envelope keys.
 /// 4. A copy with every property the schema does not require removed
-///    validates and reads. Nodes under `oneOf` and `anyOf` are left whole.
+///    validates and reads. Nodes under `oneOf` and `anyOf` are left whole;
+///    the later probes walk the branch each value fits.
 /// 5. What the reader read from the fixture and from the minimal copy
 ///    writes back with no key the input lacked, and validates against the
 ///    schema.
@@ -193,12 +195,17 @@ pub struct Exempt {
 ///    `null` does not read.
 /// 8. For each required property, the reading with the key deleted is an
 ///    error.
-/// 9. The fixture with `zz_probe: 1` added to every object reads, and so
-///    does the fixture with each `kind` set to `zz_probe`.
+/// 9. The fixture with `zz_probe: 1` added to every object whose schema
+///    allows more keys reads, and so does the fixture with each `kind` set
+///    to `zz_probe`.
 ///
-/// Probes 6, 7 and 9 leave alone each property `exempt` names, and the
-/// keys whose absence crumbkit defines as empty: an envelope's `next` and a
-/// failure's `causes`, `fields`, `labels`, `related` and `alternatives`.
+/// Probes 6 to 9 leave alone each property `exempt` names and the keys
+/// below it, such as a summary the reader ignores, and probes 6, 7 and 9
+/// leave alone the keys whose absence crumbkit defines as empty: an
+/// envelope's `next`, and
+/// the `causes`, `fields`, `labels`, `related` and `alternatives` of a
+/// failure document, of each entry of `failures`, and of each related
+/// failure.
 ///
 /// List each canned answer of a shell-script fake of the producer as a
 /// fixture too, so the check validates what the fake prints.

@@ -27,7 +27,7 @@ pub struct List {
 /// one, the `next` steps, and `cut`.
 ///
 /// `S` reads `summary`. [`NoSummary`], the default, refuses a `summary`
-/// key, and [`IgnoredSummary`] reads any summary and keeps nothing. Any
+/// key, and [`IgnoredSummary`] reads any summary or none. Any
 /// other `S` is the summary's type, and a listing without `summary` is then
 /// refused.
 #[derive(Clone, Debug, PartialEq)]
@@ -68,9 +68,10 @@ pub struct Prose {
 pub struct NoSummary;
 
 /// A listing's summary that a reader does not use. It reads any summary, or
-/// none, and keeps nothing.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
-pub struct IgnoredSummary;
+/// none, and offers the reader nothing to look at. It keeps the summary it
+/// read only so that writing the listing back writes the same summary.
+#[derive(Clone, Debug, PartialEq, Eq, Default)]
+pub struct IgnoredSummary(serde_json::Value);
 
 /// A listing's `total`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -81,8 +82,10 @@ pub enum Total {
     Counted(u64),
 }
 
-/// The output budget's cut of a result.
+/// The output budget's cut of a result. A key that crumbkit's envelope
+/// schema does not give `cut` is refused, as the schema forbids it.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Cut {
     /// The over-budget code.
     pub code: String,
@@ -90,8 +93,10 @@ pub struct Cut {
     pub budget: u64,
 }
 
-/// A next step of a listing.
+/// A next step of a listing. A key that crumbkit's envelope schema does not
+/// give a step is refused, as the schema forbids it.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Next {
     /// The sentence or phrase that the text prints for the step.
     pub text: String,
@@ -126,13 +131,14 @@ impl Serialize for NoSummary {
 
 impl<'de> Deserialize<'de> for IgnoredSummary {
     fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        serde::de::IgnoredAny::deserialize(deserializer).map(|_| Self)
+        // A missing summary reaches this as a unit, which reads as `null`.
+        serde_json::Value::deserialize(deserializer).map(Self)
     }
 }
 
 impl Serialize for IgnoredSummary {
     fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        serializer.serialize_unit()
+        self.0.serialize(serializer)
     }
 }
 
@@ -169,7 +175,7 @@ impl<S: DeserializeOwned> Sealed for Listing<S> {
             .map_or(Total::Uncounted, Total::Counted);
         let truncated = slots.require("truncated")?;
         // A listing type without a summary prints no `summary` key, and
-        // `NoSummary` and `IgnoredSummary` read the missing key as a unit.
+        // `NoSummary` and `IgnoredSummary` read the missing key from a unit.
         // Any other summary type is required.
         let summary = if let Some(summary) = slots.take_as::<S>("summary")? {
             summary
