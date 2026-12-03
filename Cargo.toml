@@ -196,7 +196,7 @@ zeroize = { version = "1.9.1", default-features = false, features = ["alloc"] }
 # job with `TerminateJobObject`, all without unsafe code in crumbkit. The entry
 # enables no feature, and crumbkit-process enables only `std` and
 # `job-object`.
-process-wrap = { version = "10.0.1", default-features = false }
+process-wrap = { version = "11.0.0", default-features = false }
 
 # gungraun runs crumbkit's benchmarks under Valgrind and fails the nightly
 # lane when a benchmark goes over its limit on instructions or allocations
