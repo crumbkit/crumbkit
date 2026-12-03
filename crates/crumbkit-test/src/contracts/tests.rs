@@ -9,9 +9,9 @@ use crumbkit_client::{Data, IgnoredSummary, Listing, SchemaId};
 use serde::{Deserialize, Deserializer, Serialize};
 
 use super::probes::is_empty_when_absent;
+use super::{Exempt, Pinned, check, check_vectors};
 
 mod branches;
-use super::{Exempt, Pinned, check, check_vectors};
 
 fn dir() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/contracts")

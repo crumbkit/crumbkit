@@ -196,7 +196,10 @@ fn is_exempt(pattern: &str, exempt: &[Exempt]) -> bool {
 
 /// Step 6 for one property: an optional property's deleted reading differs
 /// from its zero reading. A key that its branch requires counts as optional
-/// when the copy without it still validates against the pinned schema.
+/// when the copy without it still validates against the pinned schema. When
+/// such a key's own schema refuses the zero, the reading of the copy
+/// without the key instead must write no key that the copy lacks and no
+/// value where it holds `null`.
 fn zero_probe(document: &Value, property: &Property, judge: &Judge<'_>) -> Option<String> {
     let read = judge.read;
     let deleted = changed(document, &property.pointer, None);

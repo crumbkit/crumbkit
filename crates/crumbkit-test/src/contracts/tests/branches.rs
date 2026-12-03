@@ -228,9 +228,9 @@ fn an_untagged_reader_that_defaults_a_key_another_branch_leaves_out_fails_step_6
 
 #[test]
 fn an_untagged_reader_whose_branch_refuses_the_zero_passes() {
-    // Without `level`, and with `level: ""`, the state fits only the second
-    // branch, so both copies read as `Plain` and the zero probe leaves
-    // `level` alone.
+    // Without `level` or `count`, and with either set to a zero its schema
+    // refuses, the state fits only the second branch, so the reader reads
+    // `Plain` and writes no key the copy lacks.
     assert_eq!(problems::<Tickets>("tickets.json"), Vec::<String>::new());
 }
 
