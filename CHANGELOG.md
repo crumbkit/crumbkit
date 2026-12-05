@@ -7,10 +7,9 @@ the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 ### Added
 
-- cargo-crumbkit: `cargo crumbkit schemas list` lists every JSON document that
-  cargo crumbkit prints, and `cargo crumbkit schemas show` prints each one's
-  JSON Schema, so a tool browser that loads a crumbkit tool through these
-  commands, such as flightdeck, can load cargo crumbkit.
+- cargo-crumbkit: `cargo crumbkit schemas list` lists the JSON documents that
+  cargo crumbkit prints, and `schemas show` prints each one's JSON Schema, so
+  a tool browser such as flightdeck can load cargo crumbkit.
 
 - crumbkit-client: a new crate that reads another crumbkit tool's `--json`
   documents and failure document into typed results, and tells an absent
