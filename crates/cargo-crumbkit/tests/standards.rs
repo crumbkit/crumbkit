@@ -1,0 +1,402 @@
+//! The checks that crumbkit's standards.toml adopts crumbkit's own standard
+//! for cargo-crumbkit, the one program that crumbkit publishes: the adoption
+//! map binds each rule of the profiles of the crumbkit crates that
+//! cargo-crumbkit uses, follows cargo-crumbkit's dependencies and the
+//! workspace version, points every binding and exception at files that
+//! exist, and CI runs `trew validate` on it.
+//!
+//! The library crates and the examples of the workspace are what the
+//! profiles describe, so the map leaves them out and records that choice as
+//! an exception to KIT-7.
+
+#![cfg(test)]
+#![expect(
+    clippy::disallowed_methods,
+    reason = "the tests read the repository's declarations, as trew does, and run cargo metadata"
+)]
+
+use std::collections::BTreeSet;
+use std::path::{Path, PathBuf};
+use std::process::Command;
+
+use serde_json::{Map, Value};
+use toml::de::{DeTable, DeValue};
+
+/// The program whose dependencies choose the profiles.
+const PROGRAM: &str = "cargo-crumbkit";
+
+/// The first crumbkit release whose tag holds profiles, and so the oldest
+/// version the map can name.
+const FIRST_PROFILES_RELEASE: (u64, u64, u64) = (0, 6, 5);
+
+/// Each profile of crumbkit's standard with the prefix of its rule ids. The
+/// `crumbkit` profile's ids are `KIT-<number>`, so it comes last.
+const PROFILES: [(&str, &str); 4] = [
+    ("crumbkit-durable", "KIT-DUR-"),
+    ("crumbkit-process", "KIT-PROC-"),
+    ("crumbkit-skills", "KIT-SKILL-"),
+    ("crumbkit", "KIT-"),
+];
+
+/// The trew release that the `profiles` job of ci.yml runs, and the SHA-256
+/// of its Linux binary.
+const TREW_RELEASE: &str = "v0.2.0";
+const TREW_SHA256: &str = "5cf41bb4c3931287f9e492dc2b442fc87d1521fcfe484a5e299c543385b82228";
+
+/// The repository's root, two levels above this package.
+fn root() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
+}
+
+/// Returns the text of the file `name` under the repository root.
+fn text(name: &str) -> String {
+    std::fs::read_to_string(root().join(name))
+        .unwrap_or_else(|error| panic!("{name} is in the repository: {error}"))
+}
+
+/// Returns the TOML file `name` under the repository root as JSON, so the
+/// tests look values up with `serde_json`. A datetime becomes its text, and
+/// an integer or a float becomes its text too, because no declaration these
+/// tests read holds a number.
+fn document(name: &str) -> Value {
+    let text = text(name);
+    let table = DeTable::parse(&text)
+        .unwrap_or_else(|error| panic!("{name} is valid TOML: {error}"))
+        .into_inner();
+    json_table(&table)
+}
+
+/// Returns `table` as a JSON object.
+fn json_table(table: &DeTable<'_>) -> Value {
+    Value::Object(
+        table
+            .iter()
+            .map(|(key, value)| (key.get_ref().to_string(), json(value.get_ref())))
+            .collect::<Map<String, Value>>(),
+    )
+}
+
+/// Returns `value` as JSON.
+fn json(value: &DeValue<'_>) -> Value {
+    match value {
+        DeValue::String(text) => Value::String(text.to_string()),
+        DeValue::Integer(number) => Value::String(number.as_str().to_owned()),
+        DeValue::Float(number) => Value::String(number.as_str().to_owned()),
+        DeValue::Boolean(flag) => Value::Bool(*flag),
+        DeValue::Datetime(datetime) => Value::String(datetime.to_string()),
+        DeValue::Array(values) => {
+            Value::Array(values.iter().map(|item| json(item.get_ref())).collect())
+        }
+        DeValue::Table(table) => json_table(table),
+    }
+}
+
+/// Returns the string that `value` holds under `key`.
+fn string<'a>(value: &'a Value, key: &str) -> &'a str {
+    value[key]
+        .as_str()
+        .unwrap_or_else(|| panic!("{value} gives no string `{key}`"))
+}
+
+/// Returns the strings of the array that `value` holds under `key`.
+fn strings(value: &Value, key: &str) -> Vec<String> {
+    value[key]
+        .as_array()
+        .map(|items| {
+            items
+                .iter()
+                .filter_map(|item| item.as_str().map(str::to_owned))
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
+/// Returns the tables of the array of tables `key` in `value`.
+fn tables<'a>(value: &'a Value, key: &str) -> Vec<&'a Value> {
+    value[key]
+        .as_array()
+        .map(|items| items.iter().collect())
+        .unwrap_or_default()
+}
+
+/// Returns the profile whose rules `rule` belongs to.
+fn profile_of(rule: &str) -> &'static str {
+    PROFILES
+        .iter()
+        .find(|(_, prefix)| {
+            rule.strip_prefix(prefix)
+                .is_some_and(|rest| !rest.is_empty() && rest.chars().all(|c| c.is_ascii_digit()))
+        })
+        .map_or_else(
+            || panic!("{rule} belongs to no profile of crumbkit's standard"),
+            |(profile, _)| *profile,
+        )
+}
+
+/// Returns the ids of the rules that the index standards/crumbkit.toml
+/// lists for the profiles that crumbkit-standards.toml adopts.
+fn adopted_rules() -> BTreeSet<String> {
+    let profiles = strings(&document("crumbkit-standards.toml"), "profiles");
+    let index = document("standards/crumbkit.toml");
+    index["rules"]
+        .as_object()
+        .expect("the index lists its rules under [rules]")
+        .keys()
+        .filter(|rule| profiles.iter().any(|profile| profile == profile_of(rule)))
+        .cloned()
+        .collect()
+}
+
+/// Returns the version `0.6.5` as `(0, 6, 5)`.
+fn version(text: &str) -> (u64, u64, u64) {
+    let parts: Vec<u64> = text
+        .split('.')
+        .map(|part| {
+            part.parse()
+                .unwrap_or_else(|error| panic!("{text} is a version: {error}"))
+        })
+        .collect();
+    match parts[..] {
+        [major, minor, patch] => (major, minor, patch),
+        _ => panic!("{text} is a version of three numbers"),
+    }
+}
+
+#[test]
+fn standards_toml_adopts_crumbkits_standard_with_its_index() {
+    let standards = document("standards.toml");
+    assert_eq!(string(&standards, "schema"), "trew/standards/v1");
+    assert_eq!(string(&standards, "repository"), "crumbkit/crumbkit");
+    assert_eq!(string(&standards, "set"), "crumbkit/standards");
+    let adopted: Vec<(&str, &str)> = tables(&standards, "adopt")
+        .into_iter()
+        .map(|adopt| (string(adopt, "file"), string(adopt, "index")))
+        .collect();
+    assert_eq!(
+        adopted,
+        [("crumbkit-standards.toml", "standards/crumbkit.toml")]
+    );
+    let index = document("standards/crumbkit.toml");
+    assert_eq!(string(&index, "schema"), "trew/index/v2");
+    assert_eq!(string(&index, "standard"), "crumbkit");
+    assert_eq!(string(&index, "source"), "crumbkit/crumbkit");
+    let map = document("crumbkit-standards.toml");
+    assert_eq!(string(&map, "schema"), "crumbkit/adoption/v1");
+    assert_eq!(
+        string(&map["standards"], "commit"),
+        string(&index, "commit"),
+        "the map and the index name the same crumbkit commit"
+    );
+}
+
+#[test]
+fn the_map_names_a_release_with_profiles_that_is_not_later_than_the_workspace_version() {
+    let map = document("crumbkit-standards.toml");
+    let adopted = version(string(&map["standards"], "version"));
+    let workspace = version(env!("CARGO_PKG_VERSION"));
+    assert!(
+        adopted >= FIRST_PROFILES_RELEASE,
+        "crumbkit-standards.toml names {adopted:?}, and the first release with profiles is {FIRST_PROFILES_RELEASE:?}"
+    );
+    assert!(
+        adopted <= workspace,
+        "crumbkit-standards.toml names {adopted:?}, which is later than the workspace version {workspace:?}"
+    );
+}
+
+#[test]
+fn crumbkit_standards_toml_binds_each_rule_of_each_adopted_profile_once() {
+    let map = document("crumbkit-standards.toml");
+    let bound: Vec<String> = tables(&map, "binding")
+        .into_iter()
+        .map(|binding| string(binding, "rule").to_owned())
+        .collect();
+    let unique: BTreeSet<String> = bound.iter().cloned().collect();
+    assert_eq!(
+        bound.len(),
+        unique.len(),
+        "a rule is bound twice: {bound:?}"
+    );
+    assert_eq!(unique, adopted_rules());
+}
+
+/// Returns each crumbkit crate with a profile that a package of the
+/// workspace names as a normal or build dependency, the packages chosen by
+/// `keep`. A dev-dependency and a crate that only another crate brings in
+/// do not count (KIT-7).
+fn profiled_dependencies(keep: impl Fn(&str) -> bool) -> BTreeSet<String> {
+    let output = Command::new(env!("CARGO"))
+        .args([
+            "metadata",
+            "--format-version",
+            "1",
+            "--no-deps",
+            "--offline",
+        ])
+        .current_dir(root())
+        .output()
+        .expect("cargo starts");
+    assert!(output.status.success(), "{output:?}");
+    let metadata: Value =
+        serde_json::from_slice(&output.stdout).expect("cargo metadata prints JSON");
+    metadata["packages"]
+        .as_array()
+        .expect("a packages array")
+        .iter()
+        .filter(|package| package["name"].as_str().is_some_and(&keep))
+        .flat_map(|package| package["dependencies"].as_array().into_iter().flatten())
+        .filter(|dependency| dependency["kind"].is_null() || dependency["kind"] == "build")
+        .filter_map(|dependency| dependency["name"].as_str())
+        .filter(|name| PROFILES.iter().any(|(profile, _)| profile == name))
+        .map(str::to_owned)
+        .collect()
+}
+
+#[test]
+fn the_map_adopts_the_profile_of_each_crumbkit_crate_that_cargo_crumbkit_uses() {
+    let profiles: BTreeSet<String> = strings(&document("crumbkit-standards.toml"), "profiles")
+        .into_iter()
+        .collect();
+    assert_eq!(
+        profiles,
+        profiled_dependencies(|name| name == PROGRAM),
+        "crumbkit-standards.toml's `profiles` names each crumbkit crate with a profile that \
+         cargo-crumbkit names as a normal or build dependency"
+    );
+}
+
+#[test]
+fn a_kit_7_exception_records_each_profile_that_only_the_rest_of_the_workspace_brings() {
+    let map = document("crumbkit-standards.toml");
+    let profiles: BTreeSet<String> = strings(&map, "profiles").into_iter().collect();
+    let left_out: BTreeSet<String> = profiled_dependencies(|_| true)
+        .difference(&profiles)
+        .cloned()
+        .collect();
+    let excepted = tables(&map, "exception")
+        .into_iter()
+        .find(|exception| string(exception, "rule") == "KIT-7");
+    match excepted {
+        Some(exception) => {
+            assert!(
+                !left_out.is_empty(),
+                "the KIT-7 exception excuses nothing, because the workspace names no profiled \
+                 crate that cargo-crumbkit does not"
+            );
+            let reason = string(exception, "reason");
+            for crate_name in &left_out {
+                assert!(
+                    reason.contains(crate_name.as_str()),
+                    "the KIT-7 exception's reason names {crate_name}, which the rest of the \
+                     workspace names and the map leaves out: {reason}"
+                );
+            }
+        }
+        None => assert!(
+            left_out.is_empty(),
+            "the workspace names {left_out:?}, which the map leaves out without a KIT-7 exception"
+        ),
+    }
+}
+
+#[test]
+fn every_binding_owner_and_exception_path_exists_and_every_exception_explains_itself() {
+    let map = document("crumbkit-standards.toml");
+    let bound: BTreeSet<String> = tables(&map, "binding")
+        .into_iter()
+        .map(|binding| string(binding, "rule").to_owned())
+        .collect();
+    let mut missing = Vec::new();
+    for binding in tables(&map, "binding") {
+        assert!(!strings(binding, "checks").is_empty(), "{binding}");
+        assert!(!string(binding, "note").is_empty(), "{binding}");
+        for owner in strings(binding, "owners") {
+            if !root().join(&owner).exists() {
+                missing.push(format!("{}: {owner}", string(binding, "rule")));
+            }
+        }
+    }
+    for exception in tables(&map, "exception") {
+        let rule = string(exception, "rule");
+        assert!(
+            bound.contains(rule),
+            "the exception to {rule} names a rule that the map binds"
+        );
+        for key in ["owner", "reason", "correction"] {
+            assert!(!string(exception, key).is_empty(), "{rule}: {key}");
+        }
+        let paths = strings(exception, "paths");
+        assert!(!paths.is_empty(), "the exception to {rule} names its paths");
+        for path in paths {
+            if !root().join(&path).exists() {
+                missing.push(format!("{rule}: {path}"));
+            }
+        }
+    }
+    assert!(missing.is_empty(), "these files do not exist: {missing:?}");
+}
+
+/// Returns the `path` of each entry of the `disallowed-methods` and
+/// `disallowed-types` lists of the clippy configuration `name`.
+fn disallowed(name: &str) -> BTreeSet<String> {
+    let config = document(name);
+    ["disallowed-methods", "disallowed-types"]
+        .into_iter()
+        .flat_map(|key| tables(&config, key))
+        .map(|entry| string(entry, "path").to_owned())
+        .collect()
+}
+
+#[test]
+fn clippy_toml_holds_each_entry_of_each_adopted_profiles_fragment() {
+    let held = disallowed("clippy.toml");
+    for profile in strings(&document("crumbkit-standards.toml"), "profiles") {
+        let fragment = format!("baseline/clippy/{profile}.toml");
+        if !root().join(&fragment).exists() {
+            continue;
+        }
+        let wanted = disallowed(&fragment);
+        let lacking: Vec<&String> = wanted.difference(&held).collect();
+        assert!(
+            lacking.is_empty(),
+            "clippy.toml lacks {lacking:?} of {fragment}"
+        );
+    }
+}
+
+/// Returns the text of the job `name` of ci.yml, up to the comment that
+/// opens the next job.
+fn job<'a>(ci: &'a str, name: &str) -> &'a str {
+    ci.split_once(&format!("\n  {name}:\n"))
+        .and_then(|(_, rest)| rest.split("\n\n  # ").next())
+        .unwrap_or_else(|| panic!("ci.yml has a `{name}` job"))
+}
+
+#[test]
+fn the_profiles_job_runs_trew_validate_with_the_pinned_trew_release() {
+    let ci = text(".github/workflows/ci.yml");
+    let profiles = job(&ci, "profiles");
+    assert!(
+        profiles.contains(&format!(
+            "https://github.com/crumbkit/trew/releases/download/{TREW_RELEASE}/trew-x86_64-unknown-linux-gnu"
+        )),
+        "the `profiles` job downloads trew {TREW_RELEASE}: {profiles}"
+    );
+    assert!(
+        profiles.contains(&format!("SHA256: {TREW_SHA256}")),
+        "the `profiles` job checks trew's binary against its SHA-256: {profiles}"
+    );
+    assert!(
+        profiles.contains("sha256sum -c -"),
+        "the `profiles` job checks the SHA-256 before it runs trew: {profiles}"
+    );
+    assert!(
+        profiles.contains("\"$RUNNER_TEMP/trew\" validate"),
+        "the `profiles` job runs `trew validate`: {profiles}"
+    );
+    let gate = job(&ci, "gate");
+    assert!(
+        gate.contains("needs: [lane, crumbkit, profiles]"),
+        "the gate waits for the `profiles` job: {gate}"
+    );
+}
