@@ -138,7 +138,7 @@ checksum = "175812e0be2bccb6abe50bb8d566126198344f707e304f45c648fd8f2cc0365e"
 
 [[package]]
 name = "cargo-crumbkit"
-version = "0.6.4"
+version = "0.6.5"
 dependencies = [
  "clap",
  "crumbkit",
@@ -252,7 +252,7 @@ dependencies = [
 
 [[package]]
 name = "crumbkit"
-version = "0.6.4"
+version = "0.6.5"
 dependencies = [
  "clap",
  "clap_complete",
@@ -276,7 +276,7 @@ dependencies = [
 
 [[package]]
 name = "crumbkit-aliases"
-version = "0.6.4"
+version = "0.6.5"
 dependencies = [
  "clap",
  "crumbkit",
@@ -289,7 +289,7 @@ dependencies = [
 
 [[package]]
 name = "crumbkit-benches"
-version = "0.6.4"
+version = "0.6.5"
 dependencies = [
  "crumbkit-usage",
  "gungraun",
@@ -298,7 +298,7 @@ dependencies = [
 
 [[package]]
 name = "crumbkit-child"
-version = "0.6.4"
+version = "0.6.5"
 dependencies = [
  "clap",
  "crumbkit",
@@ -308,7 +308,7 @@ dependencies = [
 
 [[package]]
 name = "crumbkit-client"
-version = "0.6.4"
+version = "0.6.5"
 dependencies = [
  "crumbkit",
  "crumbkit-process",
@@ -318,7 +318,7 @@ dependencies = [
 
 [[package]]
 name = "crumbkit-derive"
-version = "0.6.4"
+version = "0.6.5"
 dependencies = [
  "crumbkit",
  "proc-macro2",
@@ -328,7 +328,7 @@ dependencies = [
 
 [[package]]
 name = "crumbkit-durable"
-version = "0.6.4"
+version = "0.6.5"
 dependencies = [
  "rustix",
  "tempfile",
@@ -336,7 +336,7 @@ dependencies = [
 
 [[package]]
 name = "crumbkit-markdown"
-version = "0.6.4"
+version = "0.6.5"
 dependencies = [
  "crumbkit",
  "serde",
@@ -345,7 +345,7 @@ dependencies = [
 
 [[package]]
 name = "crumbkit-process"
-version = "0.6.4"
+version = "0.6.5"
 dependencies = [
  "process-wrap",
  "rustix",
@@ -355,7 +355,7 @@ dependencies = [
 
 [[package]]
 name = "crumbkit-skills"
-version = "0.6.4"
+version = "0.6.5"
 dependencies = [
  "clap",
  "crumbkit",
@@ -368,7 +368,7 @@ dependencies = [
 
 [[package]]
 name = "crumbkit-test"
-version = "0.6.4"
+version = "0.6.5"
 dependencies = [
  "clap",
  "crumbkit",
@@ -386,7 +386,7 @@ dependencies = [
 
 [[package]]
 name = "crumbkit-usage"
-version = "0.6.4"
+version = "0.6.5"
 dependencies = [
  "clap",
  "crumbkit",
@@ -1083,7 +1083,7 @@ dependencies = [
 
 [[package]]
 name = "reading"
-version = "0.6.4"
+version = "0.6.5"
 dependencies = [
  "clap",
  "crumbkit",
@@ -1307,7 +1307,7 @@ dependencies = [
 
 [[package]]
 name = "shelf"
-version = "0.6.4"
+version = "0.6.5"
 dependencies = [
  "clap",
  "crumbkit",
@@ -1493,7 +1493,7 @@ checksum = "db97caf9d906fbde555dd62fa95ddba9eecfd14cb388e4f491a66d74cd5fb79a"
 
 [[package]]
 name = "tutorial"
-version = "0.6.4"
+version = "0.6.5"
 dependencies = [
  "clap",
  "crumbkit",
@@ -1528,7 +1528,7 @@ checksum = "7dd6e30e90baa6f72411720665d41d89b9a3d039dc45b8faea1ddd07f617f6af"
 
 [[package]]
 name = "units"
-version = "0.6.4"
+version = "0.6.5"
 dependencies = [
  "crumbkit",
 ]
@@ -1762,7 +1762,7 @@ checksum = "1ebf944e87a7c253233ad6766e082e3cd714b5d03812acc24c318f549614536e"
 
 [[package]]
 name = "xtask"
-version = "0.6.4"
+version = "0.6.5"
 dependencies = [
  "clap",
 ]
