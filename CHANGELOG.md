@@ -10,7 +10,10 @@ the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - cargo-crumbkit: `cargo crumbkit schemas list` lists the JSON documents that
   cargo crumbkit prints, and `schemas show` prints each one's JSON Schema, so
   a tool browser such as flightdeck can load cargo crumbkit.
-
+- crumbkit: the repository publishes the rules each crate brings as
+  profiles under `profiles/`, with clippy fragments under
+  `baseline/clippy/`, which a repository adopts with a
+  `crumbkit-standards.toml` map ([standards/adoption]).
 - crumbkit-client: a new crate that reads another crumbkit tool's `--json`
   documents and failure document into typed results, and tells an absent
   field from a null one ([behaviour/reading]).
@@ -2233,3 +2236,4 @@ rustdoc, or at the page in docs/ that describes the behaviour. -->
 [behaviour/usage-log/trace-context]: docs/behaviour/usage-log/trace-context.md
 [project/dependencies]: docs/project/dependencies/README.md
 [project/testing]: docs/project/testing.md
+[standards/adoption]: docs/standards/adoption.md

@@ -11,6 +11,8 @@
   considered.
 - [Standards](standards/README.md) lists the rules that crumbkit's code and
   docs follow, and the lint, check or review that enforces each one.
+  [Adoption](standards/adoption.md) says how a program that uses a crumbkit
+  crate adopts the rules that the crate brings.
 
 Each fact in these docs, the READMEs, the changelog and the rustdoc has one
 home, which [Documentation](project/documentation.md) names.

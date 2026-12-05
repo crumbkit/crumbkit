@@ -1,0 +1,34 @@
+# crumbkit
+
+A program adopts this profile when it names `crumbkit` in the
+`[dependencies]` or `[build-dependencies]` of a package in its workspace.
+The profile also covers `crumbkit-derive`, which crumbkit's `derive` feature
+brings, and `crumbkit-test`, whose checks the rules below name.
+[docs/standards/adoption.md](../docs/standards/adoption.md) says how a
+repository adopts the profiles.
+
+## test
+
+| ID | Group | Rule | Check |
+| --- | --- | --- | --- |
+| KIT-1 | `interface` | The program mounts crumbkit's built-in `commands list`, `schemas list` and `schemas show` at their fixed paths below its root, with crumbkit's argument types and documents, so a program that reads tools can load it. | `check_mounts`; the queries `COMMANDS_LIST`, `SCHEMAS_LIST` and `SCHEMAS_SHOW` of `crumbkit::queries`, `<tool> commands list --json --full --all --no-input`, `<tool> schemas list --json --full --all --no-input` and `<tool> schemas show --json --no-input -- <id>...` for every id that `schemas list` names, at most 100 ids a call, each exit with 0; `flightdeck open <tool>` loads the tool |
+| KIT-2 | `interface` | `main` parses with `crumbkit::parse` and prints every result through `crumbkit::finish`, or through `crumbkit_child::hand_over` for a command that hands the terminal to another program. Every command prints a crumbkit `Document`, and a `list` command returns a `Listing` paged by `Page`. | `check_help`, `check_document_ids`, `check_listings` |
+| KIT-3 | `errors` | Every failure implements crumbkit's `Failure`, preferably with `#[derive(Failure)]`, so it has a stable `Code` and a `Recovery` that names the next step. A code's area is a noun from the domain, never a module name or a verb. | `check_recoveries`, `check_twins`, and review of each new code's area |
+| KIT-4 | `interface` | Each JSON document's schema is pinned in a golden file. Removing, renaming or retyping a field raises the document's version. | `check_schema_goldens` |
+| KIT-5 | `interface` | The program's `Help` gives every visible `Leaf` an example, its effects and its document. Every command that changes something declares its effects and takes `--dry-run` and `--yes` where crumbkit puts them. | `check_help`, `check_effects`, `check_examples` |
+| KIT-6 | `testing` | The program's tests run every crumbkit-test check that applies to it, through `crumbkit_test::conventions!` or by calling each `check_*` function. Each opt-out is an `Allow` with a reason, and `check_opt_outs` pins the list in a golden file. | the crumbkit-test checks, and `check_opt_outs` |
+| KIT-7 | `dependencies` | The adoption map's `profiles` name every crumbkit crate that has a profile and that a package of the workspace names in its `[dependencies]` or `[build-dependencies]`, and no other crate. A crate that only another crate brings in, or that only `[dev-dependencies]` names, does not count. | in `cargo metadata --format-version 1 --no-deps`, each workspace package's `dependencies` entries whose `kind` is `null` or `"build"`, compared by name with the map's `profiles` |
+
+## Reasons
+
+- KIT-1: A program that reads tools, such as flightdeck, learns a tool from
+  these three commands, and refuses a tool that lacks one.
+  `check_mounts` checks the paths of the commands a tool mounts, but passes
+  a tool that mounts none, so the run of each command is the check.
+- KIT-3: An agent recovers from a failure by matching its code and running
+  the next step that the failure names.
+- KIT-6: Each check fails with every problem it finds, so a new program can
+  turn the checks on one at a time. An opt-out that excuses nothing fails its
+  check, so opt-outs disappear with the commands they covered.
+- KIT-7: A repository takes a crate's rules when it takes the crate, so a
+  map that misses a crate also misses its rules.

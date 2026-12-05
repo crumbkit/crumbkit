@@ -1,7 +1,8 @@
 # The fast lane of ADR-0011 and ADR-0260. The lane job runs the shared Rust
-# lane, the crumbkit job runs the checks that the shared lane lacks, and the
-# gate job reports whether both passed. A push to main runs them again on the
-# merged code, and also runs the tests on macOS.
+# lane, the crumbkit job runs the checks that the shared lane lacks, the
+# profiles job checks the rules that crumbkit publishes for its adopters, and
+# the gate job reports whether all three passed. A push to main runs them
+# again on the merged code, and also runs the tests on macOS.
 name: CI
 
 on:
@@ -120,13 +121,37 @@ jobs:
       # again alone, without `forward`, as an adopter's default build has it.
       - run: cargo nextest run -p crumbkit-process --profile ci
 
+  # The profiles job checks the standard that crumbkit publishes for its
+  # adopters: every row of profiles/*.md has an ID and a concern group that
+  # crumbkit/standards lists, which is what trew's write-index needs to build
+  # an adopter's index from a release tag. It runs crumbkit/standards'
+  # bin/rule-groups at a pinned commit, in a job of its own, so the second
+  # checkout never sits in the workspace that the crumbkit job checks.
+  profiles:
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
+    permissions:
+      contents: read # actions/checkout reads both repositories.
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          path: crumbkit
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: crumbkit/standards
+          ref: d43f3261290cea722e7283d0df301bbe4111ee4c
+          persist-credentials: false
+          path: standards
+      - run: standards/bin/rule-groups crumbkit
+
   # The repository ruleset requires this one check, so a job that joins the
   # fast lane joins this job's `needs` and the ruleset stays the same. The job
   # runs even when a needed job failed or was cancelled, and it fails unless
   # every needed job succeeded. A skipped job fails it too, because a skipped
   # job ran none of its checks.
   gate:
-    needs: [lane, crumbkit]
+    needs: [lane, crumbkit, profiles]
     if: always()
     runs-on: ubuntu-slim
     timeout-minutes: 5

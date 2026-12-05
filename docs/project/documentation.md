@@ -12,6 +12,7 @@ right. This page names each home.
 | How crumbkit behaves for a tool, where rustdoc has no single item to hold it | A page under [`docs/behaviour/`](../behaviour/README.md), which links to the rustdoc items instead of restating them. |
 | How the repository is built, checked, tested and released | A page under `docs/project/`. |
 | The rules that code and docs follow | [`docs/standards/`](../standards/README.md), where each rule has an ID and names its gate. |
+| The rules that an adopter of a crumbkit crate follows | The crate's profile under [`profiles/`](../../profiles), where each rule has an ID, a concern group and a check. [Adoption](../standards/adoption.md) says how a repository adopts them. |
 | Why a choice was made | Its [decision record](../decisions/README.md), which is frozen once it is on `main` (DOCS-6). Each section of a page ends with a `Why:` line that cites the records behind it. |
 | What changed | `CHANGELOG.md`, which follows Keep a Changelog. |
 | Exact output, such as help pages, footers and failure lines | Golden files and constants. |
