@@ -14,7 +14,6 @@ the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `profiles/`, with clippy fragments under `baseline/clippy/`, which a
   repository adopts with a `crumbkit-standards.toml` map
   ([standards/adoption]).
-
 - crumbkit-client: a new crate that reads another crumbkit tool's `--json`
   documents and failure document into typed results, and tells an absent
   field from a null one ([behaviour/reading]).
