@@ -5,6 +5,11 @@ a lint, an xtask check, or review where no tool reaches. A rule that cites a
 decision record leaves its reason to that record in `docs/decisions/`, and a
 rule that cites none states its reason itself.
 
+These rules govern crumbkit's own repository. The rules that a program
+which uses a crumbkit crate follows are the profiles under
+[`profiles/`](../../profiles), and [Adoption](adoption.md) says how a
+repository adopts them.
+
 ## Rust
 
 - **RUST-1.** Code builds without warnings (ADR-0009). The lints are in the root `Cargo.toml`, and every package inherits them through `[lints] workspace = true`. Gate: `CARGO_BUILD_WARNINGS=deny cargo clippy --workspace --all-targets --all-features` in the shared lane's `clippy` step; in the `crumbkit` job of `ci.yml`, `cargo clippy --workspace --all-targets` on the workspace's default build, where shelf turns on crumbkit's `miette` and `tracing` together, and `cargo hack clippy --workspace --each-feature --all-targets` on each feature of each package alone; and on Windows the workspace run in the `windows` job of `scheduled.yml` (CI-4). ADR-0011, ADR-0260 and ADR-0261 say which code each build covers.

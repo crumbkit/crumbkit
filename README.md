@@ -48,6 +48,15 @@ the API, and the [changelog](CHANGELOG.md) names each breaking change. Each
 release pull request runs cargo-semver-checks against the last published
 version. A patch release, such as 0.1.1, makes no breaking change.
 
+## Rules for adopters
+
+Each crate that brings rules has a profile under [profiles/](profiles),
+such as [profiles/crumbkit.md](profiles/crumbkit.md), with clippy
+fragments under [baseline/clippy/](baseline/clippy). A repository adopts
+them with a `crumbkit-standards.toml` map, as
+[docs/standards/adoption.md](docs/standards/adoption.md) describes, and
+each release tag holds the profiles of that release.
+
 ## Licence
 
 Licensed under either of [Apache License, Version 2.0](LICENSE-APACHE) or

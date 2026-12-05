@@ -1,0 +1,16 @@
+# The clippy.toml entries of the crumbkit-durable profile. A program copies
+# them into its clippy.toml's disallowed-methods list. Code that must call
+# one, such as a test that builds a broken file, suppresses the lint with
+# #[expect] and a reason.
+
+disallowed-methods = [
+    # KIT-DUR-1
+    { path = "std::fs::rename", reason = "replace a file through crumbkit_durable::write_atomically" },
+    { path = "std::fs::copy", reason = "replace a file through crumbkit_durable::write_atomically" },
+    { path = "std::fs::hard_link", reason = "replace a file through crumbkit_durable::write_atomically" },
+    # KIT-DUR-2
+    { path = "std::fs::File::lock", reason = "lock through crumbkit_durable::PathLock" },
+    { path = "std::fs::File::try_lock", reason = "lock through crumbkit_durable::PathLock" },
+    { path = "std::fs::File::lock_shared", reason = "lock through crumbkit_durable::PathLock" },
+    { path = "std::fs::File::try_lock_shared", reason = "lock through crumbkit_durable::PathLock" },
+]

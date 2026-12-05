@@ -1,8 +1,8 @@
 # The fast lane of ADR-0011 and ADR-0260. The lane job runs the shared Rust
 # lane, the crumbkit job runs the checks that the shared lane lacks, the
 # profiles job checks the rules that crumbkit publishes for its adopters, and
-# the gate job reports whether all three passed. A push to main runs them again on the
-# merged code, and also runs the tests on macOS.
+# the gate job reports whether all three passed. A push to main runs them
+# again on the merged code, and also runs the tests on macOS.
 name: CI
 
 on:

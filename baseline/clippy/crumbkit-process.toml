@@ -1,0 +1,21 @@
+# The clippy.toml entries of the crumbkit-process profile. A program copies
+# them into its clippy.toml's disallowed-methods and disallowed-types lists.
+# `std::process::Command::new` stays allowed, because the program builds the
+# command that crumbkit_process::run takes. A command that hands the
+# terminal to a child goes through crumbkit_child::hand_over, and a test
+# that runs the built binary suppresses the lint with #[expect] and a reason.
+
+disallowed-methods = [
+    # KIT-PROC-1
+    { path = "std::process::Command::spawn", reason = "run the child through crumbkit_process::run" },
+    { path = "std::process::Command::status", reason = "run the child through crumbkit_process::run" },
+    { path = "std::process::Command::output", reason = "run the child through crumbkit_process::run" },
+    { path = "tokio::process::Command::spawn", reason = "run the child through crumbkit_process::run", allow-invalid = true },
+    { path = "tokio::process::Command::status", reason = "run the child through crumbkit_process::run", allow-invalid = true },
+    { path = "tokio::process::Command::output", reason = "run the child through crumbkit_process::run", allow-invalid = true },
+]
+
+disallowed-types = [
+    # KIT-PROC-1
+    { path = "std::process::Child", reason = "let crumbkit_process::run hold the child, which owns its deadline and reaping" },
+]
