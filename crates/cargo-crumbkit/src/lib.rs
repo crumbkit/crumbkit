@@ -26,11 +26,15 @@ mod weigh;
 
 use std::process::ExitCode;
 
+use crumbkit::schemas::{SCHEMAS_LIST, SCHEMAS_SHOW};
+
 // These items exist for the binary in `main.rs` and for the crate's own
 // tests, so they stay out of the documentation.
 #[doc(hidden)]
 pub use crate::cli::{ALLOW, Cli, TOOL};
-use crate::cli::{CargoCommand, CommandsCommand, CrumbkitCommand, SKILL, ToolSkillCommand};
+use crate::cli::{
+    CargoCommand, CommandsCommand, CrumbkitCommand, SKILL, SchemasCommand, ToolSkillCommand,
+};
 
 #[cfg(test)]
 mod tests;
@@ -77,6 +81,18 @@ pub fn run() -> ExitCode {
                     let result = crumbkit::commands::list(&mut output, &TOOL, &args);
                     let document = crumbkit::commands::COMMANDS_LIST;
                     crumbkit::finish(output, document, result)
+                }
+            },
+            // `schemas list` and `schemas show` read the command tree through
+            // `&mut output`, so each runs before `finish`.
+            CrumbkitCommand::Schemas { command } => match command.into_inner() {
+                SchemasCommand::List(args) => {
+                    let result = crumbkit::schemas::list(&mut output, &TOOL, &args);
+                    crumbkit::finish(output, SCHEMAS_LIST, result)
+                }
+                SchemasCommand::Show(args) => {
+                    let result = crumbkit::schemas::show(&mut output, &TOOL, &args);
+                    crumbkit::finish(output, SCHEMAS_SHOW, result)
                 }
             },
         },

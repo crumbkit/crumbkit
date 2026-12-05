@@ -29,6 +29,7 @@ Measure and explore tools built with crumbkit
 - [`cargo crumbkit tool-skill`](#cargo-crumbkit-tool-skill): Draft and check a tool's agent skill
 - [`cargo crumbkit skills`](#cargo-crumbkit-skills): Install cargo crumbkit's own skill
 - [`cargo crumbkit commands`](#cargo-crumbkit-commands): Explore cargo crumbkit's commands
+- [`cargo crumbkit schemas`](#cargo-crumbkit-schemas): Explore the JSON documents it prints
 
 ## `cargo crumbkit weigh`
 
@@ -282,3 +283,65 @@ cargo crumbkit commands list
 
 - `path`: The command line that runs the command, such as `shelf books list`.
 - `about`: The command's one-line description, or its full description when it has no one-line description.
+
+## `cargo crumbkit schemas`
+
+Explore the JSON documents it prints
+
+### Commands
+
+- [`cargo crumbkit schemas list`](#cargo-crumbkit-schemas-list): List the JSON documents that cargo crumbkit prints, with a description of each
+- [`cargo crumbkit schemas show`](#cargo-crumbkit-schemas-show): Print the JSON Schema of each document
+
+## `cargo crumbkit schemas list`
+
+List the JSON documents that cargo crumbkit prints, with a description of each
+
+### Arguments
+
+- `--limit <N>`: Print at most this many rows. Default: `25`.
+- `--all`: Print every row
+
+### Examples
+
+List every document that cargo crumbkit prints.
+
+```sh
+cargo crumbkit schemas list
+```
+
+### Columns
+
+- `id`: The document's id, such as `shelf/books-list/v1`, which `schemas show` takes.
+- `kind`: output when a command prints the document with its schema id, unwrapped when a command prints it without the envelope that holds its schema id, and file when it is a file format that users write and no command prints.
+- `form`: stream when a command prints the document as a stream, one document on each line as each row arrives, and document when a command prints it once or it is a file format.
+- `description`: What the document holds, in one line.
+
+### Columns that `--long` adds
+
+- `commands`: The command lines that print the document. It is empty for the failure document, which every command prints when it fails with --json, and for a file format.
+
+Effects: read-only, closed-world.
+
+## `cargo crumbkit schemas show`
+
+Print the JSON Schema of each document
+
+### Arguments
+
+- `<ID>`: The ids of the documents that `schemas list` lists, separated by spaces. Required. Takes more than one value.
+
+### Examples
+
+Print the JSON Schema of the document that weigh prints.
+
+```sh
+cargo crumbkit schemas show crumbkit/weigh/v1
+```
+
+### Columns
+
+- `id`: The document's id, such as `shelf/books-list/v1`.
+- `schema`: The document's 2020-12 JSON Schema.
+
+Effects: read-only, closed-world.
