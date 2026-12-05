@@ -5,10 +5,8 @@ a lint, an xtask check, or review where no tool reaches. A rule that cites a
 decision record leaves its reason to that record in `docs/decisions/`, and a
 rule that cites none states its reason itself.
 
-These rules govern crumbkit's own repository. The rules that a program
-which uses a crumbkit crate follows are the profiles under
-[`profiles/`](../../profiles), and [Adoption](adoption.md) says how a
-repository adopts them.
+These rules govern crumbkit's own repository. [Adoption](adoption.md)
+covers the rules for a program that uses a crumbkit crate.
 
 ## Rust
 

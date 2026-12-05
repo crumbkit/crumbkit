@@ -1,7 +1,8 @@
 # crumbkit
 
-A program adopts this profile when its workspace depends on `crumbkit`. The
-profile also covers `crumbkit-derive`, which crumbkit's `derive` feature
+A program adopts this profile when it names `crumbkit` in the
+`[dependencies]` or `[build-dependencies]` of a package in its workspace.
+The profile also covers `crumbkit-derive`, which crumbkit's `derive` feature
 brings, and `crumbkit-test`, whose checks the rules below name.
 [docs/standards/adoption.md](../docs/standards/adoption.md) says how a
 repository adopts the profiles.
@@ -10,13 +11,13 @@ repository adopts the profiles.
 
 | ID | Group | Rule | Check |
 | --- | --- | --- | --- |
-| KIT-1 | `interface` | The program mounts crumbkit's built-in `commands list`, `schemas list` and `schemas show` at their fixed paths below its root, with crumbkit's argument types and documents, so a program that reads tools can load it. | `check_mounts`; `<tool> commands list --json --full --all --no-input`, `<tool> schemas list --json --full --all --no-input` and `<tool> schemas show <id>... --json` each exit with 0; `flightdeck open <tool>` loads the tool |
+| KIT-1 | `interface` | The program mounts crumbkit's built-in `commands list`, `schemas list` and `schemas show` at their fixed paths below its root, with crumbkit's argument types and documents, so a program that reads tools can load it. | `check_mounts`; the queries of `crumbkit::queries`, `<tool> commands list --json --full --all --no-input`, `<tool> schemas list --json --full --all --no-input` and `<tool> schemas show --json --no-input -- <id>...` for every id that `schemas list` names, each exit with 0; `flightdeck open <tool>` loads the tool |
 | KIT-2 | `interface` | `main` parses with `crumbkit::parse` and prints every result through `crumbkit::finish`, or through `crumbkit_child::hand_over` for a command that hands the terminal to another program. Every command prints a crumbkit `Document`, and a `list` command returns a `Listing` paged by `Page`. | `check_help`, `check_document_ids`, `check_listings` |
 | KIT-3 | `errors` | Every failure implements crumbkit's `Failure`, preferably with `#[derive(Failure)]`, so it has a stable `Code` and a `Recovery` that names the next step. A code's area is a noun from the domain, never a module name or a verb. | `check_recoveries`, `check_twins`, and review of each new code's area |
 | KIT-4 | `interface` | Each JSON document's schema is pinned in a golden file. Removing, renaming or retyping a field raises the document's version. | `check_schema_goldens` |
 | KIT-5 | `interface` | The program's `Help` gives every visible `Leaf` an example, its effects and its document. Every command that changes something declares its effects and takes `--dry-run` and `--yes` where crumbkit puts them. | `check_help`, `check_effects`, `check_examples` |
 | KIT-6 | `testing` | The program's tests run every crumbkit-test check that applies to it, through `crumbkit_test::conventions!` or by calling each `check_*` function. Each opt-out is an `Allow` with a reason, and `check_opt_outs` pins the list in a golden file. | the crumbkit-test checks, and `check_opt_outs` |
-| KIT-7 | `dependencies` | The adoption map's `profiles` name every crumbkit crate that has a profile and that a package of the workspace depends on, and no other crate. | compare the crumbkit crates that `cargo metadata --format-version 1` lists as the workspace's dependencies with the map's `profiles` |
+| KIT-7 | `dependencies` | The adoption map's `profiles` name every crumbkit crate that has a profile and that a package of the workspace names in its `[dependencies]` or `[build-dependencies]`, and no other crate. A crate that only another crate brings in, or that only `[dev-dependencies]` names, does not count. | in `cargo metadata --format-version 1 --no-deps`, the `dependencies` of each package whose `kind` is `null` or `"build"`, compared by name with the map's `profiles` |
 
 ## Reasons
 

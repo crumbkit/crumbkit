@@ -1,14 +1,15 @@
 # crumbkit-durable
 
-A program adopts this profile when its workspace depends on
-`crumbkit-durable`, which replaces files and takes file locks so that a
+A program adopts this profile when it names `crumbkit-durable` in the
+`[dependencies]` or `[build-dependencies]` of a package in its workspace.
+crumbkit-durable replaces files and takes file locks so that a
 crash or a second process cannot leave a file half written.
 
 ## lint
 
 | ID | Group | Rule | Check |
 | --- | --- | --- | --- |
-| KIT-DUR-1 | `effects` | A file is replaced only through `crumbkit_durable::write_atomically`, never by a rename, copy or hard link of the program's own. | [baseline/clippy/crumbkit-durable.toml](../baseline/clippy/crumbkit-durable.toml) |
+| KIT-DUR-1 | `effects` | A file is replaced only through `crumbkit_durable::write_atomically`. Any other rename, copy or hard link, such as a move of a directory, carries `#[expect]` with a reason. | [baseline/clippy/crumbkit-durable.toml](../baseline/clippy/crumbkit-durable.toml) |
 | KIT-DUR-2 | `concurrency` | A file lock is taken only through `crumbkit_durable::PathLock`, which waits with a deadline. | [baseline/clippy/crumbkit-durable.toml](../baseline/clippy/crumbkit-durable.toml) |
 
 ## Reasons

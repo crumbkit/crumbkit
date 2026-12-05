@@ -1,7 +1,11 @@
 # The clippy.toml entries of the crumbkit-durable profile. A program copies
 # them into its clippy.toml's disallowed-methods list. Code that must call
-# one, such as a test that builds a broken file, suppresses the lint with
-# #[expect] and a reason.
+# one, such as a move of a directory or a test that builds a broken file,
+# suppresses the lint with #[expect] and a reason. These entries do not list
+# the calls that write a file in place, such as std::fs::write,
+# std::fs::File::create and std::fs::OpenOptions::new. rust-standards' base
+# entries (BASE-5) confine those to the module that owns the file system,
+# which replaces a file through write_atomically.
 
 disallowed-methods = [
     # KIT-DUR-1

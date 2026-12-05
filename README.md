@@ -50,12 +50,8 @@ version. A patch release, such as 0.1.1, makes no breaking change.
 
 ## Rules for adopters
 
-Each crate that brings rules has a profile under [profiles/](profiles),
-such as [profiles/crumbkit.md](profiles/crumbkit.md), with clippy
-fragments under [baseline/clippy/](baseline/clippy). A repository adopts
-them with a `crumbkit-standards.toml` map, as
-[docs/standards/adoption.md](docs/standards/adoption.md) describes, and
-each release tag holds the profiles of that release.
+[Adopting crumbkit's standard](docs/standards/adoption.md) lists the rules
+that each crate brings and how a repository adopts them.
 
 ## Licence
 

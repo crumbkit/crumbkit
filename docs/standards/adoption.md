@@ -10,14 +10,12 @@ adopts the standard with an adoption map, as rust-standards'
 [adoption.md](https://github.com/crumbkit/rust-standards/blob/main/adoption.md)
 describes. This page states only where crumbkit's map differs.
 
-| Profile | Adopt it when the workspace depends on |
-| --- | --- |
-| [`crumbkit`](../../profiles/crumbkit.md) | `crumbkit` |
-| [`crumbkit-durable`](../../profiles/crumbkit-durable.md) | `crumbkit-durable` |
-| [`crumbkit-process`](../../profiles/crumbkit-process.md) | `crumbkit-process` |
-| [`crumbkit-skills`](../../profiles/crumbkit-skills.md) | `crumbkit-skills` |
-
-The other crates have no profile, because none has a rule to state yet.
+The profiles are [`crumbkit`](../../profiles/crumbkit.md),
+[`crumbkit-durable`](../../profiles/crumbkit-durable.md),
+[`crumbkit-process`](../../profiles/crumbkit-process.md) and
+[`crumbkit-skills`](../../profiles/crumbkit-skills.md). Each opens with
+the dependency that makes a repository adopt it. The other crates have no
+profile, because none has a rule to state yet.
 
 ## The map
 
@@ -26,16 +24,23 @@ The map is `crumbkit-standards.toml` at the repository's root.
 | Table | Holds |
 | --- | --- |
 | `schema` | `"crumbkit/adoption/v1"` |
-| `standards` | `version`, the crumbkit version that the workspace's `Cargo.lock` holds, and `commit`, the commit of that version's release tag |
+| `standards` | `version`, the version that the workspace's own `crumbkit` dependency resolves to in `Cargo.lock`, and `commit`, the commit of that version's release tag |
 | `profiles` | the crate names of the profiles above whose crates a package of the workspace depends on (KIT-7) |
 | `[[binding]]`, `[[decision]]`, `[[exception]]` | the same fields and meanings as rust-standards' map |
 
-Every crumbkit crate shares one workspace version, so a release tag such
-as `v0.6.5` holds the profiles of that release. Taking a new crumbkit
+Every crumbkit crate shares one workspace version, so a release tag holds
+the profiles of that release. 0.6.5 is the first release with profiles,
+and an earlier tag has none to adopt. Taking a new crumbkit
 release and taking its rules happen in one change: the change moves the
 crates in `Cargo.lock`, `standards.version` and `standards.commit`
 together, and takes or excepts each rule that
 `git diff <old> <new> -- profiles baseline` shows.
+
+A repository that also adopts rust-standards' durable-state or
+child-process profile copies the same paths from two fragments. It keeps
+one entry for each path in `clippy.toml`, with either reason, and keeps
+rust-standards' entry for `std::process::Command::new`, which crumbkit's
+fragment leaves allowed.
 
 ## Reporting it with trew
 

@@ -1,9 +1,9 @@
 # The clippy.toml entries of the crumbkit-process profile. A program copies
 # them into its clippy.toml's disallowed-methods and disallowed-types lists.
 # `std::process::Command::new` stays allowed, because the program builds the
-# command that crumbkit_process::run takes. A command that hands the
-# terminal to a child goes through crumbkit_child::hand_over, and a test
-# that runs the built binary suppresses the lint with #[expect] and a reason.
+# command that crumbkit_process::run and crumbkit_child::hand_over take. Any
+# other start, such as a test that runs the built binary, suppresses the
+# lint with #[expect] and a reason.
 
 disallowed-methods = [
     # KIT-PROC-1
