@@ -1,0 +1,129 @@
+# crumbkit's adoption map of its own standard (docs/standards/adoption.md).
+# The profiles describe a program built on crumbkit, and in this workspace
+# that program is cargo-crumbkit, the one binary crumbkit publishes. The
+# library crates are what the profiles are written about, and the examples,
+# benches and xtask are not installed, so the map leaves them out, as the
+# KIT-7 exception below says.
+#
+# `standards` names the release whose profiles the map adopts and that
+# release's tag commit, which is also the commit of the committed index,
+# standards/crumbkit.toml. adoption.md asks for the version in Cargo.lock.
+# In this workspace that is the version being built, whose tag does not
+# exist until the release merges, so after release-plz raises the workspace
+# version the map names the previous release until a change of its own
+# takes the new release's profiles: it moves this table and the index
+# together, and takes or excepts each rule that
+# `git diff <old tag> <new tag> -- profiles baseline` shows.
+# crates/cargo-crumbkit/tests/standards.rs checks that the version is at
+# least 0.6.5, the first release with profiles, and not later than the
+# workspace version.
+
+schema = "crumbkit/adoption/v1"
+standards = { version = "0.6.5", commit = "345875840f1149c9655afd554b6c69e1a499e551" }
+
+# cargo-crumbkit names crumbkit, crumbkit-durable and crumbkit-skills as
+# dependencies. It also names crumbkit-test, which the crumbkit profile
+# covers, and crumbkit-markdown and crumbkit-usage, which have no profile.
+profiles = ["crumbkit", "crumbkit-durable", "crumbkit-skills"]
+
+# One binding for each rule of the adopted profiles, so `trew report` lists
+# each rule with where cargo-crumbkit meets it. The paths are from the
+# repository's root.
+
+[[binding]]
+rule = "KIT-1"
+owners = ["crates/cargo-crumbkit/src/cli.rs", "crates/cargo-crumbkit/src/lib.rs"]
+checks = [
+  "check_mounts in crates/cargo-crumbkit/src/tests.rs",
+  "crates/cargo-crumbkit/tests/schemas.rs runs `cargo-crumbkit crumbkit schemas list --json --full --all --no-input` and `schemas show --json --` of every id it names, and crates/cargo-crumbkit/tests/reference.rs runs `cargo-crumbkit crumbkit commands list --all --json --full`; each exits with 0",
+]
+note = "cli.rs mounts crumbkit's commands list, schemas list and schemas show below the `crumbkit` subcommand, which is the Help root, with crumbkit's argument types, and lib.rs runs each through crumbkit::commands::list, crumbkit::schemas::list and crumbkit::schemas::show and prints its document with crumbkit::finish. `flightdeck open` cannot load cargo-crumbkit, as the exception below says."
+
+[[binding]]
+rule = "KIT-2"
+owners = ["crates/cargo-crumbkit/src/lib.rs", "crates/cargo-crumbkit/src/main.rs"]
+checks = ["check_help, check_document_ids and check_listings in crates/cargo-crumbkit/src/tests.rs"]
+note = "main.rs returns cargo_crumbkit::run, which parses with crumbkit::parse and prints every command's result through crumbkit::finish, or crumbkit_skills::run, which calls finish. cargo-crumbkit hands the terminal to no other program. While weigh, docs and tool-skill build the named binary, cargo's own progress lines pass through to standard error. cargo-crumbkit has no list command of its own; tool-skill check and draft return a Listing of every row."
+
+[[binding]]
+rule = "KIT-3"
+owners = ["crates/cargo-crumbkit/src/error.rs"]
+checks = ["review of each new code's area"]
+note = "Each failure of weigh, docs and tool-skill derives crumbkit's Failure in error.rs, and each code's area is a noun from cargo-crumbkit's domain: tool (the binary it builds and runs), weight, docs (the reference files that `docs` writes), skill and usage. The codes use the crumbkit component, as cargo-crumbkit's documents do. No test runs check_recoveries or check_twins, as the exception below says."
+
+[[binding]]
+rule = "KIT-4"
+owners = ["crates/cargo-crumbkit/schemas"]
+checks = ["the checked-in schema tests in crates/cargo-crumbkit/src/weigh/tests.rs, src/docs/tests.rs, src/tool_skill/check/tests.rs and src/tool_skill/draft/tests.rs"]
+note = "The schema of each of cargo-crumbkit's four documents, weigh, docs, tool-skill-check and tool-skill-draft, is pinned in crates/cargo-crumbkit/schemas, and a unit test compares each file with the schema the code generates. check_schema_goldens skips every document in the crumbkit component, which all four use, so it would pin none of them. The skills documents are crumbkit-skills', which pins them in its own schemas folder."
+
+[[binding]]
+rule = "KIT-5"
+owners = ["crates/cargo-crumbkit/src/cli.rs"]
+checks = ["check_help in crates/cargo-crumbkit/src/tests.rs, and check_examples in crates/cargo-crumbkit/tests/examples.rs"]
+note = "cargo-crumbkit's Help gives every visible leaf an example and its document. docs and tool-skill draft declare additive, idempotent effects, and schemas list and schemas show declare read-only effects. Three leaves declare no effects, as the exception below says."
+
+[[binding]]
+rule = "KIT-6"
+owners = ["crates/cargo-crumbkit/src/tests.rs", "crates/cargo-crumbkit/tests/examples.rs"]
+checks = ["check_names, check_grammar, check_listings, check_filters, check_help, check_exit_codes, check_help_sizes, check_help_goldens, check_document_ids, check_mounts and check_opt_outs in src/tests.rs, and check_examples and check_output_budget in tests/examples.rs; check_opt_outs pins the opt-outs in crates/cargo-crumbkit/tests/golden/opt-outs.txt"]
+note = "cargo-crumbkit calls each check by itself, because cargo passes the word `crumbkit` before every command. Each opt-out is an Allow with a reason in cli.rs's ALLOW. Four checks are not called, as the exception below says."
+
+[[binding]]
+rule = "KIT-7"
+owners = ["crumbkit-standards.toml", "crates/cargo-crumbkit/Cargo.toml"]
+checks = ["crates/cargo-crumbkit/tests/standards.rs compares `profiles` with the crumbkit crates with a profile that `cargo metadata --format-version 1 --no-deps` lists as cargo-crumbkit's normal or build dependencies, requires a binding for each rule of the adopted profiles, and requires the exception below to name each profiled crate that only the rest of the workspace names"]
+note = "profiles names crumbkit, crumbkit-durable and crumbkit-skills, the crumbkit crates with a profile that cargo-crumbkit's package names."
+
+[[binding]]
+rule = "KIT-DUR-1"
+owners = ["crates/cargo-crumbkit/src/docs.rs", "crates/cargo-crumbkit/src/tool_skill/draft.rs", "clippy.toml"]
+checks = ["the KIT-DUR-1 entries of clippy.toml: std::fs::rename, std::fs::copy and std::fs::hard_link"]
+note = "docs.rs writes the reference and tool_skill/draft.rs writes the skill file through crumbkit_durable::write_atomically, and tests/reference.rs rewrites the checked-in reference the same way. No other cargo-crumbkit code renames, copies or links a file. The entries apply to the whole workspace, where crumbkit-durable itself renames under #[expect]."
+
+[[binding]]
+rule = "KIT-DUR-2"
+owners = ["clippy.toml"]
+checks = ["the KIT-DUR-2 entries of clippy.toml: std::fs::File::lock, try_lock, lock_shared and try_lock_shared"]
+note = "cargo-crumbkit takes no file lock, and clippy.toml refuses one outside crumbkit_durable::PathLock."
+
+[[binding]]
+rule = "KIT-SKILL-1"
+owners = ["crates/cargo-crumbkit/skill/SKILL.md"]
+checks = ["every_command_line_of_cargo_crumbkit_s_own_skill_passes_tool_skill_check in crates/cargo-crumbkit/tests/tool_skill.rs, which runs `cargo crumbkit tool-skill check --bin cargo-crumbkit` with the built binary in the shared lane's tests"]
+note = "Every command line in cargo-crumbkit's embedded skill parses against its command tree. The check runs the binary this commit builds, so it needs no separately installed cargo-crumbkit."
+
+[[exception]]
+rule = "KIT-1"
+paths = ["crates/cargo-crumbkit/src/cli.rs", "crates/cargo-crumbkit/src/main.rs"]
+owner = "the owner"
+reason = "cargo runs the binary as `cargo-crumbkit crumbkit <command>`, so cli.rs's root is `cargo` and every command sits under `crumbkit`. A reader of tools that runs `cargo-crumbkit --version` and the three queries without that word gets a usage refusal with exit code 2, so `flightdeck open cargo-crumbkit` stops with flightdeck::tool::load. With the word, `commands list`, `schemas list` and `schemas show` of every id exit with 0."
+correction = "flightdeck learns to load a cargo subcommand by passing its word, or cargo-crumbkit answers `--version` and the three queries without the word"
+
+[[exception]]
+rule = "KIT-3"
+paths = ["crates/cargo-crumbkit/src/tests.rs", "crates/cargo-crumbkit/src/cli.rs", "crates/crumbkit/src/schemas.rs"]
+owner = "the owner"
+reason = "No test runs check_recoveries or check_twins, so no test shows that each code has a recovery that leads somewhere or a refusal with an admitted twin; cli.rs's ALLOW holds a recoveries opt-out for the whole tool, which only check_opt_outs reads. crumbkit's built-in `schemas show` refuses an unknown id with crumbkit::schemas::not_found and a recovery that runs `schemas list` from the clap root, which in cargo-crumbkit is `cargo`, so the recovery cannot render and the failure prints the recovery kind none."
+correction = "a crumbkit change resolves the recoveries of the built-in commands under the Help root, and a cargo-crumbkit change runs check_recoveries and check_twins, or the opt-outs they need, with the `crumbkit` word"
+
+[[exception]]
+rule = "KIT-5"
+paths = ["crates/cargo-crumbkit/src/cli.rs", "crates/cargo-crumbkit/src/tests.rs"]
+owner = "the owner"
+reason = "The leaves `weigh`, `tool-skill check` and `commands list` declare no effects, so an agent must assume they may destroy data, and no test calls check_effects, which reports those three leaves. weigh and tool-skill check build the binary that --bin names and run it, so they are not read-only."
+correction = "a cargo-crumbkit change declares the effects of the three leaves and calls check_effects"
+
+[[exception]]
+rule = "KIT-6"
+paths = ["crates/cargo-crumbkit/src/tests.rs", "crates/cargo-crumbkit/tests/examples.rs", "crates/cargo-crumbkit/tests/reference.rs"]
+owner = "the owner"
+reason = "cargo-crumbkit runs its checks one by one and leaves out check_effects (three leaves declare no effects), check_path_weights (the path of `skills print` reads 28,882 bytes against the default budget of 8,000), check_recoveries and check_twins. It replaces check_schema_goldens with one unit test per schema file, because that check skips documents in the crumbkit component, and check_command_reference with tests/reference.rs, because that check runs the binary without the `crumbkit` word."
+correction = "a cargo-crumbkit change calls check_effects, check_path_weights with a budget for `skills print`, check_recoveries and check_twins, as the KIT-3 and KIT-5 corrections say"
+
+[[exception]]
+rule = "KIT-7"
+paths = ["Cargo.toml", "crates/crumbkit-client/Cargo.toml"]
+owner = "the owner"
+reason = "KIT-7 counts every package of the workspace, and the map counts only cargo-crumbkit. The library crates are the subject of the profiles: crumbkit-client names crumbkit-process, the crate that KIT-PROC-1 routes every child through, so the literal rule would adopt crumbkit-process for the crates that implement it. The examples shelf, reading, tutorial and units, the benches and xtask are not installed."
+correction = "crumbkit's adoption.md says how a repository that publishes crumbkit's own crates scopes KIT-7 to its programs, or the map grows to every package of the workspace"
