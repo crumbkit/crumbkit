@@ -39,6 +39,20 @@
         "No test shows that the command's recoveries lead anywhere, so a recovery can lead back to the same failure or name a command that no longer runs."
       ],
       "budget": null
+    },
+    {
+      "rule": "help-budget/command",
+      "applies_to": "cargo crumbkit",
+      "reason": "The root lists six commands under four goals, including the commands and schemas groups that every crumbkit tool mounts.",
+      "costs": [
+        "Each read of the page can cost 50 bytes more than the default, about 13 tokens."
+      ],
+      "budget": {
+        "bytes": 850,
+        "default": 800,
+        "extra_bytes": 50,
+        "extra_tokens": 13
+      }
     }
   ],
   "declarations": [

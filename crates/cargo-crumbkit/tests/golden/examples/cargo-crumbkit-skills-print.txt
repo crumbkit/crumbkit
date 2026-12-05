@@ -35,6 +35,9 @@ workspace and runs it, as an agent would.
   `cargo crumbkit skills print` prints this file.
 - `cargo crumbkit commands list` lists every command with its arguments,
   examples and columns. Add `--json --full` for the whole tree.
+- `cargo crumbkit schemas list` lists every JSON document that cargo crumbkit
+  prints, and `cargo crumbkit schemas show <ID>...` prints each one's JSON
+  Schema.
 
 `cargo crumbkit help` lists the commands with their examples, and
 `cargo crumbkit help exit-codes` says what each exit code means.

@@ -5,6 +5,7 @@ use std::path::PathBuf;
 use clap::{ArgGroup, Args, Parser, Subcommand};
 use crumbkit::commands::{COMMANDS_LIST, CommandsList};
 use crumbkit::help::{Effects, Example, Goal, Group, Help, Leaf};
+use crumbkit::schemas::{SCHEMAS_LIST, SCHEMAS_SHOW, SchemasList, SchemasShow};
 use crumbkit::{NoInput, Tool, ViewFlags};
 use crumbkit_skills::Skill;
 use crumbkit_test::{Allow, Rule};
@@ -40,10 +41,9 @@ pub struct Cli {
 /// cargo-crumbkit's goal headings and leaves. It gives goal headings to the
 /// `crumbkit` group, so `cargo crumbkit -h` lists `weigh` under `Measure a
 /// tool's help`, `docs` under `Write a tool's reference`, `tool-skill` and
-/// `skills` under `Work with agent skills` and `commands` under `Explore the
-/// commands`. The
-/// help of each leaf lists its examples, and its `--help` describes the
-/// columns of the rows it prints. Its root is
+/// `skills` under `Work with agent skills`, and `commands` and `schemas`
+/// under `Explore the commands`. The help of each leaf lists its examples,
+/// and its `--help` describes the columns of the rows it prints. Its root is
 /// `crumbkit`, because cargo always passes that word, so `cargo crumbkit help`
 /// prints the long help of `cargo crumbkit`, and `cargo crumbkit help
 /// exit-codes` prints a topic.
@@ -56,7 +56,7 @@ pub const TOOL: Tool = Tool::new().help(
                 Goal::new("Measure a tool's help", &["weigh"]),
                 Goal::new("Write a tool's reference", &["docs"]),
                 Goal::new("Work with agent skills", &["tool-skill", "skills"]),
-                Goal::new("Explore the commands", &["commands"]),
+                Goal::new("Explore the commands", &["commands", "schemas"]),
             ],
         )])
         .leaves(&[
@@ -117,6 +117,20 @@ pub const TOOL: Tool = Tool::new().help(
             Leaf::new(&["crumbkit", "commands", "list"])
                 .examples(&[Example::new(&[], "List every command")])
                 .document(COMMANDS_LIST),
+            Leaf::new(&["crumbkit", "schemas", "list"])
+                .examples(&[Example::new(
+                    &[],
+                    "List every document that cargo crumbkit prints",
+                )])
+                .effects(Effects::read_only())
+                .document(SCHEMAS_LIST),
+            Leaf::new(&["crumbkit", "schemas", "show"])
+                .examples(&[Example::new(
+                    &["crumbkit/weigh/v1"],
+                    "Print the JSON Schema of the document that weigh prints",
+                )])
+                .effects(Effects::read_only())
+                .document(SCHEMAS_SHOW),
         ]),
 );
 
@@ -182,6 +196,12 @@ pub(crate) enum CrumbkitCommand {
         #[command(subcommand)]
         command: crumbkit::Lazy<CommandsCommand>,
     },
+    /// Explore cargo crumbkit's JSON documents.
+    Schemas {
+        /// What to do with the documents.
+        #[command(subcommand)]
+        command: crumbkit::Lazy<SchemasCommand>,
+    },
 }
 
 crumbkit_skills::skills_command!(
@@ -195,6 +215,15 @@ crumbkit_skills::skills_command!(
 pub(crate) enum CommandsCommand {
     /// List a branch of cargo crumbkit's commands with their arguments, examples and columns.
     List(CommandsList),
+}
+
+/// The commands for the JSON documents that cargo crumbkit prints.
+#[derive(Debug, Subcommand)]
+pub(crate) enum SchemasCommand {
+    /// List the JSON documents that cargo crumbkit prints, with a description of each.
+    List(SchemasList),
+    /// Print the JSON Schema of each document.
+    Show(SchemasShow),
 }
 
 /// cargo crumbkit's own agent skill, which `cargo crumbkit skills install`

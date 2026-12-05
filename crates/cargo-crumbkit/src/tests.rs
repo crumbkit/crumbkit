@@ -2,13 +2,17 @@
 //! measures in other tools.
 
 use clap::CommandFactory as _;
-use crumbkit_test::{Budgets, Pages};
+use crumbkit_test::{Budget, Budgets, Pages};
 
 use crate::cli::{ALLOW, Cli, TOOL};
 
 /// The budgets of cargo-crumbkit's `-h` pages, which are crumbkit's
-/// defaults.
-const BUDGETS: Budgets = Budgets::new();
+/// defaults except the root's.
+const BUDGETS: Budgets = Budgets::new().nodes(&[Budget::new(
+    "crumbkit",
+    850,
+    "The root lists six commands under four goals, including the commands and schemas groups that every crumbkit tool mounts.",
+)]);
 
 #[test]
 fn every_command_and_argument_has_one_name() {

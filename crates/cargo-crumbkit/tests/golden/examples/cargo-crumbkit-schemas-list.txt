@@ -1,0 +1,12 @@
+ID                            KIND    FORM      DESCRIPTION
+crumbkit/failure/v1           output  document  The document that a command prints on standard output when it fails with --json.
+crumbkit/weigh/v1             output  document  The bytes that an agent reads on each path through a tool's help.
+crumbkit/docs/v1              output  document  The file that holds a tool's Markdown command reference.
+crumbkit/tool-skill-check/v1  output  document  Each command line of a tool in its skill's Markdown files, and why it fails.
+crumbkit/tool-skill-draft/v1  output  document  Each generated section of a tool's skill file, and what the draft did to it.
+crumbkit/skills-install/v1    output  document  What install did with each skill in each skills directory: written, unchanged, skipped or failed.
+crumbkit/skills-check/v1      output  document  Whether each skills directory holds each skill that the binary embeds: current, linked, missing, differs or unreadable.
+crumbkit/skills-print/v1      output  document  One agent skill of the tool: the tool's name and version, the skill's name, the text of its SKILL.md and the names of its other files.
+crumbkit/commands-list/v1     output  document  One branch of the tool's commands with their arguments, examples and columns.
+crumbkit/schemas-list/v1      output  document  The JSON documents that the tool prints, with a description of each.
+crumbkit/schemas-show/v1      output  document  The JSON Schema of each document id given.

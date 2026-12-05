@@ -1,4 +1,4 @@
-cargo has 4 opt-outs from the conventions.
+cargo has 4 opt-outs from the conventions and sets 1 budget.
 
 examples/run: cargo crumbkit docs
   Reason: Each run of the example writes shelf's reference into the workspace, so tests/docs.rs runs docs with a file in a temporary directory instead.
@@ -18,6 +18,11 @@ examples/run: cargo crumbkit skills check
 recoveries/follow: cargo
   Reason: Each failure of weigh, docs, tool-skill check and tool-skill draft comes from cargo, a build, the tool that it runs, the file system or a broken skill file, so a test provokes one only by building a broken workspace or breaking a file.
   Cost: No test shows that the command's recoveries lead anywhere, so a recovery can lead back to the same failure or name a command that no longer runs.
+
+help-budget/command: cargo crumbkit
+  Budget: 850 bytes, where the default is 800 bytes.
+  Reason: The root lists six commands under four goals, including the commands and schemas groups that every crumbkit tool mounts.
+  Cost: Each read of the page can cost 50 bytes more than the default, about 13 tokens.
 
 cargo has 1 declaration, which needs no reason.
 
