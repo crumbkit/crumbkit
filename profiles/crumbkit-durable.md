@@ -16,6 +16,9 @@ crash or a second process cannot leave a file half written.
 
 - KIT-DUR-1: `write_atomically` writes a temporary file beside the target,
   syncs it, renames it over the target and syncs the directory, so a reader
-  sees the old file or the new one and never a mix.
+  sees the old file or the new one and never a mix. The fragment does not
+  list the calls that write a file in place, such as `std::fs::write`;
+  rust-standards' BASE-5 confines those to one module, which replaces a
+  file through `write_atomically`.
 - KIT-DUR-2: A lock taken without a deadline can wait forever on a process
   that hangs while it holds the lock.

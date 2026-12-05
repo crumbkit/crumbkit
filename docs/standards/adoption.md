@@ -24,7 +24,7 @@ The map is `crumbkit-standards.toml` at the repository's root.
 | Table | Holds |
 | --- | --- |
 | `schema` | `"crumbkit/adoption/v1"` |
-| `standards` | `version`, the version that the workspace's own `crumbkit` dependency resolves to in `Cargo.lock`, and `commit`, the commit of that version's release tag |
+| `standards` | `version`, the version in `Cargo.lock` of the crumbkit crates that the workspace's packages name directly, and `commit`, the commit of that version's release tag |
 | `profiles` | the crate names of the profiles above whose crates a package of the workspace depends on (KIT-7) |
 | `[[binding]]`, `[[decision]]`, `[[exception]]` | the same fields and meanings as rust-standards' map |
 
