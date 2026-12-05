@@ -11,7 +11,7 @@ use crate::cli::{ALLOW, Cli, TOOL};
 const BUDGETS: Budgets = Budgets::new().nodes(&[Budget::new(
     "crumbkit",
     850,
-    "The root lists five command groups, including the commands and schemas that every crumbkit tool mounts.",
+    "The root lists six commands under four goals, including the commands and schemas groups that every crumbkit tool mounts.",
 )]);
 
 #[test]

@@ -85,8 +85,18 @@ fn schemas_list_names_every_document_and_schemas_show_prints_the_schema_of_each(
     let shown_ids = listed_ids(&shown).unwrap();
     assert_eq!(
         shown_ids, ids,
-        "schemas show must print one schema for each id that schemas list names"
+        "schemas show must print one row for each id that schemas list names"
     );
+    for row in shown["data"].as_array().unwrap() {
+        let schema = &row["schema"];
+        assert!(
+            schema
+                .as_object()
+                .is_some_and(|fields| fields.contains_key("$schema")),
+            "schemas show must print a JSON Schema for {}, and it printed {schema}",
+            row["id"]
+        );
+    }
 }
 
 #[test]
@@ -98,20 +108,14 @@ fn schemas_show_of_an_id_that_names_no_document_exits_with_1_and_names_the_failu
         "--",
         "crumbkit/no-such-document/v1",
     ];
-    let output = run(&args).unwrap();
+    let shown = json(&args, 1).unwrap();
     assert_eq!(
-        output.status.code(),
-        Some(1),
-        "an unknown id must end the run with exit code 1, and stderr was:\n{}",
-        String::from_utf8_lossy(&output.stderr)
+        shown["data"].as_array().map(Vec::len),
+        Some(0),
+        "an unknown id must print no schema, and the run printed {shown}"
     );
-    let text = format!(
-        "{}{}",
-        String::from_utf8_lossy(&output.stdout),
-        String::from_utf8_lossy(&output.stderr)
-    );
-    assert!(
-        text.contains("schemas::not_found"),
-        "the run must name the failure code schemas::not_found, and it printed:\n{text}"
-    );
+    let failures = shown["failures"].as_array().unwrap();
+    assert_eq!(failures.len(), 1, "one id must give one failure: {shown}");
+    assert_eq!(failures[0]["key"], "crumbkit/no-such-document/v1");
+    assert_eq!(failures[0]["code"], "crumbkit::schemas::not_found");
 }

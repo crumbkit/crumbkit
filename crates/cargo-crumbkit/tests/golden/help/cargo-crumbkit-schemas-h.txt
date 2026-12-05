@@ -1,4 +1,4 @@
-Explore the JSON documents it prints
+Explore cargo crumbkit's JSON documents
 
 Usage: cargo crumbkit schemas [OPTIONS] <COMMAND>
 

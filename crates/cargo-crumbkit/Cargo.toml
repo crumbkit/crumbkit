@@ -13,7 +13,8 @@ include = ["src/**/*.rs", "schemas/*.json", "skill/*", "README.md", "LICENSE-APA
 
 [dependencies]
 # cargo-crumbkit is a crumbkit tool: it parses with `crumbkit::parse`,
-# prints through `finish`, and mounts crumbkit's `commands list`. `derive`
+# prints through `finish`, and mounts crumbkit's `commands list`,
+# `schemas list` and `schemas show`. `derive`
 # writes the `Failure` impls of its errors from their `#[failure(...)]`
 # attributes.
 crumbkit = { workspace = true, features = ["derive"] }

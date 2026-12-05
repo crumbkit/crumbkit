@@ -29,7 +29,7 @@ Measure and explore tools built with crumbkit
 - [`cargo crumbkit tool-skill`](#cargo-crumbkit-tool-skill): Draft and check a tool's agent skill
 - [`cargo crumbkit skills`](#cargo-crumbkit-skills): Install cargo crumbkit's own skill
 - [`cargo crumbkit commands`](#cargo-crumbkit-commands): Explore cargo crumbkit's commands
-- [`cargo crumbkit schemas`](#cargo-crumbkit-schemas): Explore the JSON documents it prints
+- [`cargo crumbkit schemas`](#cargo-crumbkit-schemas): Explore cargo crumbkit's JSON documents
 
 ## `cargo crumbkit weigh`
 
@@ -286,7 +286,7 @@ cargo crumbkit commands list
 
 ## `cargo crumbkit schemas`
 
-Explore the JSON documents it prints
+Explore cargo crumbkit's JSON documents
 
 ### Commands
 

@@ -21,7 +21,7 @@ recoveries/follow: cargo
 
 help-budget/command: cargo crumbkit
   Budget: 850 bytes, where the default is 800 bytes.
-  Reason: The root lists five command groups, including the commands and schemas that every crumbkit tool mounts.
+  Reason: The root lists six commands under four goals, including the commands and schemas groups that every crumbkit tool mounts.
   Cost: Each read of the page can cost 50 bytes more than the default, about 13 tokens.
 
 cargo has 1 declaration, which needs no reason.

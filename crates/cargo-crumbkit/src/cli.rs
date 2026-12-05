@@ -196,7 +196,7 @@ pub(crate) enum CrumbkitCommand {
         #[command(subcommand)]
         command: crumbkit::Lazy<CommandsCommand>,
     },
-    /// Explore the JSON documents it prints.
+    /// Explore cargo crumbkit's JSON documents.
     Schemas {
         /// What to do with the documents.
         #[command(subcommand)]
