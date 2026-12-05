@@ -152,6 +152,7 @@ dependencies = [
  "serde_json",
  "snapbox",
  "tempfile",
+ "toml",
 ]
 
 [[package]]

@@ -67,6 +67,10 @@ tempfile = { workspace = true }
 # every other golden file, and a stale reference fails with snapbox's report
 # of both texts.
 snapbox = { workspace = true }
+# tests/standards.rs reads standards.toml, the adoption map of crumbkit's own
+# standard, its index and clippy.toml, as trew reads them. `parse` gives
+# `toml::de::DeTable`, as in crumbkit-aliases, so no crate joins the lock.
+toml = { workspace = true, features = ["parse"] }
 
 [lints]
 workspace = true

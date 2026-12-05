@@ -1,0 +1,21 @@
+# crumbkit's standards, which trew reads. The `profiles` job of
+# .github/workflows/ci.yml runs `trew validate` on this file, the adoption
+# map and the index on every pull request.
+# https://github.com/crumbkit/trew/blob/v0.2.0/docs/standards-toml.md
+# describes this file and the index.
+#
+# docs/standards/README.md holds the rules for crumbkit's own code, each
+# with its gate, and crumbkit keeps no rust-standards.toml map, so this file
+# adopts only crumbkit's own standard. No compliance job reports it, so it
+# holds no [[review]] rows.
+schema = "trew/standards/v1"
+repository = "crumbkit/crumbkit"
+set = "crumbkit/standards"
+
+# crumbkit's standard, for cargo-crumbkit, the program built on crumbkit
+# that this repository publishes. standards/crumbkit.toml is its index,
+# which trew's scripts/write-index writes from the release tag that the
+# map names: each rule's concern group and each group's title.
+[[adopt]]
+file = "crumbkit-standards.toml"
+index = "standards/crumbkit.toml"
