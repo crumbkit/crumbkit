@@ -5,44 +5,11 @@
 //! cargo passes the subcommand's name as the first argument, so each run
 //! starts with `crumbkit`, as `cargo-crumbkit crumbkit schemas list` does.
 
-use std::process::{Command, Output, Stdio};
-
 use serde_json::Value;
 
-/// Runs the built binary with `args` after `crumbkit`, with a null standard
-/// input, a cleared environment and a fresh home, so the person's
-/// configuration cannot change the output.
-fn run(args: &[&str]) -> Result<Output, String> {
-    run_with(args, &[])
-}
+mod support;
 
-/// Runs the built binary as [`run`] does, with the environment variables
-/// `vars` set.
-fn run_with(args: &[&str], vars: &[(&str, &str)]) -> Result<Output, String> {
-    let home = tempfile::tempdir().map_err(|error| format!("no temporary home: {error}"))?;
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "the test runs the built binary as cargo runs a subcommand"
-    )]
-    let mut command = Command::new(env!("CARGO_BIN_EXE_cargo-crumbkit"));
-    command
-        .arg("crumbkit")
-        .args(args)
-        .env_clear()
-        .env("HOME", home.path())
-        .env("XDG_CONFIG_HOME", home.path().join("config"))
-        .env("XDG_DATA_HOME", home.path().join("data"))
-        .env("XDG_STATE_HOME", home.path().join("state"))
-        .env("XDG_CACHE_HOME", home.path().join("cache"))
-        .envs(vars.iter().copied())
-        .stdin(Stdio::null());
-    command.output().map_err(|error| {
-        format!(
-            "cargo-crumbkit crumbkit {}: the binary cannot start: {error}",
-            args.join(" ")
-        )
-    })
-}
+use support::{run, run_with};
 
 /// Returns standard output parsed as JSON, or a problem that holds standard
 /// error when the run did not exit with `code`.
