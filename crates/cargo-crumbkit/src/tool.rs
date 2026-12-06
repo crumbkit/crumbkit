@@ -183,9 +183,9 @@ impl Tool {
     }
 
     /// Returns `args`, the words after the tool's root command, with the
-    /// subcommand word that cargo passes first to a cargo subcommand put
-    /// before them, so the run reaches the same command for a plain binary
-    /// and for a cargo subcommand.
+    /// word that cargo passes first to a cargo subcommand, such as
+    /// `crumbkit`, put before them, so the run reaches the same command for
+    /// a plain binary and for a cargo subcommand.
     fn after_subcommand(&self, args: &[&str]) -> Vec<String> {
         self.subcommand()
             .into_iter()
