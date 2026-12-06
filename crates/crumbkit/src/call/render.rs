@@ -90,7 +90,8 @@ pub(crate) fn render(call: &Call, command: &mut Command) -> Result<String, CallE
 }
 
 /// Builds the branch below the root of `command` that the first path
-/// segment of `call` names, or the whole tree for a call to the root.
+/// segment of `call` names, after the help root that `Call::below` set, or
+/// the whole tree for a call to the root.
 ///
 /// clap has no public way to build one command alone, and
 /// `Command::build` builds the command it is called on and everything below
@@ -103,7 +104,7 @@ fn build_branch(call: &Call, command: &mut Command) {
     let CallTarget::Command { path, .. } = call.target() else {
         return;
     };
-    match path.first() {
+    match call.root().first().or_else(|| path.first()) {
         Some(name) => {
             if let Some(branch) = command.find_subcommand_mut(name) {
                 branch.build();
@@ -161,7 +162,7 @@ pub(crate) fn render_built(call: &Call, command: &Command) -> Result<String, Cal
         CallTarget::Command { path, args } => (*path, args),
     };
     let mut current = command;
-    for &name in path {
+    for &name in call.root().iter().chain(path) {
         let Some(subcommand) = current.find_subcommand(name) else {
             return Err(CallError::MissingCommand {
                 command: text,
@@ -304,7 +305,7 @@ pub(crate) fn words(call: &Call, command: &Command) -> Option<Vec<String>> {
         CallTarget::Command { path, args } => (*path, args),
     };
     let mut current = command;
-    for &name in path {
+    for &name in call.root().iter().chain(path) {
         current = current.find_subcommand(name)?;
         words.push(current.get_name().to_owned());
     }

@@ -19,6 +19,7 @@ mod bytes;
 mod columns;
 mod formats;
 mod no_result;
+mod rooted;
 mod streams;
 mod variants;
 
@@ -500,12 +501,15 @@ fn show_fails_an_unknown_id_and_still_prints_the_ids_it_knows() {
     );
 }
 
-/// A tool record like [`TOOL`] whose help root is `books`, as a cargo
-/// subcommand sets the word that cargo passes it.
-const ROOTED: Tool = Tool::new().help(Help::new().root(&["books"]).leaves(&[
+/// The help of [`ROOTED`].
+const ROOTED_HELP: Help = Help::new().root(&["books"]).leaves(&[
     Leaf::new(&["books", "schemas", "list"]).document(SCHEMAS_LIST),
     Leaf::new(&["books", "schemas", "show"]).document(SCHEMAS_SHOW),
-]));
+]);
+
+/// A tool record like [`TOOL`] whose help root is `books`, as a cargo
+/// subcommand sets the word that cargo passes it.
+const ROOTED: Tool = Tool::new().help(ROOTED_HELP);
 
 /// The tree of [`tree`] with `schemas list` and `schemas show` below
 /// `books` too, so the commands run below the help root of [`ROOTED`].

@@ -27,6 +27,9 @@ the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - crumbkit: in a tool with a Help root, the built-in `schemas show` and
   `commands list` refusals recover under that root, such as `cargo crumbkit
   schemas list`, and `schemas show` names the tool as `cargo crumbkit`.
+- crumbkit: in a tool with a Help root, the `Next:` step of `schemas list`
+  and the recovery of a `schemas show` cut by the output budget run under
+  that root, such as `cargo crumbkit schemas show <ID>...`.
 
 ## [0.6.3](https://github.com/crumbkit/crumbkit/compare/v0.6.2...v0.6.3) - 2026-12-02
 ### Added

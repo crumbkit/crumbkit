@@ -66,6 +66,9 @@ when it fails with `--json`.
 - Each row's `kind` is `output`, `unwrapped` or `file`, so an agent sees
   which documents a command prints. Each row's compact `form` column is
   `document` or `stream` ([streams](../output/streams.md)).
+- The `Next:` step runs `schemas show <ID>...` below the help root when the
+  tool has one and `schemas show` is visible there, such as `cargo crumbkit
+  schemas show <ID>...`, and from the clap root otherwise.
 
 Why: ADR-0035, ADR-0041, ADR-0081, ADR-0143.
 
@@ -92,6 +95,12 @@ the tool has one and `schemas list` is visible there, such as `cargo
 crumbkit schemas list`, and runs `schemas list` from the clap root
 otherwise. Text output prints each schema as compact JSON in one table cell,
 so a caller who wants it pretty-printed uses `--json`.
+
+When the output budget leaves out some ids, the over-budget failure's
+recovery runs `schemas show` below the help root in the same way, with
+`all: left_out`. It reruns the caller's own words when crumbkit can find the
+ids among them, such as `cargo crumbkit schemas show --json -- <ID>...`, and
+otherwise names `cargo crumbkit schemas show <ID>...`.
 
 crumbkit fixes the code `<tool>::schemas::not_found`, as it fixes the
 codes of [`commands list`](../help/commands-list.md).
