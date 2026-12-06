@@ -1,6 +1,7 @@
 //! Tests that the `Next:` step of `schemas list` and the recovery of a
 //! `schemas show` batch over the output budget run below the tool's help
-//! root, and that a tool without one keeps the calls from the clap root.
+//! root, and that a tool without one, or whose help root hides `schemas`,
+//! keeps the calls from the clap root.
 
 use std::ffi::OsString;
 use std::process::ExitCode;
@@ -182,6 +183,30 @@ fn a_cut_schemas_show_in_a_tool_with_a_help_root_fetches_below_the_root_without_
     assert_eq!(
         last_recovery(&document),
         &json!({"kind": "run", "call": "shelf books schemas show <ID>...", "all": "left_out"})
+    );
+}
+
+/// The failure twin of
+/// `a_cut_schemas_show_in_a_tool_with_a_help_root_fetches_below_the_root_without_the_caller_s_words`,
+/// which runs the same call with `books schemas` visible.
+///
+/// Hiding `books schemas` hides both leaves of [`ROOTED_HELP`], so the
+/// hidden tree serves one id, and the test asks for it twice so that the
+/// budget cuts the batch.
+#[test]
+fn a_cut_schemas_show_fetches_from_the_clap_root_when_the_help_root_hides_schemas() {
+    let hidden = rooted_tree().mut_subcommand("books", |books| {
+        books.mut_subcommand("schemas", |schemas| schemas.hide(true))
+    });
+    let served = ids(&ROOTED_SMALL, &hidden);
+    let ids = [served[0].as_str(), served[0].as_str()];
+
+    let (code, document) = show_json(&ROOTED_SMALL, hidden, &[], &ids);
+
+    assert_eq!(code, ExitCode::FAILURE);
+    assert_eq!(
+        last_recovery(&document),
+        &json!({"kind": "run", "call": "shelf schemas show <ID>...", "all": "left_out"})
     );
 }
 
