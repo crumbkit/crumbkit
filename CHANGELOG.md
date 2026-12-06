@@ -22,6 +22,12 @@ the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   producer schema and probes it with absent, zero and null fields, and
   `check_vectors` ([behaviour/reading]).
 
+### Fixed
+
+- crumbkit: in a tool with a Help root, the built-in `schemas show` and
+  `commands list` refusals recover under that root, such as `cargo crumbkit
+  schemas list`, and `schemas show` names the tool as `cargo crumbkit`.
+
 ## [0.6.3](https://github.com/crumbkit/crumbkit/compare/v0.6.2...v0.6.3) - 2026-12-02
 ### Added
 

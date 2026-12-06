@@ -102,10 +102,10 @@ correction = "flightdeck learns to load a cargo subcommand by passing its word, 
 
 [[exception]]
 rule = "KIT-3"
-paths = ["crates/cargo-crumbkit/src/tests.rs", "crates/cargo-crumbkit/src/cli.rs", "crates/crumbkit/src/schemas.rs"]
+paths = ["crates/cargo-crumbkit/src/tests.rs", "crates/cargo-crumbkit/src/cli.rs"]
 owner = "the owner"
-reason = "No test runs check_recoveries or check_twins, so no test shows that each code has a recovery that leads somewhere or a refusal with an admitted twin; cli.rs's ALLOW holds a recoveries opt-out for the whole tool, which only check_opt_outs reads. crumbkit's built-in `schemas show` refuses an unknown id with crumbkit::schemas::not_found and a recovery that runs `schemas list` from the clap root, which in cargo-crumbkit is `cargo`, so the recovery cannot render and the failure prints the recovery kind none."
-correction = "a crumbkit change resolves the recoveries of the built-in commands under the Help root, and a cargo-crumbkit change runs check_recoveries and check_twins, or the opt-outs they need, with the `crumbkit` word"
+reason = "No test runs check_recoveries or check_twins, so no test shows that each code has a recovery that leads somewhere or a refusal with an admitted twin; cli.rs's ALLOW holds a recoveries opt-out for the whole tool, which only check_opt_outs reads."
+correction = "a cargo-crumbkit change runs check_recoveries and check_twins, or the opt-outs they need, with the `crumbkit` word"
 
 [[exception]]
 rule = "KIT-5"

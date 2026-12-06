@@ -118,4 +118,37 @@ fn schemas_show_of_an_id_that_names_no_document_exits_with_1_and_names_the_failu
     assert_eq!(failures.len(), 1, "one id must give one failure: {shown}");
     assert_eq!(failures[0]["key"], "crumbkit/no-such-document/v1");
     assert_eq!(failures[0]["code"], "crumbkit::schemas::not_found");
+    assert_eq!(
+        failures[0]["message"],
+        "cargo crumbkit has no document crumbkit/no-such-document/v1"
+    );
+    assert_eq!(
+        failures[0]["recovery"],
+        serde_json::json!({"kind": "run", "call": "cargo crumbkit schemas list"}),
+        "the recovery must run through cargo's subcommand: {shown}"
+    );
+}
+
+#[test]
+fn schemas_show_of_an_unknown_id_prints_no_warning_that_it_left_out_its_recovery() {
+    let args = [
+        "schemas",
+        "show",
+        "--json",
+        "--",
+        "crumbkit/no-such-document/v1",
+    ];
+    let output = run(&args).unwrap();
+    let stderr = String::from_utf8_lossy(&output.stderr);
+
+    assert_eq!(output.status.code(), Some(1), "{stderr}");
+    assert!(!stderr.contains("left out a recovery"), "{stderr}");
+}
+
+#[test]
+fn schemas_show_of_a_known_id_exits_with_0_and_prints_no_failure() {
+    let args = ["schemas", "show", "--json", "--", "crumbkit/weigh/v1"];
+    let shown = json(&args, 0).unwrap();
+
+    assert_eq!(listed_ids(&shown).unwrap(), ["crumbkit/weigh/v1"]);
 }
