@@ -216,6 +216,34 @@ impl Help {
             .collect::<Vec<_>>()
             .join(" ")
     }
+
+    /// Returns the words from `command`, the tool's clap root, to the
+    /// built-in command at `path` below the help root, such as `crumbkit
+    /// schemas list` for a cargo subcommand whose help root is `crumbkit`.
+    /// It returns `None` when the tool has no help root, or when a word
+    /// names no visible command.
+    ///
+    /// A built-in failure of a tool with a help root names its recovery
+    /// with [`Call::typed`](crate::Call::typed) of these words, because
+    /// [`Call::new`](crate::Call::new) holds only a `&'static` path from the
+    /// clap root. `Call::typed` renders without looking the words up, so
+    /// this checks each word as `Call::new` does when it renders. With
+    /// `None` the failure keeps its `Call::new` recovery.
+    pub(crate) fn below_root(&self, command: &Command, path: &[&str]) -> Option<Vec<String>> {
+        let help_root = self.root_in(command);
+        if help_root.is_empty() {
+            return None;
+        }
+        let mut node = command;
+        let mut words = Vec::new();
+        for &word in help_root.iter().chain(path) {
+            node = node
+                .find_subcommand(word)
+                .filter(|subcommand| !subcommand.is_hide_set())?;
+            words.push(node.get_name().to_owned());
+        }
+        Some(words)
+    }
 }
 
 impl Default for Help {

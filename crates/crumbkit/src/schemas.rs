@@ -97,7 +97,7 @@ mod served;
 
 use std::fmt;
 
-use clap::{Args, Command};
+use clap::Args;
 use schemars::generate::SchemaSettings;
 
 pub use self::envelope::document_schema;
@@ -231,7 +231,10 @@ pub fn show(
 ) -> Result<Batch<SchemaShowRow, Error>, Error> {
     let root = run.command();
     let served = documents(root, tool);
-    let recovery = below_help_root(tool, root, LIST_PATH).map_or(Call::new(LIST_PATH), Call::typed);
+    let recovery = tool
+        .get_help()
+        .below_root(root, LIST_PATH)
+        .map_or(Call::new(LIST_PATH), Call::typed);
     let mut batch = Batch::new(SHOW_PATH, "ids", &args.ids);
     for id in &args.ids {
         let result = match served.iter().find(|document| document.id() == *id) {
@@ -246,33 +249,6 @@ pub fn show(
         batch.push(result);
     }
     Ok(batch)
-}
-
-/// Returns the words from `root`, the tool's clap root, to the built-in
-/// command at `path` below the tool's help root, such as `crumbkit schemas
-/// list` for a cargo subcommand whose help root is `crumbkit`. It returns
-/// `None` when the tool has no help root, or when a word names no visible
-/// command.
-///
-/// A built-in failure of a tool with a help root names its recovery with
-/// [`Call::typed`] of these words, because [`Call::new`] holds only a
-/// `&'static` path from the clap root. `Call::typed` renders without
-/// looking the words up, so this checks each word as `Call::new` does when
-/// it renders. With `None` the failure keeps its `Call::new` recovery.
-pub(crate) fn below_help_root(tool: &Tool, root: &Command, path: &[&str]) -> Option<Vec<String>> {
-    let help_root = tool.get_help().root_in(root);
-    if help_root.is_empty() {
-        return None;
-    }
-    let mut node = root;
-    let mut words = Vec::new();
-    for &word in help_root.iter().chain(path) {
-        node = node
-            .find_subcommand(word)
-            .filter(|command| !command.is_hide_set())?;
-        words.push(node.get_name().to_owned());
-    }
-    Some(words)
 }
 
 /// A failure of `schemas list` or `schemas show`.
