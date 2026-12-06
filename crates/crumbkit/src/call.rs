@@ -176,8 +176,10 @@ impl Call {
     /// refusals `<tool>::schemas::not_found` and `<tool>::commands::not_found`
     /// use it for a recovery below the tool's
     /// [help root](crate::help::Help::root), such as `cargo crumbkit schemas
-    /// list`. Its words name the help root and the command below it, which
-    /// crumbkit chose and checked against the command tree. The recovery of
+    /// list`. The words of such a recovery name the help root that the tool
+    /// set with [`Help::root`](crate::help::Help::root) and the built-in
+    /// command below that root, and crumbkit checks each word against the
+    /// command tree. The recovery of
     /// `commands::not_found` then adds the names of the visible commands that
     /// the caller's PATH words reached, such as the last `crumbkit` of
     /// `cargo crumbkit commands list crumbkit`. The call renders each word
