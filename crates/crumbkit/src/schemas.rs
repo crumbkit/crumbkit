@@ -97,7 +97,7 @@ mod served;
 
 use std::fmt;
 
-use clap::Args;
+use clap::{Args, Command};
 use schemars::generate::SchemaSettings;
 
 pub use self::envelope::document_schema;
@@ -203,9 +203,27 @@ pub struct SchemasShow {
 pub fn list(run: &mut Run, tool: &Tool, args: &SchemasList) -> Result<Listing<SchemaRow>, Error> {
     let root = run.command();
     let rows = documents(root, tool).iter().map(SchemaRow::new).collect();
-    Ok(args.page.first_of(rows).described("documents").step(
-        Step::new("Print the JSON Schema of each document.").call(Call::new(SHOW_PATH).arg("ids")),
-    ))
+    let show = Call::new(SHOW_PATH)
+        .below(help_root(tool, root, SHOW_PATH))
+        .arg("ids");
+    Ok(args
+        .page
+        .first_of(rows)
+        .described("documents")
+        .step(Step::new("Print the JSON Schema of each document.").call(show)))
+}
+
+/// Returns the path from `command`, the tool's clap root, to the tool's
+/// help root when `path` below it names a visible command, and otherwise
+/// the empty path, so a built-in call of `path` resolves from the clap root
+/// as it does in a tool without a help root.
+fn help_root(tool: &Tool, command: &Command, path: &[&str]) -> &'static [&'static str] {
+    let help = tool.get_help();
+    if help.below_root(command, path).is_some() {
+        help.root_in(command)
+    } else {
+        &[]
+    }
 }
 
 /// Returns the JSON Schema of each document that `args` names, in the order
@@ -235,7 +253,7 @@ pub fn show(
         .get_help()
         .below_root(root, LIST_PATH)
         .map_or(Call::new(LIST_PATH), Call::typed);
-    let mut batch = Batch::new(SHOW_PATH, "ids", &args.ids);
+    let mut batch = Batch::new(SHOW_PATH, "ids", &args.ids).below(help_root(tool, root, SHOW_PATH));
     for id in &args.ids {
         let result = match served.iter().find(|document| document.id() == *id) {
             Some(document) => Ok(SchemaShowRow::new(document)),

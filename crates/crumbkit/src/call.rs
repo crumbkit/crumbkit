@@ -41,6 +41,10 @@ pub struct Call {
     /// Where a typed call from [`Call::typed_all`] takes every value of a
     /// failure's list field, or `None` for every other call.
     slot: Option<Slot>,
+    /// The tool's help root that a built-in call of crumbkit runs below,
+    /// which [`Call::below`] sets, or the empty path for every other call.
+    /// Rendering walks it before the path of a [`CallTarget::Command`].
+    root: &'static [&'static str],
 }
 
 /// The place in the words of a typed call where every value of a failure's
@@ -127,6 +131,7 @@ impl Call {
                 args: Vec::new(),
             },
             slot: None,
+            root: &[],
         }
     }
 
@@ -156,6 +161,7 @@ impl Call {
         Self {
             target: CallTarget::Help(path),
             slot: None,
+            root: &[],
         }
     }
 
@@ -189,6 +195,7 @@ impl Call {
         Self {
             target: CallTarget::Typed(words),
             slot: None,
+            root: &[],
         }
     }
 
@@ -218,6 +225,7 @@ impl Call {
                 placeholder,
                 field,
             }),
+            root: &[],
         }
     }
 
@@ -229,6 +237,29 @@ impl Call {
         self.slot
             .as_ref()
             .map(|slot| (slot.at, slot.placeholder.as_str(), slot.field))
+    }
+
+    /// Returns the call with its command below `root`, the path from the
+    /// clap root to the tool's help root, so a call of `schemas show`
+    /// renders as `cargo crumbkit schemas show` in a cargo subcommand whose
+    /// help root is `crumbkit`.
+    ///
+    /// crumbkit's built-in commands name their calls with a path below the
+    /// help root, where a tool's own calls name theirs from the clap root.
+    /// The target keeps the path below the root, so a tool that reads it
+    /// sees what [`Call::new`] was given. Only a call from [`Call::new`]
+    /// walks the root, and an empty root leaves the call as it was.
+    #[must_use]
+    pub(crate) const fn below(mut self, root: &'static [&'static str]) -> Self {
+        self.root = root;
+        self
+    }
+
+    /// Returns the path that [`Call::below`] set, which rendering walks
+    /// before the path of a [`CallTarget::Command`], or the empty path.
+    #[must_use]
+    pub(crate) const fn root(&self) -> &'static [&'static str] {
+        self.root
     }
 
     /// Adds the argument whose clap id is `id`, such as `ids` for a field

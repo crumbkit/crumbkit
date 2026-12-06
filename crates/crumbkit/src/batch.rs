@@ -77,6 +77,10 @@ pub struct Batch<R: Row, E: AsFailure> {
     /// The command that takes the keys, by the names of its subcommands
     /// from the root.
     command: &'static [&'static str],
+    /// The path from the clap root to the tool's help root that the
+    /// command sits below, which a built-in batch of crumbkit sets with
+    /// [`Batch::below`], or the empty path.
+    root: &'static [&'static str],
     /// The clap id of the command's argument that holds the keys.
     arg: &'static str,
     /// The keys as text, in the order the caller gave them.
@@ -113,6 +117,7 @@ impl<R: Row, E: AsFailure> Batch<R, E> {
     ) -> Self {
         Self {
             command,
+            root: &[],
             arg,
             keys: keys.iter().map(ToString::to_string).collect(),
             rows: Vec::new(),
@@ -121,6 +126,16 @@ impl<R: Row, E: AsFailure> Batch<R, E> {
             failure_positions: Vec::new(),
             note: None,
         }
+    }
+
+    /// Returns the batch with its command below `root`, the path from the
+    /// clap root to the tool's help root, as [`Call::below`] does for the
+    /// call that fetches the keys left out. `schemas show` uses it, because
+    /// its command sits below the help root of a cargo subcommand.
+    #[must_use]
+    pub(crate) fn below(mut self, root: &'static [&'static str]) -> Self {
+        self.root = root;
+        self
     }
 
     /// Sets the note: a line that the text output prints on standard error
@@ -260,6 +275,10 @@ impl<R: Row, E: AsFailure> crate::row::Sealed for Batch<R, E> {
     }
 
     fn fetch(&self) -> Option<Call> {
-        Some(Call::new(self.command).all(self.arg, "left_out"))
+        Some(
+            Call::new(self.command)
+                .below(self.root)
+                .all(self.arg, "left_out"),
+        )
     }
 }

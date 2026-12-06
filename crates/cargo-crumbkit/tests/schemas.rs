@@ -13,6 +13,12 @@ use serde_json::Value;
 /// input, a cleared environment and a fresh home, so the person's
 /// configuration cannot change the output.
 fn run(args: &[&str]) -> Result<Output, String> {
+    run_with(args, &[])
+}
+
+/// Runs the built binary as [`run`] does, with the environment variables
+/// `vars` set.
+fn run_with(args: &[&str], vars: &[(&str, &str)]) -> Result<Output, String> {
     let home = tempfile::tempdir().map_err(|error| format!("no temporary home: {error}"))?;
     #[expect(
         clippy::disallowed_methods,
@@ -28,6 +34,7 @@ fn run(args: &[&str]) -> Result<Output, String> {
         .env("XDG_DATA_HOME", home.path().join("data"))
         .env("XDG_STATE_HOME", home.path().join("state"))
         .env("XDG_CACHE_HOME", home.path().join("cache"))
+        .envs(vars.iter().copied())
         .stdin(Stdio::null());
     command.output().map_err(|error| {
         format!(
@@ -40,8 +47,14 @@ fn run(args: &[&str]) -> Result<Output, String> {
 /// Returns standard output parsed as JSON, or a problem that holds standard
 /// error when the run did not exit with `code`.
 fn json(args: &[&str], code: i32) -> Result<Value, String> {
+    json_with(args, &[], code)
+}
+
+/// Returns standard output parsed as JSON as [`json`] does, for a run with
+/// the environment variables `vars` set.
+fn json_with(args: &[&str], vars: &[(&str, &str)], code: i32) -> Result<Value, String> {
     let line = format!("cargo-crumbkit crumbkit {}", args.join(" "));
-    let output = run(args)?;
+    let output = run_with(args, vars)?;
     if output.status.code() != Some(code) {
         return Err(format!(
             "{line}: the run must exit with {code}, and it ends with {} after writing this to standard error:\n{}",
@@ -151,4 +164,67 @@ fn schemas_show_of_a_known_id_exits_with_0_and_prints_no_failure() {
     let shown = json(&args, 0).unwrap();
 
     assert_eq!(listed_ids(&shown).unwrap(), ["crumbkit/weigh/v1"]);
+}
+
+#[test]
+fn schemas_list_names_schemas_show_through_cargo_s_subcommand_as_its_next_step() {
+    let output = run(&["schemas", "list"]).unwrap();
+    let stderr = String::from_utf8_lossy(&output.stderr);
+
+    assert_eq!(output.status.code(), Some(0), "{stderr}");
+    assert!(
+        stderr.contains(
+            "Next: Print the JSON Schema of each document.\n  cargo crumbkit schemas show <ID>...\n"
+        ),
+        "schemas list must name schemas show through cargo's subcommand, and it wrote:\n{stderr}"
+    );
+}
+
+/// Returns the arguments of `schemas show --json` of every id that
+/// `schemas list` names, with the ids after `--`, or a problem when the list
+/// fails or names fewer than two ids.
+fn show_every_id() -> Result<Vec<String>, String> {
+    let list_args = ["schemas", "list", "--json", "--full", "--all", "--no-input"];
+    let ids = listed_ids(&json(&list_args, 0)?)?;
+    if ids.len() < 2 {
+        return Err(format!("schemas list must name several ids: {ids:?}"));
+    }
+    Ok(["schemas", "show", "--json", "--"]
+        .into_iter()
+        .map(str::to_owned)
+        .chain(ids)
+        .collect())
+}
+
+#[test]
+fn schemas_show_over_the_output_budget_recovers_through_cargo_s_subcommand() {
+    let args = show_every_id().unwrap();
+    let args: Vec<&str> = args.iter().map(String::as_str).collect();
+
+    let shown = json_with(&args, &[("CRUMBKIT_OUTPUT_BUDGET", "2000")], 1).unwrap();
+
+    let failures = shown["failures"].as_array().unwrap();
+    let recovery = &failures.last().unwrap()["recovery"];
+    assert_eq!(recovery["kind"], "run", "{shown}");
+    assert_eq!(recovery["all"], "left_out", "{shown}");
+    assert!(
+        recovery["call"]
+            .as_str()
+            .is_some_and(|call| call.starts_with("cargo crumbkit schemas show ")),
+        "the recovery must fetch the ids left out through cargo's subcommand: {shown}"
+    );
+}
+
+#[test]
+fn schemas_show_within_the_output_budget_exits_with_0() {
+    let args = show_every_id().unwrap();
+    let args: Vec<&str> = args.iter().map(String::as_str).collect();
+
+    let shown = json_with(&args, &[("CRUMBKIT_OUTPUT_BUDGET", "10000000")], 0).unwrap();
+
+    assert_eq!(
+        shown["failures"].as_array().map(Vec::len),
+        Some(0),
+        "{shown}"
+    );
 }

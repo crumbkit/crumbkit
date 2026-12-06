@@ -67,6 +67,9 @@ impl Rerun {
         let CallTarget::Command { path, args } = fetch.target() else {
             return None;
         };
+        // A built-in batch's command sits below the tool's help root.
+        let path: Vec<&str> = fetch.root().iter().chain(*path).copied().collect();
+        let path = path.as_slice();
         let [CallArg::All { id, field }] = args.as_slice() else {
             return None;
         };
