@@ -19,11 +19,14 @@ use crumbkit_durable::{Mode, write_atomically};
 use snapbox::assert::{Action, DEFAULT_ACTION_ENV};
 use snapbox::{Assert, Data};
 
+mod support;
+
 /// The reference that cargo-crumbkit checks in.
 const REFERENCE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/docs/commands.md");
 
-/// The arguments that ask cargo-crumbkit for the document of every command.
-const ARGS: [&str; 6] = ["crumbkit", "commands", "list", "--all", "--json", "--full"];
+/// The arguments after `crumbkit` that ask cargo-crumbkit for the document of
+/// every command.
+const ARGS: [&str; 5] = ["commands", "list", "--all", "--json", "--full"];
 
 /// The time a run has to end before the test stops it, which is the limit
 /// that crumbkit-test's checks give each run of a tool's binary.
@@ -38,24 +41,11 @@ struct Ran {
 
 #[test]
 fn the_checked_in_command_reference_matches_the_help_of_the_built_binary() {
-    let line = format!("cargo-crumbkit {}", ARGS.join(" "));
+    let line = format!("cargo-crumbkit crumbkit {}", ARGS.join(" "));
     // The run gets a cleared environment and fresh XDG directories, as
     // `check_command_reference` gives it, so the person's configuration
     // cannot change the help.
-    let xdg = tempfile::tempdir().unwrap();
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "the test runs the built binary as cargo runs a subcommand"
-    )]
-    let mut command = Command::new(env!("CARGO_BIN_EXE_cargo-crumbkit"));
-    command
-        .args(ARGS)
-        .env_clear()
-        .env("HOME", xdg.path())
-        .env("XDG_CONFIG_HOME", xdg.path().join("config"))
-        .env("XDG_DATA_HOME", xdg.path().join("data"))
-        .env("XDG_STATE_HOME", xdg.path().join("state"))
-        .env("XDG_CACHE_HOME", xdg.path().join("cache"));
+    let (command, _home) = support::command(&ARGS).unwrap_or_else(|problem| panic!("{problem}"));
     let ran = run(&line, command, TIMEOUT).unwrap_or_else(|problem| panic!("{problem}"));
     assert!(
         ran.status.success(),
