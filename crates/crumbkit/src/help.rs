@@ -230,19 +230,41 @@ impl Help {
     /// this checks each word as `Call::new` does when it renders. With
     /// `None` the failure keeps its `Call::new` recovery.
     pub(crate) fn below_root(&self, command: &Command, path: &[&str]) -> Option<Vec<String>> {
+        let mut words = Vec::new();
+        self.walk_below_root(command, path, |node| words.push(node.get_name().to_owned()))?;
+        Some(words)
+    }
+
+    /// Returns the help root of `command`, the tool's clap root, when
+    /// [`Help::below_root`] would return words for `path`, and otherwise the
+    /// empty path. A built-in call passes it to
+    /// [`Call::below`](crate::Call::below) or `Batch::below`, so the call
+    /// resolves from the clap root when the help root hides `path`.
+    pub(crate) fn root_for(&self, command: &Command, path: &[&str]) -> &'static [&'static str] {
+        self.walk_below_root(command, path, |_| {}).unwrap_or(&[])
+    }
+
+    /// Walks from `command` through the help root and then `path`, passing
+    /// each command to `visit`, and returns the help root, or `None` when
+    /// the tool has no help root or a word names no visible command.
+    fn walk_below_root<'c>(
+        &self,
+        command: &'c Command,
+        path: &[&str],
+        mut visit: impl FnMut(&'c Command),
+    ) -> Option<&'static [&'static str]> {
         let help_root = self.root_in(command);
         if help_root.is_empty() {
             return None;
         }
         let mut node = command;
-        let mut words = Vec::new();
         for &word in help_root.iter().chain(path) {
             node = node
                 .find_subcommand(word)
                 .filter(|subcommand| !subcommand.is_hide_set())?;
-            words.push(node.get_name().to_owned());
+            visit(node);
         }
-        Some(words)
+        Some(help_root)
     }
 }
 

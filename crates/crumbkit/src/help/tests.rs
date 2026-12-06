@@ -523,3 +523,45 @@ fn below_root_is_none_when_a_word_names_no_command() {
 
     assert_eq!(help.below_root(&rooted_tree(), &["planets", "orbit"]), None);
 }
+
+/// The empty path, which `root_for` returns when a call resolves from the
+/// clap root.
+const NO_ROOT: &[&str] = &[];
+
+#[test]
+fn root_for_is_the_help_root_when_the_path_below_it_is_visible() {
+    let help = Help::new().root(&["books"]);
+
+    assert_eq!(
+        help.root_for(&rooted_tree(), &["planets", "list"]),
+        &["books"]
+    );
+}
+
+#[test]
+fn root_for_is_empty_when_a_word_below_the_root_names_a_hidden_command() {
+    let help = Help::new().root(&["books"]);
+
+    assert_eq!(
+        help.root_for(&rooted_tree(), &["planets", "weigh"]),
+        NO_ROOT
+    );
+}
+
+#[test]
+fn root_for_is_empty_when_a_word_below_the_root_names_no_command() {
+    let help = Help::new().root(&["books"]);
+
+    assert_eq!(
+        help.root_for(&rooted_tree(), &["planets", "orbit"]),
+        NO_ROOT
+    );
+}
+
+#[test]
+fn root_for_is_empty_for_a_tool_with_no_help_root() {
+    assert_eq!(
+        Help::new().root_for(&rooted_tree(), &["planets", "list"]),
+        NO_ROOT
+    );
+}
