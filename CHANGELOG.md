@@ -24,6 +24,10 @@ the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- cargo-crumbkit: every command declares its effects: `weigh` and
+  `tool-skill check` build and run the binary that `--bin` names, `docs` and
+  `tool-skill draft` also replace the file they write, and `commands list`
+  only reads.
 - crumbkit: in a tool with a Help root, the built-in `schemas show` and
   `commands list` refusals recover under that root, such as `cargo crumbkit
   schemas list`, and `schemas show` names the tool as `cargo crumbkit`.

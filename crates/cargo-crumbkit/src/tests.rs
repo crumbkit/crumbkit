@@ -2,17 +2,79 @@
 //! measures in other tools.
 
 use clap::CommandFactory as _;
-use crumbkit_test::{Budget, Budgets, Pages};
+use crumbkit_test::{Budget, Budgets, Examples, Pages, PathBudgets, Recoveries, Twins, Unprovoked};
 
 use crate::cli::{ALLOW, Cli, TOOL};
+use crate::error::{DocsError, SkillError, ToolError, WeighError};
 
 /// The budgets of cargo-crumbkit's `-h` pages, which are crumbkit's
-/// defaults except the root's.
-const BUDGETS: Budgets = Budgets::new().nodes(&[Budget::new(
-    "crumbkit",
-    850,
-    "The root lists six commands under four goals, including the commands and schemas groups that every crumbkit tool mounts.",
+/// defaults except the root's and `tool-skill draft`'s.
+const BUDGETS: Budgets = Budgets::new().nodes(&[
+    Budget::new(
+        "crumbkit",
+        850,
+        "The root lists six commands under four goals, including the commands and schemas groups that every crumbkit tool mounts.",
+    ),
+    Budget::new(
+        "crumbkit tool-skill draft",
+        1_350,
+        "The page shows two examples with fixture paths, and the effects and writes lines of a command that builds a tool and replaces a file, about 1,290 bytes.",
+    ),
+]);
+
+/// The budgets of the paths through cargo-crumbkit's help, which are
+/// crumbkit's default except the path of `skills print`.
+const PATH_BUDGETS: PathBudgets<'_> = PathBudgets::new("tests/golden/examples").nodes(&[Budget::new(
+    "crumbkit skills print",
+    30_000,
+    "skills print prints the whole embedded skill, and the path reads about 28,900 bytes, which an agent reads once to learn cargo crumbkit, so 30,000 bytes leaves room for small changes to the skill.",
 )]);
+
+/// The codes of cargo-crumbkit's failures, one list for each error type.
+const CODES: &[&[crumbkit::Code<'static>]] = &[
+    ToolError::CODES,
+    WeighError::CODES,
+    DocsError::CODES,
+    SkillError::CODES,
+];
+
+/// The binary that the recovery and twin checks would run. They run no
+/// command line, because every code is unprovoked below, so the name is
+/// never started.
+// The checks need a built binary to start a chain or a twin, and cargo sets
+// its path only for integration tests, so these unit tests list every code
+// as unprovoked rather than run cargo-crumbkit.
+const BINARY: &str = "cargo-crumbkit";
+
+/// The areas of cargo-crumbkit's codes, none of which a unit test can
+/// provoke.
+const UNPROVOKED: &[Unprovoked<'_>] = &[
+    Unprovoked::area(
+        "crumbkit",
+        "tool",
+        "Each code needs cargo crumbkit to build or run the tool that --bin names, and these unit tests have no built cargo-crumbkit to run.",
+    ),
+    Unprovoked::area(
+        "crumbkit",
+        "weight",
+        "Each code needs a built tool whose help, golden files or usage log fail weigh, and these unit tests have no built cargo-crumbkit to run.",
+    ),
+    Unprovoked::area(
+        "crumbkit",
+        "docs",
+        "Each code needs a built tool whose reference cannot be rendered or written, and these unit tests have no built cargo-crumbkit to run.",
+    ),
+    Unprovoked::area(
+        "crumbkit",
+        "skill",
+        "Each code needs a built tool and a skill file that cannot be read, closed or written, and these unit tests have no built cargo-crumbkit to run.",
+    ),
+    Unprovoked::area(
+        "crumbkit",
+        "usage",
+        "The code needs a built tool and a usage directory that cannot be read, and these unit tests have no built cargo-crumbkit to run.",
+    ),
+];
 
 #[test]
 fn every_command_and_argument_has_one_name() {
@@ -27,6 +89,11 @@ fn every_command_is_a_resource_followed_by_list_or_one_of_cargo_crumbkit_s_verbs
         &["weigh", "docs", "check", "draft", "install", "print"],
         ALLOW,
     );
+}
+
+#[test]
+fn every_command_declares_its_effects() {
+    crumbkit_test::check_effects(&Cli::command(), &TOOL, ALLOW);
 }
 
 #[test]
@@ -55,6 +122,11 @@ fn every_help_page_fits_its_size_budget() {
 }
 
 #[test]
+fn every_path_through_the_help_fits_its_weight_budget() {
+    crumbkit_test::check_path_weights(&Cli::command(), Pages::rendered(&TOOL), &PATH_BUDGETS);
+}
+
+#[test]
 fn every_help_page_matches_its_golden_file() {
     crumbkit_test::check_help_goldens(&Cli::command(), Pages::rendered(&TOOL), "tests/golden/help");
 }
@@ -70,13 +142,27 @@ fn every_crumbkit_command_sits_at_its_fixed_path() {
 }
 
 #[test]
+fn every_recovery_leads_to_a_command_that_runs() {
+    let examples = Examples::new(BINARY, "tests/golden/examples").allow(ALLOW);
+    let recoveries = Recoveries::lists(examples, CODES).unprovoked(UNPROVOKED);
+    crumbkit_test::check_recoveries(&Cli::command(), &TOOL, &recoveries, "tests/golden");
+}
+
+#[test]
+fn every_declared_code_has_a_twin_that_the_tool_accepts() {
+    let examples = Examples::new(BINARY, "tests/golden/examples").allow(ALLOW);
+    let twins = Twins::lists(examples, CODES).unprovoked(UNPROVOKED);
+    crumbkit_test::check_twins(&Cli::command(), &TOOL, &twins);
+}
+
+#[test]
 fn every_opt_out_matches_the_opt_out_report() {
     crumbkit_test::check_opt_outs(
         &Cli::command(),
         &TOOL,
         ALLOW,
         &BUDGETS,
-        None,
+        Some(&PATH_BUDGETS),
         "tests/golden",
     );
 }

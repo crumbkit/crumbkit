@@ -32,11 +32,38 @@
       "budget": null
     },
     {
-      "rule": "recoveries/follow",
-      "applies_to": "cargo",
-      "reason": "Each failure of weigh, docs, tool-skill check and tool-skill draft comes from cargo, a build, the tool that it runs, the file system or a broken skill file, so a test provokes one only by building a broken workspace or breaking a file.",
+      "rule": "effects/yes",
+      "applies_to": "cargo crumbkit docs",
+      "reason": "docs refreshes the reference that it renders from the tool's commands, as a person or CI asks it to, so a question before each write would stop every refresh and confirm nothing a rerun cannot restore.",
       "costs": [
-        "No test shows that the command's recoveries lead anywhere, so a recovery can lead back to the same failure or name a command that no longer runs."
+        "An agent without a terminal cannot run the command, or the command runs without asking anyone."
+      ],
+      "budget": null
+    },
+    {
+      "rule": "effects/expect",
+      "applies_to": "cargo crumbkit docs",
+      "reason": "docs renders the whole reference from the tool's commands, so two writers write the same text and the file has no version for --expect to compare.",
+      "costs": [
+        "Two concurrent writers can lose each other's changes, because the command replaces data without checking that it is the version the caller read."
+      ],
+      "budget": null
+    },
+    {
+      "rule": "effects/yes",
+      "applies_to": "cargo crumbkit tool-skill draft",
+      "reason": "draft rewrites only the sections between the crumbkit:generated markers and keeps the rest of the file, and --check writes nothing, so there is nothing for --yes to confirm.",
+      "costs": [
+        "An agent without a terminal cannot run the command, or the command runs without asking anyone."
+      ],
+      "budget": null
+    },
+    {
+      "rule": "effects/expect",
+      "applies_to": "cargo crumbkit tool-skill draft",
+      "reason": "draft renders each generated section from the tool's commands and usage and keeps the text outside the markers, so a person's edits survive and the file has no version for --expect to compare.",
+      "costs": [
+        "Two concurrent writers can lose each other's changes, because the command replaces data without checking that it is the version the caller read."
       ],
       "budget": null
     },
@@ -52,6 +79,34 @@
         "default": 800,
         "extra_bytes": 50,
         "extra_tokens": 13
+      }
+    },
+    {
+      "rule": "help-budget/command",
+      "applies_to": "cargo crumbkit tool-skill draft",
+      "reason": "The page shows two examples with fixture paths, and the effects and writes lines of a command that builds a tool and replaces a file, about 1,290 bytes.",
+      "costs": [
+        "Each read of the page can cost 150 bytes more than the default, about 38 tokens."
+      ],
+      "budget": {
+        "bytes": 1350,
+        "default": 1200,
+        "extra_bytes": 150,
+        "extra_tokens": 38
+      }
+    },
+    {
+      "rule": "path-budget/command",
+      "applies_to": "cargo crumbkit skills print",
+      "reason": "skills print prints the whole embedded skill, and the path reads about 28,900 bytes, which an agent reads once to learn cargo crumbkit, so 30,000 bytes leaves room for small changes to the skill.",
+      "costs": [
+        "An agent that finds and runs the command can read 22000 bytes more than the default, about 5500 tokens."
+      ],
+      "budget": {
+        "bytes": 30000,
+        "default": 8000,
+        "extra_bytes": 22000,
+        "extra_tokens": 5500
       }
     }
   ],

@@ -13,5 +13,6 @@ Options:
 Examples:
   cargo crumbkit commands list
 
+Effects: read-only, closed-world.
 Global flags: --json, --fields <FIELD>, --full, --no-input. `cargo crumbkit commands list --help` describes them.
 Next: cargo crumbkit commands list --help explains each column.

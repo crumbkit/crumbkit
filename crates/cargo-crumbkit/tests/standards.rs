@@ -149,16 +149,66 @@ fn adopted_rules() -> BTreeSet<String> {
 
 /// Returns the version `0.6.5` as `(0, 6, 5)`.
 fn version(text: &str) -> (u64, u64, u64) {
+    parsed_version(text).unwrap_or_else(|| panic!("{text} is a version of three numbers"))
+}
+
+/// Returns the version `0.6.5` as `(0, 6, 5)`, or `None` when `text` is not
+/// three numbers joined by dots, such as `Unreleased`.
+fn parsed_version(text: &str) -> Option<(u64, u64, u64)> {
     let parts: Vec<u64> = text
         .split('.')
-        .map(|part| {
-            part.parse()
-                .unwrap_or_else(|error| panic!("{text} is a version: {error}"))
-        })
-        .collect();
+        .map(str::parse)
+        .collect::<Result<_, _>>()
+        .ok()?;
     match parts[..] {
-        [major, minor, patch] => (major, minor, patch),
-        _ => panic!("{text} is a version of three numbers"),
+        [major, minor, patch] => Some((major, minor, patch)),
+        _ => None,
+    }
+}
+
+/// Returns the version of each release heading of the changelog `text`,
+/// such as `## [0.6.3](https://...) - 2026-12-02`, in the file's order. The
+/// `## [Unreleased]` heading names no version, so it is left out.
+fn release_headings(text: &str) -> Vec<(u64, u64, u64)> {
+    text.lines()
+        .filter_map(|line| line.strip_prefix("## ["))
+        .filter_map(|rest| rest.split_once(']'))
+        .filter_map(|(name, _)| parsed_version(name))
+        .collect()
+}
+
+/// Checks that the map's version `adopted` is the workspace version
+/// `workspace`, or no older than the newest release heading of `changelog`
+/// before the workspace version, so the map trails the workspace by at most
+/// one release, and returns the problem when it does not.
+// The changelog has no heading for a release without entries, such as 0.6.4
+// and 0.6.5, so the check admits every version from the newest heading
+// before the workspace version up to it, which can span such releases.
+// Comparing with the release tags would name each release, but CI's
+// checkout holds no tags.
+fn trails_by_at_most_one_release(
+    adopted: (u64, u64, u64),
+    workspace: (u64, u64, u64),
+    changelog: &str,
+) -> Result<(), String> {
+    if adopted == workspace {
+        return Ok(());
+    }
+    let previous = release_headings(changelog)
+        .into_iter()
+        .filter(|release| *release < workspace)
+        .max()
+        .ok_or_else(|| {
+            format!(
+                "the map names {adopted:?} and CHANGELOG.md has no release heading before the workspace version {workspace:?}"
+            )
+        })?;
+    if previous <= adopted && adopted < workspace {
+        Ok(())
+    } else {
+        Err(format!(
+            "the map names {adopted:?}, and it must be the workspace version {workspace:?} or no older than {previous:?}, the newest release heading of CHANGELOG.md before it"
+        ))
     }
 }
 
@@ -202,6 +252,64 @@ fn the_map_names_a_release_with_profiles_that_is_not_later_than_the_workspace_ve
         adopted <= workspace,
         "crumbkit-standards.toml names {adopted:?}, which is later than the workspace version {workspace:?}"
     );
+}
+
+/// A changelog whose release headings skip 0.6.4 and 0.6.5, as crumbkit's
+/// does, with the heading of 0.6.6 joined to the line after it, as the
+/// release pull request writes it.
+const CHANGELOG_FIXTURE: &str = "\
+# Changelog
+
+## [Unreleased]
+## [0.6.6](https://github.com/crumbkit/crumbkit/compare/v0.6.5...v0.6.6) - 2026-12-06### Added
+
+- an entry
+
+## [0.6.3](https://github.com/crumbkit/crumbkit/compare/v0.6.2...v0.6.3) - 2026-12-02
+## [0.6.2](https://github.com/crumbkit/crumbkit/compare/v0.6.1...v0.6.2) - 2026-11-19
+";
+
+#[test]
+fn the_map_names_the_workspace_version_or_a_release_no_older_than_the_one_before_it() {
+    let map = document("crumbkit-standards.toml");
+    let adopted = version(string(&map["standards"], "version"));
+    let workspace = version(env!("CARGO_PKG_VERSION"));
+    if let Err(problem) = trails_by_at_most_one_release(adopted, workspace, &text("CHANGELOG.md")) {
+        panic!("crumbkit-standards.toml: {problem}");
+    }
+}
+
+#[test]
+fn a_map_version_two_releases_behind_the_workspace_is_refused() {
+    let problem = trails_by_at_most_one_release((0, 6, 2), (0, 6, 6), CHANGELOG_FIXTURE)
+        .expect_err("0.6.2 is two releases behind 0.6.6");
+    assert!(problem.contains("(0, 6, 3)"), "{problem}");
+}
+
+#[test]
+fn the_workspace_version_and_the_release_before_it_are_admitted() {
+    for adopted in [(0, 6, 6), (0, 6, 3)] {
+        assert_eq!(
+            trails_by_at_most_one_release(adopted, (0, 6, 6), CHANGELOG_FIXTURE),
+            Ok(()),
+            "{adopted:?}"
+        );
+    }
+}
+
+#[test]
+fn a_release_without_a_heading_between_the_two_is_admitted() {
+    assert_eq!(
+        trails_by_at_most_one_release((0, 6, 5), (0, 6, 6), CHANGELOG_FIXTURE),
+        Ok(())
+    );
+}
+
+#[test]
+fn a_map_version_with_no_release_heading_before_the_workspace_is_refused() {
+    let problem = trails_by_at_most_one_release((0, 6, 1), (0, 6, 2), CHANGELOG_FIXTURE)
+        .expect_err("the fixture has no heading before 0.6.2");
+    assert!(problem.contains("no release heading"), "{problem}");
 }
 
 #[test]

@@ -15,5 +15,6 @@ Examples:
   cargo crumbkit weigh --bin shelf --json
   cargo crumbkit weigh --bin shelf --usage
 
+Effects: additive, idempotent, open-world, runs a program the caller names.
 Global flags: --json, --fields <FIELD>, --long, --full, --no-input. `cargo crumbkit weigh --help` describes them.
 Next: cargo crumbkit weigh --help explains each column.

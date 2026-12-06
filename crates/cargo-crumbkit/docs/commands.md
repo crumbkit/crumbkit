@@ -77,6 +77,8 @@ cargo crumbkit weigh --bin shelf --usage
 
 - `long_help`: The bytes of the command's `--help` page.
 
+Effects: additive, idempotent, open-world, runs a program the caller names.
+
 ## `cargo crumbkit docs`
 
 Write a Markdown reference of every command of a tool to a file
@@ -94,7 +96,9 @@ Write shelf's reference to its docs/commands.md.
 cargo crumbkit docs --bin shelf
 ```
 
-Effects: additive, idempotent, closed-world.
+Effects: destructive, idempotent, open-world, runs a program the caller names.
+
+Writes: replaces existing data, without a version check.
 
 ## `cargo crumbkit tool-skill`
 
@@ -129,6 +133,8 @@ cargo crumbkit tool-skill check --bin shelf --skill tests/fixtures/shelf-skill.m
 - `span`: The command line as the skill file writes it.
 - `reason`: Why the command line does not match the tool's commands, or null when it matches.
 
+Effects: additive, idempotent, open-world, runs a program the caller names.
+
 Text: one line per row, `<FILE>:<LINE>: <SPAN>: <REASON>`; --fields prints a table.
 
 ## `cargo crumbkit tool-skill draft`
@@ -162,7 +168,9 @@ cargo crumbkit tool-skill draft --bin shelf --skill tests/fixtures/shelf-skill-d
 - `section`: The section's name: description, jobs or usage.
 - `status`: What the draft did: written, unchanged, would-change under --check, kept without usage, or unmarked when the file has no markers for the section.
 
-Effects: additive, idempotent, closed-world.
+Effects: destructive, idempotent, open-world, runs a program the caller names.
+
+Writes: replaces existing data, without a version check.
 
 ## `cargo crumbkit skills`
 
@@ -283,6 +291,8 @@ cargo crumbkit commands list
 
 - `path`: The command line that runs the command, such as `shelf books list`.
 - `about`: The command's one-line description, or its full description when it has no one-line description.
+
+Effects: read-only, closed-world.
 
 ## `cargo crumbkit schemas`
 
