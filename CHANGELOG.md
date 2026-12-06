@@ -5,7 +5,7 @@ format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
-### Added
+## [0.6.6](https://github.com/crumbkit/crumbkit/compare/v0.6.5...v0.6.6) - 2026-12-06### Added
 
 - cargo-crumbkit: `cargo crumbkit schemas list` lists the JSON documents that
   cargo crumbkit prints, and `schemas show` prints each one's JSON Schema, so
