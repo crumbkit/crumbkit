@@ -83,9 +83,15 @@ its title.
 
 `schemas show` takes 1 to 100 ids, as every `show` command does, and returns
 a `Batch`. An id that names no document adds a failure with the code
-`<tool>::schemas::not_found`, whose recovery runs `schemas list`. Text
-output prints each schema as compact JSON in one table cell, so a caller who
-wants it pretty-printed uses `--json`.
+`<tool>::schemas::not_found`. Its message names the tool by the command line
+that runs its help root, which
+[`Help::root`](../../../crates/crumbkit/src/help.rs) sets for a tool that
+another program runs with fixed words, such as `cargo crumbkit has no
+document <ID>`. Its recovery runs `schemas list` below the help root when
+the tool has one and `schemas list` is visible there, such as `cargo
+crumbkit schemas list`, and runs `schemas list` from the clap root
+otherwise. Text output prints each schema as compact JSON in one table cell,
+so a caller who wants it pretty-printed uses `--json`.
 
 crumbkit fixes the code `<tool>::schemas::not_found`, as it fixes the
 codes of [`commands list`](../help/commands-list.md).
