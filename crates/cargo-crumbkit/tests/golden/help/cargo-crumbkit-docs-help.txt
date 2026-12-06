@@ -22,4 +22,5 @@ Examples:
   cargo crumbkit docs --bin shelf
           Write shelf's reference to its docs/commands.md
 
-Effects: additive, idempotent, closed-world.
+Effects: destructive, idempotent, open-world, runs a program the caller names.
+Writes: replaces existing data, without a version check.

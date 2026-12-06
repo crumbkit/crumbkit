@@ -57,3 +57,5 @@ Columns:
 
 Columns that --long adds:
   long_help  The bytes of the command's `--help` page.
+
+Effects: additive, idempotent, open-world, runs a program the caller names.

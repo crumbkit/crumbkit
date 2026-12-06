@@ -38,6 +38,17 @@ pub struct Cli {
     pub(crate) no_input: NoInput,
 }
 
+/// The effects of `weigh` and `tool-skill check`, which build the binary that
+/// `--bin` names in the current workspace and run it. The build adds to
+/// cargo's target directory, and a second run builds and reads the same.
+const BUILDS_AND_RUNS: Effects = Effects::additive().idempotent().runs_program();
+
+/// The effects of `docs` and `tool-skill draft`, which build and run the
+/// binary that `--bin` names, as [`BUILDS_AND_RUNS`] does, and replace the
+/// file they write with what they render from it. A second run renders the
+/// same file.
+const BUILDS_AND_REPLACES: Effects = Effects::replacing().idempotent().runs_program();
+
 /// cargo-crumbkit's goal headings and leaves. It gives goal headings to the
 /// `crumbkit` group, so `cargo crumbkit -h` lists `weigh` under `Measure a
 /// tool's help`, `docs` under `Write a tool's reference`, `tool-skill` and
@@ -69,19 +80,21 @@ pub const TOOL: Tool = Tool::new().help(
                         "Add the figures of shelf's own usage log",
                     ),
                 ])
+                .effects(BUILDS_AND_RUNS)
                 .document(WEIGH),
             Leaf::new(&["crumbkit", "docs"])
                 .examples(&[Example::new(
                     &["--bin", "shelf"],
                     "Write shelf's reference to its docs/commands.md",
                 )])
-                .effects(Effects::additive().idempotent())
+                .effects(BUILDS_AND_REPLACES)
                 .document(DOCS),
             Leaf::new(&["crumbkit", "tool-skill", "check"])
                 .examples(&[Example::new(
                     &["--bin", "shelf", "--skill", "tests/fixtures/shelf-skill.md"],
                     "Check every shelf command line in a skill file",
                 )])
+                .effects(BUILDS_AND_RUNS)
                 .document(TOOL_SKILL_CHECK),
             Leaf::new(&["crumbkit", "tool-skill", "draft"])
                 .examples(&[
@@ -109,13 +122,14 @@ pub const TOOL: Tool = Tool::new().help(
                         "Check the sections without usage, which keeps the usage section",
                     ),
                 ])
-                .effects(Effects::additive().idempotent())
+                .effects(BUILDS_AND_REPLACES)
                 .document(TOOL_SKILL_DRAFT),
             SkillsCommand::install_leaf(&["crumbkit", "skills", "install"]),
             SkillsCommand::check_leaf(&["crumbkit", "skills", "check"]),
             SkillsCommand::print_leaf(&["crumbkit", "skills", "print"]),
             Leaf::new(&["crumbkit", "commands", "list"])
                 .examples(&[Example::new(&[], "List every command")])
+                .effects(Effects::read_only())
                 .document(COMMANDS_LIST),
             Leaf::new(&["crumbkit", "schemas", "list"])
                 .examples(&[Example::new(
@@ -153,9 +167,24 @@ pub const ALLOW: &[Allow] = &[
         "The example test passes HOME on for cargo's builds, so the output would depend on the person's own skills directories.",
     ),
     Allow::new(
-        Rule::Recoveries,
-        "",
-        "Each failure of weigh, docs, tool-skill check and tool-skill draft comes from cargo, a build, the tool that it runs, the file system or a broken skill file, so a test provokes one only by building a broken workspace or breaking a file.",
+        Rule::Yes,
+        "crumbkit docs",
+        "docs refreshes the reference that it renders from the tool's commands, as a person or CI asks it to, so a question before each write would stop every refresh and confirm nothing a rerun cannot restore.",
+    ),
+    Allow::new(
+        Rule::Expect,
+        "crumbkit docs",
+        "docs renders the whole reference from the tool's commands, so two writers write the same text and the file has no version for --expect to compare.",
+    ),
+    Allow::new(
+        Rule::Yes,
+        "crumbkit tool-skill draft",
+        "draft rewrites only the sections between the crumbkit:generated markers and keeps the rest of the file, and --check writes nothing, so there is nothing for --yes to confirm.",
+    ),
+    Allow::new(
+        Rule::Expect,
+        "crumbkit tool-skill draft",
+        "draft renders each generated section from the tool's commands and usage and keeps the text outside the markers, so a person's edits survive and the file has no version for --expect to compare.",
     ),
 ];
 

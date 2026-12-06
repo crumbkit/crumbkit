@@ -37,6 +37,7 @@ Columns:
   span    The command line as the skill file writes it.
   reason  Why the command line does not match the tool's commands, or null when it matches.
 
+Effects: additive, idempotent, open-world, runs a program the caller names.
 Text: one line per row, <FILE>:<LINE>: <SPAN>: <REASON>; --fields and --long print a table.
 Problems: a value in the reason column marks a row with a problem, and the command then exits with 1.
 Rows: the default text lists only the rows that report a problem or a warning, and --long, --fields or --json lists every row.

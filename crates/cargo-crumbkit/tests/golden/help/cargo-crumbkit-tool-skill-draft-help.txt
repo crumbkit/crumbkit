@@ -46,4 +46,5 @@ Columns:
   section  The section's name: description, jobs or usage.
   status   What the draft did: written, unchanged, would-change under --check, kept without usage, or unmarked when the file has no markers for the section.
 
-Effects: additive, idempotent, closed-world.
+Effects: destructive, idempotent, open-world, runs a program the caller names.
+Writes: replaces existing data, without a version check.

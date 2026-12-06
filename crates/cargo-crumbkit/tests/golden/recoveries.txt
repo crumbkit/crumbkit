@@ -1,0 +1,24 @@
+codes that no start provokes:
+  crumbkit::tool::*: Each code needs cargo crumbkit to build or run the tool that --bin names, and these unit tests have no built cargo-crumbkit to run.
+    crumbkit::tool::cargo_unavailable
+    crumbkit::tool::build_failed
+    crumbkit::tool::no_binary
+    crumbkit::tool::no_temp_dir
+    crumbkit::tool::tool_unavailable
+    crumbkit::tool::no_commands_list
+  crumbkit::weight::*: Each code needs a built tool whose help, golden files or usage log fail weigh, and these unit tests have no built cargo-crumbkit to run.
+    crumbkit::weight::help_failed
+    crumbkit::weight::golden_unreadable
+    crumbkit::weight::no_usage_figures
+    crumbkit::weight::no_state_dir
+  crumbkit::docs::*: Each code needs a built tool whose reference cannot be rendered or written, and these unit tests have no built cargo-crumbkit to run.
+    crumbkit::docs::unrenderable
+    crumbkit::docs::write_failed
+  crumbkit::skill::*: Each code needs a built tool and a skill file that cannot be read, closed or written, and these unit tests have no built cargo-crumbkit to run.
+    crumbkit::skill::unreadable
+    crumbkit::skill::unclosed_section
+    crumbkit::skill::write_failed
+  crumbkit::usage::*: The code needs a built tool and a usage directory that cannot be read, and these unit tests have no built cargo-crumbkit to run.
+    crumbkit::usage::unreadable
+
+codes whose recoveries the check did not follow, because no declared code spells them: 0
