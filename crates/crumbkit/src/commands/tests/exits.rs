@@ -146,7 +146,7 @@ fn rooted_tree() -> Command {
 
 /// Runs `commands list` with `words`, `tool` and the tree `command` in
 /// text, and returns the exit code and what it wrote on standard error.
-fn refused(tool: &Tool, command: Command, words: &[&str]) -> (u8, String) {
+fn run_list(tool: &Tool, command: Command, words: &[&str]) -> (u8, String) {
     let mut output = Run::of(command);
     let result = list(&mut output, tool, &args(words));
     let mut out = Vec::new();
@@ -162,7 +162,7 @@ fn refused(tool: &Tool, command: Command, words: &[&str]) -> (u8, String) {
 
 #[test]
 fn an_unknown_word_in_a_tool_with_a_help_root_recovers_through_the_root_with_the_reached_prefix() {
-    let (code, printed) = refused(&ROOTED, rooted_tree(), &["books", "shw"]);
+    let (code, printed) = run_list(&ROOTED, rooted_tree(), &["books", "shw"]);
 
     assert_eq!(code, 1);
     assert_eq!(
@@ -177,7 +177,7 @@ error: a word of PATH names no visible command below `shelf books`
 
 #[test]
 fn an_unknown_word_in_a_tool_without_a_help_root_keeps_its_recovery_from_the_clap_root() {
-    let (_, printed) = refused(&TOOL, rooted_tree(), &["books", "shw"]);
+    let (_, printed) = run_list(&TOOL, rooted_tree(), &["books", "shw"]);
 
     assert!(
         printed.contains("  help:  run `shelf commands list books`\n"),
@@ -187,7 +187,7 @@ fn an_unknown_word_in_a_tool_without_a_help_root_keeps_its_recovery_from_the_cla
 
 #[test]
 fn an_unknown_word_recovers_from_the_clap_root_when_the_help_root_has_no_commands_list() {
-    let (_, printed) = refused(&ROOTED, tree(), &["comets"]);
+    let (_, printed) = run_list(&ROOTED, tree(), &["comets"]);
 
     assert!(
         printed.contains("  help:  run `shelf commands list`\n"),
@@ -197,7 +197,7 @@ fn an_unknown_word_recovers_from_the_clap_root_when_the_help_root_has_no_command
 
 #[test]
 fn a_known_word_in_a_tool_with_a_help_root_is_listed() {
-    let (code, printed) = refused(&ROOTED, rooted_tree(), &["books", "list"]);
+    let (code, printed) = run_list(&ROOTED, rooted_tree(), &["books", "list"]);
 
     assert_eq!(code, 0, "{printed}");
 }

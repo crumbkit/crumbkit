@@ -78,7 +78,6 @@ use serde_json::Value;
 
 pub use self::row::CommandRow;
 use crate::help::exit;
-use crate::schemas::below_help_root;
 use crate::{Call, Code, Document, Error, Failure, Listing, Page, Recovery, Run, Tool, codes};
 
 #[cfg(test)]
@@ -229,7 +228,7 @@ pub fn list(run: &mut Run, tool: &Tool, args: &CommandsList) -> Result<Listing<C
             }
             _ => {
                 let prefix: Vec<String> = path.iter().map(|&name| name.to_owned()).collect();
-                let recovery = match below_help_root(tool, root, LIST_PATH) {
+                let recovery = match tool.get_help().below_root(root, LIST_PATH) {
                     Some(mut words) => {
                         words.extend(prefix.iter().cloned());
                         Call::typed(words)

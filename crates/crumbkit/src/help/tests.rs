@@ -478,3 +478,48 @@ fn a_leaf_keeps_the_choices_that_its_builder_sets() {
     assert!(leaf.get_choices().is_empty());
     assert_eq!(leaf.choices(CHOICES).get_choices()[0].arg(), "name");
 }
+
+/// The tree of [`tree`] with a `books` group above `planets`, so a help root
+/// of `books` holds `planets list` and the hidden `planets weigh`.
+fn rooted_tree() -> Command {
+    let planets = tree().find_subcommand("planets").unwrap().clone();
+    tree().subcommand(Command::new("books").subcommand(planets))
+}
+
+#[test]
+fn below_root_is_none_for_a_tool_with_no_help_root() {
+    assert_eq!(
+        Help::new().below_root(&rooted_tree(), &["planets", "list"]),
+        None
+    );
+}
+
+#[test]
+fn below_root_names_the_words_from_the_clap_root_for_a_visible_path() {
+    let words = Help::new()
+        .root(&["books"])
+        .below_root(&rooted_tree(), &["planets", "list"]);
+
+    assert_eq!(
+        words,
+        Some(vec![
+            "books".to_owned(),
+            "planets".to_owned(),
+            "list".to_owned()
+        ])
+    );
+}
+
+#[test]
+fn below_root_is_none_when_a_word_names_a_hidden_command() {
+    let help = Help::new().root(&["books"]);
+
+    assert_eq!(help.below_root(&rooted_tree(), &["planets", "weigh"]), None);
+}
+
+#[test]
+fn below_root_is_none_when_a_word_names_no_command() {
+    let help = Help::new().root(&["books"]);
+
+    assert_eq!(help.below_root(&rooted_tree(), &["planets", "orbit"]), None);
+}
