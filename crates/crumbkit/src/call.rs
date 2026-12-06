@@ -176,10 +176,13 @@ impl Call {
     /// refusals `<tool>::schemas::not_found` and `<tool>::commands::not_found`
     /// use it for a recovery below the tool's
     /// [help root](crate::help::Help::root), such as `cargo crumbkit schemas
-    /// list`, from words that the caller never typed and that crumbkit
-    /// checked against the command tree. The call renders each word without
-    /// looking it up, and quotes a word that a POSIX shell would split or
-    /// expand. A typed call takes no arguments, so [`Call::arg`] and
+    /// list`. Its words name the help root and the command below it, which
+    /// crumbkit chose and checked against the command tree. The recovery of
+    /// `commands::not_found` then adds the names of the visible commands that
+    /// the caller's PATH words reached, such as the last `crumbkit` of
+    /// `cargo crumbkit commands list crumbkit`. The call renders each word
+    /// without looking it up, and quotes a word that a POSIX shell would
+    /// split or expand. A typed call takes no arguments, so [`Call::arg`] and
     /// [`Call::value`] leave it unchanged.
     ///
     /// ```
