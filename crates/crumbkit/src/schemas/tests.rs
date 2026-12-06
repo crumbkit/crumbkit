@@ -500,6 +500,98 @@ fn show_fails_an_unknown_id_and_still_prints_the_ids_it_knows() {
     );
 }
 
+/// A tool record like [`TOOL`] whose help root is `books`, as a cargo
+/// subcommand sets the word that cargo passes it.
+const ROOTED: Tool = Tool::new().help(Help::new().root(&["books"]).leaves(&[
+    Leaf::new(&["books", "schemas", "list"]).document(SCHEMAS_LIST),
+    Leaf::new(&["books", "schemas", "show"]).document(SCHEMAS_SHOW),
+]));
+
+/// The tree of [`tree`] with `schemas list` and `schemas show` below
+/// `books` too, so the commands run below the help root of [`ROOTED`].
+fn rooted_tree() -> Command {
+    tree().mut_subcommand("books", |books| {
+        books.subcommand(
+            Command::new("schemas")
+                .subcommand(SchemasList::augment_args(Command::new("list")))
+                .subcommand(SchemasShow::augment_args(Command::new("show"))),
+        )
+    })
+}
+
+/// Runs `schemas show` of `id` with `tool` and the tree `command` in JSON,
+/// and returns the exit code and the document it printed.
+fn show_json(tool: &Tool, command: Command, id: &str) -> (ExitCode, Value) {
+    let mut output = Run::of(command);
+    output.set_view(crate::view::View::Json(crate::view::Selection::Columns));
+    let result = show(&mut output, tool, &args::<SchemasShow>("show", &[id]));
+    let mut out = Vec::new();
+    let mut err = Vec::new();
+    let code = finish_to(
+        &mut Sink::new(&mut out, &mut err),
+        output,
+        SCHEMAS_SHOW,
+        result,
+    );
+    let err = String::from_utf8(err).unwrap();
+    assert!(!err.contains("left out a recovery"), "{err}");
+    (ExitCode::from(code), serde_json::from_slice(&out).unwrap())
+}
+
+#[test]
+fn an_unknown_id_in_a_tool_with_a_help_root_recovers_through_the_root_and_names_it() {
+    let (code, document) = show_json(&ROOTED, rooted_tree(), "shelf/no-such/v1");
+
+    assert_eq!(code, ExitCode::FAILURE);
+    assert_eq!(
+        document["failures"][0]["message"],
+        "shelf books has no document shelf/no-such/v1"
+    );
+    assert_eq!(
+        document["failures"][0]["recovery"],
+        json!({"kind": "run", "call": "shelf books schemas list"})
+    );
+}
+
+#[test]
+fn an_unknown_id_in_a_tool_without_a_help_root_keeps_its_recovery_from_the_clap_root() {
+    let (code, document) = show_json(&TOOL, rooted_tree(), "shelf/no-such/v1");
+
+    assert_eq!(code, ExitCode::FAILURE);
+    assert_eq!(
+        document["failures"][0]["message"],
+        "shelf has no document shelf/no-such/v1"
+    );
+    assert_eq!(
+        document["failures"][0]["recovery"],
+        json!({"kind": "run", "call": "shelf schemas list"})
+    );
+}
+
+#[test]
+fn an_unknown_id_recovers_from_the_clap_root_when_the_help_root_has_no_visible_schemas_list() {
+    let hidden = rooted_tree().mut_subcommand("books", |books| {
+        books.mut_subcommand("schemas", |schemas| schemas.hide(true))
+    });
+
+    let (_, document) = show_json(&ROOTED, hidden, "shelf/no-such/v1");
+
+    assert_eq!(
+        document["failures"][0]["recovery"],
+        json!({"kind": "run", "call": "shelf schemas list"})
+    );
+}
+
+#[test]
+fn a_known_id_in_a_tool_with_a_help_root_is_shown() {
+    let id = documents(&rooted_tree(), &ROOTED)[0].id().clone();
+
+    let (code, document) = show_json(&ROOTED, rooted_tree(), &id);
+
+    assert_eq!(code, ExitCode::SUCCESS);
+    assert_eq!(document["data"][0]["id"], id.as_str());
+}
+
 #[test]
 fn show_in_text_prints_the_schema_as_one_line_of_json() {
     let finished = finish_show(output(), &["shelf/books-list/v1"]);

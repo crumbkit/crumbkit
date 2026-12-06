@@ -1,11 +1,13 @@
 //! Tests for the exit codes that `commands list` shows: each row's codes
 //! in JSON, and the note after the text table.
 
-use super::{args, output, paths};
-use crate::commands::{COMMANDS_LIST, list};
+use clap::{Args as _, Command};
+
+use super::{args, output, paths, tree};
+use crate::commands::{COMMANDS_LIST, CommandsList, list};
 use crate::help::Help;
 use crate::tool::{Exit, Failures};
-use crate::{Sink, Tool, finish_to};
+use crate::{Run, Sink, Tool, finish_to};
 
 /// A tool record with a code that every command returns and a code that only
 /// `books list` returns.
@@ -126,12 +128,82 @@ fn the_text_tables_last_note_on_standard_error_names_the_exit_codes_and_the_topi
     );
 }
 
+/// A tool record whose help root is `books`, as a cargo subcommand sets the
+/// word that cargo passes it, with one exit code of its own.
+const ROOTED: Tool = Tool::new()
+    .help(Help::new().root(&["books"]))
+    .failures(Failures::new().exits(&[Exit::new(3, "The catalogue was locked by another run.")]));
+
+/// The test tree with `commands list` below `books` too, so the command
+/// runs below the help root of [`ROOTED`].
+fn rooted_tree() -> Command {
+    tree().mut_subcommand("books", |books| {
+        books.subcommand(
+            Command::new("commands").subcommand(CommandsList::augment_args(Command::new("list"))),
+        )
+    })
+}
+
+/// Runs `commands list` with `words`, `tool` and the tree `command` in
+/// text, and returns the exit code and what it wrote on standard error.
+fn refused(tool: &Tool, command: Command, words: &[&str]) -> (u8, String) {
+    let mut output = Run::of(command);
+    let result = list(&mut output, tool, &args(words));
+    let mut out = Vec::new();
+    let mut err = Vec::new();
+    let code = finish_to(
+        &mut Sink::new(&mut out, &mut err),
+        output,
+        COMMANDS_LIST,
+        result,
+    );
+    (code, String::from_utf8(err).unwrap())
+}
+
+#[test]
+fn an_unknown_word_in_a_tool_with_a_help_root_recovers_through_the_root_with_the_reached_prefix() {
+    let (code, printed) = refused(&ROOTED, rooted_tree(), &["books", "shw"]);
+
+    assert_eq!(code, 1);
+    assert_eq!(
+        printed,
+        "\
+error: a word of PATH names no visible command below `shelf books`
+  help:  run `shelf books commands list books`
+  code:  shelf::commands::not_found
+"
+    );
+}
+
+#[test]
+fn an_unknown_word_in_a_tool_without_a_help_root_keeps_its_recovery_from_the_clap_root() {
+    let (_, printed) = refused(&TOOL, rooted_tree(), &["books", "shw"]);
+
+    assert!(
+        printed.contains("  help:  run `shelf commands list books`\n"),
+        "{printed}"
+    );
+}
+
+#[test]
+fn an_unknown_word_recovers_from_the_clap_root_when_the_help_root_has_no_commands_list() {
+    let (_, printed) = refused(&ROOTED, tree(), &["comets"]);
+
+    assert!(
+        printed.contains("  help:  run `shelf commands list`\n"),
+        "{printed}"
+    );
+}
+
+#[test]
+fn a_known_word_in_a_tool_with_a_help_root_is_listed() {
+    let (code, printed) = refused(&ROOTED, rooted_tree(), &["books", "list"]);
+
+    assert_eq!(code, 0, "{printed}");
+}
+
 #[test]
 fn the_note_names_the_topic_with_the_command_line_of_the_tool_s_root() {
-    const ROOTED: Tool = Tool::new().help(Help::new().root(&["books"])).failures(
-        Failures::new().exits(&[Exit::new(3, "The catalogue was locked by another run.")]),
-    );
-
     let printed = notes(&ROOTED, &["books", "list"]);
 
     assert!(

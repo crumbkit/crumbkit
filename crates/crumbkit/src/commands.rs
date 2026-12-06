@@ -78,6 +78,7 @@ use serde_json::Value;
 
 pub use self::row::CommandRow;
 use crate::help::exit;
+use crate::schemas::below_help_root;
 use crate::{Call, Code, Document, Error, Failure, Listing, Page, Recovery, Run, Tool, codes};
 
 #[cfg(test)]
@@ -211,9 +212,11 @@ impl JsonSchema for CommandsList {
 /// names no visible command below `shelf books` ``, and never repeats a
 /// word that the caller typed. Its recovery runs
 /// `commands list` with the longest start of the words that names a
-/// visible command, such as `shelf commands list books`, rendered against
-/// the tool's command, so it has no next step when the tool hides or lacks
-/// `commands list`.
+/// visible command, such as `shelf commands list books`, below the tool's
+/// [help root](crate::help::Help::root) when `commands list` is visible
+/// there, such as `cargo crumbkit commands list`. Otherwise it is rendered
+/// against the tool's command, so it has no next step when the tool hides
+/// or lacks `commands list`.
 pub fn list(run: &mut Run, tool: &Tool, args: &CommandsList) -> Result<Listing<CommandRow>, Error> {
     let root = run.command();
     let mut node = root;
@@ -225,9 +228,23 @@ pub fn list(run: &mut Run, tool: &Tool, args: &CommandsList) -> Result<Listing<C
                 path.push(subcommand.get_name());
             }
             _ => {
+                let prefix: Vec<String> = path.iter().map(|&name| name.to_owned()).collect();
+                let recovery = match below_help_root(tool, root, LIST_PATH) {
+                    Some(mut words) => {
+                        words.extend(prefix.iter().cloned());
+                        Call::typed(words)
+                    }
+                    None => prefix.iter().fold(Call::new(LIST_PATH), |call, name| {
+                        call.value("path", name.clone())
+                    }),
+                };
                 let tool = root.get_name().to_owned();
-                let prefix = path.iter().map(|&name| name.to_owned()).collect();
-                return Err(CommandsError::NotFound { tool, prefix }.into());
+                return Err(CommandsError::NotFound {
+                    tool,
+                    prefix,
+                    recovery,
+                }
+                .into());
             }
         }
     }
@@ -325,6 +342,9 @@ enum CommandsError {
         /// The real names of the visible commands that the words before it
         /// name.
         prefix: Vec<String>,
+        /// The call of `commands list` with `prefix`, below the tool's help
+        /// root when it has one.
+        recovery: Call,
     },
 }
 
@@ -335,7 +355,7 @@ enum CommandsError {
 impl fmt::Display for CommandsError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::NotFound { tool, prefix } => {
+            Self::NotFound { tool, prefix, .. } => {
                 write!(f, "a word of PATH names no visible command below `{tool}")?;
                 for name in prefix {
                     write!(f, " {name}")?;
@@ -357,11 +377,7 @@ impl Failure for CommandsError {
 
     fn recovery(&self) -> Recovery {
         match self {
-            Self::NotFound { prefix, .. } => {
-                Recovery::Run(prefix.iter().fold(Call::new(LIST_PATH), |call, name| {
-                    call.value("path", name.clone())
-                }))
-            }
+            Self::NotFound { recovery, .. } => Recovery::Run(recovery.clone()),
         }
     }
 }

@@ -97,7 +97,7 @@ mod served;
 
 use std::fmt;
 
-use clap::Args;
+use clap::{Args, Command};
 use schemars::generate::SchemaSettings;
 
 pub use self::envelope::document_schema;
@@ -213,9 +213,12 @@ pub fn list(run: &mut Run, tool: &Tool, args: &SchemasList) -> Result<Listing<Sc
 /// [`SCHEMAS_SHOW`].
 ///
 /// An id that names no document of [`documents`] adds a failure with the
-/// code `<tool>::schemas::not_found` to the batch. Its recovery runs
-/// `schemas list`. It builds the whole command tree through
-/// [`Run::command`], and the JSON Schema of each id given once.
+/// code `<tool>::schemas::not_found` to the batch. Its message names the
+/// command line of the tool's root, such as `cargo crumbkit has no document
+/// <ID>`, and its recovery runs `schemas list` below the tool's
+/// [help root](crate::help::Help::root) when it is visible there. It builds
+/// the whole command tree through [`Run::command`], and the JSON Schema of
+/// each id given once.
 ///
 /// # Errors
 ///
@@ -228,13 +231,15 @@ pub fn show(
 ) -> Result<Batch<SchemaShowRow, Error>, Error> {
     let root = run.command();
     let served = documents(root, tool);
+    let recovery = below_help_root(tool, root, LIST_PATH).map_or(Call::new(LIST_PATH), Call::typed);
     let mut batch = Batch::new(SHOW_PATH, "ids", &args.ids);
     for id in &args.ids {
         let result = match served.iter().find(|document| document.id() == *id) {
             Some(document) => Ok(SchemaShowRow::new(document)),
             None => Err(SchemasError::NotFound {
-                tool: root.get_name().to_owned(),
+                tool: tool.get_help().invocation(root),
                 id: id.clone(),
+                recovery: recovery.clone(),
             }
             .into()),
         };
@@ -243,15 +248,46 @@ pub fn show(
     Ok(batch)
 }
 
+/// Returns the words from `root`, the tool's clap root, to the built-in
+/// command at `path` below the tool's help root, such as `crumbkit schemas
+/// list` for a cargo subcommand whose help root is `crumbkit`. It returns
+/// `None` when the tool has no help root, or when a word names no visible
+/// command.
+///
+/// A built-in failure of a tool with a help root names its recovery with
+/// [`Call::typed`] of these words, because [`Call::new`] holds only a
+/// `&'static` path from the clap root. `Call::typed` renders without
+/// looking the words up, so this checks each word as `Call::new` does when
+/// it renders. With `None` the failure keeps its `Call::new` recovery.
+pub(crate) fn below_help_root(tool: &Tool, root: &Command, path: &[&str]) -> Option<Vec<String>> {
+    let help_root = tool.get_help().root_in(root);
+    if help_root.is_empty() {
+        return None;
+    }
+    let mut node = root;
+    let mut words = Vec::new();
+    for &word in help_root.iter().chain(path) {
+        node = node
+            .find_subcommand(word)
+            .filter(|command| !command.is_hide_set())?;
+        words.push(node.get_name().to_owned());
+    }
+    Some(words)
+}
+
 /// A failure of `schemas list` or `schemas show`.
 #[derive(Debug)]
 enum SchemasError {
     /// An id names no document that the tool prints.
     NotFound {
-        /// The tool's name, such as `shelf`.
+        /// The command line of the tool's root, such as `shelf` or
+        /// `cargo crumbkit`.
         tool: String,
         /// The id as the caller gave it.
         id: String,
+        /// The call of `schemas list`, below the tool's help root when it
+        /// has one.
+        recovery: Call,
     },
 }
 
@@ -259,7 +295,7 @@ enum SchemasError {
 impl fmt::Display for SchemasError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::NotFound { tool, id } => write!(f, "{tool} has no document {id}"),
+            Self::NotFound { tool, id, .. } => write!(f, "{tool} has no document {id}"),
         }
     }
 }
@@ -275,7 +311,7 @@ impl Failure for SchemasError {
 
     fn recovery(&self) -> Recovery {
         match self {
-            Self::NotFound { .. } => Recovery::Run(Call::new(LIST_PATH)),
+            Self::NotFound { recovery, .. } => Recovery::Run(recovery.clone()),
         }
     }
 }
