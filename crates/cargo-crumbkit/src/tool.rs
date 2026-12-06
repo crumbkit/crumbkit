@@ -154,7 +154,7 @@ impl Tool {
     /// and [`ToolError::NoCommandsList`] when the run exits with a failure,
     /// such as for a tool that does not mount `commands list`.
     pub(crate) fn document(&self) -> Result<Vec<u8>, ToolError> {
-        let output = self.run(&self.below_root(&COMMANDS_LIST_ARGS))?;
+        let output = self.run(&self.after_subcommand(&COMMANDS_LIST_ARGS))?;
         if output.status.success() {
             Ok(output.stdout)
         } else {
@@ -183,8 +183,10 @@ impl Tool {
     }
 
     /// Returns `args`, the words after the tool's root command, with the
-    /// word that cargo passes first to a cargo subcommand before them.
-    fn below_root(&self, args: &[&str]) -> Vec<String> {
+    /// subcommand word that cargo passes first to a cargo subcommand put
+    /// before them, so the run reaches the same command for a plain binary
+    /// and for a cargo subcommand.
+    fn after_subcommand(&self, args: &[&str]) -> Vec<String> {
         self.subcommand()
             .into_iter()
             .chain(args.iter().map(|word| (*word).to_owned()))
@@ -233,7 +235,7 @@ impl Tool {
         if let Some(since) = since {
             args.extend(["--since", since]);
         }
-        let output = self.run(&self.below_root(&args))?;
+        let output = self.run(&self.after_subcommand(&args))?;
         let figures = if output.status.success() {
             used(&output.stdout)
         } else {
