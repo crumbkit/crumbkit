@@ -5,23 +5,8 @@ format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
-### Added
 
-- cargo-crumbkit: `cargo crumbkit schemas list` lists the JSON documents that
-  cargo crumbkit prints, and `schemas show` prints each one's JSON Schema, so
-  a tool browser such as flightdeck can load cargo crumbkit.
-- crumbkit: the repository publishes the rules each crate brings as
-  profiles under `profiles/`, with clippy fragments under
-  `baseline/clippy/`, which a repository adopts with a
-  `crumbkit-standards.toml` map ([standards/adoption]).
-- crumbkit-client: a new crate that reads another crumbkit tool's `--json`
-  documents and failure document into typed results, and tells an absent
-  field from a null one ([behaviour/reading]).
-- crumbkit-test: the off-by-default `contracts` feature adds
-  `check_reader_fixture`, which checks a reader's fixture against a pinned
-  producer schema and probes it with absent, zero and null fields, and
-  `check_vectors` ([behaviour/reading]).
-
+## [0.6.6](https://github.com/crumbkit/crumbkit/compare/v0.6.5...v0.6.6) - 2026-12-06
 ### Fixed
 
 - cargo-crumbkit: every command declares its effects: `weigh` and
@@ -34,6 +19,28 @@ the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - crumbkit: in a tool with a Help root, the `Next:` step of `schemas list`
   and the recovery of a `schemas show` cut by the output budget run under
   that root, such as `cargo crumbkit schemas show <ID>...`.
+
+## [0.6.5](https://github.com/crumbkit/crumbkit/compare/v0.6.4...v0.6.5) - 2026-12-05
+### Added
+
+- cargo-crumbkit: `cargo crumbkit schemas list` lists the JSON documents that
+  cargo crumbkit prints, and `schemas show` prints each one's JSON Schema, so
+  a tool browser such as flightdeck can load cargo crumbkit.
+- crumbkit: the repository publishes the rules each crate brings as
+  profiles under `profiles/`, with clippy fragments under
+  `baseline/clippy/`, which a repository adopts with a
+  `crumbkit-standards.toml` map ([standards/adoption]).
+
+## [0.6.4](https://github.com/crumbkit/crumbkit/compare/v0.6.3...v0.6.4) - 2026-12-03
+### Added
+
+- crumbkit-client: a new crate that reads another crumbkit tool's `--json`
+  documents and failure document into typed results, and tells an absent
+  field from a null one ([behaviour/reading]).
+- crumbkit-test: the off-by-default `contracts` feature adds
+  `check_reader_fixture`, which checks a reader's fixture against a pinned
+  producer schema and probes it with absent, zero and null fields, and
+  `check_vectors` ([behaviour/reading]).
 
 ## [0.6.3](https://github.com/crumbkit/crumbkit/compare/v0.6.2...v0.6.3) - 2026-12-02
 ### Added
