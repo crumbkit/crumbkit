@@ -8,14 +8,15 @@ describes `CommandsList` and how a tool mounts it.
 
 ## Mounting the command
 
-The tool owns the wiring and adds the command to its own clap types. `parse`
-adds no command and answers none, so a tool that does not want the export
-leaves it out, and the command's help, goal heading, leaf and examples are
-the tool's like any other command's. `commands` is a resource and `list` its
-verb, `CommandsList` flattens `Page`, and the root flattens `ViewFlags` and
-`NoInput`, so the command passes crumbkit-test's checks without an opt-out.
-The command sits at the root, because the not-found recovery runs `commands
-list` there.
+The tool adds the command to its own clap types. `parse` adds no command
+and answers none, so a tool that does not want the export leaves it out,
+and the command's help, goal heading, leaf and examples are the tool's.
+`commands` is a resource and `list` its verb, `CommandsList` flattens
+`Page`, and the root flattens `ViewFlags` and `NoInput`, so the command
+passes crumbkit-test's checks without an opt-out. The command sits at the
+root or below the tool's [`Help::root`](../../../crates/crumbkit/src/help.rs),
+where the not-found recovery runs it with the visible commands that `PATH`
+reached.
 
 Why: ADR-0026.
 

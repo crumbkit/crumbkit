@@ -56,8 +56,8 @@ struct Slot {
 }
 
 /// The three forms of a [`Call`]: a command with arguments that a tool
-/// names, the `-h` of a command that the caller typed, and a command line as
-/// the caller typed it.
+/// names, the `-h` of a command that the caller typed, and a command line of
+/// words that crumbkit renders without looking them up.
 ///
 /// [`Call::target`] returns it, so crumbkit can render the call. The enum
 /// is `#[non_exhaustive]`, because crumbkit may add a form of call in a
@@ -79,8 +79,11 @@ pub enum CallTarget {
     /// of the subcommands from the root to the command, as the caller typed
     /// them and the tree resolved them.
     Help(Vec<String>),
-    /// A command line as the caller typed it, which [`Call::typed`] names. It
-    /// holds the words after the program name, in order.
+    /// A command line that [`Call::typed`] names. It holds the words after
+    /// the program name, in order, which crumbkit renders without looking
+    /// them up, such as the caller's own words with `--yes` added, or the
+    /// words of a built-in refusal's recovery below the tool's help root,
+    /// which crumbkit checked against the command tree.
     Typed(Vec<String>),
 }
 
@@ -159,9 +162,16 @@ impl Call {
     /// Returns a call of the command line whose words after the program
     /// name are `words`, such as `books remove 2 --yes`.
     ///
-    /// `crumbkit::Run::confirm` uses it as the recovery of a run that
-    /// needs `--yes`, because the caller's own words, with `--yes` added,
-    /// are the command to run next. The call renders each word without
+    /// crumbkit uses it where a `&'static` path from the clap root cannot
+    /// name the command to run next. `crumbkit::Run::confirm` uses it as the
+    /// recovery of a run that needs `--yes`, with the caller's own words and
+    /// `--yes` added, and the refusal of a `--limit` above its bound uses it
+    /// with the caller's own words and the limit replaced. The built-in
+    /// refusals `<tool>::schemas::not_found` and `<tool>::commands::not_found`
+    /// use it for a recovery below the tool's
+    /// [help root](crate::help::Help::root), such as `cargo crumbkit schemas
+    /// list`, from words that the caller never typed and that crumbkit
+    /// checked against the command tree. The call renders each word without
     /// looking it up, and quotes a word that a POSIX shell would split or
     /// expand. A typed call takes no arguments, so [`Call::arg`] and
     /// [`Call::value`] leave it unchanged.
