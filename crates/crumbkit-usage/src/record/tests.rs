@@ -3,6 +3,7 @@ use serde_json::{Value, json};
 use super::{Hash, Help, Name, Record, Run, SpanId, TraceId, TraceIds, line};
 use crate::facts::{Extensions, Written};
 use crate::program::{Program, is_program};
+use crate::testing::named_tool;
 use crate::{Extension, Facts, Key, Label};
 
 const KEY: [u8; 16] = *b"0123456789abcdef";
@@ -371,4 +372,26 @@ fn a_record_with_lock_ms_and_context_is_described_by_the_checked_in_schema() {
             .iter()
             .any(|name| name == "lock_ms" || name == "context")
     );
+}
+
+#[test]
+fn the_usage_record_and_export_schemas_that_adopting_tools_serve_name_no_tool() {
+    for (file, schema) in [
+        (
+            "usage-v1.json",
+            include_str!(concat!(
+                env!("CARGO_MANIFEST_DIR"),
+                "/schemas/usage-v1.json"
+            )),
+        ),
+        (
+            "self-runs-export-v1.json",
+            include_str!(concat!(
+                env!("CARGO_MANIFEST_DIR"),
+                "/schemas/self-runs-export-v1.json"
+            )),
+        ),
+    ] {
+        assert_eq!(named_tool(schema), None, "{file}");
+    }
 }

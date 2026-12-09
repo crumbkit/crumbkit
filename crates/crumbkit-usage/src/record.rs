@@ -57,7 +57,7 @@ pub(super) struct Record {
     /// and unknown otherwise.
     pub(super) caller: &'static str,
     /// The name of the program that started the run and marked it with the
-    /// tool's `<TOOL>_PROGRAM` variable, such as flightdeck. It is present
+    /// tool's `<TOOL>_PROGRAM` variable, such as test-runner. It is present
     /// only when the variable held 1 to 32 lowercase ASCII letters, digits,
     /// `-` and `_`, starting with a letter.
     #[serde(default, skip_serializing_if = "Option::is_none")]

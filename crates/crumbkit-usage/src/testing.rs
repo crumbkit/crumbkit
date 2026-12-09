@@ -142,3 +142,20 @@ pub(super) fn without_flightdeck() -> Selection {
         context: Vec::new(),
     }
 }
+
+/// The names of tools that adopt crumbkit and that crumbkit's own text
+/// names elsewhere. Text that every adopting tool prints, or copies into its
+/// generated docs, gives examples that name none of them.
+const TOOLS: [&str; 4] = ["board", "deadband", "flightdeck", "starmap"];
+
+/// Returns the first tool of [`TOOLS`] that `text` names as a whole word,
+/// in any case, or `None` when it names none.
+pub(super) fn named_tool(text: &str) -> Option<&'static str> {
+    let words: Vec<String> = text
+        .split(|c: char| !c.is_ascii_alphanumeric())
+        .map(str::to_ascii_lowercase)
+        .collect();
+    TOOLS
+        .into_iter()
+        .find(|tool| words.iter().any(|word| word == tool))
+}

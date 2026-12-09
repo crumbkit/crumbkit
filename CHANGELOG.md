@@ -6,6 +6,12 @@ the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+
+- crumbkit-usage: the `--exclude-program` help, the program-name rule and the
+  usage schemas give a test runner as their example, so an adopting tool's
+  generated docs and goldens name no other tool.
+
 ## [0.6.6](https://github.com/crumbkit/crumbkit/compare/v0.6.5...v0.6.6) - 2026-12-06
 ### Fixed
 

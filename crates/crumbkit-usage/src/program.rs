@@ -13,13 +13,13 @@ const LONGEST: usize = 32;
 
 /// The rule of a program name, which the parser of `--exclude-program` and
 /// the warning about a refused `<TOOL>_PROGRAM` print.
-pub(super) const RULE: &str = "a program name is 1 to 32 lowercase letters, digits, `-` and `_`, starting with a letter, such as flightdeck";
+pub(super) const RULE: &str = "a program name is 1 to 32 lowercase letters, digits, `-` and `_`, starting with a letter, such as test-runner";
 
 /// The pattern that a program name matches, which the usage record's schema
 /// states.
 pub(super) const PATTERN: &str = "^[a-z][a-z0-9_-]{0,31}$";
 
-/// The name of a program that marked a run, such as `flightdeck`: 1 to 32
+/// The name of a program that marked a run, such as `test-runner`: 1 to 32
 /// lowercase ASCII letters, digits, `-` and `_`, starting with a letter.
 ///
 /// The program chooses the name for itself, so the name never holds a value

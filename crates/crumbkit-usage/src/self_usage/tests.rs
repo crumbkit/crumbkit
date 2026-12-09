@@ -4,11 +4,11 @@ use std::path::PathBuf;
 use jiff::{Span, SpanFieldwise};
 use std::time::{Duration, SystemTime};
 
-use clap::Parser;
+use clap::{CommandFactory, Parser};
 use serde_json::json;
 
 use super::{CallerRuns, CodeRuns, FindingRow, SelfUsage, UsageSummary, report_from};
-use crate::testing::{line, marked_log, now, selection, tree, without_flightdeck};
+use crate::testing::{line, marked_log, named_tool, now, selection, tree, without_flightdeck};
 use crumbkit::Tool;
 use crumbkit::tool::{Exit, Failures};
 
@@ -616,4 +616,12 @@ fn a_slow_command_whose_waits_split_between_locks_and_other_systems_names_other_
         rows(&log)[1].3,
         "slow runs spent half their time or more waiting on another system"
     );
+}
+
+#[test]
+fn the_exclude_program_help_that_every_adopting_tool_prints_names_no_tool() {
+    let help = Cli::command().render_long_help().to_string();
+
+    assert!(help.contains("--exclude-program"), "{help}");
+    assert_eq!(named_tool(&help), None, "{help}");
 }
