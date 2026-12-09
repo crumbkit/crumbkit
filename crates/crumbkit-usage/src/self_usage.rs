@@ -77,7 +77,7 @@ pub struct SelfUsage {
     #[arg(long, value_name = "FILE")]
     log: Option<PathBuf>,
 
-    /// Leave out the runs that a program with this name marked, such as flightdeck
+    /// Leave out the runs that a program with this name marked, such as a test runner
     #[arg(
         long = "exclude-program",
         value_name = "NAME",

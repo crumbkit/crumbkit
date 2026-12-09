@@ -270,7 +270,7 @@ fn a_program_variable_that_is_no_program_name_warns_on_standard_error_and_the_ru
     let stderr = String::from_utf8(output.stderr.clone()).unwrap();
     assert_eq!(
         stderr,
-        "warning: SHELF_PROGRAM was ignored, because a program name is 1 to 32 lowercase letters, digits, `-` and `_`, starting with a letter, such as flightdeck; the run is recorded without a program\n"
+        "warning: SHELF_PROGRAM was ignored, because a program name is 1 to 32 lowercase letters, digits, `-` and `_`, starting with a letter, such as test-runner; the run is recorded without a program\n"
     );
     let _: Value = serde_json::from_slice(&output.stdout).unwrap();
     assert_eq!(empty.get_output().stderr, b"");

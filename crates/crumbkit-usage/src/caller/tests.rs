@@ -122,7 +122,7 @@ fn only_a_refused_mark_has_a_warning_and_it_names_the_variable_and_the_rule() {
     assert_eq!(
         Mark::Refused.warning(shelf).as_deref(),
         Some(
-            "warning: SHELF_PROGRAM was ignored, because a program name is 1 to 32 lowercase letters, digits, `-` and `_`, starting with a letter, such as flightdeck; the run is recorded without a program\n"
+            "warning: SHELF_PROGRAM was ignored, because a program name is 1 to 32 lowercase letters, digits, `-` and `_`, starting with a letter, such as test-runner; the run is recorded without a program\n"
         )
     );
     assert_eq!(Mark::Unmarked.warning(shelf), None);

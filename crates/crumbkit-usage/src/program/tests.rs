@@ -1,4 +1,5 @@
-use super::{Program, is_program, parse};
+use super::{Program, RULE, is_program, parse};
+use crate::testing::named_tool;
 
 #[test]
 fn a_name_of_lowercase_letters_digits_dashes_and_underscores_that_starts_with_a_letter_is_a_program()
@@ -42,4 +43,18 @@ fn the_parser_names_the_pattern_when_it_refuses_a_name() {
             .unwrap_err()
             .contains("1 to 32 lowercase letters")
     );
+}
+
+#[test]
+fn the_rule_that_every_adopting_tool_prints_gives_an_example_that_names_no_tool() {
+    let example = RULE.rsplit_once("such as ").map(|(_, example)| example);
+
+    assert_eq!(named_tool(RULE), None, "{RULE}");
+    assert!(example.is_some_and(is_program), "{RULE}");
+}
+
+#[test]
+fn the_tool_check_finds_a_tool_that_a_text_names_and_passes_a_neutral_example() {
+    assert_eq!(named_tool("such as Flightdeck."), Some("flightdeck"));
+    assert_eq!(named_tool("such as test-runner"), None);
 }

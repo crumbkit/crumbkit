@@ -39,7 +39,7 @@ tool prints anything and never from the thread that answers a signal, such
 as:
 
 ```text
-warning: SHELF_PROGRAM was ignored, because a program name is 1 to 32 lowercase letters, digits, `-` and `_`, starting with a letter, such as flightdeck; the run is recorded without a program
+warning: SHELF_PROGRAM was ignored, because a program name is 1 to 32 lowercase letters, digits, `-` and `_`, starting with a letter, such as test-runner; the run is recorded without a program
 ```
 
 The warning names the variable and the rule, and never the value, which may

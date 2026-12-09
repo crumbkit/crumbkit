@@ -89,7 +89,7 @@
       "type": "string"
     },
     "Program": {
-      "description": "The name of a program that marked a run, such as `flightdeck`: 1 to 32\nlowercase ASCII letters, digits, `-` and `_`, starting with a letter.\n\nThe program chooses the name for itself, so the name never holds a value\nthat a caller typed as an argument, and the pattern keeps any other text\nout of the usage log and the reports (ADR-0029).",
+      "description": "The name of a program that marked a run, such as `test-runner`: 1 to 32\nlowercase ASCII letters, digits, `-` and `_`, starting with a letter.\n\nThe program chooses the name for itself, so the name never holds a value\nthat a caller typed as an argument, and the pattern keeps any other text\nout of the usage log and the reports (ADR-0029).",
       "type": "string",
       "pattern": "^[a-z][a-z0-9_-]{0,31}$"
     },
@@ -195,7 +195,7 @@
           "minimum": 0
         },
         "program": {
-          "description": "The name of the program that started the run and marked it with the\ntool's `<TOOL>_PROGRAM` variable, such as flightdeck. It is present\nonly when the variable held 1 to 32 lowercase ASCII letters, digits,\n`-` and `_`, starting with a letter.",
+          "description": "The name of the program that started the run and marked it with the\ntool's `<TOOL>_PROGRAM` variable, such as test-runner. It is present\nonly when the variable held 1 to 32 lowercase ASCII letters, digits,\n`-` and `_`, starting with a letter.",
           "$ref": "#/$defs/Program"
         },
         "run": {
