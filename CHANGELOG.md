@@ -8,11 +8,9 @@ the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
-- crumbkit-usage: the help of `--exclude-program` on `self usage`,
-  `self figures list` and `self runs list` gives "such as a test runner" as
-  its example, and the program-name rule in the `<TOOL>_PROGRAM` warning and
-  the usage schemas give `test-runner`, so a tool's generated docs and
-  goldens name no other tool.
+- crumbkit-usage: the `--exclude-program` help, the program-name rule and the
+  usage schemas give a test runner as their example, so an adopting tool's
+  generated docs and goldens name no other tool.
 
 ## [0.6.6](https://github.com/crumbkit/crumbkit/compare/v0.6.5...v0.6.6) - 2026-12-06
 ### Fixed

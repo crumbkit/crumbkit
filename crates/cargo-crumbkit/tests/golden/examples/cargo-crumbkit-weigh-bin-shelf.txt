@@ -11,11 +11,11 @@ shelf schemas             424         -       972
 shelf schemas list        502         2579    4053
 shelf schemas show        484         3426    4882
 shelf self                468         -       1016
-shelf self usage          720         -       1736
+shelf self usage          723         -       1739
 shelf self figures        390         -       1406
-shelf self figures list   974         -       2380
+shelf self figures list   977         -       2383
 shelf self runs           440         -       1456
-shelf self runs list      959         -       2415
+shelf self runs list      962         -       2418
 shelf self runs export    851         54      2361
 shelf skills              473         -       1021
 shelf skills install      647         87      1755
