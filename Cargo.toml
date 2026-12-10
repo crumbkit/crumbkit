@@ -176,7 +176,7 @@ tracing-core = { version = "0.1.36", default-features = false }
 # copies when it adopts the helper. No default features: they fetch remote
 # schemas over HTTP and read files, and the helper validates schemas that
 # reference only themselves.
-jsonschema = { version = ">=0.58.5, <0.64", default-features = false }
+jsonschema = { version = ">=0.58.5, <0.65", default-features = false }
 
 # snapbox runs a built binary and compares its output with golden files
 # (ADR-0004, ADR-0005), and crumbkit-test's help golden check and example
