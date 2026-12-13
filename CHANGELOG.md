@@ -6,6 +6,12 @@ the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- crumbkit: `Refused::withhold_typed` prints a refused command line without
+  the words that the caller typed, naming only the flags, arguments and
+  subcommands that the command declares and shows (ADR-0266).
+
 ## [0.6.7](https://github.com/crumbkit/crumbkit/compare/v0.6.6...v0.6.7) - 2026-12-09
 ### Fixed
 

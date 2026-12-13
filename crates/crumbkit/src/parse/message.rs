@@ -59,7 +59,7 @@ pub(super) fn command_line_refusal<C: FromArgMatches>(
 /// required arguments separates the missing arguments with commas and lists
 /// the visible possible values of each missing argument after its name,
 /// from [`list_missing`].
-fn refusal_message(command: &Command, path: &[String], error: &clap::Error) -> String {
+pub(super) fn refusal_message(command: &Command, path: &[String], error: &clap::Error) -> String {
     let mut text = command.get_name().to_owned();
     let mut commands = vec![command];
     for name in path {
@@ -230,7 +230,7 @@ fn list_missing(rendered: &str, node: &Command, error: &clap::Error) -> String {
 /// refusal of an invalid value, as in `[possible values: bash, fish, zsh]`,
 /// or `None` when it has none. A value that is empty or holds whitespace is
 /// quoted, as clap quotes it.
-fn possible_values(arg: &Arg) -> Option<String> {
+pub(super) fn possible_values(arg: &Arg) -> Option<String> {
     let mut text = String::new();
     for value in arg.get_possible_values() {
         if value.is_hide_set() {

@@ -162,6 +162,31 @@ impl Refusal {
         }
     }
 
+    /// Replaces the refusal's message with `message`, which holds no word
+    /// that the caller typed, and drops the fields `argument`, `value` and
+    /// `subcommand` (ADR-0266). The recovery stays, unless it runs the
+    /// caller's words with `--all` in place of a `--limit` above its bound.
+    /// That recovery and the alternative that runs them with the bound are
+    /// dropped, and the refusal offers what a refusal without the bound
+    /// offers: the hint or the first declared call, with the help recovery
+    /// of the command at `path` of `command` as the first alternative, or
+    /// else the help recovery alone. The field `most` stays.
+    pub(crate) fn withhold(&mut self, message: String, command: &Command, path: &[String]) {
+        self.message = message;
+        self.fields.clear();
+        if self.most.is_some() {
+            let mut rest = std::mem::take(&mut self.alternatives).into_iter().skip(1);
+            let help = help_recovery(command, path);
+            (self.recovery, self.alternatives) = match rest.next() {
+                Some(first) => {
+                    let help = Some(help).filter(|help| matches!(help, Recovery::Run(_)));
+                    (first, help.into_iter().chain(rest).collect())
+                }
+                None => (help, Vec::new()),
+            };
+        }
+    }
+
     /// Returns what the caller got wrong, on one line.
     pub(crate) fn message(&self) -> &str {
         &self.message

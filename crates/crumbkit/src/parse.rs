@@ -35,6 +35,7 @@ pub(crate) mod suggestion;
 pub(crate) mod tests;
 pub(crate) mod walk;
 mod walked;
+mod withheld;
 
 /// Parses the process's command line against `C`'s command with the tool's
 /// `tool`, and returns the tool's parsed type and a [`Run`], which
