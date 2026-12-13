@@ -3,7 +3,7 @@
 //! map binds each rule of the profiles of the crumbkit crates that
 //! cargo-crumbkit uses, follows cargo-crumbkit's dependencies and the
 //! workspace version, points every binding and exception at files that
-//! exist, and CI runs `trew validate` on it.
+//! exist, and CI runs trew's compliance workflow on it with the gate on.
 //!
 //! The library crates and the examples of the workspace are what the
 //! profiles describe, so the map leaves them out and records that choice as
@@ -38,10 +38,10 @@ const PROFILES: [(&str, &str); 4] = [
     ("crumbkit", "KIT-"),
 ];
 
-/// The trew release that the `profiles` job of ci.yml runs, and the SHA-256
-/// of its Linux binary.
-const TREW_RELEASE: &str = "v0.2.0";
-const TREW_SHA256: &str = "5cf41bb4c3931287f9e492dc2b442fc87d1521fcfe484a5e299c543385b82228";
+/// The commit of trew's tag v0.4.0, whose compliance workflow the
+/// `standards` job of ci.yml calls. v0.4.0 is the first release that judges
+/// a word limit and takes `gate`.
+const TREW_V0_4_0: &str = "cd60456f7be7be10003c1bc1c2ecb1e9f4304a57";
 
 /// The repository's root, two levels above this package.
 fn root() -> PathBuf {
@@ -224,7 +224,10 @@ fn standards_toml_adopts_crumbkits_standard_with_its_index() {
         .collect();
     assert_eq!(
         adopted,
-        [("crumbkit-standards.toml", "standards/crumbkit.toml")]
+        [
+            ("crumbkit-standards.toml", "standards/crumbkit.toml"),
+            ("repo-standards.toml", "standards/repo-standards.toml")
+        ]
     );
     let index = document("standards/crumbkit.toml");
     assert_eq!(string(&index, "schema"), "trew/index/v2");
@@ -481,30 +484,51 @@ fn job<'a>(ci: &'a str, name: &str) -> &'a str {
 }
 
 #[test]
-fn the_profiles_job_runs_trew_validate_with_the_pinned_trew_release() {
+fn the_standards_job_calls_trews_compliance_workflow_with_the_gate_on() {
     let ci = text(".github/workflows/ci.yml");
-    let profiles = job(&ci, "profiles");
+    let standards = job(&ci, "standards");
     assert!(
-        profiles.contains(&format!(
-            "https://github.com/crumbkit/trew/releases/download/{TREW_RELEASE}/trew-x86_64-unknown-linux-gnu"
+        standards.contains(&format!(
+            "uses: crumbkit/trew/.github/workflows/compliance.yml@{TREW_V0_4_0} # v0.4.0"
         )),
-        "the `profiles` job downloads trew {TREW_RELEASE}: {profiles}"
+        "the `standards` job calls trew's compliance workflow at v0.4.0: {standards}"
     );
     assert!(
-        profiles.contains(&format!("SHA256: {TREW_SHA256}")),
-        "the `profiles` job checks trew's binary against its SHA-256: {profiles}"
+        standards.contains("gate: true"),
+        "the `standards` job turns the gate on: {standards}"
     );
     assert!(
-        profiles.contains("sha256sum -c -"),
-        "the `profiles` job checks the SHA-256 before it runs trew: {profiles}"
-    );
-    assert!(
-        profiles.contains("\"$RUNNER_TEMP/trew\" validate"),
-        "the `profiles` job runs `trew validate`: {profiles}"
+        !standards.contains("if:"),
+        "the `standards` job runs on every event: {standards}"
     );
     let gate = job(&ci, "gate");
     assert!(
-        gate.contains("needs: [lane, crumbkit, profiles]"),
-        "the gate waits for the `profiles` job: {gate}"
+        gate.contains("needs: [lane, crumbkit, profiles, standards]"),
+        "the gate waits for the `standards` job: {gate}"
     );
+}
+
+#[test]
+fn repo_standards_toml_binds_repo_1_to_agents_md() {
+    let map = document("repo-standards.toml");
+    assert_eq!(string(&map, "schema"), "repo-standards/adoption/v1");
+    let bindings: Vec<(&str, Vec<String>)> = tables(&map, "binding")
+        .into_iter()
+        .map(|binding| (string(binding, "rule"), strings(binding, "owners")))
+        .collect();
+    assert_eq!(bindings, [("REPO-1", vec!["AGENTS.md".to_owned()])]);
+}
+
+#[test]
+fn every_index_reads_its_groups_from_one_commit_of_crumbkit_standards() {
+    let crumbkit = document("standards/crumbkit.toml");
+    let repo = document("standards/repo-standards.toml");
+    assert_eq!(string(&repo, "standard"), "repo-standards");
+    assert_eq!(string(&repo, "source"), "crumbkit/standards");
+    assert_eq!(
+        string(&crumbkit, "groups_commit"),
+        string(&repo, "groups_commit"),
+        "both indexes name the same crumbkit/standards commit, so `trew validate` names one commit of the set"
+    );
+    assert_eq!(string(&repo, "commit"), string(&repo, "groups_commit"));
 }

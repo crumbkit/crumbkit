@@ -1,7 +1,8 @@
 # The fast lane of ADR-0011 and ADR-0260. The lane job runs the shared Rust
 # lane, the crumbkit job runs the checks that the shared lane lacks, the
-# profiles job checks the rules that crumbkit publishes for its adopters, and
-# the gate job reports whether all three passed. A push to main runs them
+# profiles job checks the rules that crumbkit publishes for its adopters, the
+# standards job runs trew on the standards crumbkit adopts, and the gate job
+# reports whether all four passed. A push to main runs them
 # again on the merged code, and also runs the tests on macOS.
 name: CI
 
@@ -124,8 +125,7 @@ jobs:
   # The profiles job checks the standard that crumbkit publishes for its
   # adopters: every row of profiles/*.md has an ID and a concern group that
   # crumbkit/standards lists, which is what trew's write-index needs to build
-  # an adopter's index from a release tag. It also runs `trew validate` on
-  # crumbkit's own adoption of the standard. It runs crumbkit/standards'
+  # an adopter's index from a release tag. It runs crumbkit/standards'
   # bin/rule-groups at a pinned commit, in a job of its own, so the second
   # checkout never sits in the workspace that the crumbkit job checks.
   profiles:
@@ -145,22 +145,19 @@ jobs:
           persist-credentials: false
           path: standards
       - run: standards/bin/rule-groups crumbkit
-      # trew validates standards.toml, crumbkit-standards.toml (the map by
-      # which cargo-crumbkit adopts crumbkit's own standard) and the index
-      # standards/crumbkit.toml, and fails on an unknown key, a broken
-      # reference or an index that does not match the map. The release
-      # binary is pinned by its SHA-256, which sha256sum checks before it
-      # runs.
-      - name: standards
-        working-directory: crumbkit
-        env:
-          SHA256: 5cf41bb4c3931287f9e492dc2b442fc87d1521fcfe484a5e299c543385b82228
-        run: |
-          curl --proto '=https' --tlsv1.2 -sSfL -o "$RUNNER_TEMP/trew" \
-            "https://github.com/crumbkit/trew/releases/download/v0.2.0/trew-x86_64-unknown-linux-gnu"
-          echo "$SHA256  $RUNNER_TEMP/trew" | sha256sum -c -
-          chmod +x "$RUNNER_TEMP/trew"
-          "$RUNNER_TEMP/trew" validate
+
+  # The standards job runs trew's compliance workflow with `gate: true`:
+  # `trew validate` checks standards.toml, each adoption map and each index
+  # in standards/, and `trew report --gate` fails when a rule is failing or
+  # cannot be read, such as an AGENTS.md over REPO-1's 200 words. It runs on
+  # every event, so a push to main checks the merged code too; a rule that
+  # has no results is stale, and stale rules pass the gate.
+  standards:
+    permissions:
+      contents: read # actions/checkout reads the repository.
+    uses: crumbkit/trew/.github/workflows/compliance.yml@cd60456f7be7be10003c1bc1c2ecb1e9f4304a57 # v0.4.0
+    with:
+      gate: true
 
   # The repository ruleset requires this one check, so a job that joins the
   # fast lane joins this job's `needs` and the ruleset stays the same. The job
@@ -168,7 +165,7 @@ jobs:
   # every needed job succeeded. A skipped job fails it too, because a skipped
   # job ran none of its checks.
   gate:
-    needs: [lane, crumbkit, profiles]
+    needs: [lane, crumbkit, profiles, standards]
     if: always()
     runs-on: ubuntu-slim
     timeout-minutes: 5

@@ -1,13 +1,14 @@
-# crumbkit's standards, which trew reads. The `profiles` job of
-# .github/workflows/ci.yml runs `trew validate` on this file, the adoption
-# map and the index on every pull request.
-# https://github.com/crumbkit/trew/blob/v0.2.0/docs/standards-toml.md
-# describes this file and the index.
+# crumbkit's standards, which trew reads. The `standards` job of
+# .github/workflows/ci.yml runs `trew validate` and `trew report --gate` on
+# this file, the adoption maps and the indexes on every pull request and
+# every push to main.
+# https://github.com/crumbkit/trew/blob/v0.4.0/docs/standards-toml.md
+# describes this file and the indexes.
 #
 # docs/standards/README.md holds the rules for crumbkit's own code, each
 # with its gate, and crumbkit keeps no rust-standards.toml map, so this file
-# adopts only crumbkit's own standard. No compliance job reports it, so it
-# holds no [[review]] rows.
+# adopts crumbkit's own standard and repo-standards. It holds no [[review]]
+# rows.
 schema = "trew/standards/v1"
 repository = "crumbkit/crumbkit"
 set = "crumbkit/standards"
@@ -19,3 +20,11 @@ set = "crumbkit/standards"
 [[adopt]]
 file = "crumbkit-standards.toml"
 index = "standards/crumbkit.toml"
+
+# repo-standards, whose REPO-1 holds each AGENTS.md to 200 words.
+# standards/repo-standards.toml is its index, which trew's
+# scripts/write-index writes from crumbkit/standards at the commit the
+# index names.
+[[adopt]]
+file = "repo-standards.toml"
+index = "standards/repo-standards.toml"
