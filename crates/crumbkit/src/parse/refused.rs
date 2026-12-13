@@ -7,6 +7,7 @@ use std::io::Write;
 use clap::error::ErrorKind;
 
 use super::walked;
+use super::withheld;
 use super::{Printed, Stop};
 use crate::codes::CLI_USAGE;
 use crate::refusal::Refusal;
@@ -343,6 +344,62 @@ impl Refused {
     #[must_use]
     pub fn as_json(mut self, json: bool) -> Self {
         self.inner.json = Some(json);
+        self
+    }
+
+    /// Returns the refusal fixed to print none of the words that the caller
+    /// typed, for a tool whose callers can type a secret, such as an email
+    /// address or a token, where a flag, a value or a subcommand belongs
+    /// (ADR-0266).
+    ///
+    /// The refusal prints a fixed sentence for clap's kind of error in place
+    /// of clap's message, such as ``the value of `--role` is not one that it
+    /// takes`` for an invalid value. The sentence names a flag, an argument
+    /// or a subcommand only when a command on the walked path declares it
+    /// and does not hide it, so a flag that clap suggests for a mistyped one
+    /// is still named. The fields `argument`, `value` and `subcommand` are
+    /// left out of the failure document, and [`Refused::culprit`] returns
+    /// `None`. The code, the exit code, the usage lines and the recovery
+    /// stay as they are, except the recovery of a `--limit` above its
+    /// bound, which would run the caller's words with `--all`. That
+    /// refusal offers the `-h` call of its command in place of those
+    /// calls. A call that the tool's own refusal functions return stays as
+    /// the tool built it.
+    ///
+    /// [`Refused::typed`], [`Refused::parsed`], [`Refused::flags`],
+    /// [`Refused::value`] and [`Refused::error`] still return what the
+    /// caller typed, because they are for the tool and print nothing.
+    ///
+    /// ```
+    /// use clap::{Arg, Command};
+    /// use crumbkit::{Tool, Unparsed};
+    ///
+    /// let command = Command::new("tool").arg(Arg::new("sort").long("sort"));
+    /// let mut sink = crumbkit::Sink::new(Vec::new(), Vec::new());
+    /// let parsed = crumbkit::try_parse_to::<()>(
+    ///     &mut sink,
+    ///     command,
+    ///     &Tool::new(),
+    ///     ["tool", "--zqxv@example.org"],
+    /// );
+    /// let Err(Unparsed::Refused(refused)) = parsed else {
+    ///     panic!("the command line parsed");
+    /// };
+    ///
+    /// assert_eq!(
+    ///     refused.withhold_typed().message(),
+    ///     "a word is not one that `tool` takes",
+    /// );
+    /// ```
+    #[must_use]
+    pub fn withhold_typed(mut self) -> Self {
+        let inner = &mut *self.inner;
+        let command = inner.output.command_tree();
+        let message = match &inner.error {
+            Some(error) => withheld::message(command, &inner.path, error),
+            None => withheld::view_message(&inner.refusal),
+        };
+        inner.refusal.withhold(message, command, &inner.path);
         self
     }
 

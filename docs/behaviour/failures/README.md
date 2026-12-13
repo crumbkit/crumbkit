@@ -89,8 +89,10 @@ belongs, so a failure must not quote untrusted input as written:
   id, still prints.
 - A parsed name type whose rule admits only name-shaped text may print
   itself.
+- [`Refused::withhold_typed`](../../../crates/crumbkit/src/parse/refused.rs)
+  prints a refused command line without the typed words.
 
-Why: ADR-0263.
+Why: ADR-0263, ADR-0266.
 
 ## Debug-build warnings
 
