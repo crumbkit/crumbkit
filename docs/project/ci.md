@@ -11,8 +11,8 @@ reviewed. Every Rust job runs on a GitHub image that includes rustup, and
 ## The pull-request lane
 
 The fast lane's median wall time stays within the limit of CI-3, because a
-slow pull-request run delays every change. It has two work jobs, `lane` and
-`crumbkit`, which run in parallel.
+slow pull-request run delays every change. It has four work jobs, `lane`,
+`crumbkit`, `profiles` and `standards`, which run in parallel.
 
 - `lane` calls `rust-lane.yml` from crumbkit/rust-standards at commit
   5ba71ff, with `library: false` and `timeout-minutes: 10`, and shows as
@@ -24,8 +24,15 @@ slow pull-request run delays every change. It has two work jobs, `lane` and
   the MSRV check of RUST-9, `cargo xtask check`, clippy on the default
   build and on each feature alone, rustdoc on the workspace and
   crumbkit's default build (LIB-2, DOCS-4), and the per-package runs.
-- `gate` needs `[lane, crumbkit]`, runs even when one of them failed or was
-  cancelled, and fails unless both succeeded. The ruleset requires `gate`
+- `profiles` runs crumbkit/standards' `bin/rule-groups` over the profiles
+  that crumbkit publishes for its adopters.
+- `standards` calls trew's `compliance.yml` at the commit of its tag v0.4.0
+  with `gate: true`. It runs `trew validate` and `trew report --gate`, which
+  fails when an `AGENTS.md` has more than 200 words (DOCS-1, REPO-1 of
+  crumbkit/standards). Run `trew report --gate` locally to see the same
+  result.
+- `gate` needs `[lane, crumbkit, profiles, standards]`, runs even when one
+  of them failed or was cancelled, and fails unless all of them succeeded. The ruleset requires `gate`
   alone, so a job that joins the fast lane needs no change to the ruleset.
   `gate` runs on `ubuntu-slim`, because it only reads results.
 

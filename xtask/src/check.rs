@@ -2,7 +2,6 @@
 //! violations, so its tests need no file system.
 
 mod adr_records;
-mod agents_words;
 mod changelog_entries;
 mod docs_trailers;
 mod docs_words;
@@ -157,7 +156,6 @@ pub(crate) fn run(selection: Selection, files: &[File], history: &History) -> Ve
     let mut violations = match selection {
         Selection::All => {
             let mut violations = rust_lines::check(files);
-            violations.extend(agents_words::check(files));
             violations.extend(docs_words::check(files));
             violations.extend(readme_words::check(files));
             violations.extend(changelog_entries::check(files));
