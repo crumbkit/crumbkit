@@ -1,9 +1,11 @@
 # The release lane of ADR-0011 and ADR-0012. On each push to main, release-plz
 # opens or updates the release pull request, and publishes to crates.io every
 # version that crates.io does not have yet. release-plz.toml says which crates
-# it releases. Both jobs run only in this repository, so a push to a fork's
-# main does nothing, and only while the repository variable RELEASE_ENABLED
-# is `true`, which the owner sets after publishing 0.1.0 by hand. Neither job uses rust-cache,
+# it releases. After a release publishes, the standards-map job opens the
+# pull request that moves crumbkit's adoption map to it. Every job runs only
+# in this repository, so a push to a fork's main does nothing, and only while
+# the repository variable RELEASE_ENABLED is `true`, which the owner sets
+# after publishing 0.1.0 by hand. No job uses rust-cache,
 # because a poisoned cache would reach the published crates, and zizmor fails
 # a release workflow that restores a cache.
 name: Release
@@ -87,3 +89,78 @@ jobs:
           command: release-pr
         env:
           GITHUB_TOKEN: ${{ steps.app-token.outputs.token }}
+
+  # This job moves crumbkit-standards.toml and its index to the release that
+  # main's workspace version names, once publish has tagged that release, and
+  # opens a pull request with the change, so the next release pull request
+  # passes the standards test (docs/standards/adoption.md). It runs after
+  # publish on every push to main, so a run that failed is retried by the
+  # next push, and a run with nothing to do ends after the xtask step. When
+  # the profiles or the baseline changed between the two releases, the xtask
+  # step fails and names the changed files, and a person writes the pull
+  # request. .github/scripts/standards-map-pr.sh says when the job opens no
+  # pull request and which branch it pushes.
+  standards-map:
+    needs: publish
+    if: github.repository == 'crumbkit/crumbkit' && vars.RELEASE_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read # actions/checkout reads this repository, crumbkit/trew and crumbkit/standards.
+    # A newer push to main waits for this run instead of cancelling it, so a
+    # pushed branch always gets its pull request.
+    concurrency:
+      group: release-standards-map
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The full history holds the release tags and the commits that the
+          # profiles diff compares.
+          fetch-depth: 0
+          persist-credentials: false
+      # trew's write-index writes the index. The commit is the v0.4.0 tag,
+      # whose compliance workflow ci.yml's standards job calls. Both clones
+      # sit under target/, which git ignores.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: crumbkit/trew
+          ref: cd60456f7be7be10003c1bc1c2ecb1e9f4304a57 # v0.4.0
+          persist-credentials: false
+          path: target/release-bot/trew
+      # write-index reads the group titles from crumbkit/standards at the
+      # groups_commit that the committed index names, so the clone holds the
+      # full history.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: crumbkit/standards
+          fetch-depth: 0
+          persist-credentials: false
+          path: target/release-bot/standards
+      # The image includes rustup, which installs the toolchain that
+      # rust-toolchain.toml pins. It builds xtask.
+      - run: rustup toolchain install
+      # xtask prints the version on standard output only when it moved the
+      # map. It runs before the job creates the App token, so no build script
+      # and no write-index run can read the token.
+      - id: map
+        run: |
+          version=$(cargo xtask standards-map --trew target/release-bot/trew --standards target/release-bot/standards)
+          echo "version=$version" >>"$GITHUB_OUTPUT"
+      # The token has the permissions of the pull-request job's token, and
+      # the action revokes it when the job ends. A pull request that this
+      # token opens runs ci.yml, whose `gate` check the ruleset needs.
+      - id: app-token
+        if: steps.map.outputs.version != ''
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ secrets.RELEASE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+      - if: steps.map.outputs.version != ''
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          VERSION: ${{ steps.map.outputs.version }}
+          REPOSITORY: ${{ github.repository }}
+        run: .github/scripts/standards-map-pr.sh

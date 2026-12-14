@@ -43,6 +43,17 @@ fn run_time_selects_the_run_time_check() {
 }
 
 #[test]
+fn standards_map_takes_the_trew_and_standards_checkouts() {
+    assert_eq!(
+        parse(&["standards-map", "--trew", "t", "--standards", "s"]).unwrap(),
+        Cli::StandardsMap {
+            trew: "t".into(),
+            standards: "s".into(),
+        }
+    );
+}
+
+#[test]
 fn any_other_command_line_is_refused() {
     assert!(parse(&[]).is_err());
     assert!(parse(&["docs"]).is_err());
@@ -50,6 +61,8 @@ fn any_other_command_line_is_refused() {
     assert!(parse(&["check", "docs", "extra"]).is_err());
     assert!(parse(&["ci-time", "extra"]).is_err());
     assert!(parse(&["run-time", "extra"]).is_err());
+    assert!(parse(&["standards-map"]).is_err());
+    assert!(parse(&["standards-map", "--trew", "t"]).is_err());
 }
 
 #[test]
