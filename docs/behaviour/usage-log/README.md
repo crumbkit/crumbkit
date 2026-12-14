@@ -181,8 +181,8 @@ Why: ADR-0029.
 ## Caller and session
 
 `caller` is the id that is-ai-agent gives for the coding agent that ran the
-tool, such as `claude-code`, read through the same detection that decides
-whether a person can answer a question
+tool, such as `claude-code`, read through `crumbkit::agent::detect`, which also
+decides whether a person can answer a question
 ([terminal detection](../output/terminal.md)). Without an agent, `caller`
 is `person` when standard input is a terminal and `unknown` otherwise.
 

@@ -3,11 +3,11 @@
 
 use std::env::VarError;
 use std::io::{self, IsTerminal as _, Write as _};
-use std::path::Path;
 
 use super::platform;
 use super::program::{Program, RULE};
 use crumbkit::ToolName;
+use crumbkit::agent::Agent;
 
 #[cfg(test)]
 mod tests;
@@ -15,7 +15,8 @@ mod tests;
 /// Who ran the tool, and the session the run belongs to.
 #[derive(Debug, PartialEq, Eq)]
 pub(super) struct Caller {
-    /// The agent's id from is-ai-agent, such as `claude-code`; `person`
+    /// The agent's id from [`crumbkit::agent::detect`], such as
+    /// `claude-code`; `person`
     /// when no agent is detected and standard input is a terminal; and
     /// `unknown` otherwise.
     pub(super) name: &'static str,
@@ -27,17 +28,12 @@ pub(super) struct Caller {
     pub(super) session: String,
 }
 
-/// Returns the caller of this process, from the agent that is-ai-agent
-/// finds, whether standard input is a terminal, and the platform's fallback
-/// session. This module owns those environment, file and standard-input
-/// reads (RUST-4).
+/// Returns the caller of this process, from the agent that
+/// [`crumbkit::agent::detect`] finds, whether standard input is a terminal,
+/// and the platform's fallback session. This module owns the standard-input
+/// read (RUST-4).
 pub(super) fn detect() -> Caller {
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "the caller module owns the environment reads that detect a coding agent"
-    )]
-    let env = |name: &str| std::env::var(name).ok();
-    let agent = is_ai_agent::detect_with(env, |path| Path::new(path).exists());
+    let agent = crumbkit::agent::detect();
     #[expect(
         clippy::disallowed_methods,
         reason = "the caller module asks whether standard input is a terminal, to tell a person from a program"
@@ -123,15 +119,11 @@ fn marked(tool: ToolName, env: impl FnOnce(&str) -> Result<String, VarError>) ->
 
 /// Returns the caller from the detected `agent`, whether standard input is
 /// a `terminal`, and the `fallback` session, as [`detect`] reads them.
-fn identify(
-    agent: Option<is_ai_agent::Agent>,
-    terminal: bool,
-    fallback: impl FnOnce() -> String,
-) -> Caller {
+fn identify(agent: Option<Agent>, terminal: bool, fallback: impl FnOnce() -> String) -> Caller {
     match agent {
         Some(agent) => Caller {
-            name: agent.id.as_str(),
-            session: agent.session_id.unwrap_or_else(fallback),
+            name: agent.id(),
+            session: agent.session().map_or_else(fallback, str::to_owned),
         },
         None => Caller {
             name: if terminal { "person" } else { "unknown" },

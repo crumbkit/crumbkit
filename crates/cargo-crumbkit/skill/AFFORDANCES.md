@@ -140,6 +140,7 @@ runs. `check_recoveries` finds that case when a test provokes the failure.
 | `DryRun`, `Run::is_dry_run` | Own `--dry-run` | A bool field `dry_run` | `dry_run:\s*bool` | 0.1 | `dry-run` |
 | `Yes`, `Run::confirm` | Own `--yes` and a stdin prompt | A bool field `yes`, `read_line` on stdin | `yes:\s*bool` `read_line` `Confirm::new` | 0.1 | `confirm-yes` |
 | `NoInput`, `Run::no_input` | Own `--no-input` | A bool field `no_input` | `no_input:\s*bool` | 0.1, `Run::no_input` 0.2.0 | `confirm-yes` |
+| `agent::detect`, `agent::Agent` | is-ai-agent as a dependency, or reading agent variables | `is_ai_agent::` or an environment read of `AGENT` or `CLAUDECODE` | `is_ai_agent` `"AGENT"` `"AI_AGENT"` `CLAUDECODE` | 0.6.10 | `agent-detect` |
 | `Expect`, `Expect::check`, `Expect::conflict`, `Effects::replacing` | A hand-written compare-and-swap | A write compares a stored version | `expect:\s*Option` `if_match` `expected_version` | 0.1 | `expect-guard` |
 | `Tool::picker`, `pick::Menu`, `Picker`, `Leaf::choices`, `Choices`, `pick::from_rows` | Prompting for a missing argument | A prompt library or a loop over choices | `dialoguer` `inquire::` `Select::new` | 0.1 | `picker` |
 

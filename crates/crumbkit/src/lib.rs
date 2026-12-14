@@ -41,7 +41,7 @@
 #![cfg_attr(docsrs, feature(doc_cfg))]
 
 mod age;
-mod agent;
+pub mod agent;
 #[cfg(test)]
 mod answered;
 mod batch;
