@@ -19,5 +19,10 @@ clap = { workspace = true, features = [
     "error-context",
 ] }
 
+[dev-dependencies]
+# tempfile holds the temporary repositories that the standards-map tests
+# build and run the command on.
+tempfile.workspace = true
+
 [lints]
 workspace = true

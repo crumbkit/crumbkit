@@ -13,7 +13,11 @@
 # version the map names the previous release until a change of its own
 # takes the new release's profiles: it moves this table and the index
 # together, and takes or excepts each rule that
-# `git diff <old tag> <new tag> -- profiles baseline` shows.
+# `git diff <old tag> <new tag> -- profiles baseline` shows. After each
+# release publishes, the standards-map job of .github/workflows/release.yml
+# runs `cargo xtask standards-map` and opens that change as a pull request
+# when the diff is empty. When the diff names a file, or trew's write-index
+# does not reproduce the index, the job fails and a person writes the change.
 # crates/cargo-crumbkit/tests/standards.rs checks that the version is at
 # least 0.6.5, the first release with profiles, and that it is the workspace
 # version or no older than the newest release heading of CHANGELOG.md
