@@ -27,7 +27,6 @@
 //! [crumbkit-usage]: https://github.com/crumbkit/crumbkit/blob/main/crates/crumbkit-usage/README.md
 //! [`schemas`]: crate::schemas
 //! [`trace`]: crate::trace
-//! [`agent`]: crate::agent
 //! [tutorial]: https://github.com/crumbkit/crumbkit/blob/main/docs/tutorial.md
 //! [golden files]: https://github.com/crumbkit/crumbkit/tree/main/examples/shelf/tests/golden
 //! [crumbkit-test]: https://github.com/crumbkit/crumbkit/blob/main/crates/crumbkit-test/README.md

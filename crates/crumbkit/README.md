@@ -129,7 +129,6 @@ The [behaviour docs] describe each part.
 - Listings for agents and lookups: [`commands`], [`schemas`], [`fetch_each`].
 - The `miette` feature: [`Failure`]'s `diagnostic` and `miette::Report` into [`Error`].
 - Run reports, usage log and tracing: [`events`], [crumbkit-usage], [`trace`].
-- Which coding agent runs the tool: [`agent`].
 - Handing the terminal to another program: [crumbkit-child].
 - The `color` feature: help in clap's styles for a styled [`Sink`].
 - The `complete` feature: shell completion through `crumbkit::complete`,
@@ -170,7 +169,6 @@ Licensed under Apache-2.0 or MIT, at your option.
 [crumbkit-usage]: ../crumbkit-usage/README.md
 [crumbkit-child]: ../crumbkit-child/README.md
 [`trace`]: src/trace.rs
-[`agent`]: src/agent.rs
 [crumbkit-test]: ../crumbkit-test/README.md
 [crumbkit-derive]: ../crumbkit-derive/README.md
 [behaviour docs]: ../../docs/behaviour/README.md
