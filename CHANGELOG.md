@@ -5,6 +5,14 @@ format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+
+### Added
+
+- crumbkit: `crumbkit::agent::detect` returns the coding agent that runs the
+  tool, with its id and session, from the reads that decide whether a person
+  can answer a question. A tool that depends on is-ai-agent for this calls it
+  instead (ADR-0267).
+
 ## [0.6.9](https://github.com/crumbkit/crumbkit/compare/v0.6.8...v0.6.9) - 2026-12-14
 ### Fixed
 

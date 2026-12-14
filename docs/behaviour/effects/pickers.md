@@ -83,16 +83,17 @@ Why: ADR-0043, ADR-0029.
 ## Who can answer
 
 A person can answer when standard input and standard error are both terminals
-and no agent is detected. [`agent`](../../../crates/crumbkit/src/agent.rs)
-detects an agent with is-ai-agent, which reads the `AGENT` and `AI_AGENT`
-variables and the variables that individual agents set.
+and no agent is detected. [`crumbkit::agent::detect`](../../../crates/crumbkit/src/agent.rs)
+is the one detection: it detects an agent with is-ai-agent, which reads the
+`AGENT` and `AI_AGENT` variables and the variables that individual agents set.
 `Sink::standard_with_input` makes that decision, and it runs only when a
-question is about to be asked. The usage log reads the same detection for its
-`caller` field. A person typing in a terminal that an agent started inherits the
+question is about to be asked. The usage log calls the same function for its
+`caller` field, and a tool that needs to know which agent runs it calls it
+too. A person typing in a terminal that an agent started inherits the
 agent's variables and gets no question. A tool whose tool record turns [terminal
 detection](../output/terminal.md) off never asks.
 
-Why: ADR-0043, ADR-0049.
+Why: ADR-0043, ADR-0049, ADR-0267.
 
 ## Turning questions off
 

@@ -4,27 +4,12 @@ use std::ffi::OsString;
 use super::{Caller, Mark, identify, marked};
 use crate::program::Program;
 use crumbkit::ToolName;
-
-/// Returns the agent that is-ai-agent detects in an environment that holds
-/// only `pairs`, with no marker files.
-fn agent(pairs: &'static [(&'static str, &'static str)]) -> Option<is_ai_agent::Agent> {
-    is_ai_agent::detect_with(env(pairs), |_| false)
-}
-
-/// Returns an environment that holds only `pairs`.
-fn env(pairs: &'static [(&'static str, &'static str)]) -> impl Fn(&str) -> Option<String> {
-    move |name| {
-        pairs
-            .iter()
-            .find(|(key, _)| *key == name)
-            .map(|(_, value)| (*value).to_owned())
-    }
-}
+use crumbkit::agent::Agent;
 
 #[test]
 fn an_agent_with_a_session_id_is_the_caller_and_its_session_id_is_the_session() {
     let caller = identify(
-        agent(&[("CLAUDECODE", "1"), ("CLAUDE_CODE_SESSION_ID", "s-1")]),
+        Some(Agent::new("claude-code", Some("s-1".to_owned()))),
         true,
         || "4242".to_owned(),
     );
@@ -40,7 +25,9 @@ fn an_agent_with_a_session_id_is_the_caller_and_its_session_id_is_the_session() 
 
 #[test]
 fn an_agent_without_a_session_id_has_the_platform_s_fallback_as_its_session() {
-    let caller = identify(agent(&[("CLAUDECODE", "1")]), false, || "4242".to_owned());
+    let caller = identify(Some(Agent::new("claude-code", None)), false, || {
+        "4242".to_owned()
+    });
 
     assert_eq!(
         caller,
@@ -53,7 +40,7 @@ fn an_agent_without_a_session_id_has_the_platform_s_fallback_as_its_session() {
 
 #[test]
 fn without_an_agent_a_terminal_on_standard_input_means_a_person() {
-    let caller = identify(agent(&[]), true, || "4242".to_owned());
+    let caller = identify(None, true, || "4242".to_owned());
 
     assert_eq!(
         caller,
@@ -66,7 +53,7 @@ fn without_an_agent_a_terminal_on_standard_input_means_a_person() {
 
 #[test]
 fn without_an_agent_or_a_terminal_the_caller_is_unknown() {
-    let caller = identify(agent(&[]), false, || "4242".to_owned());
+    let caller = identify(None, false, || "4242".to_owned());
 
     assert_eq!(caller.name, "unknown");
 }

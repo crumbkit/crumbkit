@@ -154,6 +154,7 @@ disagree with it:
 | `effects-declared` | `Leaf::effects` | A visible leaf declares no effects. | Read: count `Leaf::new` against the clap leaves |
 | `dry-run` | `DryRun` | A command has its own `--dry-run`. | `dry_run:\s*bool` |
 | `confirm-yes` | `Yes`, `Run::confirm`, `NoInput` | A command has its own `--yes` or prompt, or decides who can answer from a terminal check alone. | `yes:\s*bool` `read_line` `stdin\(\)\.is_terminal` |
+| `agent-detect` | `crumbkit::agent::detect` | Code depends on is-ai-agent or reads an agent variable such as `AGENT` or `CLAUDECODE` to learn whether a coding agent runs it. | `is_ai_agent` `"AGENT"` `"AI_AGENT"` `CLAUDECODE` |
 | `expect-guard` | `Expect` | A write compares versions by hand. | `expect:\s*Option` `if_match` |
 | `picker` | `Tool::picker` | Code prompts for a missing argument. A picker that is the command's product is rejected. | `dialoguer` `inquire::` |
 | `tool-record` | `Tool`, `Leaf`, `Group`, `Topic` | Examples or concepts sit in clap's help text or a long doc comment, or a `Tool` declares no leaves. | `after_help` `after_long_help` `Tool::new\(\)` |
