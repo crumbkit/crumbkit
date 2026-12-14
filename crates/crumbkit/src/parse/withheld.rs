@@ -21,6 +21,10 @@ mod tests;
 /// with `error` at the command at `path` of `command`, the names of the
 /// subcommands from the root, without any word that the caller typed.
 ///
+/// A flag given no value is refused as needing a value, as in "`--slug`
+/// needs a value", in place of the sentence for a value that the flag does
+/// not take.
+///
 /// A refusal of a command line that stops at a command that needs more
 /// keeps the message that names the command and its visible subcommands,
 /// because that message holds only declared names.
@@ -43,11 +47,15 @@ pub(super) fn message(command: &Command, path: &[String], error: &clap::Error) -
             similar_subcommands(&commands, error),
         ),
         ErrorKind::InvalidValue => tip(
-            either(
-                invalid,
-                "the value of {} is not one that it takes",
-                "a value is not one that its argument takes",
-            ),
+            if empty_value(error) {
+                either(invalid, "{} needs a value", "an argument needs a value")
+            } else {
+                either(
+                    invalid,
+                    "the value of {} is not one that it takes",
+                    "a value is not one that its argument takes",
+                )
+            },
             declared(error.get(ContextKind::InvalidArg), &commands)
                 .and_then(possible_values)
                 .map(|values| values.trim_matches(['[', ']']).to_owned()),
@@ -197,6 +205,15 @@ fn similar_subcommands(commands: &[&Command], error: &clap::Error) -> Option<Str
             real.join(", ")
         )),
     }
+}
+
+/// Returns whether `error` refused a flag given no value: clap reports that
+/// as an invalid value whose value is the empty string.
+fn empty_value(error: &clap::Error) -> bool {
+    matches!(
+        error.get(ContextKind::InvalidValue),
+        Some(ContextValue::String(value)) if value.is_empty()
+    )
 }
 
 /// Returns the bound of a `--limit` that `error` refused because its value

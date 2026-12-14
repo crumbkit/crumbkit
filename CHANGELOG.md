@@ -5,6 +5,12 @@ format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+### Fixed
+
+- crumbkit: after `Refused::withhold_typed`, a flag given no value is
+  refused with "`--slug` needs a value", or "an argument needs a value" for a
+  hidden flag, in place of "the value of `--slug` is not one that it takes".
+
 ## [0.6.8](https://github.com/crumbkit/crumbkit/compare/v0.6.7...v0.6.8) - 2026-12-13
 ### Added
 

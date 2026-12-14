@@ -183,9 +183,43 @@ fn an_invalid_value_s_refusal_withholds_the_value_and_names_the_visible_possible
 
         let printed = withholds(&args);
 
-        assert!(printed.contains("`--role`"), "{printed}");
+        assert!(
+            printed.contains("the value of `--role` is not one that it takes"),
+            "{printed}"
+        );
         assert!(printed.contains("admin, reader"), "{printed}");
     }
+}
+
+#[test]
+fn a_flag_given_no_value_is_refused_with_a_sentence_that_says_it_needs_one() {
+    use clap::error::ErrorKind::InvalidValue;
+    let role = ["tool", "people", "add", "a", "--role"];
+    let sort = ["tool", "people", "add", "a", "--sort"];
+    kind_of(&role, InvalidValue);
+    kind_of(&sort, InvalidValue);
+
+    let role = withheld(|| refused(&role));
+    let sort = withheld(|| refused(&sort));
+
+    assert!(
+        role.contains("`--role` needs a value; possible values: admin, reader"),
+        "{role}"
+    );
+    assert!(sort.contains("`--sort` needs a value\n"), "{sort}");
+    for printed in [&role, &sort] {
+        assert!(!printed.contains("is not one that it takes"), "{printed}");
+    }
+}
+
+#[test]
+fn a_hidden_flag_given_no_value_is_refused_without_its_name() {
+    let command = || Command::new("tool").arg(Arg::new("secret").long("secret").hide(true));
+
+    let printed = withheld(|| refused_by(command(), &Tool::new(), &["tool", "--secret"]));
+
+    assert!(printed.contains("an argument needs a value"), "{printed}");
+    assert!(!printed.contains("secret"), "{printed}");
 }
 
 #[test]
