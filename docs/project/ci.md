@@ -26,7 +26,7 @@ slow pull-request run delays every change. It has four work jobs, `lane`,
   crumbkit's default build (LIB-2, DOCS-4), and the per-package runs.
 - `profiles` runs crumbkit/standards' `bin/rule-groups` over the profiles
   that crumbkit publishes for its adopters.
-- `standards` calls trew's `compliance.yml` at the commit of its tag v0.4.0
+- `standards` calls trew's `compliance.yml` at the commit of its tag v0.6.0
   with `gate: true`. It runs `trew validate` and `trew report --gate`, which
   fails when an `AGENTS.md` has more than 200 words (DOCS-1, REPO-1 of
   crumbkit/standards). Run `trew report --gate` locally to see the same
@@ -43,6 +43,23 @@ has no merge queue, so `ci.yml` has no `merge_group` trigger. On each push
 to `main`, the `macos` job runs the tests on `macos-latest`. It stays out of
 pull requests and the gate, because GitHub runs only a few macOS jobs of an
 account at once, so a pull request would wait for a runner.
+
+## The compliance report
+
+On each run on `main` that is not a pull request, `ci.yml` uploads trew's
+report of `standards.toml` as the artifact `compliance`, which the crumbkit
+compliance page reads. A daily scheduled run at 06:43 UTC runs the whole
+workflow, so the newest report on `main` is never older than a day.
+
+- `results` needs `lane`, `crumbkit`, `profiles` and `macos`, and runs even
+  when one of them failed. `.github/scripts/compliance-results.sh` turns
+  their results into the results file of the suite `gates` in
+  `standards.toml`, one case per job: `success` passes the case, `failure`
+  fails it, and `cancelled` or `skipped` leaves it not run. The xtask tests
+  run the script.
+- `compliance` calls trew's `compliance.yml` at the commit of its tag v0.6.0
+  with that results file, and uploads the report. It runs only when
+  `results` succeeded.
 
 The `lane / lane`, `crumbkit` and `macos` jobs use rust-cache, and only a run
 on `main` saves a cache. A pull request restores the cache that `main` saved,
