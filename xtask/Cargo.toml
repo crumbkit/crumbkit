@@ -19,7 +19,10 @@ clap = { workspace = true, features = [
     "error-context",
 ] }
 
-[dev-dependencies]
+# The standards-map tests that run the command are `#[cfg(unix)]`, so tempfile
+# is declared for Unix targets only. Declared for every target, it would be an
+# unused dependency on Windows, and warnings fail the build there (ADR-0009).
+[target.'cfg(unix)'.dev-dependencies]
 # tempfile holds the temporary repositories that the standards-map tests
 # build and run the command on.
 tempfile.workspace = true
