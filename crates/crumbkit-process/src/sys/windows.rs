@@ -105,7 +105,7 @@ impl Child {
 
     /// Returns true when the child has exited.
     pub(crate) fn has_exited(&self) -> io::Result<bool> {
-        Ok(locked(&self.wrapped).try_wait()?.is_some())
+        Ok(exited(&mut **locked(&self.wrapped))?.is_some())
     }
 
     /// Returns a waiter that blocks until the child exits.
@@ -122,11 +122,9 @@ impl Child {
         if self.scope == Scope::Group {
             child.start_kill()?;
         }
-        // process-wrap's `wait` waits for a message from the job, which an
-        // earlier `try_wait` may have taken, so the reap checks again
-        // instead. The child has exited, so the first check finds it.
+        // The child has exited, so the first check finds it.
         loop {
-            if let Some(status) = child.try_wait()? {
+            if let Some(status) = exited(&mut **child)? {
                 return Ok(status);
             }
             std::thread::sleep(CHECK);
@@ -142,12 +140,27 @@ impl Waiter {
     /// Waits until the child exits.
     pub(crate) fn wait(self) -> io::Result<()> {
         loop {
-            if locked(&self.0).try_wait()?.is_some() {
+            if exited(&mut **locked(&self.0))?.is_some() {
                 return Ok(());
             }
             std::thread::sleep(CHECK);
         }
     }
+}
+
+/// Returns the exit status of the child alone, or `None` while it runs.
+///
+/// process-wrap's `try_wait` on a job gives no status until every process in
+/// the job has exited, so a process that the child left running would hold
+/// the run. This function therefore asks the child inside the job. It still
+/// calls the job's `try_wait` first, because that call empties the queue of
+/// messages that Windows adds to for each process of the job. A child with no
+/// job is its own inner child.
+fn exited(child: &mut dyn ChildWrapper) -> io::Result<Option<ExitStatus>> {
+    if let Some(status) = child.try_wait()? {
+        return Ok(Some(status));
+    }
+    child.inner_mut().try_wait()
 }
 
 /// Returns the locked child. Each holder only calls process-wrap, so a
