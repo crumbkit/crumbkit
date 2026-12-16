@@ -179,6 +179,9 @@ job runs release-plz to publish what that pull request set. Only `publish`
 gets `id-token: write` and the `crates-io` environment. Neither job uses
 rust-cache, because a poisoned cache would reach the published crates, and
 zizmor fails a release workflow that restores one.
+Both jobs download one exact release-plz version and stop when its archive
+does not match the SHA-256 in `release.yml`. Dependabot does not watch that
+version, so a person changes the version and the SHA-256 together.
 [Releases](releases.md) describes the process.
 
 Why: ADR-0011, ADR-0012.

@@ -266,7 +266,7 @@ fn the_map_names_a_release_with_profiles_that_is_not_later_than_the_workspace_ve
 
 /// A changelog whose release headings skip 0.6.4 and 0.6.5, as crumbkit's
 /// does, with the heading of 0.6.6 joined to the line after it, as the
-/// release pull request writes it.
+/// heading of 0.4.1 in crumbkit's changelog is.
 const CHANGELOG_FIXTURE: &str = "\
 # Changelog
 

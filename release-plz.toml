@@ -15,7 +15,12 @@ git_release_enable = false
 # release-plz inserts the body below right after that heading, so the
 # release pull request moves the hand-written entries under the new
 # version's heading and adds no entries generated from commit messages.
+# `trim = false` keeps the line break after the heading, which release-plz
+# otherwise strips, so the next line would join the heading. It also puts a
+# blank line before the heading. The blank line after the heading is the one
+# that stands under `## [Unreleased]`, so that one stays in CHANGELOG.md.
 [changelog]
+trim = false
 body = """
 ## [{{ version }}]{%- if release_link -%}({{ release_link }}){% endif %} - {{ timestamp | date(format="%Y-%m-%d") }}
 """
@@ -27,6 +32,20 @@ name = "crumbkit"
 version_group = "crumbkit"
 changelog_update = true
 changelog_path = "./CHANGELOG.md"
+# A commit that changes only these crates also starts a new version's heading.
+changelog_include = [
+    "crumbkit-child",
+    "crumbkit-process",
+    "crumbkit-derive",
+    "crumbkit-test",
+    "crumbkit-aliases",
+    "crumbkit-usage",
+    "crumbkit-skills",
+    "crumbkit-markdown",
+    "crumbkit-durable",
+    "crumbkit-client",
+    "cargo-crumbkit",
+]
 git_tag_enable = true
 git_tag_name = "v{{ version }}"
 git_release_enable = true
