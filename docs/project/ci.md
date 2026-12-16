@@ -55,8 +55,12 @@ workflow, so the newest report on `main` is never older than a day.
   when one of them failed. `.github/scripts/compliance-results.sh` turns
   their results into the results file of the suite `gates` in
   `standards.toml`, one case per job: `success` passes the case, `failure`
-  fails it, and `cancelled` or `skipped` leaves it not run. The xtask tests
-  run the script.
+  fails it, and `cancelled` or `skipped` leaves it not run. The same file
+  gives KIT-6 and KIT-SKILL-1, the rules of crumbkit's standard in the Tests
+  group, the `lane` job's result, because the lane runs cargo-crumbkit's
+  crumbkit-test checks and its tool-skill check. The other eight rules of
+  crumbkit's standard have no result or review, so the report shows them
+  stale. The xtask tests run the script.
 - `compliance` calls trew's `compliance.yml` at the commit of its tag v0.6.0
   with that results file, and uploads the report. It runs only when
   `results` succeeded.

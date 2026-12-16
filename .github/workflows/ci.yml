@@ -214,7 +214,8 @@ jobs:
       - run: cargo test --workspace --doc
 
   # The results file of the suite `gates`, whose cases are the jobs that test
-  # crumbkit. .github/scripts/compliance-results.sh writes it from the jobs'
+  # crumbkit, and of KIT-6 and KIT-SKILL-1, which the `lane` job checks.
+  # .github/scripts/compliance-results.sh writes it from the jobs'
   # results and `compliance` reports with it. It runs when a job fails too,
   # so a failing job fails its case on the page. The results reach the
   # script through env, so no expression is interpolated into a shell

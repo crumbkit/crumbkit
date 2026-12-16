@@ -109,8 +109,9 @@ fn a_node_link_to_a_tracked_json_or_toml_file_is_not_broken() {
 
 /// Tests of `.github/scripts/compliance-results.sh`, which CI's `results` job
 /// runs to turn the results of the jobs that test crumbkit into the results
-/// file of the suite `gates` in `standards.toml`. They run the script with
-/// `sh`, so they run on Unix only.
+/// file of the suite `gates` in `standards.toml`, and into the results of the
+/// rules of crumbkit's standard in the Tests group, which the `lane` job
+/// checks. They run the script with `sh`, so they run on Unix only.
 #[cfg(unix)]
 #[expect(
     clippy::disallowed_methods,
@@ -157,6 +158,28 @@ mod compliance_results {
         format!(r#"{{"id": "gates/{job}", "result": "pass"}}"#)
     }
 
+    /// The rules of crumbkit's standard that the `lane` job checks, in the
+    /// order the script prints them.
+    const LANE_RULES: [&str; 2] = ["KIT-6", "KIT-SKILL-1"];
+
+    /// The entries of `LANE_RULES` when the `lane` job passed.
+    fn lane_rules_pass() -> Vec<String> {
+        LANE_RULES
+            .iter()
+            .map(|rule| format!(r#"{{"id": "crumbkit/{rule}", "result": "pass"}}"#))
+            .collect()
+    }
+
+    /// The results file of `lane_rules` followed by the `gates` entries.
+    fn document_with(lane_rules: &[String], gates: &[&str]) -> String {
+        let entries: Vec<&str> = lane_rules
+            .iter()
+            .map(String::as_str)
+            .chain(gates.iter().copied())
+            .collect();
+        document(&entries)
+    }
+
     fn assert_refused(run: &Run, message: &str) {
         assert_eq!(run.code, Some(2), "stderr: {}", run.stderr);
         assert_eq!(run.stdout, "");
@@ -181,12 +204,15 @@ mod compliance_results {
         assert_eq!(run.code, Some(0), "stderr: {}", run.stderr);
         assert_eq!(
             run.stdout,
-            document(&[
-                &pass("lane"),
-                &pass("crumbkit"),
-                &pass("profiles"),
-                &pass("macos"),
-            ])
+            document_with(
+                &lane_rules_pass(),
+                &[
+                    &pass("lane"),
+                    &pass("crumbkit"),
+                    &pass("profiles"),
+                    &pass("macos"),
+                ]
+            )
         );
     }
 
@@ -202,13 +228,66 @@ mod compliance_results {
         assert_eq!(run.code, Some(0), "stderr: {}", run.stderr);
         assert_eq!(
             run.stdout,
+            document_with(
+                &lane_rules_pass(),
+                &[
+                    &pass("lane"),
+                    r#"{"id": "gates/crumbkit", "result": "fail", "output": "the crumbkit job failed; its log in this workflow run says why"}"#,
+                    &pass("profiles"),
+                    &pass("macos"),
+                ]
+            )
+        );
+    }
+
+    #[test]
+    fn a_failed_lane_fails_the_rules_it_checks() {
+        let run = results(&[
+            "lane=failure",
+            "crumbkit=success",
+            "profiles=success",
+            "macos=success",
+        ]);
+
+        assert_eq!(run.code, Some(0), "stderr: {}", run.stderr);
+        assert_eq!(
+            run.stdout,
             document(&[
-                &pass("lane"),
-                r#"{"id": "gates/crumbkit", "result": "fail", "output": "the crumbkit job failed; its log in this workflow run says why"}"#,
+                r#"{"id": "crumbkit/KIT-6", "result": "fail", "output": "the lane job failed; its log in this workflow run says why"}"#,
+                r#"{"id": "crumbkit/KIT-SKILL-1", "result": "fail", "output": "the lane job failed; its log in this workflow run says why"}"#,
+                r#"{"id": "gates/lane", "result": "fail", "output": "the lane job failed; its log in this workflow run says why"}"#,
+                &pass("crumbkit"),
                 &pass("profiles"),
                 &pass("macos"),
             ])
         );
+    }
+
+    /// Every rule that crumbkit's index puts in the group `testing`, whose
+    /// title is Tests, gets a result, so the page's Tests cell for crumbkit
+    /// reads current when the jobs ran. A rule that joins the group without
+    /// a job to check it fails this test.
+    #[test]
+    fn every_rule_of_the_tests_group_gets_a_result() {
+        let index = std::fs::read_to_string(format!("{ROOT}/standards/crumbkit.toml"))
+            .expect("the index of crumbkit's standard is readable");
+        let testing: Vec<&str> = index
+            .lines()
+            .filter_map(|line| line.strip_suffix(r#" = "testing""#))
+            .filter_map(|id| id.strip_prefix('"')?.strip_suffix('"'))
+            .collect();
+        assert!(!testing.is_empty(), "the index puts no rule in testing");
+
+        let run = results(&EVERY_JOB_PASSED);
+        assert_eq!(run.code, Some(0), "stderr: {}", run.stderr);
+        for rule in testing {
+            assert!(
+                run.stdout
+                    .contains(&format!(r#"{{"id": "crumbkit/{rule}", "result": "pass"}}"#)),
+                "the rule {rule} of the Tests group has no result in {}",
+                run.stdout
+            );
+        }
     }
 
     #[test]
@@ -224,6 +303,8 @@ mod compliance_results {
         assert_eq!(
             run.stdout,
             document(&[
+                r#"{"id": "crumbkit/KIT-6", "result": "not_run", "code": "crumbkit::gates::cancelled", "message": "The lane job was cancelled, so this run did not judge it."}"#,
+                r#"{"id": "crumbkit/KIT-SKILL-1", "result": "not_run", "code": "crumbkit::gates::cancelled", "message": "The lane job was cancelled, so this run did not judge it."}"#,
                 r#"{"id": "gates/lane", "result": "not_run", "code": "crumbkit::gates::cancelled", "message": "The lane job was cancelled, so this run did not judge it."}"#,
                 r#"{"id": "gates/crumbkit", "result": "not_run", "code": "crumbkit::gates::skipped", "message": "The crumbkit job was skipped, so this run did not judge it."}"#,
                 &pass("profiles"),
