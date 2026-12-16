@@ -390,7 +390,7 @@ Next: Commit the shelf, then list the books.
   `const GIT: Program = Program::new("git");`. `Program::new` panics, and
   stops the build in a constant, unless the name is one word of ASCII
   letters, digits, `-`, `_`, `.` and `+` starting with a letter or a
-  digit. Each argument prints as a literal word, quoted for a POSIX shell
+  digit. Each argument prints as a literal word, quoted for a shell
   when it would be split or expanded. A step with an argument that holds
   a control character, a Unicode format character or a line or paragraph
   separator, U+2028 or U+2029, is left out whole.

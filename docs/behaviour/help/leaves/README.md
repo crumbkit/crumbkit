@@ -29,8 +29,17 @@ Why: ADR-0250.
 ## Quoting of command lines
 
 crumbkit prints each command line with
-[`help::quote`](../../../../crates/crumbkit/src/help/words.rs), which quotes a
-word for a POSIX shell. On Windows, help prints the same POSIX quoting, so a
-line pasted into PowerShell or `cmd` may need other quoting.
+[`help::quote`](../../../../crates/crumbkit/src/help/words.rs), which writes
+each value as one word for sh, bash, zsh and fish. A single quote and a
+backslash stand outside the quoted parts, as in `'C:'\\'books'`, and a word
+that starts with `=` or `%` is quoted. On Windows, help prints the same
+quoting, so a line pasted into PowerShell or `cmd` may need other quoting.
+
+crumbkit-test's
+[`check_shell_words`](../../../../crates/crumbkit-test/src/shells.rs) runs
+a printed command line through sh, bash, zsh and fish, and through a bash
+with history expansion on, and fails when a shell reads other words than the
+test expects. It needs sh. A missing bash, zsh or fish is left out unless
+`CRUMBKIT_EVERY_SHELL` is set, as the CI job that installs them sets it.
 
 Why: ADR-0024, ADR-0003.

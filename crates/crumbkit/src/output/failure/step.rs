@@ -39,7 +39,7 @@ pub enum RecoveryStep {
         program: String,
         /// The arguments, as the caller types them.
         args: Vec<String>,
-        /// The command line, quoted for a POSIX shell.
+        /// The command line, quoted for a shell.
         run: String,
     },
     /// Run the same command again later.
@@ -141,35 +141,40 @@ impl RecoveryStep {
 
     /// Returns the text of the step's `help:` line. A `RunAll` step prints
     /// its call with the values of its field from `fields` in place of the
-    /// placeholder, each quoted for a POSIX shell when a shell would split
+    /// placeholder, each quoted for a shell that would split
     /// or expand it, such as ``run `shelf books show 4 5 'Le Guin'` ``. When
     /// the field holds no value, the line names the call and the field.
     ///
     /// It returns `None` when the command line holds a character that the
     /// text escapes, because the escape would make it another command
-    /// (ADR-0271).
+    /// (ADR-0271), when the command line holds a backtick, and when a value
+    /// of a `RunAll` step's field is an object or a list inside the list,
+    /// which is no word that a caller types. JSON keeps the step in each
+    /// case.
     pub(super) fn help(&self, fields: &[(String, FieldValue<'static>)]) -> Option<Cow<'_, str>> {
         let help = match self {
-            Self::Run(call) => Cow::Owned(format!("run `{call}`")),
+            Self::Run(call) => format!("run `{}`", printed(call)?),
             Self::RunAll { call, field } => {
-                let values = fields
-                    .iter()
-                    .find(|(name, _)| name == field)
-                    .map(|(_, value)| list_words(value))
-                    .unwrap_or_default();
+                let values = match fields.iter().find(|(name, _)| name == field) {
+                    Some((_, value)) => list_words(value)?,
+                    None => Vec::new(),
+                };
                 match placeholder(call) {
-                    Some((start, end)) if !values.is_empty() => Cow::Owned(format!(
-                        "run `{}{}{}`",
-                        &call[..start],
-                        values.join(" "),
-                        &call[end..]
-                    )),
-                    _ => Cow::Owned(format!("run `{call}` with every value of {field}")),
+                    Some((start, end)) if !values.is_empty() => format!(
+                        "run `{}`",
+                        printed(&format!(
+                            "{}{}{}",
+                            &call[..start],
+                            values.join(" "),
+                            &call[end..]
+                        ))?
+                    ),
+                    _ => format!("run `{}` with every value of {field}", printed(call)?),
                 }
             }
-            Self::Terminal(call) => Cow::Owned(format!("run `{call}` in a terminal")),
-            Self::Program { run, .. } => Cow::Owned(format!("run `{run}`")),
-            Self::Retry => Cow::Borrowed("run the same command again later"),
+            Self::Terminal(call) => format!("run `{}` in a terminal", printed(call)?),
+            Self::Program { run, .. } => format!("run `{}`", printed(run)?),
+            Self::Retry => return Some(Cow::Borrowed("run the same command again later")),
             Self::After { repair, then } => {
                 let then = match **then {
                     Self::Retry => Cow::Borrowed("run the same command again"),
@@ -180,8 +185,14 @@ impl RecoveryStep {
             Self::Hint(text) => return Some(Cow::Borrowed(text)),
             Self::None(reason) => return Some(Cow::Owned(no_step(reason))),
         };
-        (!holds_escaped(&help)).then_some(help)
+        (!holds_escaped(&help)).then_some(Cow::Owned(help))
     }
+}
+
+/// Returns `command`, a command line that a `help:` line prints, or `None`
+/// when it holds a backtick.
+fn printed(command: &str) -> Option<&str> {
+    (!command.contains('`')).then_some(command)
 }
 
 /// Returns the text of the `help:` line of a failure without a next step,
@@ -211,10 +222,11 @@ fn all_field(call: &crate::Call) -> Option<&'static str> {
 ///
 /// The words of a rendered call are separated by spaces, and a value that
 /// holds a space or a `<` sits between single quotes, so the scan skips the
-/// text between quotes and the `\'` that `quote` writes for a quote inside a
-/// value. A call from `Call::all` holds no other placeholder, which
-/// rendering enforces, and a call from `Call::typed_all` quotes each of its
-/// words, so the first placeholder is the one the values replace.
+/// text between quotes, and the `\'` and `\\` that `quote` writes for a quote
+/// and a backslash inside a value. A call from `Call::all` holds no other
+/// placeholder, which rendering enforces, and a call from `Call::typed_all`
+/// quotes each of its words, so the first placeholder is the one the values
+/// replace.
 fn placeholder(call: &str) -> Option<(usize, usize)> {
     let mut quoted = false;
     let mut escaped = false;
@@ -253,25 +265,28 @@ fn is_placeholder(word: &str) -> bool {
         })
 }
 
-/// Returns the items of a list field as words that a caller types: text
-/// quoted for a POSIX shell, and any other value as its JSON. A value that
-/// is not a list is one word.
-fn list_words(value: &FieldValue<'_>) -> Vec<String> {
+/// Returns the items of a list field as words that a caller types, as
+/// [`item_text`] returns each, or `None` when an item is an object or a list.
+/// A value that is not a list is one word.
+fn list_words(value: &FieldValue<'_>) -> Option<Vec<String>> {
     let FieldValue::List(items) = value else {
-        return vec![item_text(value)];
+        return item_text(value).map(|word| vec![word]);
     };
     items.iter().map(item_text).collect()
 }
 
-/// Returns one value as a caller types it: text quoted for a POSIX shell,
-/// and any other value as its JSON.
-fn item_text(value: &FieldValue<'_>) -> String {
+/// Returns one value as a caller types it: text quoted for a shell, and a
+/// number, a boolean or null as its JSON, which is one word that a shell
+/// reads unchanged. It returns `None` for an object or a list, whose JSON is
+/// no word that a caller types.
+fn item_text(value: &FieldValue<'_>) -> Option<String> {
     match value {
-        FieldValue::Text(text) => quote(text),
-        // A field value's keys are all strings, so the conversion cannot
-        // fail, and an empty string stands in rather than a panic if it ever
-        // did.
-        other => serde_json::to_string(other).unwrap_or_default(),
+        FieldValue::Text(text) => Some(quote(text)),
+        FieldValue::Integer(number) => Some(number.to_string()),
+        FieldValue::Unsigned(number) => Some(number.to_string()),
+        FieldValue::Boolean(boolean) => Some(boolean.to_string()),
+        FieldValue::Null => Some("null".to_owned()),
+        FieldValue::List(_) | FieldValue::Object(_) => None,
     }
 }
 

@@ -5,13 +5,13 @@ mod tests;
 
 /// Returns the words of `line`, a command line whose words spaces separate,
 /// as a POSIX shell reads them, or `None` when `line` holds a quote that
-/// does not close, a backslash outside quotes that is not followed by `'`,
-/// or a `$` or a backtick between double quotes that is not escaped.
+/// does not close, a backslash outside quotes that is not followed by `'` or
+/// `\`, or a `$` or a backtick between double quotes that is not escaped.
 ///
 /// Spaces outside quotes separate words. Text between single quotes is
-/// part of the word as it is, and `\'` outside quotes is a `'`. Text between
-/// double quotes is part of the word too, except that a backslash before
-/// `"`, `\`, `$` or a backtick stands for that character and a backslash
+/// part of the word as it is. Outside quotes, `\'` is a `'` and `\\` is a
+/// `\`. Text between double quotes is part of the word too, except that a
+/// backslash before `"`, `\`, `$` or a backtick stands for that character and a backslash
 /// before a line break removes both. A `$` or a backtick between double
 /// quotes would make a shell expand the text, so `split` refuses it. Every
 /// other character outside quotes is part of the word, so a placeholder of
@@ -24,8 +24,8 @@ mod tests;
 //
 // RUST-10: the reading covers what `help::quote` writes and double-quoted
 // words. It misses backslashes outside quotes before characters other than
-// `'`, and every expansion, which it refuses. A crate such as shlex replaces it
-// if crumbkit-test reads lines that a person typed.
+// `'` and `\`, and every expansion, which it refuses. A crate such as shlex
+// replaces it if crumbkit-test reads lines that a person typed.
 #[must_use]
 pub(super) fn split(line: &str) -> Option<Vec<String>> {
     let mut words = Vec::new();
@@ -66,12 +66,12 @@ pub(super) fn split(line: &str) -> Option<Vec<String>> {
                     }
                 }
             }
-            '\\' => {
-                if chars.next()? != '\'' {
-                    return None;
+            '\\' => match chars.next()? {
+                escaped @ ('\'' | '\\') => {
+                    word.get_or_insert_with(String::new).push(escaped);
                 }
-                word.get_or_insert_with(String::new).push('\'');
-            }
+                _ => return None,
+            },
             other => word.get_or_insert_with(String::new).push(other),
         }
     }

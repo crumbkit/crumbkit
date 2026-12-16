@@ -309,6 +309,6 @@ fn two_examples_with_one_golden_file_name_fail_the_check_naming_both_command_lin
     assert_eq!(
         panic_message(|| run(&TWINS, &examples(&dir), Action::Overwrite)).unwrap(),
         "the command tree breaks crumbkit's example rules:\n\
-         sh -c 'echo '\\''books'\\''': the example's golden file name `sh-c-echo-books.txt` is also the name for the example `sh -c 'echo books'`"
+         sh -c 'echo '\\''books'\\': the example's golden file name `sh-c-echo-books.txt` is also the name for the example `sh -c 'echo books'`"
     );
 }

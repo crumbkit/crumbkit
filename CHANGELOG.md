@@ -16,6 +16,12 @@ the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - crumbkit: `escaped` returns text as a table cell shows it, with control
   characters, format characters and line and paragraph separators as escapes
   such as `\n` and `\u{200b}`.
+- crumbkit-test: `check_shell_words` reads printed command lines back through
+  sh, bash, zsh and fish, and fails when a shell reads other words than the
+  test expects or writes to standard error. It exists only on Unix.
+- crumbkit-test: `EVERY_SHELL_VARIABLE` names `CRUMBKIT_EVERY_SHELL`. When it
+  is set, a missing bash, zsh or fish fails `check_shell_words`. Without it,
+  the check leaves that shell out. sh must always be installed.
 
 ### Changed
 
@@ -26,6 +32,17 @@ the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - crumbkit: when the tool's command contains a character that `escaped`
   replaces, crumbkit omits the command from text output and keeps it in JSON.
   Text output says how many next steps appear only in `--json`.
+- crumbkit: `help::quote` writes a value's single quotes and backslashes
+  outside the quoted parts, as `\'` and `\\`, and quotes a value that starts
+  with `=` or `%`. sh, bash, zsh and fish each read the result as one word.
+- crumbkit: every command line that crumbkit builds quotes each value with
+  `help::quote`, and a `Call::help` quotes each word of its path in the same
+  way.
+- crumbkit: when `Call::all` fills a call with a JSON object or list value,
+  text output omits the command and JSON includes the call.
+- crumbkit: when a recovery's command line holds a backtick, text output
+  omits the command, as for a line feed or another control character, and
+  JSON includes the call.
 
 ### Fixed
 

@@ -39,7 +39,9 @@ a table cell escapes, so the line that a person reads is the command that runs.
 In text, a recovery or an alternative with another command line counts as one
 that offers no step: the first alternative that prints takes its place, and
 without one the `help:` line says that the suggested command is not available.
-JSON keeps the call.
+JSON keeps the call. A command line, of the tool or of another program, that
+holds a backtick counts the same way. A call from `Call::all` that a field's values fill counts
+the same way when a value is an object or a list inside the list.
 
 `Recovery::program` names a command of another program, such as
 ``Recovery::program(GIT, ["status"])`` with `const GIT: Program =

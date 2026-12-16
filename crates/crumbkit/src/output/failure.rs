@@ -463,9 +463,9 @@ fn drop_repeated_keys(value: &mut FieldValue<'static>, repeated: &mut Vec<String
 /// [books-show-no-ids]: https://github.com/crumbkit/crumbkit/blob/main/examples/shelf/tests/golden/books-show-no-ids.stderr
 ///
 /// A `help:` line holds only a command line that prints as the caller types
-/// it. A recovery whose command line holds an escaped character gives its
-/// place to the first alternative that prints, or says that the command is
-/// not available when there is none (ADR-0271).
+/// it. A recovery whose command line holds an escaped character or a
+/// backtick gives its place to the first alternative that prints, or says
+/// that the command is not available when there is none (ADR-0271).
 pub(crate) fn write_crumbkit_text(err: &mut Printable, document: &PreparedFailure<'_>) {
     err.line(format_args!("error: {}", document.message));
     for usage in document.usage {

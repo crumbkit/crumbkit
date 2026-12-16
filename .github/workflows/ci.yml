@@ -116,7 +116,16 @@ jobs:
       # Its doctests run with the `derive` feature as well, because the
       # README example derives `Row`, and the feature adds only the two
       # derive re-exports.
+      # The image has sh and bash. With CRUMBKIT_EVERY_SHELL set, the tests
+      # that read printed command lines back through a shell fail when zsh or
+      # fish is missing, so this job runs them in all four.
+      - name: shells
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends fish zsh
       - run: cargo nextest run -p crumbkit --profile ci
+        env:
+          CRUMBKIT_EVERY_SHELL: "1"
       - run: cargo test -p crumbkit --features derive --doc
       - run: cargo nextest run -p crumbkit --features miette --profile ci
       - run: cargo test -p crumbkit --features miette,derive --doc

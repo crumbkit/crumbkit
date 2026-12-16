@@ -156,7 +156,7 @@ impl Step {
 
     /// Adds the command of `program` with the arguments `args` after the
     /// commands already added. It prints as the program's name followed by
-    /// each argument, and an argument that a POSIX shell would split or
+    /// each argument, and an argument that a shell would split or
     /// expand prints between single quotes, as a [`Call`]'s values do.
     ///
     /// Each argument prints as a literal word. A placeholder such as
@@ -249,7 +249,7 @@ impl Serialize for RenderedStep<'_> {
 pub(crate) enum RenderedCommand {
     /// The command line of the tool's own call, as the text prints it.
     Call(String),
-    /// The command line of another program, quoted for a POSIX shell.
+    /// The command line of another program, quoted for a shell.
     Run(String),
 }
 

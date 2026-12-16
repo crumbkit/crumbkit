@@ -42,6 +42,7 @@
 //! [`Recoveries`]: crate::Recoveries
 //! [`check_twin`]: crate::check_twin
 //! [`check_twins`]: crate::check_twins
+//! [`check_shell_words`]: crate::check_shell_words
 //! [`Twins`]: crate::Twins
 //! [ADR-0025]: https://github.com/crumbkit/crumbkit/blob/main/docs/decisions/api/help/checks/0025-help-checks.md
 //! [output budget docs]: https://github.com/crumbkit/crumbkit/blob/main/docs/behaviour/output/budget/README.md
@@ -75,6 +76,9 @@ mod recoveries;
 mod reference;
 mod runs;
 mod schemas;
+// The shell check runs sh, bash, zsh and fish, which Windows does not have.
+#[cfg(unix)]
+mod shells;
 mod sizes;
 #[macro_use]
 mod suite;
@@ -110,6 +114,8 @@ pub use crate::recoveries::{
 };
 pub use crate::reference::check_command_reference;
 pub use crate::schemas::check_schema_goldens;
+#[cfg(unix)]
+pub use crate::shells::{EVERY_SHELL_VARIABLE, check_shell_words};
 pub use crate::sizes::{Budgets, check_help_sizes};
 pub use crate::suite::{Check, Suite};
 pub use crate::twins::{Twin, Twins, check_twin, check_twins};
