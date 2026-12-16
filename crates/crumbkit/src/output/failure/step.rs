@@ -96,7 +96,7 @@ impl RecoveryStep {
             Recovery::Program { program, args } => {
                 let Some(run) = crate::step::program_line(program, &args) else {
                     unrendered.push(format!(
-                        "an argument of the command `{}` holds a control or format character",
+                        "an argument of the command `{}` holds a control character, a format character or a line or paragraph separator",
                         program.name()
                     ));
                     return Err(Self::None(UNAVAILABLE.to_owned()));

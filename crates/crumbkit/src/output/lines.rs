@@ -16,8 +16,9 @@ pub(super) fn chosen<R: Row>(view: &View) -> bool {
 }
 
 /// Returns the line of `row` with its line feed, and the row's child
-/// lines. The line is the row's own text line with each control character
-/// and each Unicode format character escaped, as a table cell escapes
+/// lines. The line is the row's own text line with each control character,
+/// each Unicode format character and each line or paragraph separator escaped,
+/// as a table cell escapes
 /// them, or one line of compact JSON with every field when the row has no
 /// text line. A JSON line holds no control character, because JSON escapes
 /// them inside strings. The child lines are empty unless the row's type

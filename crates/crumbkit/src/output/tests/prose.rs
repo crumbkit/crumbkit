@@ -137,6 +137,13 @@ fn prose_escapes_each_control_character_other_than_a_line_feed_or_a_tab() {
 }
 
 #[test]
+fn prose_keeps_a_line_and_a_paragraph_separator() {
+    let finished = finish_with(&[], Prose::new(eight("Eight\u{2028}planets.\u{2029}")));
+
+    assert_eq!(finished.out, "Eight\u{2028}planets.\u{2029}\n");
+}
+
+#[test]
 fn empty_prose_prints_nothing() {
     let finished = finish_with(&[], Prose::new(eight("")));
 

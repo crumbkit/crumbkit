@@ -92,7 +92,8 @@ Emma
 ```
 
 - A header line `==> KEY <==` precedes each row when the caller gave more
-  than one key, with the key's control characters and format characters
+  than one key, with the key's control characters, format characters and line
+  and paragraph separators, U+2028 and U+2029,
   escaped. A format character is a Unicode character of general category
   Cf, such as a bidirectional override or a zero-width space. With one key
   the bytes print alone.
@@ -114,7 +115,7 @@ or `--full` with `--json` adds nothing and [prints a
 note](#rows-printed-whole). The help
 of the leaf ends with an `Output:` line that describes this text.
 
-Why: ADR-0062, ADR-0114, ADR-0149.
+Why: ADR-0062, ADR-0114, ADR-0149, ADR-0268.
 
 ## Rows printed whole
 
@@ -168,7 +169,8 @@ A row type may print each row in its own form. `Row::LINE` holds one
 `Line` with the form for help and the function that builds each row's
 line, such as `Some(Line::new("<NAME>: <ABOUT>", Self::line))`. Without
 `--json`, `--long` and `--fields`, the text then prints each row's line
-with control characters and format characters escaped and no header, and
+with control characters, format characters and the line and paragraph
+separators, U+2028 and U+2029, escaped and no header, and
 a row whose function returns `None` prints as one line of compact JSON.
 `--long` and `--fields` print the table, and JSON is unchanged. Streams,
 the [output budget](../budget/README.md) and the listing footer work as for a
@@ -178,7 +180,7 @@ so its `Text:` line names no table. crumbkit-test's `check_help` fails a
 `LINE` that is not one non-empty line, and a
 [headed](#headed-bytes) leaf whose row type declares one.
 
-Why: ADR-0064, ADR-0114.
+Why: ADR-0064, ADR-0114, ADR-0268.
 
 ## Rows with children
 
@@ -190,8 +192,9 @@ strings or [value types](../values/README.md), and there are none otherwise.
 `Children::lines` takes a function that builds the lines, such as
 `.lines(Self::components)`, which prints `+ database`.
 Without `--json` and `--fields`, the text prints each child line under the
-row's table line, or under its own text line, with control characters and
-format characters escaped. `Children::indent` sets the number of spaces
+row's table line, or under its own text line, with control characters, format
+characters and the line and paragraph separators, U+2028 and U+2029, escaped.
+`Children::indent` sets the number of spaces
 before each child line, 2 by default and at most 255, the largest `u8`. A
 type that sets 0 prints child lines at column 1, as table lines start, so a
 reader tells them apart only by their content, which the doc comment of the

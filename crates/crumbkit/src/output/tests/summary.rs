@@ -291,6 +291,16 @@ fn each_summary_line_escapes_its_other_control_characters() {
 }
 
 #[test]
+fn a_summary_line_escapes_a_line_or_paragraph_separator() {
+    let finished = finish_with(&[], QUIET, quiet("2 planets.\u{2028}1 ringed.\u{2029}"));
+
+    assert_eq!(
+        finished.out,
+        "2 planets.\\u{2028}1 ringed.\\u{2029}\nNAME     MOONS\nMercury  0\nSaturn   274\n"
+    );
+}
+
+#[test]
 fn a_listing_with_a_summary_of_several_lines_and_no_rows_prints_the_lines_alone() {
     let listing = Listing::new(Vec::new(), 0).summary(Quiet {
         planets: 0,

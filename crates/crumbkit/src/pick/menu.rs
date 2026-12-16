@@ -25,8 +25,9 @@ const ROWS: usize = 20;
 ///
 /// The menu shows at most [`Menu::rows`] choices, 20 unless the tool sets
 /// another number, and then a line that says how many more match. Each
-/// control character and each Unicode format character in a label, such as a
-/// bidirectional override or a zero-width space, shows as its escape, such as
+/// control character, each Unicode format character, such as a bidirectional
+/// override or a zero-width space, and each line or paragraph separator,
+/// U+2028 or U+2029, in a label shows as its escape, such as
 /// `\n` or `\u{202e}`. Every choice therefore stays on one line, and a label
 /// cannot move the cursor or reorder or hide text.
 ///

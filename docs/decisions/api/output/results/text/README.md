@@ -16,3 +16,4 @@ These records decided how a row's text line and a table cell print.
 - [ADR-0150. A table cell carries a style at a terminal](0150-a-cell-carries-a-style-at-a-terminal.md)
 - [ADR-0154. An error cell is bold red](0154-an-error-cell-is-bold-red.md)
 - [ADR-0213. A row declares its text line as one value](0213-a-row-declares-its-text-line-as-one-value.md)
+- [ADR-0268. Line and paragraph separators are escaped](0268-line-and-paragraph-separators-are-escaped.md)

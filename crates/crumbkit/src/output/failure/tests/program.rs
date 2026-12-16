@@ -75,6 +75,46 @@ fn a_program_argument_with_a_control_character_prints_no_next_step_and_warns_in_
 }
 
 #[test]
+fn a_program_argument_with_a_separator_gives_no_command_in_text_and_json_as_for_a_zero_width_space()
+{
+    for argument in ["a\u{200b}b", "a\u{2028}b", "a\u{2029}b"] {
+        let failure = || missing(Recovery::program(GIT, ["add", argument]));
+
+        let text = fail_with(&[], failure());
+        let json = fail_with(&["--json"], failure());
+
+        assert!(
+            text.err
+                .contains("\n  help:  no next step: the suggested command is not available\n"),
+            "{argument:?}: {}",
+            text.err
+        );
+        assert!(
+            json.out.contains(
+                r#""recovery":{"kind":"none","reason":"the suggested command is not available"}"#
+            ),
+            "{argument:?}: {}",
+            json.out
+        );
+    }
+}
+
+// A release build prints the same failure without the warning.
+#[cfg(debug_assertions)]
+#[test]
+fn the_warning_of_a_program_argument_names_every_kind_of_character_that_leaves_out_the_command() {
+    let finished = fail_with(&[], missing(Recovery::program(GIT, ["a\u{2028}b"])));
+
+    assert!(
+        finished.err.contains(
+            "an argument of the command `git` holds a control character, a format character or a line or paragraph separator"
+        ),
+        "{}",
+        finished.err
+    );
+}
+
+#[test]
 fn a_program_alternative_prints_after_the_recovery() {
     let failure = Missing {
         alternatives: vec![Recovery::program(GIT, ["status"])],

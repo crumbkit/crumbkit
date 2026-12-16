@@ -16,7 +16,8 @@ use crate::shown::text_cells;
 /// prints each row's lines under the row's table line, or under its own
 /// text line when the type sets [`Row::LINE`](crate::Row::LINE), each after
 /// [`Children::indent`] spaces and followed by a line feed. crumbkit
-/// escapes each control character and each Unicode format character of a
+/// escapes each control character, each Unicode format character and each line
+/// or paragraph separator, U+2028 or U+2029, of a
 /// line as a table cell escapes them, so each child stays on one line. A
 /// row with no lines prints nothing under it. The child lines do not change
 /// the widths of the table's columns, and the output budget counts them.

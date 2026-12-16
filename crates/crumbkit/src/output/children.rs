@@ -24,7 +24,8 @@ pub(super) fn spaced<R: Row>(view: &View) -> bool {
 /// Returns the child lines of `row` as the text prints them under the row:
 /// [`Children::long_lines_for`] when `long` is set, which `--long` sets, and
 /// [`Children::lines_for`] otherwise, each line after [`Children::indent`]
-/// spaces, with each control character and each Unicode format character
+/// spaces, with each control character, each Unicode format character and each
+/// line or paragraph separator
 /// escaped as a table cell escapes them, and followed by a line feed. It
 /// returns an empty string, which does not allocate, when the row type sets
 /// no [`Row::CHILDREN`] or the row has no child lines.

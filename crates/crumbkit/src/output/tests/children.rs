@@ -121,6 +121,17 @@ fn a_child_line_prints_its_control_and_format_characters_escaped() {
 }
 
 #[test]
+fn a_child_line_prints_a_line_or_paragraph_separator_escaped() {
+    let rows = vec![service("api", &[("data\u{2028}base\u{2029}", true)])];
+    let finished = finish_with(&[], SERVICES, rows);
+
+    assert_eq!(
+        finished.out,
+        "NAME  STATE\napi   up\n  + data\\u{2028}base\\u{2029}\n"
+    );
+}
+
+#[test]
 fn long_prints_the_long_columns_and_still_prints_the_child_lines() {
     let finished = finish_with(&["--long"], SERVICES, api_and_web());
 

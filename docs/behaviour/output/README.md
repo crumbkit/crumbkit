@@ -39,14 +39,13 @@ crumbkit-test's `check_help` fails a leaf whose batch is not headed and
 whose row type has no compact column. A row type that sets `Row::WHOLE` and
 declares `Row::LINE` may also name no column, as [rows printed whole](shapes/README.md#rows-printed-whole) describes.
 
-The table pads columns by characters and escapes control characters and
-format characters, so each row stays on one line and no line ends in
-padding. A format character is a Unicode character of general category Cf,
-such as a bidirectional override or a zero-width space. The table prints it
-as its escape, such as `\u{202e}`, so a cell cannot reorder or hide the text
-around it. Cell widths count characters, so a wide character misaligns a
-column. A cell shows `null` or a missing field as `-`, and an array or an
-object as compact JSON. A field of a
+The table pads columns by characters and escapes control characters, format
+characters and the line and paragraph separators, U+2028 and U+2029, so each
+row stays on one line and no line ends in padding. A format character is a
+Unicode character of general category Cf, such as a bidirectional override or
+a zero-width space. Each prints as its escape, such as `\u{202e}`, so a cell
+cannot reorder or hide the text around it. Cell widths count characters, so a
+wide character misaligns a column. A cell shows `null` or a missing field as `-`, and an array or an object as compact JSON. A field of a
 [value type](values/README.md), such as `Age` or `Elapsed`, shows its
 text form, such as `3h`, and every JSON form holds its JSON form.
 
@@ -73,7 +72,7 @@ A table wider than its sink's width narrows its widest columns to fit and
 ends each cut cell with `…`, except in the columns that
 `Row::UNCUT_COLUMNS` names ([the table's width](terminal.md#the-tables-width)).
 
-Why: ADR-0016, ADR-0063, ADR-0065, ADR-0108, ADR-0114, ADR-0119, ADR-0120, ADR-0121, ADR-0134, ADR-0135, ADR-0141.
+Why: ADR-0016, ADR-0063, ADR-0065, ADR-0108, ADR-0114, ADR-0119, ADR-0120, ADR-0121, ADR-0134, ADR-0135, ADR-0141, ADR-0268.
 
 ## View flags
 
@@ -208,8 +207,8 @@ error.
 A failure prints as text on standard error with nothing on standard output,
 or with `--json` as one failure document on standard output. In text, each
 alternative repair prints on its own `help:` line after the recovery's, and
-each control character and format character in a failure's text prints as
-its escape, as the table prints it. Each failure's text reaches standard
+each control character, format character and separator in a failure's text
+prints as the table prints it. Each failure's text reaches standard
 error in one write.
 
 `finish` writes through a [`Sink`](../../../crates/crumbkit/src/sink.rs), and

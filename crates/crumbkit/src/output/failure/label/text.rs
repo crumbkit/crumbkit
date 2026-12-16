@@ -165,8 +165,9 @@ fn write_line(err: &mut impl Write, labels: &[Label], number: usize) -> io::Resu
 ///
 /// unicode-width gives each character its width under Unicode's East Asian
 /// Width rules, so a wide character such as most CJK text and emoji counts
-/// two columns and a combining mark counts none. A control character or a
-/// Unicode format character prints as its escape, such as `\t` or `\u{200d}`,
+/// two columns and a combining mark counts none. A control character, a
+/// Unicode format character or a line or paragraph separator prints as its
+/// escape, such as `\t` or `\u{200d}`,
 /// before it is measured. An emoji sequence joined by zero-width joiners,
 /// such as a family emoji, therefore prints and measures as its separate
 /// emoji with an escape between each two.
