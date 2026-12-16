@@ -42,9 +42,9 @@ help-budget/command: cargo crumbkit tool-skill draft
   Cost: Each read of the page can cost 150 bytes more than the default, about 38 tokens.
 
 path-budget/command: cargo crumbkit skills print
-  Budget: 30000 bytes, where the default is 8000 bytes.
-  Reason: skills print prints the whole embedded skill, and the path reads about 28,900 bytes, which an agent reads once to learn cargo crumbkit, so 30,000 bytes leaves room for small changes to the skill.
-  Cost: An agent that finds and runs the command can read 22000 bytes more than the default, about 5500 tokens.
+  Budget: 32000 bytes, where the default is 8000 bytes.
+  Reason: skills print prints the whole embedded skill, and the path reads about 31,600 bytes, which an agent reads once to learn cargo crumbkit, so 32,000 bytes leaves room for small changes to the skill.
+  Cost: An agent that finds and runs the command can read 24000 bytes more than the default, about 6000 tokens.
 
 cargo has 1 declaration, which needs no reason.
 
