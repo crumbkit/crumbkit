@@ -48,7 +48,7 @@ const TREW_V0_6_0: &str = "42f3f60ef38a177044b146f2f1d0aa82d0c546d6";
 
 /// The jobs of ci.yml that are the cases of standards.toml's suite `gates`,
 /// in the order the `results` job passes them to the script.
-const GATES_CASES: [&str; 4] = ["lane", "crumbkit", "profiles", "macos"];
+const GATES_CASES: [&str; 5] = ["lane", "crumbkit", "features", "profiles", "macos"];
 
 /// The repository's root, two levels above this package.
 fn root() -> PathBuf {
@@ -510,8 +510,23 @@ fn the_standards_job_calls_trews_compliance_workflow_with_the_gate_on() {
     );
     let gate = job(&ci, "gate");
     assert!(
-        gate.contains("needs: [lane, crumbkit, profiles, standards]"),
+        gate.contains("needs: [lane, crumbkit, features, profiles, standards]"),
         "the gate waits for the `standards` job: {gate}"
+    );
+}
+
+#[test]
+fn the_features_job_checks_each_feature_alone_on_every_event() {
+    let ci = text(".github/workflows/ci.yml");
+    let features = job(&ci, "features");
+    assert!(
+        features
+            .contains("run: cargo hack clippy --locked --workspace --each-feature --all-targets"),
+        "the `features` job runs clippy on each feature of each package alone: {features}"
+    );
+    assert!(
+        !features.contains("\n    if:"),
+        "the `features` job runs on every event: {features}"
     );
 }
 

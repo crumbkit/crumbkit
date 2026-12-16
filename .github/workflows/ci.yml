@@ -1,9 +1,10 @@
 # The fast lane of ADR-0011 and ADR-0260. The lane job runs the shared Rust
 # lane, the crumbkit job runs the checks that the shared lane lacks, the
-# profiles job checks the rules that crumbkit publishes for its adopters, the
-# standards job runs trew on the standards crumbkit adopts, and the gate job
-# reports whether all four passed. A push to main runs them
-# again on the merged code, and also runs the tests on macOS. On main, the
+# features job runs clippy on each feature alone, the profiles job checks the
+# rules that crumbkit publishes for its adopters, the standards job runs trew
+# on the standards crumbkit adopts, and the gate job reports whether all five
+# passed. A push to main runs them again on the merged code, and also runs the
+# tests on macOS. On main, the
 # results job and the compliance job upload trew's report of standards.toml.
 name: CI
 
@@ -35,8 +36,9 @@ jobs:
   # The lane job runs the shared Rust lane of crumbkit/rust-standards, so a
   # pull request shows its check as `lane / lane` (ADR-0260). It runs with
   # `library: false`, so the crumbkit job runs the library profile's rustdoc
-  # and per-feature clippy checks in parallel with it (ADR-0261). The commit
-  # moves by hand, and dependabot.yml ignores crumbkit/rust-standards.
+  # check and the features job its per-feature clippy check, in parallel with
+  # it (ADR-0261, ADR-0269). The commit moves by hand, and dependabot.yml
+  # ignores crumbkit/rust-standards.
   lane:
     permissions:
       contents: read # actions/checkout reads the repository.
@@ -47,8 +49,8 @@ jobs:
 
   # The crumbkit job runs the checks that the shared lane lacks: the commit
   # check, the MSRV check, `cargo xtask check`, rustdoc on the workspace and
-  # on crumbkit's default build, clippy on the workspace's default build and
-  # on each feature alone, and the per-package tests and doctests.
+  # on crumbkit's default build, clippy on the workspace's default build, and
+  # the per-package tests and doctests.
   crumbkit:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -81,7 +83,7 @@ jobs:
       # are the shared lane's.
       - uses: taiki-e/install-action@ba5e746c23a7afe3397118297613968c6e2d46e6 # v2.90.16
         with:
-          tool: cargo-nextest@0.9.140,cargo-hack@0.6.46
+          tool: cargo-nextest@0.9.140
           fallback: none
       # Only a run on main saves the cache. A pull request restores the cache
       # that main saved and saves none of its own.
@@ -98,14 +100,10 @@ jobs:
       # checks the build with every feature.
       - name: default-build clippy
         run: cargo clippy --locked --workspace --all-targets
-      # Clippy checks each feature of each package alone (LIB-5, RUST-1).
-      # This step and `rustdoc` keep the shared lane's step names.
-      - name: features
-        run: cargo hack clippy --locked --workspace --each-feature --all-targets
       # rustdoc fails on a warning, such as a missing doc comment or a broken
       # link (LIB-2, DOCS-4). The first run documents the workspace, and the
       # second documents crumbkit's default build, where a link to an item
-      # behind a feature breaks.
+      # behind a feature breaks. The first keeps the shared lane's step name.
       - name: rustdoc
         run: cargo doc --locked --workspace --no-deps
         env:
@@ -126,6 +124,35 @@ jobs:
       # which crumbkit-usage's Unix dev-dependency turns on, so its tests run
       # again alone, without `forward`, as an adopter's default build has it.
       - run: cargo nextest run -p crumbkit-process --profile ci
+
+  # The features job runs clippy on each feature of each package alone (LIB-5,
+  # RUST-1). It is a job of its own because it takes about as long as all the
+  # steps of the crumbkit job together (ADR-0269).
+  features:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read # actions/checkout reads the repository.
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # The image includes rustup, which installs the toolchain that
+      # rust-toolchain.toml pins.
+      - run: rustup toolchain install
+      # The cargo-hack pin is the shared lane's.
+      - uses: taiki-e/install-action@ba5e746c23a7afe3397118297613968c6e2d46e6 # v2.90.16
+        with:
+          tool: cargo-hack@0.6.46
+          fallback: none
+      # Only a run on main saves the cache. A pull request restores the cache
+      # that main saved and saves none of its own.
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      # The step keeps the shared lane's name.
+      - name: features
+        run: cargo hack clippy --locked --workspace --each-feature --all-targets
 
   # The profiles job checks the standard that crumbkit publishes for its
   # adopters: every row of profiles/*.md has an ID and a concern group that
@@ -170,7 +197,7 @@ jobs:
   # every needed job succeeded. A skipped job fails it too, because a skipped
   # job ran none of its checks.
   gate:
-    needs: [lane, crumbkit, profiles, standards]
+    needs: [lane, crumbkit, features, profiles, standards]
     if: always()
     runs-on: ubuntu-slim
     timeout-minutes: 5
@@ -221,7 +248,7 @@ jobs:
   # script through env, so no expression is interpolated into a shell
   # command.
   results:
-    needs: [lane, crumbkit, profiles, macos]
+    needs: [lane, crumbkit, features, profiles, macos]
     if: >-
       !cancelled()
       && github.event_name != 'pull_request'
@@ -239,11 +266,12 @@ jobs:
         env:
           LANE: ${{ needs.lane.result }}
           CRUMBKIT: ${{ needs.crumbkit.result }}
+          FEATURES: ${{ needs.features.result }}
           PROFILES: ${{ needs.profiles.result }}
           MACOS: ${{ needs.macos.result }}
         run: |
           mkdir -p "$RUNNER_TEMP/results"
-          sh .github/scripts/compliance-results.sh "lane=$LANE" "crumbkit=$CRUMBKIT" "profiles=$PROFILES" "macos=$MACOS" > "$RUNNER_TEMP/results/gates.json"
+          sh .github/scripts/compliance-results.sh "lane=$LANE" "crumbkit=$CRUMBKIT" "features=$FEATURES" "profiles=$PROFILES" "macos=$MACOS" > "$RUNNER_TEMP/results/gates.json"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: compliance-results

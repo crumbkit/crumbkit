@@ -3,7 +3,7 @@
 # trew/results/v1 document on standard output. CI's `results` job runs it
 # with each job's result, as GitHub Actions reports it in `needs`:
 #
-#   sh .github/scripts/compliance-results.sh lane=success crumbkit=success profiles=success macos=success
+#   sh .github/scripts/compliance-results.sh lane=success crumbkit=success features=success profiles=success macos=success
 #
 # Each job is the case `gates/<job>` of standards.toml's suite `gates`.
 # The `lane` job's tests also check the rules of crumbkit's standard in
@@ -18,7 +18,7 @@
 set -eu
 
 # The jobs that are the cases of the suite `gates`, in the order printed.
-jobs="lane crumbkit profiles macos"
+jobs="lane crumbkit features profiles macos"
 # The rules of crumbkit's standard that the `lane` job checks, in the order
 # printed. KIT-6's crumbkit-test checks and KIT-SKILL-1's tool-skill check
 # are tests of cargo-crumbkit, which the lane runs with the workspace.
