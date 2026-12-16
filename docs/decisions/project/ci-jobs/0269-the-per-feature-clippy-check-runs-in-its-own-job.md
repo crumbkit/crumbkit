@@ -2,7 +2,7 @@
 
 - Date: 2026-12-16
 - Status: accepted
-- Supersedes: ADR-0261, which it amends
+- Supersedes: ADR-0261 and ADR-0011, which it amends
 
 ## Context
 
