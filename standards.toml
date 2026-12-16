@@ -40,4 +40,4 @@ index = "standards/repo-standards.toml"
 [[suite]]
 name = "gates"
 groups = ["testing"]
-cases = ["lane", "crumbkit", "profiles", "macos"]
+cases = ["lane", "crumbkit", "features", "profiles", "macos"]

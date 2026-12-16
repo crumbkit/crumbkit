@@ -1,7 +1,7 @@
 # ADR-0261. crumbkit's job runs the library checks
 
 - Date: 2026-12-02
-- Status: accepted
+- Status: amended by ADR-0269
 - Supersedes: ADR-0260, which it amends
 
 ## Context

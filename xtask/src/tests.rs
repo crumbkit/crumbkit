@@ -190,9 +190,10 @@ mod compliance_results {
         );
     }
 
-    const EVERY_JOB_PASSED: [&str; 4] = [
+    const EVERY_JOB_PASSED: [&str; 5] = [
         "lane=success",
         "crumbkit=success",
+        "features=success",
         "profiles=success",
         "macos=success",
     ];
@@ -209,6 +210,7 @@ mod compliance_results {
                 &[
                     &pass("lane"),
                     &pass("crumbkit"),
+                    &pass("features"),
                     &pass("profiles"),
                     &pass("macos"),
                 ]
@@ -220,6 +222,7 @@ mod compliance_results {
     fn a_failed_job_fails_its_case() {
         let run = results(&[
             "macos=success",
+            "features=success",
             "profiles=success",
             "crumbkit=failure",
             "lane=success",
@@ -233,6 +236,7 @@ mod compliance_results {
                 &[
                     &pass("lane"),
                     r#"{"id": "gates/crumbkit", "result": "fail", "output": "the crumbkit job failed; its log in this workflow run says why"}"#,
+                    &pass("features"),
                     &pass("profiles"),
                     &pass("macos"),
                 ]
@@ -245,6 +249,7 @@ mod compliance_results {
         let run = results(&[
             "lane=failure",
             "crumbkit=success",
+            "features=success",
             "profiles=success",
             "macos=success",
         ]);
@@ -257,6 +262,7 @@ mod compliance_results {
                 r#"{"id": "crumbkit/KIT-SKILL-1", "result": "fail", "output": "the lane job failed; its log in this workflow run says why"}"#,
                 r#"{"id": "gates/lane", "result": "fail", "output": "the lane job failed; its log in this workflow run says why"}"#,
                 &pass("crumbkit"),
+                &pass("features"),
                 &pass("profiles"),
                 &pass("macos"),
             ])
@@ -295,6 +301,7 @@ mod compliance_results {
         let run = results(&[
             "lane=cancelled",
             "crumbkit=skipped",
+            "features=success",
             "profiles=success",
             "macos=success",
         ]);
@@ -307,6 +314,7 @@ mod compliance_results {
                 r#"{"id": "crumbkit/KIT-SKILL-1", "result": "not_run", "code": "crumbkit::gates::cancelled", "message": "The lane job was cancelled, so this run did not judge it."}"#,
                 r#"{"id": "gates/lane", "result": "not_run", "code": "crumbkit::gates::cancelled", "message": "The lane job was cancelled, so this run did not judge it."}"#,
                 r#"{"id": "gates/crumbkit", "result": "not_run", "code": "crumbkit::gates::skipped", "message": "The crumbkit job was skipped, so this run did not judge it."}"#,
+                &pass("features"),
                 &pass("profiles"),
                 &pass("macos"),
             ])
@@ -320,7 +328,7 @@ mod compliance_results {
 
         assert_refused(
             &results(&args),
-            "the job 'gate' is not a case of the suite gates; the cases are: lane crumbkit profiles macos",
+            "the job 'gate' is not a case of the suite gates; the cases are: lane crumbkit features profiles macos",
         );
     }
 
@@ -338,6 +346,7 @@ mod compliance_results {
             &results(&[
                 "lane=success",
                 "crumbkit=neutral",
+                "features=success",
                 "profiles=success",
                 "macos=success",
             ]),
@@ -348,7 +357,7 @@ mod compliance_results {
     #[test]
     fn a_missing_job_is_refused() {
         assert_refused(
-            &results(&EVERY_JOB_PASSED[..3]),
+            &results(&EVERY_JOB_PASSED[..4]),
             "the job 'macos' has no result; give macos=<result>",
         );
     }
@@ -367,6 +376,7 @@ mod compliance_results {
             &results(&[
                 "lane=success",
                 "crumbkit",
+                "features=success",
                 "profiles=success",
                 "macos=success",
             ]),

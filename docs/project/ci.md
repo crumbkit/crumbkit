@@ -11,8 +11,8 @@ reviewed. Every Rust job runs on a GitHub image that includes rustup, and
 ## The pull-request lane
 
 The fast lane's median wall time stays within the limit of CI-3, because a
-slow pull-request run delays every change. It has four work jobs, `lane`,
-`crumbkit`, `profiles` and `standards`, which run in parallel.
+slow pull-request run delays every change. It has five work jobs, `lane`,
+`crumbkit`, `features`, `profiles` and `standards`, which run in parallel.
 
 - `lane` calls `rust-lane.yml` from crumbkit/rust-standards at commit
   5ba71ff, with `library: false` and `timeout-minutes: 10`, and shows as
@@ -22,8 +22,10 @@ slow pull-request run delays every change. It has four work jobs, `lane`,
   pull request moves the commit, and Dependabot ignores the repository.
 - `crumbkit` runs on `ubuntu-latest` the commit check on a pull request,
   the MSRV check of RUST-9, `cargo xtask check`, clippy on the default
-  build and on each feature alone, rustdoc on the workspace and
-  crumbkit's default build (LIB-2, DOCS-4), and the per-package runs.
+  build, rustdoc on the workspace and crumbkit's default build (LIB-2,
+  DOCS-4), and the per-package runs.
+- `features` runs on `ubuntu-latest` clippy on each feature of each package
+  alone (LIB-5), with cargo-hack.
 - `profiles` runs crumbkit/standards' `bin/rule-groups` over the profiles
   that crumbkit publishes for its adopters.
 - `standards` calls trew's `compliance.yml` at the commit of its tag v0.6.0
@@ -31,14 +33,14 @@ slow pull-request run delays every change. It has four work jobs, `lane`,
   fails when an `AGENTS.md` has more than 200 words (DOCS-1, REPO-1 of
   crumbkit/standards). Run `trew report --gate` locally to see the same
   result.
-- `gate` needs `[lane, crumbkit, profiles, standards]`, runs even when one
-  of them failed or was cancelled, and fails unless all of them succeeded. The ruleset requires `gate`
-  alone, so a job that joins the fast lane needs no change to the ruleset.
+- `gate` needs `[lane, crumbkit, features, profiles, standards]`, runs even
+  when one of them failed or was cancelled, and fails unless all of them
+  succeeded. The ruleset requires `gate` alone, so a job that joins the fast
+  lane needs no change to the ruleset.
   `gate` runs on `ubuntu-slim`, because it only reads results.
 
-`ci.yml` also runs `lane` and `crumbkit` on each push to `main`, so the
-merged code is tested even when `main` moved after a pull request's last
-run. A newer push to `main` cancels the run of an older one. The repository
+`ci.yml` also runs these jobs on each push to `main`, so the merged code is
+tested even when `main` moved after a pull request's last run. A newer push to `main` cancels the run of an older one. The repository
 has no merge queue, so `ci.yml` has no `merge_group` trigger. On each push
 to `main`, the `macos` job runs the tests on `macos-latest`. It stays out of
 pull requests and the gate, because GitHub runs only a few macOS jobs of an
@@ -51,8 +53,8 @@ report of `standards.toml` as the artifact `compliance`, which the crumbkit
 compliance page reads. A daily scheduled run at 06:43 UTC runs the whole
 workflow, so the newest report on `main` is never older than a day.
 
-- `results` needs `lane`, `crumbkit`, `profiles` and `macos`, and runs even
-  when one of them failed. `.github/scripts/compliance-results.sh` turns
+- `results` needs `lane`, `crumbkit`, `features`, `profiles` and `macos`, and
+  runs even when one of them failed. `.github/scripts/compliance-results.sh` turns
   their results into the results file of the suite `gates` in
   `standards.toml`, one case per job: `success` passes the case, `failure`
   fails it, and `cancelled` or `skipped` leaves it not run. The same file
@@ -65,12 +67,12 @@ workflow, so the newest report on `main` is never older than a day.
   with that results file, and uploads the report. It runs only when
   `results` succeeded.
 
-The `lane / lane`, `crumbkit` and `macos` jobs use rust-cache, and only a run
-on `main` saves a cache. A pull request restores the cache that `main` saved,
-so pull requests skip the time of saving and leave the cache storage to
-`main`.
+The `lane / lane`, `crumbkit`, `features` and `macos` jobs use rust-cache,
+and only a run on `main` saves a cache. A pull request restores the cache that
+`main` saved, so pull requests skip the time of saving and leave the cache
+storage to `main`.
 
-Why: ADR-0011, ADR-0260, ADR-0261.
+Why: ADR-0011, ADR-0260, ADR-0261, ADR-0269.
 
 ## Feature builds
 
@@ -86,7 +88,7 @@ test and lint crumbkit-process with it.
 - `crumbkit` runs crumbkit-process's tests alone with `-p`. Cargo unifies
   features only across the selected packages, so that run builds the crate
   without `forward`, which is an adopter's default build.
-- `crumbkit` runs clippy on each feature of each package alone, which
+- `features` runs clippy on each feature of each package alone, which
   covers crumbkit with `tracing` alone, the only build that compiles the
   spans without the usage log's ids.
 - `crumbkit` and the nightly `windows` job run clippy on the default
@@ -98,7 +100,7 @@ they cover the child's SIGINT handler without the log's signal thread.
 Clippy runs once per build, because a single `--all-features`
 run misses a warning that only one build shows.
 
-Why: ADR-0011, ADR-0260, ADR-0261.
+Why: ADR-0011, ADR-0260, ADR-0261, ADR-0269.
 
 ## The commit check
 
