@@ -5,8 +5,12 @@ format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+
 ### Fixed
 
+- crumbkit-process: on Windows, a run ends its job and returns when its child
+  exits. Since 0.6.5 it waited for every process that the child left running,
+  and a deadline that passed meanwhile gave `TimedOut`.
 - crumbkit: text output prints U+2028 and U+2029, the line and paragraph
   separators, as `\u{2028}` and `\u{2029}` wherever it escapes a format
   character, such as in a table cell or a failure's message.
