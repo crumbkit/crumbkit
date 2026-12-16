@@ -90,8 +90,8 @@ and long-running supervision. `signals`, `dry-run`, `expect-guard` and
 Run each backticked pattern in the Search column of the Criteria table as
 one `rg -n -t rust -e` pattern, and replace `<bin>` first. These are the
 searches to run. `AFFORDANCES.md` repeats each one beside its affordance and
-adds none. `\|` in a table cell stands for `|`. A
-pattern marked `-U` runs multiline. A hit
+adds none. `\|` in a table cell stands for `|`, and `\x60` matches a
+backtick. A pattern marked `-U` runs multiline. A hit
 is a candidate. Read each candidate and judge it against the Finding column.
 Where the Search column says "Read", read the named thing whole, because no
 search finds an absence. The step is complete when every pattern has run,
@@ -101,7 +101,9 @@ A hint is judged by its text. `\bhint\s*[=(]` and `Recovery::[Hh]int` list
 the hints, and `no_next_step` lists the reasons. Read every
 `Failure::recovery` function and every `#[failure(hint = ..)]` whole, since
 a match arm's string carries no `hint` token. `<bin>` followed by a word is
-a candidate only inside a hint, recovery, `help(..)` or row; elsewhere it is
+a candidate inside a hint, recovery, `help(..)` or row, and in a string that
+quotes the command or says to run it. `typed-recovery` judges such a string
+in a failure message, and `row-command` judges the others. Elsewhere it is
 usually the tool's name as the subject of a sentence.
 
 Compare each affordance's **Since** with the pinned version. An affordance
@@ -136,24 +138,24 @@ disagree with it:
 | --- | --- | --- | --- |
 | `typed-recovery` | `Recovery::Run` with `Call`, `Recovery::Retry`, `Recovery::after`, `Recovery::program` | A hint, `no_next_step` reason or failure message names a command of this tool or of another program in prose, says to run the same command again, or says to make a repair and then run a command. | `-U` `hint\s*[=(]\s*"[^"]*\b<bin> [a-z-]+` `help\("[^"]*\b<bin> [a-z-]+` `(try\|run .*) again` `see .*--help` `\bhint\s*[=(]` `Recovery::[Hh]int` `Recovery::[Hh]int\(.*\b(git\|cargo\|docker) [a-z-]+` `hint\s*=\s*"[^"]*, then (run\|try)` `Recovery::[Hh]int\(.*, then (run\|try)` `format!\("[^"]*\b<bin> ` `run .* -h` `env::args` `shlex::` `shell_escape`; Read each `recovery` function |
 | `provoked-call` | `check_recoveries` | A `Call` omits a required argument, or a declared code is neither a `Failing` start nor `Unprovoked`. | `Recovery::Run` `Call::new` `Failing::new` |
-| `row-command` | `Listing::step`, `Step::call`, `RenderCall::render` | A row field, note, summary or `Prose` text names a command of this tool. | `\.note\(` `Listing::step`; Read row fields that are `String` |
-| `program-step` | `Step::run`, `Program` | A listing's note or row names a command of another program. | `\.note\(` |
+| `row-command` | `Listing::step`, `Step::call`, `RenderCall::render` | A row field, note, summary or `Prose` text names a command of this tool. | `\.note\(` `Listing::step` `"[^"]*(\x60\|[Rr]un )<bin> [a-z-]+`; Read row fields that are `String` |
+| `program-step` | `Step::run`, `Program` | A listing's note or row names a command of another program. | `\.note\(` `"[^"]*(\x60\|[Rr]un )(git\|cargo\|docker) [a-z-]+` |
 | `alternatives` | `Failure::alternatives` | One hint offers two different repairs. An "or" between two values of one repair is one repair. | `"[^"]*(, or \| or )[^"]*"` `hint.*\bor\b` inside a `recovery` function or hint |
 | `failure-fields` | `Failure::fields` | A failure variant holds an id, path, name, status or number that only its message shows. | `"[^"]*https://` `fn source\(` `"\^+"` `miette::`; Read each `Failure` type's variants |
 | `derive-failure` | `#[derive(Failure)]` | An `impl Failure` is a `match` per method, or `CODES` is written by hand. When the `derive` feature is off, the finding says to turn it on. | `impl.*Failure\s+for` `CODES:` `fn code\(&self\)`; Read the `derive` feature in `Cargo.toml` |
 | `declared-code` | `Code::from_spelling`, `Spelling::COLONS` | An error reaches the caller with no declared code, a code is spelled by hand, or a repairable failure offers no step. | `Error::unclassified` `anyhow!` `Recovery::None` `component\(\)` `code:\s*&'static str` `no_next_step` `impl From<.*Error> for` `split\("::"\)` |
 | `exit-codes` | `Exit` | A handler exits above 2 undeclared, or calls `process::exit`. | `ExitCode::from\(` `process::exit` `-> u8` `EXIT_` `\b130\b` |
-| `refusal-seams` | `refusal_hint`, `refusal_alternatives`, `try_parse_to` | Code rewords or matches clap's refusal. | `clap::error::ErrorKind` `ErrorKind::(UnknownArgument\|InvalidValue\|InvalidSubcommand\|MissingRequiredArgument\|MissingSubcommand)` `\.exit\(\)` `try_parse\(` `args\(\)\.nth` |
+| `refusal-seams` | `refusal_hint`, `refusal_alternatives`, `try_parse_to` | Code rewords or matches clap's refusal. | `clap::error::` `ErrorKind::(UnknownArgument\|InvalidValue\|InvalidSubcommand\|MissingRequiredArgument\|MissingSubcommand)` `\.exit\(\)` `try_parse\(` `args\(\)\.nth` |
 | `finish-output` | `parse`, `finish`, `Run::fail` | A handler prints its result itself. | `println!` `print!` `Cli::parse\(\)` `Parser::parse` `eprintln!\("error` `serde_json::to_string` |
 | `view-flags` | `ViewFlags` | A command declares its own view flag. | `json:\s*bool` `long:\s*bool` `full:\s*bool` `fields:\s*` `to_string_pretty` |
-| `page-listing` | `Page`, `Listing` | A command pages or writes a footer itself. | `limit:\s*(Option<)?usize` `Showing ` |
+| `page-listing` | `Page`, `Listing` | A command pages or writes a footer itself. | `limit:\s*(Option<)?usize` `Showing ` `\{\w*\} more\b` |
 | `batch-lookup` | `Batch`, `fetch_each` | A many-id command stops at its first failure or pools threads itself. | `ids?:\s*Vec<` `thread::scope` |
 | `value-types` | `Age`, `Elapsed`, `Shown` | A row field holds preformatted time, duration or units. | `format_duration` `_ago` `_text:\s*String` `to_rfc3339` `chrono_humanize` `timeago` `_display:\s*String` `as_secs_f` |
-| `row-shape` | `Row` constants and methods | A handler pads, indents, colours or filters rows for text. | `format!\("\{:[<>]` `\\x1b` `owo_colors` `\\u\{1b\}` `colored::` `join\("\\t"\)` |
+| `row-shape` | `Row` constants and methods | A handler pads, indents, colours or filters rows for text. | `\{\w*:[<>]` `(format\|writeln?)!\([^"]*" {2}` `is_json\(\)` `\\x1b` `owo_colors` `\\u\{1b\}` `colored::` `join\("\\t"\)` |
 | `problem-rows` | `Row::PROBLEM` | A handler sets exit 1 because of a row. | `ExitCode::FAILURE` `only_problems` `problems:\s*bool` |
 | `stream-output` | `stream` | A loop prints and flushes rows. | `\.flush\(\)` `watch:\s*bool` `follow:\s*bool` |
 | `bytes-prose` | `Bytes`, `Prose`, `Headed` | File bytes or a sentence print outside `finish`. | `write_all\(` `==>` `eprintln!` `io::copy` |
-| `output-budget` | `tool::Output::budget` | A handler truncates output by size. | `truncate\(` `MAX_[A-Z_]*BYTES` |
+| `output-budget` | `tool::Output::budget` | A handler truncates output by size. | `truncate\(` `chars\(\)\.take\(` `MAX_[A-Z_]*BYTES` |
 | `terminal` | `Run::progress_allowed`, `Sink` | Printing branches on a terminal check, or a test launches the binary only to read its output. | `is_terminal` `NO_COLOR` `CARGO_BIN_EXE` `indicatif` `isatty` |
 | `effects-declared` | `Leaf::effects` | A visible leaf declares no effects. | Read: count `Leaf::new` against the clap leaves |
 | `dry-run` | `DryRun` | A command has its own `--dry-run`. | `dry_run:\s*bool` |
@@ -162,10 +164,10 @@ disagree with it:
 | `expect-guard` | `Expect` | A write compares versions by hand. | `expect:\s*Option` `if_match` `expected_version` |
 | `picker` | `Tool::picker` | Code prompts for a missing argument. A picker that is the command's product is rejected. | `dialoguer` `inquire::` `Select::new` |
 | `tool-record` | `Tool`, `Leaf`, `Group`, `Topic` | Examples or concepts sit in clap's help text or a long doc comment, or a `Tool` declares no leaves. | `after_help` `after_long_help` `Tool::new\(\)` `help_template` `Notes:` `\.subcommand\(` `next_help_heading` |
-| `agent-commands` | `commands list`, `schemas`, `file_formats` | A tool on crumbkit mounts neither, keeps its own description of the clap tree, or reads a config file with no served schema. | `schema_for!`; Read the clap tree for `CommandsList` and `SchemasList` |
+| `agent-commands` | `commands list`, `schemas`, `file_formats` | A tool on crumbkit mounts neither, keeps its own description of the clap tree, or reads a config file with no served schema. | `schema_for!` `toml::from_str`; Read the clap tree for `CommandsList` and `SchemasList` |
 | `aliases-completion` | `crumbkit_aliases`, `complete` | Help shows a second name, aliases are expanded by hand, or completion is generated by hand. | `visible_alias` `clap_complete` `\[alias\]` `aliases\.toml` |
 | `command-reference` | `cargo crumbkit docs` | A command reference is kept or rendered by hand. | `clap_markdown` `command.reference`; Read `docs/` |
-| `convention-suite` | `Suite`, `conventions!`, `check_codes` | A package with a `Tool` has no suite, calls checks one by one, or skips one with a reason that only defers work. | `conventions!` `crumbkit_test::check_` `Suite::skip` |
+| `convention-suite` | `Suite`, `conventions!`, `check_codes` | A package with a `Tool` has no suite, calls checks one by one, or skips one with a reason that only defers work. | `conventions!` `crumbkit_test::.*\bcheck_` `Suite::skip` |
 | `twins-examples` | `check_twins`, `check_examples` | A refusal test has no accepted twin, or help is snapshotted by hand. | `check_twins?\(` `Some\(2\)` `insta::` `assert_cmd` |
 | `process-run` | `crumbkit_process::run`, `Cancel` | A child's output is read with no byte limit or deadline, or a bounded run is written by hand. | `Command::new` `wait_timeout` `try_wait` `AtomicBool` `\.output\(\)` `wait_with_output` `\.kill\(\)` `process_group\(` `"ps"` `BufReader::new\(.*stdout` `\.spawn\(\)` `pgrep` `pre_exec` `read_to_end` `recv_timeout` `split\(.*\\0` `Stdio::from\(` |
 | `hand-over` | `crumbkit_child::hand_over` | A child on the terminal is the whole response. | `Command::new[^;]*\.status\(\)` `Stdio::inherit` `\.exec\(\)` |

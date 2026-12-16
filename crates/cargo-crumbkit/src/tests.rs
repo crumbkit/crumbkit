@@ -27,7 +27,7 @@ const BUDGETS: Budgets = Budgets::new().nodes(&[
 const PATH_BUDGETS: PathBudgets<'_> = PathBudgets::new("tests/golden/examples").nodes(&[Budget::new(
     "crumbkit skills print",
     32_000,
-    "skills print prints the whole embedded skill, and the path reads about 31,200 bytes, which an agent reads once to learn cargo crumbkit, so 32,000 bytes leaves room for small changes to the skill.",
+    "skills print prints the whole embedded skill, and the path reads about 31,600 bytes, which an agent reads once to learn cargo crumbkit, so 32,000 bytes leaves room for small changes to the skill.",
 )]);
 
 /// The codes of cargo-crumbkit's failures, one list for each error type.

@@ -43,7 +43,7 @@ and its help content: leaves, examples, goal headings and topics.
 | Affordance | Replaces | Smell | Search | Since | Criterion |
 | --- | --- | --- | --- | --- | --- |
 | `parse`, `parse_from`, `parse_to` | `Cli::parse`, which exits the process | `main` calls clap's parse | `Cli::parse\(\)` `Parser::parse` | 0.1 | `finish-output` |
-| `try_parse_to`, `Refused`, `Unparsed`, `Stop` | Matching clap's error by hand | Code reads `ErrorKind` or calls `Error::exit` | `clap::error::ErrorKind` `ErrorKind::(UnknownArgument\|InvalidValue\|InvalidSubcommand\|MissingRequiredArgument\|MissingSubcommand)` `\.exit\(\)` | 0.1 | `refusal-seams` |
+| `try_parse_to`, `Refused`, `Unparsed`, `Stop` | Matching clap's error by hand | Code reads `ErrorKind` or calls `Error::exit` | `clap::error::` `ErrorKind::(UnknownArgument\|InvalidValue\|InvalidSubcommand\|MissingRequiredArgument\|MissingSubcommand)` `\.exit\(\)` | 0.1 | `refusal-seams` |
 | `Run::new`, `Run::new_to` | Separate output paths for a clap-only tool | A clap-only tool prints its own JSON | as `finish-output` | 0.1 | `finish-output` |
 | `finish`, `finish_to` | `println!` of a result | A handler prints and returns unit | `println!` `print!` | 0.1 | `finish-output` |
 | `Run::fail` | Printing a failure by hand on a path with no `finish` | `eprintln!("error` beside an exit | `eprintln!\("error` | 0.2.0 | `finish-output` |
@@ -81,9 +81,9 @@ and its help content: leaves, examples, goal headings and topics.
 | `miette` feature, `Failure::diagnostic`, source excerpts | Printing a source excerpt by hand | Code draws carets under a line | `"\^+"` `miette::` | 0.1 | `failure-fields` |
 | `Exit::new`, `Exit::range`, `Exit::failures`, `Failures::exits` | Numeric exits in handlers | An exit above 2 that no `Exit` declares | `ExitCode::from\(` `process::exit` | 0.1, in `tool` from 0.2.0 | `exit-codes` |
 | `Leaf::passes_on_exit` | An undeclared pass-through exit | A leaf returns a child's code with no declaration | `ExitCode::from\(` | 0.1 | `exit-codes` |
-| `Leaf::refusal_alternatives`, `Failures::refusal_alternatives` | Printing a correction after clap's refusal | Code suggests a corrected line by hand | `clap::error::ErrorKind` `ErrorKind::(UnknownArgument\|InvalidValue\|InvalidSubcommand\|MissingRequiredArgument\|MissingSubcommand)` | 0.1 | `refusal-seams` |
-| `Leaf::refusal_hint`, `Failures::refusal_hint`, `RefusalContext` | Rewording clap's error | Code rewords clap's text | `clap::error::ErrorKind` `ErrorKind::(UnknownArgument\|InvalidValue\|InvalidSubcommand\|MissingRequiredArgument\|MissingSubcommand)` | 0.1 | `refusal-seams` |
-| `RenderCall::render` | Formatting a command into a row or note | A handler builds command text by hand | Read row fields that are `String` | 0.1 | `row-command` |
+| `Leaf::refusal_alternatives`, `Failures::refusal_alternatives` | Printing a correction after clap's refusal | Code suggests a corrected line by hand | `clap::error::` `ErrorKind::(UnknownArgument\|InvalidValue\|InvalidSubcommand\|MissingRequiredArgument\|MissingSubcommand)` | 0.1 | `refusal-seams` |
+| `Leaf::refusal_hint`, `Failures::refusal_hint`, `RefusalContext` | Rewording clap's error | Code rewords clap's text | `clap::error::` `ErrorKind::(UnknownArgument\|InvalidValue\|InvalidSubcommand\|MissingRequiredArgument\|MissingSubcommand)` | 0.1 | `refusal-seams` |
+| `RenderCall::render` | Formatting a command into a row or note | A handler builds command text by hand | `"[^"]*(\x60\|[Rr]un )<bin> [a-z-]+`; Read row fields that are `String` | 0.1 | `row-command` |
 
 `Recovery::Run` renders against the clap tree. Rendering checks the path, the
 argument ids, hidden items and refused values, and a call that fails prints as
@@ -96,23 +96,23 @@ runs. `check_recoveries` finds that case when a test provokes the failure.
 
 | Affordance | Replaces | Smell | Search | Since | Criterion |
 | --- | --- | --- | --- | --- | --- |
-| `Row`, `COLUMNS`, `LONG_COLUMNS` | Hand-padded tables | Tab-joined or padded fields | `format!\("\{:[<>]` `join\("\\t"\)` | 0.1 | `row-shape` |
+| `Row`, `COLUMNS`, `LONG_COLUMNS` | Hand-padded tables | Tab-joined or padded fields | `\{\w*:[<>]` `join\("\\t"\)` | 0.1 | `row-shape` |
 | `Document::new`, `Document::when_empty` | Ad hoc JSON and empty messages | `serde_json::to_string` beside `println!`, `"no .* found"` | `serde_json::to_string` | 0.1 | `finish-output` |
 | `Envelope::Without` | A second output path for a legacy JSON shape | A leaf serialises a legacy shape by hand | as `finish-output` | 0.1 | `finish-output` |
 | `ViewFlags` | Own `--json`, `--fields`, `--long` | A command declares these flags | `json:\s*bool` `long:\s*bool` `fields:\s*` | 0.1 | `view-flags` |
 | `Run::is_json` | A second parsed copy of `--json` | Code reads argv for `--json` | as `view-flags` | 0.1 | `view-flags` |
 | `JsonLayout` | Pretty-printing by hand | `to_string_pretty` in a handler | `to_string_pretty` | 0.1 | `view-flags` |
 | `Page<N, MOST>`, `first_of`, `listing`, `uncounted` | Own `--limit` and `--all` | A limit field and a `take` | `limit:\s*(Option<)?usize` | 0.1 | `page-listing` |
-| `Listing::new`, `from_all`, `uncounted`, `capped` | Hand-written "showing N of M" | A footer string in a handler | `Showing ` | 0.1 | `page-listing` |
+| `Listing::new`, `from_all`, `uncounted`, `capped` | Hand-written "showing N of M" | A footer string in a handler | `Showing ` `\{\w*\} more\b` | 0.1 | `page-listing` |
 | `Listing::described`, `singular`, `summary`, `note`, `long_note` | Lines printed around a table | `eprintln!` next to rows | as `page-listing` | 0.1 | `page-listing` |
 | `Listing::step`, `Step::call` | A sentence naming the next command | A note or row names a tool command | `\.note\(` | 0.1, JSON `next` 0.1.1 | `row-command` |
-| `Step::run`, `Program` | A sentence naming another program's command | A note or row says to run another program | `\.note\(` | 0.1 | `program-step` |
+| `Step::run`, `Program` | A sentence naming another program's command | A note or row says to run another program | `\.note\(` `"[^"]*(\x60\|[Rr]un )(git\|cargo\|docker) [a-z-]+` | 0.1 | `program-step` |
 | `Row::PROBLEM`, `Problem` | Setting exit 1 by hand when a row is bad | A handler counts bad rows and exits | `ExitCode::FAILURE` | 0.1, `Problem` 0.5 | `problem-rows` |
 | `Document::only_problems` | A `--problems` filter | A flag that hides healthy rows | `only_problems` `problems:\s*bool` | 0.1 | `problem-rows` |
-| `Row::in_default_text` | Filtering rows before `finish`, which also drops them from JSON | A handler filters rows only for text | as `row-shape` | 0.1 | `row-shape` |
+| `Row::in_default_text` | Filtering rows before `finish`, which also drops them from JSON | A handler filters rows only for text | `is_json\(\)` | 0.1 | `row-shape` |
 | `Row::UNCUT_COLUMNS` | Widening a table so an id survives | Read: rows with a copyable id | Read `Row` impls | 0.1 | `row-shape` |
 | `Row::cell_style`, `Style` | Colour crates and escape codes | ANSI codes in a cell | `\\x1b` `\\u\{1b\}` `owo_colors` `colored::` | 0.1 | `row-shape` |
-| `Row::CHILDREN`, `Children`, `Children::lines`, `Children::long_lines` | Indented lines built by hand | A cell holds `\n` or leading spaces | as `row-shape` | 0.1, `Children` 0.2.0 | `row-shape` |
+| `Row::CHILDREN`, `Children`, `Children::lines`, `Children::long_lines` | Indented lines built by hand | A cell holds `\n` or leading spaces | `(format\|writeln?)!\([^"]*" {2}` | 0.1, `Children` 0.2.0 | `row-shape` |
 | `Row::LINE`, `Line` | A custom line in `println!` | One format per row, no table | as `row-shape` | 0.1, `Line` 0.5 | `row-shape` |
 | `Row::WHOLE` | A second serialiser for JSON | A tool writes full JSON by hand | as `row-shape` | 0.1 | `row-shape` |
 | `Batch`, `Batch::note` | A loop that stops at the first failed id | `show` takes one id, or uses `?` in a per-id loop | `ids?:\s*Vec<` | 0.1 | `batch-lookup` |
@@ -125,7 +125,7 @@ runs. `check_recoveries` finds that case when a test provokes the failure.
 | `Age`, `Age::compact` | "3h ago" strings | A row field holds a formatted time | `_ago` `chrono_humanize` `timeago` | 0.1 | `value-types` |
 | `Elapsed` | Hand-formatted durations | A row field holds `"{}s"` text | `format_duration` `as_secs_f` | 0.2.0 as `Elapsed`, 0.1 as `Duration` | `value-types` |
 | `Shown`, `shown!` | Separate text and JSON fields for one value | A row has `size` and `size_text` | `_text:\s*String` `_display:\s*String` | 0.1 | `value-types` |
-| `tool::Output::budget`, `<TOOL>_OUTPUT_BUDGET` | Truncating by byte count | A handler cuts output at a constant | `truncate\(` `MAX_[A-Z_]*BYTES` | 0.1 as `Guide::output_budget` | `output-budget` |
+| `tool::Output::budget`, `<TOOL>_OUTPUT_BUDGET` | Truncating by byte count | A handler cuts output at a constant | `truncate\(` `chars\(\)\.take\(` `MAX_[A-Z_]*BYTES` | 0.1 as `Guide::output_budget` | `output-budget` |
 | `Run::budget`, `Streaming::budget` | Fetching more rows than print | Read: a handler with an unbounded fetch | as `output-budget` | 0.1 | `output-budget` |
 | `Document::always_print_first` | Raising the budget for one big answer | A raised budget whose reason names one file | as `output-budget` | 0.1 | `output-budget` |
 | `Run::progress_allowed` | Own check before a spinner | A progress bar behind `is_terminal` | `is_terminal` `indicatif` | 0.1 | `terminal` |
@@ -161,7 +161,7 @@ runs. `check_recoveries` finds that case when a test provokes the failure.
 | `help::extend` | Goal headings by hand in a clap-only tool | A clap-only tool with hand-built headings | as `tool-record` | 0.1 | `tool-record` |
 | `commands::CommandsList`, `commands list` | A hand-written command dump | A `--list-commands` flag or nothing | `CommandsList` | 0.1 | `agent-commands` |
 | `schemas::SchemasList`, `SchemasShow`, `schemas list`, `schemas show` | Schema files that agents cannot reach | Checked-in schemas and no command | `SchemasList` `schema_for!` | 0.1 | `agent-commands` |
-| `Help::file_formats`, `FileFormat` | Config format described in prose | A TOML config with no served schema | as `agent-commands` | 0.2.0, 0.1 as `Guide::documents` | `agent-commands` |
+| `Help::file_formats`, `FileFormat` | Config format described in prose | A TOML config with no served schema | `toml::from_str` | 0.2.0, 0.1 as `Guide::documents` | `agent-commands` |
 | `crumbkit_aliases::Aliases`, `Source`, `file`, `AliasesList` | Own alias file | Code reads a user's alias map before parsing | `aliases\.toml` | 0.1 | `aliases-completion` |
 | Hidden clap aliases, under `check_names` | `visible_alias` | Help shows two names | `visible_alias` | 0.1 | `aliases-completion` |
 | `complete` feature, `complete`, `complete_with`, `complete_with_words`, `declare_completion_variable` | `clap_complete::generate` | A static completion subcommand | `clap_complete` | 0.1 | `aliases-completion` |
@@ -172,7 +172,7 @@ runs. `check_recoveries` finds that case when a test provokes the failure.
 
 | Affordance | Replaces | Smell | Search | Since | Criterion |
 | --- | --- | --- | --- | --- | --- |
-| `Suite`, `conventions!`, `Check`, `Suite::skip` | A hand-kept list of `check_*` tests | `check_` calls and no `conventions!` | `conventions!` `crumbkit_test::check_` | 0.2.0 | `convention-suite` |
+| `Suite`, `conventions!`, `Check`, `Suite::skip` | A hand-kept list of `check_*` tests | `check_` calls and no `conventions!` | `conventions!` `crumbkit_test::.*\bcheck_` | 0.2.0 | `convention-suite` |
 | `check_names` | Review of second names | No test calls it | as `convention-suite` | 0.1 | `convention-suite` |
 | `check_grammar` | Review of command shape | No test calls it | as `convention-suite` | 0.1 | `convention-suite` |
 | `check_effects` | Review of `--yes` and `--dry-run` | No test calls it | as `convention-suite` | 0.1 | `convention-suite` |
