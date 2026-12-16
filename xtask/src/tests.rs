@@ -106,3 +106,271 @@ fn a_node_link_to_a_tracked_json_or_toml_file_is_not_broken() {
 
     assert_eq!(check::run(Selection::Docs, &files, &History::default()), []);
 }
+
+/// Tests of `.github/scripts/compliance-results.sh`, which CI's `results` job
+/// runs to turn the results of the jobs that test crumbkit into the results
+/// file of the suite `gates` in `standards.toml`, and into the results of the
+/// rules of crumbkit's standard in the Tests group, which the `lane` job
+/// checks. They run the script with `sh`, so they run on Unix only.
+#[cfg(unix)]
+#[expect(
+    clippy::disallowed_methods,
+    reason = "the tests run the script with sh, as CI's results job does"
+)]
+mod compliance_results {
+    use std::process::Command;
+
+    use super::super::ROOT;
+
+    /// The script's exit code, standard output and standard error.
+    struct Run {
+        code: Option<i32>,
+        stdout: String,
+        stderr: String,
+    }
+
+    fn results(args: &[&str]) -> Run {
+        let output = Command::new("sh")
+            .arg(format!("{ROOT}/.github/scripts/compliance-results.sh"))
+            .args(args)
+            .output()
+            .expect("sh runs");
+        Run {
+            code: output.status.code(),
+            stdout: String::from_utf8(output.stdout).expect("stdout is UTF-8"),
+            stderr: String::from_utf8(output.stderr).expect("stderr is UTF-8"),
+        }
+    }
+
+    /// The results file the script prints for these entries, in order.
+    fn document(entries: &[&str]) -> String {
+        format!(
+            "{{\n  \"schema\": \"trew/results/v1\",\n  \"rules\": [\n{}\n  ]\n}}\n",
+            entries
+                .iter()
+                .map(|entry| format!("    {entry}"))
+                .collect::<Vec<_>>()
+                .join(",\n")
+        )
+    }
+
+    fn pass(job: &str) -> String {
+        format!(r#"{{"id": "gates/{job}", "result": "pass"}}"#)
+    }
+
+    /// The rules of crumbkit's standard that the `lane` job checks, in the
+    /// order the script prints them.
+    const LANE_RULES: [&str; 2] = ["KIT-6", "KIT-SKILL-1"];
+
+    /// The entries of `LANE_RULES` when the `lane` job passed.
+    fn lane_rules_pass() -> Vec<String> {
+        LANE_RULES
+            .iter()
+            .map(|rule| format!(r#"{{"id": "crumbkit/{rule}", "result": "pass"}}"#))
+            .collect()
+    }
+
+    /// The results file of `lane_rules` followed by the `gates` entries.
+    fn document_with(lane_rules: &[String], gates: &[&str]) -> String {
+        let entries: Vec<&str> = lane_rules
+            .iter()
+            .map(String::as_str)
+            .chain(gates.iter().copied())
+            .collect();
+        document(&entries)
+    }
+
+    fn assert_refused(run: &Run, message: &str) {
+        assert_eq!(run.code, Some(2), "stderr: {}", run.stderr);
+        assert_eq!(run.stdout, "");
+        assert!(
+            run.stderr.contains(message),
+            "stderr {:?} lacks {message:?}",
+            run.stderr
+        );
+    }
+
+    const EVERY_JOB_PASSED: [&str; 4] = [
+        "lane=success",
+        "crumbkit=success",
+        "profiles=success",
+        "macos=success",
+    ];
+
+    #[test]
+    fn every_passed_job_passes_its_case() {
+        let run = results(&EVERY_JOB_PASSED);
+
+        assert_eq!(run.code, Some(0), "stderr: {}", run.stderr);
+        assert_eq!(
+            run.stdout,
+            document_with(
+                &lane_rules_pass(),
+                &[
+                    &pass("lane"),
+                    &pass("crumbkit"),
+                    &pass("profiles"),
+                    &pass("macos"),
+                ]
+            )
+        );
+    }
+
+    #[test]
+    fn a_failed_job_fails_its_case() {
+        let run = results(&[
+            "macos=success",
+            "profiles=success",
+            "crumbkit=failure",
+            "lane=success",
+        ]);
+
+        assert_eq!(run.code, Some(0), "stderr: {}", run.stderr);
+        assert_eq!(
+            run.stdout,
+            document_with(
+                &lane_rules_pass(),
+                &[
+                    &pass("lane"),
+                    r#"{"id": "gates/crumbkit", "result": "fail", "output": "the crumbkit job failed; its log in this workflow run says why"}"#,
+                    &pass("profiles"),
+                    &pass("macos"),
+                ]
+            )
+        );
+    }
+
+    #[test]
+    fn a_failed_lane_fails_the_rules_it_checks() {
+        let run = results(&[
+            "lane=failure",
+            "crumbkit=success",
+            "profiles=success",
+            "macos=success",
+        ]);
+
+        assert_eq!(run.code, Some(0), "stderr: {}", run.stderr);
+        assert_eq!(
+            run.stdout,
+            document(&[
+                r#"{"id": "crumbkit/KIT-6", "result": "fail", "output": "the lane job failed; its log in this workflow run says why"}"#,
+                r#"{"id": "crumbkit/KIT-SKILL-1", "result": "fail", "output": "the lane job failed; its log in this workflow run says why"}"#,
+                r#"{"id": "gates/lane", "result": "fail", "output": "the lane job failed; its log in this workflow run says why"}"#,
+                &pass("crumbkit"),
+                &pass("profiles"),
+                &pass("macos"),
+            ])
+        );
+    }
+
+    /// Every rule that crumbkit's index puts in the group `testing`, whose
+    /// title is Tests, gets a result, so the page's Tests cell for crumbkit
+    /// reads current when the jobs ran. A rule that joins the group without
+    /// a job to check it fails this test.
+    #[test]
+    fn every_rule_of_the_tests_group_gets_a_result() {
+        let index = std::fs::read_to_string(format!("{ROOT}/standards/crumbkit.toml"))
+            .expect("the index of crumbkit's standard is readable");
+        let testing: Vec<&str> = index
+            .lines()
+            .filter_map(|line| line.strip_suffix(r#" = "testing""#))
+            .filter_map(|id| id.strip_prefix('"')?.strip_suffix('"'))
+            .collect();
+        assert!(!testing.is_empty(), "the index puts no rule in testing");
+
+        let run = results(&EVERY_JOB_PASSED);
+        assert_eq!(run.code, Some(0), "stderr: {}", run.stderr);
+        for rule in testing {
+            assert!(
+                run.stdout
+                    .contains(&format!(r#"{{"id": "crumbkit/{rule}", "result": "pass"}}"#)),
+                "the rule {rule} of the Tests group has no result in {}",
+                run.stdout
+            );
+        }
+    }
+
+    #[test]
+    fn a_cancelled_or_skipped_job_leaves_its_case_not_run() {
+        let run = results(&[
+            "lane=cancelled",
+            "crumbkit=skipped",
+            "profiles=success",
+            "macos=success",
+        ]);
+
+        assert_eq!(run.code, Some(0), "stderr: {}", run.stderr);
+        assert_eq!(
+            run.stdout,
+            document(&[
+                r#"{"id": "crumbkit/KIT-6", "result": "not_run", "code": "crumbkit::gates::cancelled", "message": "The lane job was cancelled, so this run did not judge it."}"#,
+                r#"{"id": "crumbkit/KIT-SKILL-1", "result": "not_run", "code": "crumbkit::gates::cancelled", "message": "The lane job was cancelled, so this run did not judge it."}"#,
+                r#"{"id": "gates/lane", "result": "not_run", "code": "crumbkit::gates::cancelled", "message": "The lane job was cancelled, so this run did not judge it."}"#,
+                r#"{"id": "gates/crumbkit", "result": "not_run", "code": "crumbkit::gates::skipped", "message": "The crumbkit job was skipped, so this run did not judge it."}"#,
+                &pass("profiles"),
+                &pass("macos"),
+            ])
+        );
+    }
+
+    #[test]
+    fn a_job_that_is_not_a_case_is_refused() {
+        let mut args = EVERY_JOB_PASSED.to_vec();
+        args.push("gate=success");
+
+        assert_refused(
+            &results(&args),
+            "the job 'gate' is not a case of the suite gates; the cases are: lane crumbkit profiles macos",
+        );
+    }
+
+    #[test]
+    fn two_jobs_in_one_argument_are_refused() {
+        assert_refused(
+            &results(&["lane crumbkit=success", "profiles=success", "macos=success"]),
+            "the job 'lane crumbkit' is not a case of the suite gates",
+        );
+    }
+
+    #[test]
+    fn an_unknown_result_is_refused() {
+        assert_refused(
+            &results(&[
+                "lane=success",
+                "crumbkit=neutral",
+                "profiles=success",
+                "macos=success",
+            ]),
+            "the job 'crumbkit' has the result 'neutral'",
+        );
+    }
+
+    #[test]
+    fn a_missing_job_is_refused() {
+        assert_refused(
+            &results(&EVERY_JOB_PASSED[..3]),
+            "the job 'macos' has no result; give macos=<result>",
+        );
+    }
+
+    #[test]
+    fn a_job_given_twice_is_refused() {
+        let mut args = EVERY_JOB_PASSED.to_vec();
+        args.push("crumbkit=failure");
+
+        assert_refused(&results(&args), "the job 'crumbkit' is given twice");
+    }
+
+    #[test]
+    fn an_argument_without_a_result_is_refused() {
+        assert_refused(
+            &results(&[
+                "lane=success",
+                "crumbkit",
+                "profiles=success",
+                "macos=success",
+            ]),
+            "the argument 'crumbkit' is not <job>=<result>",
+        );
+    }
+}

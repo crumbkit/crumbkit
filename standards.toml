@@ -1,8 +1,9 @@
 # crumbkit's standards, which trew reads. The `standards` job of
 # .github/workflows/ci.yml runs `trew validate` and `trew report --gate` on
 # this file, the adoption maps and the indexes on every pull request and
-# every push to main.
-# https://github.com/crumbkit/trew/blob/v0.4.0/docs/standards-toml.md
+# every push to main. Its `compliance` job uploads trew's report of this
+# file from every run of ci.yml on main that is not a pull request.
+# https://github.com/crumbkit/trew/blob/v0.6.0/docs/standards-toml.md
 # describes this file and the indexes.
 #
 # docs/standards/README.md holds the rules for crumbkit's own code, each
@@ -28,3 +29,15 @@ index = "standards/crumbkit.toml"
 [[adopt]]
 file = "repo-standards.toml"
 index = "standards/repo-standards.toml"
+
+# The jobs of .github/workflows/ci.yml that test crumbkit, as one result,
+# which the report counts in the concern group Tests. CI's `results` job
+# gives each case its job's result through
+# .github/scripts/compliance-results.sh. A job that joins them gets a case
+# here, a name in the script's `jobs` and a place in the `results` job's
+# `needs`, and it runs on the daily schedule too, because that run uploads a
+# report.
+[[suite]]
+name = "gates"
+groups = ["testing"]
+cases = ["lane", "crumbkit", "profiles", "macos"]

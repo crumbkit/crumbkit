@@ -4,6 +4,8 @@
 //! cargo-crumbkit uses, follows cargo-crumbkit's dependencies and the
 //! workspace version, points every binding and exception at files that
 //! exist, and CI runs trew's compliance workflow on it with the gate on.
+//! On main, CI also uploads trew's report with the results of the suite
+//! `gates`, whose cases are the jobs that test crumbkit.
 //!
 //! The library crates and the examples of the workspace are what the
 //! profiles describe, so the map leaves them out and records that choice as
@@ -38,10 +40,15 @@ const PROFILES: [(&str, &str); 4] = [
     ("crumbkit", "KIT-"),
 ];
 
-/// The commit of trew's tag v0.4.0, whose compliance workflow the
-/// `standards` job of ci.yml calls. v0.4.0 is the first release that judges
-/// a word limit and takes `gate`.
-const TREW_V0_4_0: &str = "cd60456f7be7be10003c1bc1c2ecb1e9f4304a57";
+/// The commit of trew's tag v0.6.0, whose compliance workflow the
+/// `standards` and `compliance` jobs of ci.yml call. v0.4.0 is the first
+/// release that judges a word limit and takes `gate`, and v0.6.0 is the
+/// newest.
+const TREW_V0_6_0: &str = "42f3f60ef38a177044b146f2f1d0aa82d0c546d6";
+
+/// The jobs of ci.yml that are the cases of standards.toml's suite `gates`,
+/// in the order the `results` job passes them to the script.
+const GATES_CASES: [&str; 4] = ["lane", "crumbkit", "profiles", "macos"];
 
 /// The repository's root, two levels above this package.
 fn root() -> PathBuf {
@@ -489,9 +496,9 @@ fn the_standards_job_calls_trews_compliance_workflow_with_the_gate_on() {
     let standards = job(&ci, "standards");
     assert!(
         standards.contains(&format!(
-            "uses: crumbkit/trew/.github/workflows/compliance.yml@{TREW_V0_4_0} # v0.4.0"
+            "uses: crumbkit/trew/.github/workflows/compliance.yml@{TREW_V0_6_0} # v0.6.0"
         )),
-        "the `standards` job calls trew's compliance workflow at v0.4.0: {standards}"
+        "the `standards` job calls trew's compliance workflow at v0.6.0: {standards}"
     );
     assert!(
         standards.contains("gate: true"),
@@ -505,6 +512,94 @@ fn the_standards_job_calls_trews_compliance_workflow_with_the_gate_on() {
     assert!(
         gate.contains("needs: [lane, crumbkit, profiles, standards]"),
         "the gate waits for the `standards` job: {gate}"
+    );
+}
+
+#[test]
+fn standards_toml_declares_the_gates_suite_over_the_jobs_that_test_crumbkit() {
+    let standards = document("standards.toml");
+    let suites: Vec<(&str, Vec<String>, Vec<String>)> = tables(&standards, "suite")
+        .into_iter()
+        .map(|suite| {
+            (
+                string(suite, "name"),
+                strings(suite, "groups"),
+                strings(suite, "cases"),
+            )
+        })
+        .collect();
+    assert_eq!(
+        suites,
+        [(
+            "gates",
+            vec!["testing".to_owned()],
+            GATES_CASES.map(str::to_owned).to_vec()
+        )]
+    );
+}
+
+#[test]
+fn the_results_job_passes_each_case_job_s_result_to_the_script_on_main() {
+    let ci = text(".github/workflows/ci.yml");
+    let results = job(&ci, "results");
+    assert!(
+        results.contains(&format!("needs: [{}]", GATES_CASES.join(", "))),
+        "the `results` job waits for each case's job: {results}"
+    );
+    assert!(
+        results.contains("!cancelled()")
+            && results.contains("github.event_name != 'pull_request'")
+            && results.contains("github.ref == 'refs/heads/main'"),
+        "the `results` job runs on main after a failed job too, and never on a pull request: {results}"
+    );
+    let arguments: Vec<String> = GATES_CASES
+        .iter()
+        .map(|case| format!("\"{case}=${}\"", case.to_uppercase()))
+        .collect();
+    assert!(
+        results.contains(&format!(
+            "sh .github/scripts/compliance-results.sh {}",
+            arguments.join(" ")
+        )),
+        "the `results` job passes each case's result to the script: {results}"
+    );
+    for case in GATES_CASES {
+        assert!(
+            results.contains(&format!(
+                "{}: ${{{{ needs.{case}.result }}}}",
+                case.to_uppercase()
+            )),
+            "the `results` job passes the result of `{case}` through env: {results}"
+        );
+    }
+    assert!(
+        results.contains("name: compliance-results"),
+        "the `results` job uploads the artifact `compliance-results`: {results}"
+    );
+}
+
+#[test]
+fn the_compliance_job_reports_with_the_results_and_runs_every_day() {
+    let ci = text(".github/workflows/ci.yml");
+    let compliance = job(&ci, "compliance");
+    assert!(
+        compliance.contains("needs: [results]")
+            && compliance.contains("needs.results.result == 'success'"),
+        "the `compliance` job runs after `results` succeeded: {compliance}"
+    );
+    assert!(
+        compliance.contains(&format!(
+            "uses: crumbkit/trew/.github/workflows/compliance.yml@{TREW_V0_6_0} # v0.6.0"
+        )) && compliance.contains("results-artifact: compliance-results"),
+        "the `compliance` job calls trew's compliance workflow at v0.6.0 with the results: {compliance}"
+    );
+    assert!(
+        !compliance.contains("gate: true"),
+        "the `compliance` job uploads the report: {compliance}"
+    );
+    assert!(
+        ci.contains("  schedule:\n    - cron: \"43 6 * * *\"\n"),
+        "ci.yml runs every day, so the newest report on main is at most a day old"
     );
 }
 
