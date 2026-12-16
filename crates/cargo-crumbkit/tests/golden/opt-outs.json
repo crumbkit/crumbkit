@@ -98,15 +98,15 @@
     {
       "rule": "path-budget/command",
       "applies_to": "cargo crumbkit skills print",
-      "reason": "skills print prints the whole embedded skill, and the path reads about 28,900 bytes, which an agent reads once to learn cargo crumbkit, so 30,000 bytes leaves room for small changes to the skill.",
+      "reason": "skills print prints the whole embedded skill, and the path reads about 30,400 bytes, which an agent reads once to learn cargo crumbkit, so 32,000 bytes leaves room for small changes to the skill.",
       "costs": [
-        "An agent that finds and runs the command can read 22000 bytes more than the default, about 5500 tokens."
+        "An agent that finds and runs the command can read 24000 bytes more than the default, about 6000 tokens."
       ],
       "budget": {
-        "bytes": 30000,
+        "bytes": 32000,
         "default": 8000,
-        "extra_bytes": 22000,
-        "extra_tokens": 5500
+        "extra_bytes": 24000,
+        "extra_tokens": 6000
       }
     }
   ],

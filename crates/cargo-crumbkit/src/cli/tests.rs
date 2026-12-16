@@ -186,6 +186,91 @@ fn the_affordances_and_the_skill_name_the_same_criteria() {
     }
 }
 
+/// Returns each criterion of the `### Criteria` table of `skill` with the
+/// backticked spans of its Search cell, the patterns the audit runs.
+fn criterion_searches(skill: &str) -> Vec<(String, Vec<String>)> {
+    let criteria = skill
+        .split_once("### Criteria")
+        .map(|(_, rest)| rest)
+        .unwrap_or_default();
+    table(criteria)[1..]
+        .iter()
+        .map(|row| {
+            let id = spans(&row[0])[0].to_owned();
+            let searches = spans(&row[3]).into_iter().map(str::to_owned).collect();
+            (id, searches)
+        })
+        .collect()
+}
+
+/// Returns, for each row of the affordance tables of `affordances` that names
+/// a criterion and whose Search cell holds patterns, the affordance, the
+/// criterion and the backticked spans of the Search cell. A Search cell that
+/// starts with "Read" or "as" names something to read, not a pattern.
+fn affordance_searches(affordances: &str) -> Vec<(String, String, Vec<String>)> {
+    let mut rows = Vec::new();
+    let mut in_table = false;
+    for line in affordances.lines() {
+        if !line.starts_with('|') {
+            in_table = false;
+            continue;
+        }
+        let row = cells(line);
+        if row.first().map(String::as_str) == Some("Affordance") {
+            in_table = true;
+            continue;
+        }
+        if !in_table || row.iter().all(|cell| cell.chars().all(|c| c == '-')) {
+            continue;
+        }
+        let search = &row[3];
+        if search.starts_with("Read") || search.starts_with("as ") {
+            continue;
+        }
+        let Some(criterion) = spans(&row[5]).first().map(|id| (*id).to_owned()) else {
+            continue;
+        };
+        let patterns = spans(search).into_iter().map(str::to_owned).collect();
+        rows.push((row[0].clone(), criterion, patterns));
+    }
+    rows
+}
+
+#[test]
+fn every_search_of_an_affordance_is_a_search_of_the_criterion_it_names() {
+    let (_, affordances) = SKILL.get_files()[0];
+    let criteria = criterion_searches(SKILL.text());
+    let mut missing = Vec::new();
+    for (affordance, criterion, patterns) in affordance_searches(affordances) {
+        let (_, searches) = criteria
+            .iter()
+            .find(|(id, _)| *id == criterion)
+            .unwrap_or_else(|| panic!("{criterion} is no criterion of SKILL.md"));
+        for pattern in patterns {
+            if !searches.contains(&pattern) {
+                missing.push(format!("{affordance}: `{pattern}` is not in {criterion}"));
+            }
+        }
+    }
+
+    assert!(missing.is_empty(), "{}", missing.join("\n"));
+}
+
+#[test]
+fn an_affordance_search_that_its_criterion_lacks_is_found() {
+    let affordances = "| Affordance | Replaces | Smell | Search | Since | Criterion |\n| --- | --- | --- | --- | --- | --- |\n| `Exit` | exits | an exit | `\\.code\\(\\)` | 0.1 | `exit-codes` |\n| `Tool` | help | none | Read `Cargo.toml` | 0.1 | `tool-record` |\n";
+    let rows = affordance_searches(affordances);
+
+    assert_eq!(
+        rows,
+        [(
+            "`Exit`".to_owned(),
+            "exit-codes".to_owned(),
+            vec![r"\.code\(\)".to_owned()]
+        )]
+    );
+}
+
 #[test]
 #[should_panic(expected = "an affordance row without six cells")]
 fn an_affordance_row_with_a_missing_cell_fails_the_agreement() {
