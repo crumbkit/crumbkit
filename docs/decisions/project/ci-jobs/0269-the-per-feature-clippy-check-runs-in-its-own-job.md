@@ -44,9 +44,10 @@ installation and the cache restore once more. Runs on `main` save one more
 rust-cache. A pull request that runs before `main` has saved that cache
 compiles the dependencies of every feature build.
 
-In the first pull-request run after the change (run 49798134943), which
-restored no cache for `features`, `crumbkit` took 106 seconds, `lane` 150 and
-`features` 161, and the run took 173 seconds. The median passes CI-3's limit
-once enough such runs replace the older ones.
+In the first two pull-request runs after the change (runs 49798134943 and
+49800069784), which restored no cache for `features`, `crumbkit` took 106 and
+133 seconds, `lane` 150 and 126, and `features` 161 and 154. The runs took 173
+and 165 seconds. The median passes CI-3's limit once enough such runs replace
+the older ones.
 
 Considered: raising CI-3's limit, moving the check to the nightly workflow, checking only the packages that a pull request changes, and splitting the check over several jobs with cargo-hack's `--partition`.
