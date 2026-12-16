@@ -4,7 +4,7 @@
 
 use clap::{Args, Command};
 use crumbkit::help::quote;
-use crumbkit::{Document, Listing, Page, Problem, Row, Run};
+use crumbkit::{Document, Lines, Listing, Page, Problem, Row, Run};
 use schemars::JsonSchema;
 use serde::Serialize;
 
@@ -106,18 +106,16 @@ impl Aliases {
     /// names the files, in the order that [`Aliases::rows`] gives.
     pub(crate) fn listing(&self, command: &Command, args: &AliasesList) -> Listing<AliasRow> {
         let rows = self.rows(command);
-        let listing = args.page.first_of(rows).described("aliases");
-        match self.note(command.get_name()) {
-            Some(note) => listing.note(note),
-            None => listing,
-        }
+        args.page
+            .first_of(rows)
+            .described("aliases")
+            .note(Lines::new(self.notes(command.get_name())))
     }
 
-    /// Returns the note that names each aliases file, or `None` when no
-    /// source is a file.
-    fn note(&self, tool: &str) -> Option<String> {
-        let notes: Vec<String> = self
-            .sources()
+    /// Returns the lines of the note, one that names each aliases file, or
+    /// none when no source is a file.
+    fn notes(&self, tool: &str) -> Vec<String> {
+        self.sources()
             .iter()
             .filter_map(Source::file_state)
             .map(|(path, exists)| match (path, exists) {
@@ -129,8 +127,7 @@ impl Aliases {
                     )
                 }
             })
-            .collect();
-        (!notes.is_empty()).then(|| notes.join("\n"))
+            .collect()
     }
 
     /// Returns every row: the entries with a problem, then the built-in

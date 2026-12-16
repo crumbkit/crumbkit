@@ -1,7 +1,7 @@
 # ADR-0077. Notes on prose and batch results
 
 - Date: 2026-10-17
-- Status: accepted
+- Status: amended by ADR-0271
 - Supersedes: ADR-0050, which it amends
 - Missed: ADR-0050 gave the tool's note only to a listing, so a prose or batch result had no way to print a line that describes it, and a tool wrote that line to standard error itself.
 

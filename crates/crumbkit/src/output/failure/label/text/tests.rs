@@ -57,9 +57,9 @@ fn text(failure: &dyn Failure) -> String {
         &mut clap::Command::new("tool"),
         &mut crate::sink::role::Recorded::default(),
     );
-    let mut err = Vec::new();
-    write_crumbkit_text(&mut err, &document).unwrap();
-    String::from_utf8(err).unwrap()
+    let mut err = crate::printable::Printable::default();
+    write_crumbkit_text(&mut err, &document);
+    err.as_str().to_owned()
 }
 
 #[test]

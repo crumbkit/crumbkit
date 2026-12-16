@@ -104,7 +104,7 @@ runs. `check_recoveries` finds that case when a test provokes the failure.
 | `JsonLayout` | Pretty-printing by hand | `to_string_pretty` in a handler | `to_string_pretty` | 0.1 | `view-flags` |
 | `Page<N, MOST>`, `first_of`, `listing`, `uncounted` | Own `--limit` and `--all` | A limit field and a `take` | `limit:\s*(Option<)?usize` | 0.1 | `page-listing` |
 | `Listing::new`, `from_all`, `uncounted`, `capped` | Hand-written "showing N of M" | A footer string in a handler | `Showing ` `\{\w*\} more\b` | 0.1 | `page-listing` |
-| `Listing::described`, `singular`, `summary`, `note`, `long_note` | Lines printed around a table | `eprintln!` next to rows | as `page-listing` | 0.1 | `page-listing` |
+| `Listing::described`, `singular`, `summary`, `note`, `long_note`, `Lines` | Lines printed around a table | `eprintln!` next to rows | as `page-listing` | 0.1 | `page-listing` |
 | `Listing::step`, `Step::call` | A sentence naming the next command | A note or row names a tool command | `\.note\(` | 0.1, JSON `next` 0.1.1 | `row-command` |
 | `Step::run`, `Program` | A sentence naming another program's command | A note or row says to run another program | `\.note\(` `"[^"]*(\x60\|[Rr]un )(git\|cargo\|docker) [a-z-]+` | 0.1 | `program-step` |
 | `Row::PROBLEM`, `Problem` | Setting exit 1 by hand when a row is bad | A handler counts bad rows and exits | `ExitCode::FAILURE` | 0.1, `Problem` 0.5 | `problem-rows` |
@@ -119,6 +119,7 @@ runs. `check_recoveries` finds that case when a test provokes the failure.
 | `fetch_each` | A hand-written thread pool of lookups | `thread::scope` around per-id calls | `thread::scope` | 0.1 | `batch-lookup` |
 | `Run::room`, `Room::has_room` | Fetching rows that will be cut | Read: a batch with a slow fetch | as `batch-lookup` | 0.1 | `batch-lookup` |
 | `Prose`, `Prose::note` | `println!` of a sentence | A handler prints a sentence result | as `bytes-prose` | 0.1 | `bytes-prose` |
+| `escaped` | Own escaping of control characters in prose | A tool replaces control characters in a value before it prints it | Read: a file name or a title printed in prose | 0.6.11 | `bytes-prose` |
 | `Bytes` | Printing file contents raw | `io::copy` or `write_all` on stdout | `write_all\(` `io::copy` | 0.1 | `bytes-prose` |
 | `Headed`, `Document::headed` | `==> name <==` headers by hand | A format string with `==>` | `==>` | 0.1 | `bytes-prose` |
 | `Stream`, `stream`, `stream_to`, `Streaming`, `Leaf::stream` | A print-and-flush loop | `flush` in a loop, a `--watch` flag | `\.flush\(\)` `watch:\s*bool` `follow:\s*bool` | 0.1 | `stream-output` |
@@ -140,7 +141,7 @@ runs. `check_recoveries` finds that case when a test provokes the failure.
 | `Effects::read_only`, `additive`, `destructive`, `idempotent`, `open_world`, `runs_program`, `Leaf::effects` | A description of what a command changes | A leaf has no `.effects(` | `Leaf::new` | 0.1, `runs_program` 0.6.0 | `effects-declared` |
 | `Effects::all_or_none`, `per_item` | A sentence about partial writes | A multi-item write declares neither | as `effects-declared` | 0.1 | `effects-declared` |
 | `DryRun`, `Run::is_dry_run` | Own `--dry-run` | A bool field `dry_run` | `dry_run:\s*bool` | 0.1 | `dry-run` |
-| `Yes`, `Run::confirm` | Own `--yes` and a stdin prompt | A bool field `yes`, `read_line` on stdin | `yes:\s*bool` `read_line` `Confirm::new` | 0.1 | `confirm-yes` |
+| `Yes`, `Run::confirm`, `Run::confirm_lines` | Own `--yes` and a stdin prompt | A bool field `yes`, `read_line` on stdin | `yes:\s*bool` `read_line` `Confirm::new` | 0.1, `Run::confirm_lines` 0.6.11 | `confirm-yes` |
 | `NoInput`, `Run::no_input` | Own `--no-input` | A bool field `no_input` | `no_input:\s*bool` | 0.1, `Run::no_input` 0.2.0 | `confirm-yes` |
 | `agent::detect`, `agent::Agent` | is-ai-agent as a dependency, or reading agent variables | `is_ai_agent::` or an environment read of `AGENT` or `CLAUDECODE` | `is_ai_agent` `"AGENT"` `"AI_AGENT"` `CLAUDECODE` | 0.6.10 | `agent-detect` |
 | `Expect`, `Expect::check`, `Expect::conflict`, `Effects::replacing` | A hand-written compare-and-swap | A write compares a stored version | `expect:\s*Option` `if_match` `expected_version` | 0.1 | `expect-guard` |

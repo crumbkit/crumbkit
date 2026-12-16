@@ -6,6 +6,27 @@ the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- crumbkit: `Lines` is the text of a note or a question. A string is one line,
+  and `Lines::new` takes a list of lines. A note still takes every type that
+  it took before (ADR-0271).
+- crumbkit: `Run::confirm_lines` and `Run::confirm_lines_to` ask a question of
+  several lines. `Run::confirm` and `Run::confirm_to` still take `&str`.
+- crumbkit: `escaped` returns text as a table cell shows it, with control
+  characters, format characters and line and paragraph separators as escapes
+  such as `\n` and `\u{200b}`.
+
+### Changed
+
+- crumbkit: notes, questions, listing descriptions and next steps print their
+  characters as a table cell does, so a line feed prints as `\n`. A note's or
+  a question's line that starts with `Next:` or another label prints after
+  `note:` (ADR-0271).
+- crumbkit: when the tool's command contains a character that `escaped`
+  replaces, crumbkit omits the command from text output and keeps it in JSON.
+  Text output says how many next steps appear only in `--json`.
+
 ### Fixed
 
 - crumbkit-process: on Windows, a run ends its job and returns when its child

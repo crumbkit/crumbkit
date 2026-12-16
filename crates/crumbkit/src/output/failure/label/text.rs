@@ -4,13 +4,11 @@
 //!
 //! [bad-line]: https://github.com/crumbkit/crumbkit/blob/main/examples/shelf/tests/golden/books-show-from-bad-line.stderr
 
-use std::io::{self, Write};
-
 use unicode_width::UnicodeWidthStr;
 
-use super::super::super::table::escape_controls;
 use super::super::write_labelled;
 use super::{Label, Line, Place};
+use crate::printable::{Printable, escaped};
 
 #[cfg(test)]
 mod tests;
@@ -41,7 +39,7 @@ const SHOWN_AT_EACH_END: usize = 3;
 /// source line once. Each label that marks a line gets its own underline
 /// row there, which ends with the label's text, so a reader can tell the
 /// labels apart.
-pub(in super::super) fn write_text(err: &mut impl Write, labels: &[Label]) -> io::Result<()> {
+pub(in super::super) fn write_text(err: &mut Printable, labels: &[Label]) {
     let mut start = 0;
     while let Some(first) = labels.get(start) {
         let mut end = start + 1;
@@ -57,18 +55,17 @@ pub(in super::super) fn write_text(err: &mut impl Write, labels: &[Label]) -> io
                 end += 1;
             }
         }
-        write_block(err, labels.get(start..end).unwrap_or_default())?;
+        write_block(err, labels.get(start..end).unwrap_or_default());
         start = end;
     }
-    Ok(())
 }
 
 /// Writes one block: the `at:` line of each label in `labels`, then the
 /// source lines that the labels print, with an underline row under a line
 /// for each label that marks it.
-fn write_block(err: &mut impl Write, labels: &[Label]) -> io::Result<()> {
+fn write_block(err: &mut Printable, labels: &[Label]) {
     for label in labels {
-        write_at(err, label)?;
+        write_at(err, label);
     }
     let places: Vec<&Place> = labels
         .iter()
@@ -78,13 +75,13 @@ fn write_block(err: &mut impl Write, labels: &[Label]) -> io::Result<()> {
         places.iter().map(|place| place.first_printed()).min(),
         places.iter().map(|place| place.last_printed()).max(),
     ) else {
-        return Ok(());
+        return;
     };
     let wanted = |number: usize| places.iter().any(|place| place.wants(number));
     let mut number = lowest;
     while number <= highest {
         if wanted(number) {
-            write_line(err, labels, number)?;
+            write_line(err, labels, number);
             number += 1;
             continue;
         }
@@ -97,18 +94,17 @@ fn write_block(err: &mut impl Write, labels: &[Label]) -> io::Result<()> {
         // A row that counts one line takes as much room as the line, so
         // that line prints.
         if left_out == 1 {
-            write_line(err, labels, number)?;
+            write_line(err, labels, number);
         } else {
-            writeln!(err, "{:>6} | {left_out} lines left out", "...")?;
+            err.line(format_args!("{:>6} | {left_out} lines left out", "..."));
         }
         number = next;
     }
-    Ok(())
 }
 
 /// Writes the `at:` line of `label`: its source's name, its line and column
 /// when its span could be read, or its byte offset, then its text.
-fn write_at(err: &mut impl Write, label: &Label) -> io::Result<()> {
+fn write_at(err: &mut Printable, label: &Label) {
     let at = match &label.place {
         Some(place) => match &place.name {
             Some(name) => format!("{name}:{}:{}", place.line, place.column),
@@ -126,15 +122,15 @@ fn write_at(err: &mut impl Write, label: &Label) -> io::Result<()> {
 /// underline row for each label that marks the line. A row ends with the
 /// label's text when the block holds more than one label. An empty line
 /// prints with nothing after its bar, so no line ends in a space.
-fn write_line(err: &mut impl Write, labels: &[Label], number: usize) -> io::Result<()> {
+fn write_line(err: &mut Printable, labels: &[Label], number: usize) {
     let text = labels
         .iter()
         .find_map(|label| label.place.as_ref()?.line_at(number))
         .map_or("", |line| line.text.as_str());
     if text.is_empty() {
-        writeln!(err, "{number:>6} |")?;
+        err.line(format_args!("{number:>6} |"));
     } else {
-        writeln!(err, "{number:>6} | {}", escape_controls(text))?;
+        err.line(format_args!("{number:>6} | {text}"));
     }
     for label in labels {
         let Some(line) = label.place.as_ref().and_then(|place| place.line_at(number)) else {
@@ -143,21 +139,19 @@ fn write_line(err: &mut impl Write, labels: &[Label], number: usize) -> io::Resu
         let Some(marked) = &line.marked else {
             continue;
         };
-        let before = escape_controls(line.text.get(..marked.start).unwrap_or_default());
-        let marked = escape_controls(line.text.get(marked.clone()).unwrap_or_default());
+        let before = escaped(line.text.get(..marked.start).unwrap_or_default());
+        let marked = escaped(line.text.get(marked.clone()).unwrap_or_default());
         let indent = width(&before);
         // An empty span, or one that starts at the line break, still gets
         // one caret.
         let carets = "^".repeat(width(&marked).max(1));
-        write!(err, "{:6} | {:indent$}{carets}", "", "")?;
-        if labels.len() > 1
-            && let Some(text) = &label.text
-        {
-            write!(err, " {}", escape_controls(text))?;
+        match &label.text {
+            Some(text) if labels.len() > 1 => {
+                err.line(format_args!("{:6} | {:indent$}{carets} {text}", "", ""));
+            }
+            _ => err.line(format_args!("{:6} | {:indent$}{carets}", "", "")),
         }
-        writeln!(err)?;
     }
-    Ok(())
 }
 
 /// Returns the number of terminal columns that `text` takes, which places

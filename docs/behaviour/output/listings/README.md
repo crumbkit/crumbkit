@@ -52,7 +52,15 @@ A [batch and a prose result](../shapes/README.md) carry the tool's note in
 the same way, through `Batch::note` and `Prose::note`, and it prints in the
 same place in this order. A list of rows, such as a `Vec`, has no note.
 
-Why: ADR-0016, ADR-0050, ADR-0077, ADR-0142, ADR-0158, ADR-0268.
+Each of these notes is [`Lines`](../../../../crates/crumbkit/src/lines.rs). A
+string is one line, and a line feed in it prints as `\n`. `Lines::new` with a
+`Vec` or an array of strings prints one line for each item, an empty item prints a blank line,
+and an empty list prints nothing. Each line, and the description, prints its
+characters as a table cell does. A line that starts with a label that crumbkit
+prints, `Next:`, `error:`, `usage:`, `key:`, `cause:`, `at:`, `help:`, `code:`
+or `url:`, prints after `note: `.
+
+Why: ADR-0016, ADR-0050, ADR-0077, ADR-0142, ADR-0158, ADR-0268, ADR-0271.
 
 ## A listing with no rows
 
@@ -330,8 +338,8 @@ Why: ADR-0157.
 
 ## A note for `--long`
 
-[`Listing::long_note`](../../../../crates/crumbkit/src/listing.rs) sets a
-line that the text prints on standard error after the tool's note and
+[`Listing::long_note`](../../../../crates/crumbkit/src/listing.rs) sets the
+lines that the text prints on standard error after the tool's note and
 before the `Next:` line, under `--long` only, such as how the figures of
 the rows were measured. The default text, `--fields` and the JSON document
 leave it out.
@@ -359,7 +367,8 @@ Why: ADR-0139.
 A listing names each of its next steps with
 [`Listing::step`](../../../../crates/crumbkit/src/listing.rs), which adds a
 [`Step`](../../../../crates/crumbkit/src/step.rs): a sentence and the
-commands that carry it out. The text prints each step on standard error
+commands that carry it out. The sentence prints its characters as a table cell
+does. The text prints each step on standard error
 after the notes, in the order added, as `Next: {sentence}` followed by each
 command indented by two spaces:
 
@@ -371,7 +380,11 @@ Next: Commit the shelf, then list the books.
 
 - `Step::call` adds a command of the tool as a `Call`, which renders
   against the tool's command tree. A step with a call that does not
-  resolve is left out whole, and the exit does not change.
+  resolve is left out whole, and the exit does not change. When the command
+  line holds a character that the text escapes, the text leaves the step out
+  and JSON keeps it. After the last step, the text then prints `1 next step is
+  only in --json.`, or `2 next steps are only in --json.` for two. A document
+  without the envelope prints no such line, because its JSON holds no steps.
 - `Step::run` adds a command of another program, named through a
   `Program` that the tool declares once as a constant, such as
   `const GIT: Program = Program::new("git");`. `Program::new` panics, and
@@ -383,7 +396,7 @@ Next: Commit the shelf, then list the books.
   separator, U+2028 or U+2029, is left out whole.
 - A step without commands prints its `Next:` line alone.
 
-Why: ADR-0155, ADR-0207, ADR-0268.
+Why: ADR-0155, ADR-0207, ADR-0268, ADR-0271.
 
 ## Next steps in JSON
 
@@ -398,9 +411,11 @@ another program's, holding the line that the text prints. shelf's
 "next":[{"text":"Show books by id, up to 100 in one call.","commands":[{"call":"shelf books show <ID>..."}]}]
 ```
 
-- A step that the text leaves out, because a call does not resolve or an
-  argument holds a control character, a Unicode format character or a line or
-  paragraph separator, is left out of `next` too.
+- A step with a call that does not resolve, or with an argument of another
+  program that holds a control character, a Unicode format character or a line
+  or paragraph separator, is left out of `next` as it is left out of the text.
+- A step whose own call holds such a character stays in `next`, and the text
+  leaves it out.
 - A step without commands holds `"commands": []`.
 - A document whose listing has no step left holds no `next` key.
 - A listing that the output budget cuts keeps the same `next`, as its text

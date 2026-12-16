@@ -37,12 +37,11 @@ label is the row's other default columns, with each control character, each
 format character and the line and paragraph separators, U+2028 and U+2029,
 escaped. A format character is a Unicode character of general category Cf,
 such as a bidirectional override or a zero-width space. The menu escapes all
-of them in every label it shows. A tool usually reads the same
-rows as its `list` command.
-crumbkit-test's `check_help` fails choices that name no argument of their
-leaf.
+of them in every label it shows and in the words that the caller typed. A tool
+usually reads the same rows as its `list` command. crumbkit-test's `check_help`
+fails choices that name no argument of their leaf.
 
-Why: ADR-0043, ADR-0114, ADR-0268.
+Why: ADR-0043, ADR-0114, ADR-0268, ADR-0271.
 
 ## When crumbkit asks
 
@@ -60,8 +59,10 @@ or nothing more can be picked.
   at the end, after a `--` that crumbkit adds when a value starts with `-`.
 - A run whose values were picked prints `Running:` and the whole command line
   on standard error before the command runs, so the person learns the
-  command to type next time. The `Run` that `parse` returns holds the words with the picked values,
-  so the `--yes` recovery of `confirm` repeats them
+  command to type next time. When a word holds a character that the text
+  escapes, the line is `Running the picked command, which holds a character that
+  cannot be shown here.` The `Run` that `parse` returns holds the words with
+  the picked values, so the `--yes` recovery of `confirm` repeats them
   ([confirmation](README.md#confirmation)).
 - A cancelled question, or an answer that names no valid choice, prints the
   ordinary refusal with its exit code. A source that fails prints its failure,
@@ -123,7 +124,8 @@ text, and cancels on an empty line or the end of input. It shows 20 choices
 at a time by default and says how many more match. A tool keeps one `Menu`
 in a `static` and sets it with `Tool::picker`, so a tool with a picker
 depends on crumbkit alone. A tool that wants arrow keys or fuzzy search
-wraps another prompt library in its own `Picker`, and that picker lives in
+wraps another prompt library in its own `Picker`, which escapes what it prints
+with `crumbkit::escaped`, and that picker lives in
 the tool or in a crate of its own, so crumbkit depends on no terminal
 library.
 

@@ -10,7 +10,8 @@ use super::dry_run::DRY_RUN_LINE;
 use super::failure::{self, PreparedFailure};
 use super::result::{Answer, write_result};
 use super::{Run, fields};
-use crate::sink::role::{Deliver, Message, Role};
+use crate::printable::Printable;
+use crate::sink::role::{Deliver, Message};
 use crate::{AsFailure, Document, Rows, Spelling, exit};
 
 /// Prints the result to `sink` and returns the exit code as a number, as
@@ -123,8 +124,8 @@ pub(super) fn respond<T: Rows, E: AsFailure>(
     if dry_run_line {
         // A message is the last thing to report, so a failure to deliver it
         // goes unreported.
-        let line = format!("{DRY_RUN_LINE}\n");
-        let _ = sink.deliver(Role::Message(Message::DryRun), line.as_bytes());
+        let line = Printable::of_line(format_args!("{DRY_RUN_LINE}"));
+        let _ = sink.message(Message::DryRun, &line);
     }
     (code, cut)
 }

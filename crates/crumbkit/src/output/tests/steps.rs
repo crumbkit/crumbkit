@@ -211,3 +211,53 @@ This was a dry run, so nothing changed.
 ";
     assert_eq!(finished.err, expected);
 }
+
+/// Returns a step that shows the planet `name`.
+fn show(name: &str) -> Step {
+    Step::new("Show the planet.").call(Call::new(&["show"]).value("names", name))
+}
+
+#[test]
+fn a_step_left_out_of_the_text_is_counted_in_a_line_that_names_json() {
+    let one = || {
+        two_of_eight()
+            .step(show("Mars\nand Venus"))
+            .step(show("Mars"))
+    };
+    let two = || one().step(show("Mars\u{200b}"));
+
+    let text = finish_with(&[], PLANET_LISTING, one());
+    let json = finish_with(&["--json"], PLANET_LISTING, one());
+    let both = finish_with(&[], PLANET_LISTING, two());
+
+    assert_eq!(
+        text.err,
+        "\
+Showing 2 of 8. --all shows every one.
+Next: Show the planet.
+  tool show Mars
+1 next step is only in --json.
+"
+    );
+    assert!(
+        json.out
+            .contains(r#"{"call":"tool show 'Mars\nand Venus'"}"#),
+        "{}",
+        json.out
+    );
+    assert!(
+        both.err.ends_with("\n2 next steps are only in --json.\n"),
+        "{}",
+        both.err
+    );
+}
+
+#[test]
+fn a_step_left_out_of_the_text_is_not_counted_when_the_json_holds_no_next_steps() {
+    let bare = PLANET_LISTING.envelope(crate::Envelope::Without);
+    let listing = two_of_eight().step(show("Mars\nand Venus"));
+
+    let finished = finish_with(&[], bare, listing);
+
+    assert_eq!(finished.err, "Showing 2 of 8. --all shows every one.\n");
+}

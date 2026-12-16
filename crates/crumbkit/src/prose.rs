@@ -5,7 +5,7 @@ use std::fmt;
 use schemars::{JsonSchema, Schema, SchemaGenerator};
 use serde::{Serialize, Serializer};
 
-use crate::{AsFailure, Error, Failure, NoRow, Shape};
+use crate::{AsFailure, Error, Failure, Lines, NoRow, Shape};
 
 #[cfg(test)]
 mod tests;
@@ -67,7 +67,7 @@ pub struct Prose<T, E = Error> {
     failures: Vec<E>,
     /// The line that the text output prints on standard error after the
     /// text, such as the path of the file that the answer comes from.
-    note: Option<String>,
+    note: Option<Lines>,
 }
 
 impl<T, E> Prose<T, E> {
@@ -92,13 +92,14 @@ impl<T, E> Prose<T, E> {
         }
     }
 
-    /// Sets the note: a line that the text output prints on standard error
+    /// Sets the note: the lines that the text output prints on standard error
     /// after the text and before any failure, such as `Read from
-    /// /home/ada/books.toml`. The text carries its
-    /// own full stop when it needs one. The JSON document leaves it out, as
-    /// it leaves out a listing's note ([`Listing::note`](crate::Listing::note)).
+    /// /home/ada/books.toml`. A string is one line, and a list from
+    /// [`Lines::new`] prints one line for each item. The text carries its own
+    /// full stop when it needs one. The JSON document leaves it out, as it
+    /// leaves out a listing's note ([`Listing::note`](crate::Listing::note)).
     #[must_use]
-    pub fn note(mut self, text: impl Into<String>) -> Self {
+    pub fn note(mut self, text: impl Into<Lines>) -> Self {
         self.note = Some(text.into());
         self
     }
@@ -117,12 +118,13 @@ impl<T, E> Prose<T, E> {
         &self.failures
     }
 
-    /// Returns the note that [`Prose::note`] set, or `None` when the tool
-    /// set none. The getter has the `get_` prefix because the builder
-    /// takes the plain name, as `Tool` and `Leaf` getters do.
+    /// Returns the note that [`Prose::note`] set as the text prints it, with
+    /// a line feed between its lines, or `None` when the tool set none. The
+    /// getter has the `get_` prefix because the builder takes the plain name,
+    /// as `Tool` and `Leaf` getters do.
     #[must_use]
     pub fn get_note(&self) -> Option<&str> {
-        self.note.as_deref()
+        self.note.as_ref().and_then(Lines::printed)
     }
 }
 
@@ -149,8 +151,8 @@ impl<T: Serialize + JsonSchema + fmt::Display, E: AsFailure> crate::row::Sealed 
     const SHAPE: Shape = Shape::Prose;
     type Summary = crate::NoSummary;
 
-    fn note(&self) -> Option<&str> {
-        self.get_note()
+    fn note(&self) -> Option<&Lines> {
+        self.note.as_ref()
     }
 
     fn prose(&self) -> Option<&dyn fmt::Display> {

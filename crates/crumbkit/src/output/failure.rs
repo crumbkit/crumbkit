@@ -4,6 +4,7 @@
 //! standard error and the result to standard output.
 
 use std::borrow::Cow;
+use std::fmt;
 use std::io::{self, Write};
 
 use clap::Command;
@@ -13,9 +14,8 @@ use serde::ser::{SerializeMap, Serializer};
 
 use super::layout;
 use super::layout::JsonLayout;
-use super::table::escape_controls;
 use crate::help::exit;
-use crate::parse::page;
+use crate::printable::Printable;
 use crate::sink::role::{Deliver, Message, Role};
 use crate::tool::Exit;
 use crate::{Code, Document, Failure, FieldValue, Spelling, Tool, ToolName};
@@ -134,29 +134,30 @@ pub(crate) fn print_prepared(
     #[cfg(feature = "tracing")]
     crate::trace::spans::failed(document.code());
     if let (false, Some(page)) = (json, page) {
-        let role = Role::Message(Message::RefusalHelp);
-        let page = page::rendered(page, sink.styles(role));
+        let styled = sink.styles(Role::Message(Message::RefusalHelp));
+        let page = Printable::page(page, styled);
         // A message is the last thing to report, so a failure to deliver
         // it goes unreported.
-        let _ = sink.deliver(role, page.as_bytes());
+        let _ = sink.message(Message::RefusalHelp, &page);
+        return;
+    }
+    if !json {
+        let mut message = Printable::with_capacity(COMPOSED);
+        write_crumbkit_text(&mut message, document);
+        if let Some(restyle) = restyle.filter(|_| sink.styles(Role::Message(text))) {
+            message = message.restyled(restyle);
+        }
+        // A message is the last thing to report, so a failure to deliver
+        // it goes unreported.
+        let _ = sink.message(text, &message);
         return;
     }
     let mut bytes = Vec::with_capacity(COMPOSED);
-    let composed = if json {
-        layout::write(&mut bytes, document, layout)
-    } else {
-        write_crumbkit_text(&mut bytes, document)
-    };
-    let role = Role::of_failure(json, text);
-    if let Some(restyle) = restyle.filter(|_| !json && sink.styles(role)) {
-        bytes = restyle(&String::from_utf8_lossy(&bytes)).into_bytes();
-    }
-    let delivered = composed.and_then(|()| sink.deliver(role, &bytes));
+    let delivered = layout::write(&mut bytes, document, layout).and_then(|()| sink.result(&bytes));
     if let Err(error) = delivered {
         // A reader that closed the pipe early has stopped reading, so only
-        // another failure to write the result is reported. A message is the
-        // last thing to report, so a failure to deliver it goes unreported.
-        if json && error.kind() != io::ErrorKind::BrokenPipe {
+        // another failure to write the result is reported.
+        if error.kind() != io::ErrorKind::BrokenPipe {
             sink.report_failed_write(&error);
         }
     }
@@ -166,9 +167,9 @@ pub(crate) fn print_prepared(
 /// one piece, as a batch's failures print. A message is the last thing to
 /// report, so a failure to deliver it goes unreported.
 pub(crate) fn deliver_text(sink: &mut dyn Deliver, document: &PreparedFailure<'_>) {
-    let mut bytes = Vec::with_capacity(COMPOSED);
-    let _ = write_crumbkit_text(&mut bytes, document)
-        .and_then(|()| sink.deliver(Role::Message(Message::Failure), &bytes));
+    let mut message = Printable::with_capacity(COMPOSED);
+    write_crumbkit_text(&mut message, document);
+    let _ = sink.message(Message::Failure, &message);
 }
 
 /// The capacity that a failure's text or document is composed in, which
@@ -280,10 +281,9 @@ impl<'a> PreparedFailure<'a> {
             for reason in &unrendered {
                 warn(
                     sink,
-                    &format!(
-                        "warning: {} left out a recovery of the failure {}, because {reason}\n",
-                        spelling.tool().name(),
-                        escape_controls(&code)
+                    format_args!(
+                        "warning: {} left out a recovery of the failure {code}, because {reason}",
+                        spelling.tool().name()
                     ),
                 );
             }
@@ -374,11 +374,10 @@ fn read_fields(
                 for key in repeated {
                     warn(
                         sink,
-                        &format!(
-                            "warning: {} left out the key {key:?} of an object in the field {:?} of the failure {}, because an earlier key of that object has that name\n",
+                        format_args!(
+                            "warning: {} left out the key {key:?} of an object in the field {:?} of the failure {code}, because an earlier key of that object has that name",
                             tool.name(),
-                            field.name(),
-                            escape_controls(code)
+                            field.name()
                         ),
                     );
                 }
@@ -389,11 +388,10 @@ fn read_fields(
         if cfg!(debug_assertions) {
             warn(
                 sink,
-                &format!(
-                    "warning: {} left out the field {:?} of the failure {}, because {reason}\n",
+                format_args!(
+                    "warning: {} left out the field {:?} of the failure {code}, because {reason}",
                     tool.name(),
-                    field.name(),
-                    escape_controls(code)
+                    field.name()
                 ),
             );
         }
@@ -404,8 +402,8 @@ fn read_fields(
 /// Delivers `line` to `sink` as a warning that only a debug build prints.
 /// A message is the last thing to report, so a failure to deliver it goes
 /// unreported.
-fn warn(sink: &mut dyn Deliver, line: &str) {
-    let _ = sink.deliver(Role::Message(Message::DebugWarning), line.as_bytes());
+fn warn(sink: &mut dyn Deliver, line: fmt::Arguments<'_>) {
+    let _ = sink.message(Message::DebugWarning, &Printable::of_line(line));
 }
 
 /// Removes from each object inside `value` every entry whose key an
@@ -439,7 +437,7 @@ fn drop_repeated_keys(value: &mut FieldValue<'static>, repeated: &mut Vec<String
     }
 }
 
-/// Writes crumbkit's text form of `document` to `err`, then flushes it, as shelf's
+/// Writes crumbkit's text form of `document` to `err`, as shelf's
 /// golden file [`books-show-7.stderr`][books-show-7] shows.
 ///
 /// A `usage:` line for each of clap's usage lines of a refused command line
@@ -463,37 +461,44 @@ fn drop_repeated_keys(value: &mut FieldValue<'static>, repeated: &mut Vec<String
 ///
 /// [books-show-7]: https://github.com/crumbkit/crumbkit/blob/main/examples/shelf/tests/golden/books-show-7.stderr
 /// [books-show-no-ids]: https://github.com/crumbkit/crumbkit/blob/main/examples/shelf/tests/golden/books-show-no-ids.stderr
-pub(crate) fn write_crumbkit_text(
-    err: &mut impl Write,
-    document: &PreparedFailure<'_>,
-) -> io::Result<()> {
-    writeln!(err, "error: {}", escape_controls(&document.message))?;
+///
+/// A `help:` line holds only a command line that prints as the caller types
+/// it. A recovery whose command line holds an escaped character gives its
+/// place to the first alternative that prints, or says that the command is
+/// not available when there is none (ADR-0271).
+pub(crate) fn write_crumbkit_text(err: &mut Printable, document: &PreparedFailure<'_>) {
+    err.line(format_args!("error: {}", document.message));
     for usage in document.usage {
-        write_labelled(err, "usage:", usage)?;
+        write_labelled(err, "usage:", usage);
     }
     if let Some((index, key)) = document.key {
-        write_labelled(err, "key:", &format!("{key} (index {index})"))?;
+        write_labelled(err, "key:", &format!("{key} (index {index})"));
     }
     for cause in document.causes.iter().chain(&document.listed) {
-        write_labelled(err, "cause:", cause)?;
+        write_labelled(err, "cause:", cause);
     }
     #[cfg(feature = "miette")]
-    label::write_text(err, &document.labels)?;
-    write_labelled(err, "help:", &document.step.help(&document.fields))?;
-    for alternative in &document.alternatives {
-        write_labelled(err, "help:", &alternative.help(&document.fields))?;
+    label::write_text(err, &document.labels);
+    let mut helped = false;
+    for step in std::iter::once(&document.step).chain(&document.alternatives) {
+        if let Some(help) = step.help(&document.fields) {
+            write_labelled(err, "help:", &help);
+            helped = true;
+        }
     }
-    write_labelled(err, "code:", &document.code)?;
+    if !helped {
+        write_labelled(err, "help:", &step::no_step(UNAVAILABLE));
+    }
+    write_labelled(err, "code:", &document.code);
     if let Some(url) = &document.url {
-        write_labelled(err, "url:", url)?;
+        write_labelled(err, "url:", url);
     }
-    err.flush()
 }
 
 /// Writes one indented line with `label` padded to the width of `cause:`,
 /// so the values line up.
-fn write_labelled(err: &mut impl Write, label: &str, value: &str) -> io::Result<()> {
-    writeln!(err, "  {label:<6} {}", escape_controls(value))
+fn write_labelled(err: &mut Printable, label: &str, value: &str) {
+    err.line(format_args!("  {label:<6} {value}"));
 }
 
 /// Writes `document` to `out` as the `<tool>/failure/v1` JSON document in

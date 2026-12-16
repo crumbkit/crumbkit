@@ -3,6 +3,7 @@
 //! the stream's sink with its role (ADR-0128).
 
 use std::borrow::Cow;
+use std::fmt;
 use std::io::{self, Stderr, StdoutLock, Write};
 use std::ops::ControlFlow;
 use std::process::ExitCode;
@@ -14,8 +15,9 @@ use super::dry_run::DRY_RUN_LINE;
 use super::failure::{self, PreparedFailure, Printing};
 use super::{JsonLayout, Run, fields, problems};
 use crate::help::view::{Kind, Printed};
+use crate::printable::Printable;
 use crate::row::problems::Marks;
-use crate::sink::role::{Deliver, Message, Role};
+use crate::sink::role::{Deliver, Message};
 use crate::view::View;
 use crate::{AsFailure, Document, Failure, Row, Sink, Spelling, Stream, codes, exit};
 
@@ -361,7 +363,7 @@ impl<R: Row, O: Write, W: Write> Streaming<R, O, W> {
         }
         if !self.view.is_json() && !self.failed && self.state == State::Open {
             for note in problems::notes(self.marks, None) {
-                self.note(Message::Note, &note);
+                self.note(Message::Note, format_args!("{note}"));
             }
         }
         // The note follows the lines that the stream printed, so a stream
@@ -371,13 +373,13 @@ impl<R: Row, O: Write, W: Write> Streaming<R, O, W> {
         if matches!(self.state, State::Open | State::Spent)
             && let Some(note) = fields::adds_nothing_note(&printed, &self.view)
         {
-            self.note(Message::Note, &note);
+            self.note(Message::Note, format_args!("{note}"));
         }
         if self.dry_run
             && self.state == State::Open
             && (!self.view.is_json() || !self.document.get_envelope().wraps())
         {
-            self.note(Message::DryRun, DRY_RUN_LINE);
+            self.note(Message::DryRun, format_args!("{DRY_RUN_LINE}"));
         }
         let exit = if self.failed {
             self.exit
@@ -397,19 +399,15 @@ impl<R: Row, O: Write, W: Write> Streaming<R, O, W> {
     /// error writer (ADR-0050).
     fn note_empty(&mut self) {
         let wording = self.document.empty_note().unwrap_or("no rows");
-        self.note(Message::Note, &format!("note: {wording}"));
+        self.note(Message::Note, format_args!("note: {wording}"));
     }
 
     /// Delivers `text` and a line feed as one message of the kind `kind`.
     /// The last line was delivered before it, so a reader that merges the
     /// two streams sees the note after the rows. A message is the last thing
     /// to report, so a failure to deliver it goes unreported.
-    fn note(&mut self, kind: Message, text: &str) {
-        self.line.clear();
-        self.line.extend_from_slice(text.as_bytes());
-        self.line.push(b'\n');
-        let _ = self.sink.deliver(Role::Message(kind), &self.line);
-        self.line.clear();
+    fn note(&mut self, kind: Message, text: fmt::Arguments<'_>) {
+        let _ = self.sink.message(kind, &Printable::of_line(text));
     }
 
     /// Prints `failure`, as [`Streaming::failure`] describes, and marks the
@@ -474,7 +472,7 @@ impl<R: Row, O: Write, W: Write> Streaming<R, O, W> {
     /// returns `ControlFlow::Break` when the write fails, as
     /// [`Streaming::item`] describes.
     fn send(&mut self) -> ControlFlow<()> {
-        let written = self.sink.deliver(Role::Result, &self.line);
+        let written = self.sink.result(&self.line);
         if written.is_ok() {
             self.sent = self.sent.saturating_add(self.line.len());
         }

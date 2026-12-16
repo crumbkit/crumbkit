@@ -12,8 +12,8 @@ use serde::Serialize;
 use serde::ser::{SerializeMap, Serializer};
 
 use super::Run;
-use crate::sink::role::{Message, Role};
-use crate::{Call, Code, Error, Failure, Recovery, Sink, codes};
+use crate::printable::Printable;
+use crate::{Call, Code, Error, Failure, Lines, Recovery, Sink, codes};
 
 #[cfg(test)]
 mod tests;
@@ -41,20 +41,45 @@ pub struct Yes {
 }
 
 impl Run {
-    /// Asks the person at the terminal `question` before the command
-    /// changes anything, as [`Run::confirm_to`] does with the process's
-    /// standard error and standard input.
+    /// Asks the person at the terminal the one-line `question` before the
+    /// command changes anything, as [`Run::confirm_to`] does with the
+    /// process's standard error and standard input.
     ///
     /// # Errors
     ///
-    /// Returns the failures that [`Run::confirm_to`] describes.
+    /// Returns the failures that [`Run::confirm_lines_to`] describes.
     pub fn confirm(&mut self, yes: Yes, question: &str) -> Result<(), Error> {
-        // With terminal detection off, `confirm_to` never asks, so the run
-        // neither locks standard input nor detects a terminal or an agent.
+        self.confirm_lines(yes, question)
+    }
+
+    /// Asks the person at the terminal `question`, which may have several
+    /// lines, as [`Run::confirm`] does.
+    ///
+    /// # Errors
+    ///
+    /// Returns the failures that [`Run::confirm_lines_to`] describes.
+    pub fn confirm_lines(&mut self, yes: Yes, question: impl Into<Lines>) -> Result<(), Error> {
+        // With terminal detection off, `confirm_lines_to` never asks, so the
+        // run neither locks standard input nor detects a terminal or an agent.
         if self.no_terminal {
-            return self.confirm_to(&mut Sink::standard(), yes, question);
+            return self.confirm_lines_to(&mut Sink::standard(), yes, question);
         }
-        self.confirm_to(&mut Sink::standard_with_input(), yes, question)
+        self.confirm_lines_to(&mut Sink::standard_with_input(), yes, question)
+    }
+
+    /// Asks the one-line `question` through `sink`, as
+    /// [`Run::confirm_lines_to`] does. A line feed in it prints as `\n`.
+    ///
+    /// # Errors
+    ///
+    /// Returns the failures that [`Run::confirm_lines_to`] describes.
+    pub fn confirm_to<O: Write, E: Write, I: BufRead>(
+        &mut self,
+        sink: &mut Sink<O, E, I>,
+        yes: Yes,
+        question: &str,
+    ) -> Result<(), Error> {
+        self.confirm_lines_to(sink, yes, question)
     }
 
     /// Asks `question` through `sink` before the command changes anything,
@@ -63,7 +88,9 @@ impl Run {
     /// It returns `Ok` without asking when the caller passed `--yes`, or
     /// when the run is a dry run ([`Run::is_dry_run`]), which changes nothing.
     /// Otherwise, when the sink is interactive, it writes the question and
-    /// ` [y/N] ` to the sink's error writer and reads one line. The answer
+    /// ` [y/N] ` to the sink's error writer and reads one line. A question
+    /// is [`Lines`], so a string is one line and a list from [`Lines::new`]
+    /// is several. The answer
     /// `y` or `yes`, in any case and with any surrounding spaces, proceeds.
     ///
     /// A sink from [`Sink::new`] is never interactive, and the sink of
@@ -86,11 +113,11 @@ impl Run {
     ///   such as
     ///   `shelf books remove 2 --yes`. The recovery has no next step when a
     ///   typed word is not UTF-8.
-    pub fn confirm_to<O: Write, E: Write, I: BufRead>(
+    pub fn confirm_lines_to<O: Write, E: Write, I: BufRead>(
         &mut self,
         sink: &mut Sink<O, E, I>,
         yes: Yes,
-        question: &str,
+        question: impl Into<Lines>,
     ) -> Result<(), Error> {
         if yes.yes || self.dry_mode {
             return Ok(());
@@ -100,9 +127,7 @@ impl Run {
         }
         // A prompt that cannot be written or an answer that cannot be read
         // leaves no answer, which declines.
-        let (input, prompt) = sink.dialogue(Role::Message(Message::Prompt));
-        let _ = write!(prompt, "{question} [y/N] ");
-        let _ = prompt.flush();
+        let input = sink.ask(&Printable::question(&question.into()));
         let mut answer = String::new();
         let _ = input.read_line(&mut answer);
         let answer = answer.trim();

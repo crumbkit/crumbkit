@@ -1,11 +1,11 @@
 //! The text table that a result prints by default.
 
 use std::borrow::Cow;
-use std::cmp::Ordering;
 use std::io::{self, Write};
 
 use serde_json::Value;
 
+use crate::printable::{escaped, escaped_json};
 use crate::{Row, Style};
 
 mod fit;
@@ -292,90 +292,13 @@ pub(super) fn styles<'r, R: Row + 'r>(
 /// separators, U+2028 and U+2029, show as their escapes,
 /// such as `\n` or `\u{202e}`, so every row stays on one line in the order it
 /// was written. A number or a boolean shows in its JSON form, `null` or a
-/// missing field as `-`, and an array or an object as compact JSON.
+/// missing field as `-`, and an array or an object as compact JSON, with each
+/// of those characters as JSON's `\u` escape.
 pub(crate) fn cell(value: Option<&Value>) -> Cow<'_, str> {
     match value {
         None | Some(Value::Null) => Cow::Borrowed("-"),
-        Some(Value::String(text)) => escape_controls(text),
+        Some(Value::String(text)) => escaped(text),
         // `Value`'s `Display` writes compact JSON.
-        Some(other) => Cow::Owned(other.to_string()),
+        Some(other) => Cow::Owned(escaped_json(other.to_string())),
     }
 }
-
-/// Returns `text` with each control character, each Unicode format character,
-/// and U+2028 and U+2029, the line and paragraph separators, replaced by its
-/// `char::escape_default` form, such as `\n`, `\t`, `\u{1b}`, `\u{202e}` or
-/// `\u{2028}`. A control character is one of general category Cc, which
-/// `char::is_control` reports. A format character is one of general category
-/// Cf, such as a bidirectional override or a zero-width space, which can
-/// reorder or hide text at a terminal. Some terminals and viewers start a new
-/// line at a separator (ADR-0268). A string without any of them is
-/// borrowed unchanged, so it costs no allocation.
-pub(crate) fn escape_controls(text: &str) -> Cow<'_, str> {
-    if !text.chars().any(escaped) {
-        return Cow::Borrowed(text);
-    }
-    let mut escaped_text = String::with_capacity(text.len() + 1);
-    for character in text.chars() {
-        if escaped(character) {
-            escaped_text.extend(character.escape_default());
-        } else {
-            escaped_text.push(character);
-        }
-    }
-    Cow::Owned(escaped_text)
-}
-
-/// Reports whether `escape_controls` replaces `character` with its escape.
-pub(crate) fn escaped(character: char) -> bool {
-    character.is_control() || is_format(character) || matches!(character, '\u{2028}' | '\u{2029}')
-}
-
-/// Reports whether `character` is in Unicode general category Cf, a format
-/// character.
-fn is_format(character: char) -> bool {
-    let point = u32::from(character);
-    FORMAT
-        .binary_search_by(|&(first, last)| {
-            if last < point {
-                Ordering::Less
-            } else if first > point {
-                Ordering::Greater
-            } else {
-                Ordering::Equal
-            }
-        })
-        .is_ok()
-}
-
-/// The code-point ranges of general category Cf in Unicode 16.0, sorted, with
-/// the first and last code point of each range.
-///
-/// RUST-10: the standard library has no test for general category Cf, and a
-/// crate of Unicode tables would be a dependency for 21 ranges (ADR-0003).
-/// This table is updated by hand from `UnicodeData.txt` when a new Unicode
-/// version adds a format character. Until then, a format character added
-/// after Unicode 16.0 prints unescaped.
-const FORMAT: &[(u32, u32)] = &[
-    (0x00AD, 0x00AD),
-    (0x0600, 0x0605),
-    (0x061C, 0x061C),
-    (0x06DD, 0x06DD),
-    (0x070F, 0x070F),
-    (0x0890, 0x0891),
-    (0x08E2, 0x08E2),
-    (0x180E, 0x180E),
-    (0x200B, 0x200F),
-    (0x202A, 0x202E),
-    (0x2060, 0x2064),
-    (0x2066, 0x206F),
-    (0xFEFF, 0xFEFF),
-    (0xFFF9, 0xFFFB),
-    (0x110BD, 0x110BD),
-    (0x110CD, 0x110CD),
-    (0x13430, 0x1343F),
-    (0x1BCA0, 0x1BCA3),
-    (0x1D173, 0x1D17A),
-    (0xE0001, 0xE0001),
-    (0xE0020, 0xE007F),
-];

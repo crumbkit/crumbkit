@@ -140,3 +140,19 @@ fn a_bidirectional_override_in_a_label_shows_as_its_escape() {
         asked.shown
     );
 }
+
+#[test]
+fn the_menu_prints_the_characters_of_the_typed_words_as_a_table_cell_does() {
+    let choices = books(1);
+    let question = Question::new("shelf books 'Emma\nby Austen'", "ID", &choices);
+
+    let asked = ask(Menu::new(), &question, "1\n");
+
+    assert!(
+        asked
+            .shown
+            .starts_with("shelf books 'Emma\\nby Austen' needs ID\n"),
+        "{}",
+        asked.shown
+    );
+}

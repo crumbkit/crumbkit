@@ -26,7 +26,7 @@ mod help_word;
 mod lines;
 mod message;
 pub(crate) mod page;
-mod pick;
+pub(crate) mod pick;
 pub(crate) mod reach;
 mod refused;
 mod stop;

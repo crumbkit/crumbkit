@@ -7,10 +7,10 @@ use std::io;
 use super::Answer;
 use super::rerun::{self, Rerun};
 use crate::output::budget::{Over, OverBudget};
-use crate::output::table::escape_controls;
 use crate::output::{Run, layout, problems};
+use crate::printable::{Printable, escaped, escaped_json};
 use crate::row::problems::Marks;
-use crate::sink::role::{Deliver, Message, Role};
+use crate::sink::role::{Deliver, Message};
 use crate::{Code, Rows, codes};
 
 /// Delivers the rows of `value` to `sink` as the result in the text of a
@@ -20,7 +20,8 @@ use crate::{Code, Rows, codes};
 /// it wrote.
 ///
 /// Each row prints whole or not at all. A row prints its bytes unchanged,
-/// or one line of compact JSON with every field when it holds no bytes.
+/// or one line of compact JSON with every field, as a table cell shows JSON,
+/// when it holds no bytes.
 /// When the batch has more than one key, a header line `==> KEY <==`
 /// precedes each row, with the key's control characters, format characters and
 /// line and paragraph separators escaped,
@@ -65,10 +66,11 @@ pub(super) fn write<T: Rows>(
         let content = if let Some(bytes) = bytes_of(value, index) {
             Cow::Borrowed(bytes)
         } else {
-            let mut line = Vec::new();
-            layout::serialize(&mut line, row)?;
-            line.push(b'\n');
-            Cow::Owned(line)
+            let mut json = Vec::new();
+            layout::serialize(&mut json, row)?;
+            let mut line = escaped_json(String::from_utf8(json).map_err(io::Error::other)?);
+            line.push('\n');
+            Cow::Owned(line.into_bytes())
         };
         let separator = usize::from(!printed.is_empty());
         let cost = header
@@ -97,7 +99,7 @@ pub(super) fn write<T: Rows>(
         piece.extend_from_slice(header.as_bytes());
         piece.extend_from_slice(content);
     }
-    sink.deliver(Role::Result, &piece)?;
+    sink.result(&piece)?;
     // The caller's words are parsed again only when an answer is left out.
     let rerun = if value.left_out(stop).is_empty() {
         None
@@ -135,7 +137,7 @@ pub(super) fn write<T: Rows>(
 /// position in parentheses for a row pushed after the last key.
 pub(in crate::output) fn header(key: Option<&str>, position: usize) -> String {
     match key {
-        Some(key) => format!("==> {} <==\n", escape_controls(key)),
+        Some(key) => format!("==> {} <==\n", escaped(key)),
         None => format!("==> (index {position}) <==\n"),
     }
 }
@@ -173,16 +175,14 @@ fn left_out<T: Rows>(
 /// as one note. A note is the
 /// last thing to report, so a failure to deliver it goes unreported.
 fn write_notes<T: Rows>(sink: &mut dyn Deliver, value: &T, marks: Marks) {
-    let mut notes = Vec::new();
+    let mut notes = Printable::default();
     for note in problems::notes(marks, value.description()) {
-        notes.extend(note.as_bytes());
-        notes.push(b'\n');
+        notes.line(format_args!("{note}"));
     }
     if let Some(note) = value.note() {
-        notes.extend(note.as_bytes());
-        notes.push(b'\n');
+        notes.lines(note);
     }
     if !notes.is_empty() {
-        let _ = sink.deliver(Role::Message(Message::Note), &notes);
+        let _ = sink.message(Message::Note, &notes);
     }
 }

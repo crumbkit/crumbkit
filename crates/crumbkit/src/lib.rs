@@ -68,11 +68,13 @@ pub mod help;
 #[cfg(feature = "interrupt")]
 pub mod interrupt;
 mod lazy;
+mod lines;
 mod listing;
 mod output;
 mod page;
 mod parse;
 pub mod pick;
+mod printable;
 mod prose;
 pub mod queries;
 mod quoted;
@@ -111,6 +113,7 @@ pub use crate::failure::{AsFailure, Error, Failure, Recovery, Then};
 pub use crate::fetch::fetch_each;
 pub use crate::field::{Field, FieldValue};
 pub use crate::lazy::Lazy;
+pub use crate::lines::Lines;
 pub use crate::listing::{Listing, NoSummary, Total};
 pub use crate::output::{
     DryRun, JsonLayout, Room, Run, Streaming, ViewFlags, Yes, finish, finish_to, stream, stream_to,
@@ -128,6 +131,7 @@ pub use crate::pick::no_input::NoInput;
 // crumbkit-test reads a printed failure's steps through this type.
 #[doc(hidden)]
 pub use crate::output::failure::RecoveryStep;
+pub use crate::printable::escaped;
 pub use crate::prose::Prose;
 pub use crate::quoted::{Quoted, QuotedPath};
 pub use crate::row::{

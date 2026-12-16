@@ -9,6 +9,7 @@ use serde::ser::{SerializeMap, Serializer};
 
 use super::UNAVAILABLE;
 use crate::help::quote;
+use crate::printable::holds_escaped;
 use crate::{CallArg, CallTarget, FieldValue, Recovery, Then};
 
 /// A [`Recovery`] ready to print: a `Recovery::Run` or `Recovery::Terminal`
@@ -143,8 +144,12 @@ impl RecoveryStep {
     /// placeholder, each quoted for a POSIX shell when a shell would split
     /// or expand it, such as ``run `shelf books show 4 5 'Le Guin'` ``. When
     /// the field holds no value, the line names the call and the field.
-    pub(super) fn help(&self, fields: &[(String, FieldValue<'static>)]) -> Cow<'_, str> {
-        match self {
+    ///
+    /// It returns `None` when the command line holds a character that the
+    /// text escapes, because the escape would make it another command
+    /// (ADR-0271).
+    pub(super) fn help(&self, fields: &[(String, FieldValue<'static>)]) -> Option<Cow<'_, str>> {
+        let help = match self {
             Self::Run(call) => Cow::Owned(format!("run `{call}`")),
             Self::RunAll { call, field } => {
                 let values = fields
@@ -168,14 +173,21 @@ impl RecoveryStep {
             Self::After { repair, then } => {
                 let then = match **then {
                     Self::Retry => Cow::Borrowed("run the same command again"),
-                    _ => then.help(fields),
+                    _ => then.help(fields)?,
                 };
-                Cow::Owned(format!("{repair}, then {then}"))
+                return Some(Cow::Owned(format!("{repair}, then {then}")));
             }
-            Self::Hint(text) => Cow::Borrowed(text),
-            Self::None(reason) => Cow::Owned(format!("no next step: {reason}")),
-        }
+            Self::Hint(text) => return Some(Cow::Borrowed(text)),
+            Self::None(reason) => return Some(Cow::Owned(no_step(reason))),
+        };
+        (!holds_escaped(&help)).then_some(help)
     }
+}
+
+/// Returns the text of the `help:` line of a failure without a next step,
+/// for `reason`.
+pub(super) fn no_step(reason: &str) -> String {
+    format!("no next step: {reason}")
 }
 
 /// Returns the field that a `Call::all` argument of `call`, or the place of

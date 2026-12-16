@@ -1,7 +1,7 @@
 # ADR-0039. Effects, dry runs and confirmation
 
 - Date: 2026-10-12
-- Status: accepted
+- Status: amended by ADR-0271
 
 ## Context
 

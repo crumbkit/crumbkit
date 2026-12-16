@@ -8,7 +8,7 @@ use serde::Serialize;
 
 use super::Row;
 use super::problems::{self, Marks};
-use crate::{Call, Failure, Step};
+use crate::{Call, Failure, Lines, Step};
 
 /// A result that `crumbkit::finish` prints: one [`Row`], a `Vec` of rows, a
 /// [`Listing`](crate::Listing) or a [`Batch`](crate::Batch), which print as
@@ -114,17 +114,17 @@ pub trait Sealed {
         None
     }
 
-    /// Returns the line that the text output prints on standard error after
+    /// Returns the lines that the text output prints on standard error after
     /// the result and any footer, and before any failure. A `Listing`, a
     /// `Batch` and a `Prose` return one when the tool set it.
-    fn note(&self) -> Option<&str> {
+    fn note(&self) -> Option<&Lines> {
         None
     }
 
-    /// Returns the line that the text output prints on standard error after
+    /// Returns the lines that the text output prints on standard error after
     /// the note under `--long` only. Only a `Listing` returns one, when the
     /// tool set it (ADR-0139).
-    fn long_note(&self) -> Option<&str> {
+    fn long_note(&self) -> Option<&Lines> {
         None
     }
 

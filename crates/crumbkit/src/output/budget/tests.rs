@@ -5,6 +5,7 @@ use std::ffi::OsStr;
 use std::io::Write;
 
 use super::{Over, OverBudget, buffered, largest, lowered, write_cut_line};
+use crate::printable::Printable;
 
 #[test]
 fn the_budget_variable_lowers_the_budget_and_never_raises_it() {
@@ -65,38 +66,38 @@ fn the_search_returns_its_lowest_count_when_no_count_fits() {
 
 #[test]
 fn the_cut_line_of_a_listing_names_limit_and_of_a_list_only_fields() {
-    let mut listing = Vec::new();
-    let mut list = Vec::new();
+    let mut listing = Printable::default();
+    let mut list = Printable::default();
 
-    write_cut_line(&mut listing, 3, Some(50), Some("books"), None, 400, true).unwrap();
-    write_cut_line(&mut list, 3, Some(7), None, None, 400, false).unwrap();
+    write_cut_line(&mut listing, 3, Some(50), Some("books"), None, 400, true);
+    write_cut_line(&mut list, 3, Some(7), None, None, 400, false);
 
     assert_eq!(
-        String::from_utf8(listing).unwrap(),
+        listing.as_str(),
         "Showing 3 of 50 books, because output stops at 400 bytes. Ask for less with --limit or --fields.\n"
     );
     assert_eq!(
-        String::from_utf8(list).unwrap(),
+        list.as_str(),
         "Showing 3 of 7, because output stops at 400 bytes. Ask for less with --fields.\n"
     );
 }
 
 #[test]
 fn the_cut_line_of_a_listing_without_a_total_names_one_row_with_the_singular() {
-    let mut line = Vec::new();
+    let mut line = Printable::default();
 
-    write_cut_line(&mut line, 1, None, Some("books"), Some("book"), 400, true).unwrap();
+    write_cut_line(&mut line, 1, None, Some("books"), Some("book"), 400, true);
 
     assert_eq!(
-        String::from_utf8(line).unwrap(),
+        line.as_str(),
         "Showing 1 book, because output stops at 400 bytes. Ask for less with --limit or --fields.\n"
     );
 }
 
 #[test]
 fn a_budget_of_1_is_named_as_1_byte_in_the_cut_line_and_in_each_over_budget_message() {
-    let mut line = Vec::new();
-    write_cut_line(&mut line, 0, Some(5), Some("books"), None, 1, true).unwrap();
+    let mut line = Printable::default();
+    write_cut_line(&mut line, 0, Some(5), Some("books"), None, 1, true);
     let message = |over: Over| {
         let code = crate::codes::OUTPUT_OVER_BUDGET;
         OverBudget {
@@ -114,7 +115,7 @@ fn a_budget_of_1_is_named_as_1_byte_in_the_cut_line_and_in_each_over_budget_mess
     };
 
     assert_eq!(
-        String::from_utf8(line).unwrap(),
+        line.as_str(),
         "Showing 0 of 5 books, because output stops at 1 byte. Ask for less with --limit or --fields.\n"
     );
     assert_eq!(
