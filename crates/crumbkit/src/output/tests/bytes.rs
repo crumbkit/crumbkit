@@ -88,6 +88,23 @@ fn json_holds_utf8_bytes_as_text_under_data() {
 }
 
 #[test]
+fn bytes_keep_a_line_and_a_paragraph_separator_in_text_and_json() {
+    let bytes = || Bytes::from("one\u{2028}two\u{2029}".to_owned());
+
+    let text = finish_with(&[], bytes());
+    let json = finish_with(&["--json"], bytes());
+
+    assert_eq!(
+        String::from_utf8(text.out).unwrap(),
+        "one\u{2028}two\u{2029}"
+    );
+    assert_eq!(
+        String::from_utf8(json.out).unwrap(),
+        "{\"schema\":\"files/file/v1\",\"data\":{\"text\":\"one\u{2028}two\u{2029}\"}}\n"
+    );
+}
+
+#[test]
 fn json_holds_bytes_that_are_not_utf8_as_base64_under_data() {
     let finished = finish_with(&["--json"], Bytes::new(vec![0x89, 0x50, 0x4e, 0x47]));
 

@@ -1,7 +1,7 @@
 # ADR-0114. Format characters are escaped
 
 - Date: 2026-10-20
-- Status: accepted
+- Status: amended by ADR-0268
 - Supersedes: ADR-0016, which it amends
 
 ## Context

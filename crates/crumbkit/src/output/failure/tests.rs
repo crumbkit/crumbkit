@@ -15,6 +15,7 @@ use crate::{
 mod after;
 mod alternatives;
 mod causes;
+mod escapes;
 mod fields;
 mod program;
 mod roles;
@@ -307,46 +308,6 @@ fn a_url_prints_after_the_code() {
         finished
             .err
             .ends_with("  code:  solar::planets::not_found\n  url:   https://example.com/vulcan\n"),
-        "{}",
-        finished.err
-    );
-}
-
-#[test]
-fn a_control_character_in_a_value_prints_as_its_escape() {
-    let failure = Missing {
-        message: "no planet\nVulcan",
-        cause: Some(Cause {
-            message: "tab\there",
-            source: None,
-        }),
-        ..missing(Recovery::Hint("\u{1b}[1mlook\u{1b}[0m".to_owned()))
-    };
-
-    let finished = fail_with(&[], failure);
-
-    let expected = "\
-error: no planet\\nVulcan
-  cause: tab\\there
-  help:  \\u{1b}[1mlook\\u{1b}[0m
-  code:  solar::planets::not_found
-";
-    assert_eq!(finished.err, expected);
-}
-
-#[test]
-fn a_format_character_in_a_failure_message_prints_as_its_escape() {
-    let failure = Missing {
-        message: "no planet \u{202e}nacluV",
-        ..missing(Recovery::Retry)
-    };
-
-    let finished = fail_with(&[], failure);
-
-    assert!(
-        finished
-            .err
-            .starts_with("error: no planet \\u{202e}nacluV\n"),
         "{}",
         finished.err
     );

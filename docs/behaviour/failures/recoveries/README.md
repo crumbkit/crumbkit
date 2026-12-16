@@ -41,7 +41,8 @@ argument quoted as `Step::run` quotes it, and JSON holds
 `{"kind":"program","program":"git","args":["status"],"run":"git status"}`, so
 a program that reads the failure can tell a command of another tool from
 advice. `run` is the quoted line, so a reader does not quote it again. An
-argument with a control or format character makes the recovery print as `None`
+argument with a control character, a format character or a line or paragraph
+separator, U+2028 or U+2029, makes the recovery print as `None`
 with the reason that the suggested command is not available, and a debug
 build warns. crumbkit does not check that the program exists or accepts the
 arguments, and `check_recoveries` reports the step without running it
@@ -74,4 +75,4 @@ because the check cannot make the repair, so the report writes `fails with
 <code>, as before the repair` and the branch ends. Any other code continues the
 chain.
 
-Why: ADR-0001, ADR-0252, ADR-0253.
+Why: ADR-0001, ADR-0252, ADR-0253, ADR-0268.

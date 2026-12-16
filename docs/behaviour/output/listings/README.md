@@ -32,7 +32,8 @@ summary prints its `Display` above the table on standard output, and the
 JSON document holds it under `summary`. Each line feed in the text ends a
 line, so a summary can print several lines, such as a few counts, and a
 final line feed adds no empty line. Each line escapes its other control
-characters and its Unicode format characters as a table cell does, so `\t`
+characters, its Unicode format characters and the line and paragraph
+separators, U+2028 and U+2029, as a table cell does, so `\t`
 and `\u{1b}` print as those escapes. A summary whose `Display` writes no
 text prints no line, so the header is the first line, and the JSON
 document still holds it. A summary that writes only spaces still prints
@@ -51,7 +52,7 @@ A [batch and a prose result](../shapes/README.md) carry the tool's note in
 the same way, through `Batch::note` and `Prose::note`, and it prints in the
 same place in this order. A list of rows, such as a `Vec`, has no note.
 
-Why: ADR-0016, ADR-0050, ADR-0077, ADR-0142, ADR-0158.
+Why: ADR-0016, ADR-0050, ADR-0077, ADR-0142, ADR-0158, ADR-0268.
 
 ## A listing with no rows
 
@@ -378,10 +379,11 @@ Next: Commit the shelf, then list the books.
   letters, digits, `-`, `_`, `.` and `+` starting with a letter or a
   digit. Each argument prints as a literal word, quoted for a POSIX shell
   when it would be split or expanded. A step with an argument that holds
-  a control character or a Unicode format character is left out whole.
+  a control character, a Unicode format character or a line or paragraph
+  separator, U+2028 or U+2029, is left out whole.
 - A step without commands prints its `Next:` line alone.
 
-Why: ADR-0155, ADR-0207.
+Why: ADR-0155, ADR-0207, ADR-0268.
 
 ## Next steps in JSON
 
@@ -397,8 +399,8 @@ another program's, holding the line that the text prints. shelf's
 ```
 
 - A step that the text leaves out, because a call does not resolve or an
-  argument holds a control character or a Unicode format character, is left
-  out of `next` too.
+  argument holds a control character, a Unicode format character or a line or
+  paragraph separator, is left out of `next` too.
 - A step without commands holds `"commands": []`.
 - A document whose listing has no step left holds no `next` key.
 - A listing that the output budget cuts keeps the same `next`, as its text
@@ -407,4 +409,4 @@ another program's, holding the line that the text prints. shelf's
 - Every listing's JSON Schema has the optional `next` property, and the
   documents keep their `v1` ids.
 
-Why: ADR-0167, ADR-0207.
+Why: ADR-0167, ADR-0207, ADR-0268.

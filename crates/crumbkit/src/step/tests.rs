@@ -38,8 +38,14 @@ fn a_program_command_renders_its_name_and_quotes_each_argument_for_a_shell() {
 }
 
 #[test]
-fn a_program_command_with_a_control_or_format_character_in_an_argument_renders_nothing() {
-    for arg in ["a\nb", "\u{1b}[31m", "\u{202e}txt"] {
+fn a_program_command_with_a_control_format_or_separator_character_in_an_argument_renders_nothing() {
+    for arg in [
+        "a\nb",
+        "\u{1b}[31m",
+        "\u{202e}txt",
+        "a\u{2028}b",
+        "a\u{2029}b",
+    ] {
         let line = super::program_line(GIT, &["commit".to_owned(), arg.to_owned()]);
 
         assert_eq!(line, None, "{arg:?}");

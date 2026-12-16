@@ -382,8 +382,9 @@ pub enum Recovery {
     /// `crumbkit::finish` prints it on the `help:` line as the program's
     /// name followed by each argument, quoted as [`crate::Step::run`] quotes
     /// them, and the JSON failure document holds it as a step of kind
-    /// `program`. An argument with a control character or a Unicode format
-    /// character makes the failure print as `None` with the reason `the
+    /// `program`. An argument with a control character, a Unicode format
+    /// character, or U+2028 or U+2029, the line and paragraph separators,
+    /// makes the failure print as `None` with the reason `the
     /// suggested command is not available`, because such a character would
     /// reach the terminal unescaped. crumbkit does not check that the
     /// program exists or accepts the arguments.

@@ -17,8 +17,9 @@ use std::fmt;
 ///
 /// The function returns the line without a line feed, or `None` when the
 /// row has none. crumbkit escapes each control character of the line, such
-/// as a line feed as `\n`, and each Unicode format character, such as a
-/// bidirectional override as `\u{202e}`. It ends the line with a line feed,
+/// as a line feed as `\n`, each Unicode format character, such as a
+/// bidirectional override as `\u{202e}`, and U+2028 and U+2029, the line and
+/// paragraph separators. It ends the line with a line feed,
 /// so each row stays one line and shows its text in the order it was
 /// written. A row whose function returns `None` prints as one line of
 /// compact JSON with every field.

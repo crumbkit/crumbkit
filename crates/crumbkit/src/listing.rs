@@ -208,8 +208,9 @@ impl<R: Row, S> Listing<R, S> {
     /// Each line feed that the `Display` writes ends a line, so a summary
     /// can print several lines above the table, such as a few counts. A
     /// final line feed adds no empty line. Each line escapes its other
-    /// control characters, such as a tab or an escape, and its Unicode
-    /// format characters, as a table cell escapes them (ADR-0158). The
+    /// control characters, such as a tab or an escape, its Unicode format
+    /// characters, and U+2028 and U+2029, the line and paragraph separators,
+    /// as a table cell escapes them (ADR-0158). The
     /// output budget counts every summary line.
     ///
     /// When the summary's `Display` writes no text, the text output prints

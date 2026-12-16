@@ -158,9 +158,10 @@ impl Step {
     ///
     /// Each argument prints as a literal word. A placeholder such as
     /// `<VERSION>` prints quoted, because crumbkit cannot know the other
-    /// program's usage. When an argument holds a control character or a
-    /// Unicode format character, such as a line feed, an escape or a
-    /// bidirectional override, the whole step is left out, as for a call
+    /// program's usage. When an argument holds a control character, such
+    /// as a line feed or an escape, a Unicode format character, such as a
+    /// bidirectional override, or U+2028 or U+2029, the line and paragraph
+    /// separators, the whole step is left out, as for a call
     /// that does not resolve, because such a character would reach the
     /// terminal unescaped.
     #[must_use]
