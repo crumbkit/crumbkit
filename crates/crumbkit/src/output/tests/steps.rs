@@ -177,6 +177,25 @@ fn a_step_whose_argument_holds_a_control_character_is_left_out_whole_and_json_ha
 }
 
 #[test]
+fn a_step_whose_argument_holds_a_separator_is_left_out_in_text_and_json_as_for_a_zero_width_space()
+{
+    let plain_text = finish_with(&[], PLANET_LISTING, two_of_eight());
+    let plain_json = finish_with(&["--json"], PLANET_LISTING, two_of_eight());
+
+    for argument in ["a\u{200b}b", "a\u{2028}b", "a\u{2029}b"] {
+        let step = Step::new("Commit the planets.").run(GIT, ["commit", "-m", argument]);
+        let listing = || two_of_eight().step(step.clone());
+
+        let text = finish_with(&[], PLANET_LISTING, listing());
+        let json = finish_with(&["--json"], PLANET_LISTING, listing());
+
+        assert_eq!(text.out, plain_text.out, "{argument:?}");
+        assert_eq!(text.err, plain_text.err, "{argument:?}");
+        assert_eq!(json.out, plain_json.out, "{argument:?}");
+    }
+}
+
+#[test]
 fn steps_print_before_the_dry_run_line() {
     let mut output = parse_against(Cli::command(), &[]);
     output.dry_mode = true;

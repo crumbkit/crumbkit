@@ -323,6 +323,16 @@ fn a_bidirectional_override_in_a_cell_prints_as_its_unicode_escape() {
 }
 
 #[test]
+fn a_line_or_paragraph_separator_in_a_cell_prints_as_its_unicode_escape() {
+    let rows = [json!({"note": "one\u{2028}two\u{2029}three"})];
+
+    assert_eq!(
+        table(&["note"], &rows),
+        "NOTE\none\\u{2028}two\\u{2029}three\n"
+    );
+}
+
+#[test]
 fn a_soft_hyphen_prints_as_its_unicode_escape() {
     assert_eq!(escape_controls("co\u{ad}operate"), "co\\u{ad}operate");
 }
@@ -385,10 +395,11 @@ const COLUMNS: [&str; 3] = ["id", "title", "note"];
 /// Generates the text of one cell: up to six characters drawn from lowercase
 /// letters, a space, every C0 and C1 control character and DEL, `é` (two bytes
 /// in UTF-8), `界` (a CJK character that a terminal shows two columns wide),
-/// `🦀` (four bytes in UTF-8), U+0301, a combining accent, and the format
+/// `🦀` (four bytes in UTF-8), U+0301, a combining accent, the format
 /// characters U+200B, a zero-width space, and U+202E, a right-to-left
-/// override. The empty string is one of the texts.
-const CELL_TEXT: &str = r"[a-z \x00-\x1f\x7f-\x9fé界🦀\u{301}\u{200b}\u{202e}]{0,6}";
+/// override, and the line and paragraph separators, U+2028 and U+2029. The empty string is one of the texts.
+const CELL_TEXT: &str =
+    r"[a-z \x00-\x1f\x7f-\x9fé界🦀\u{301}\u{200b}\u{202e}\u{2028}\u{2029}]{0,6}";
 
 /// Generates up to five rows of three cells.
 fn rows() -> impl Strategy<Value = Vec<[String; 3]>> {
@@ -415,14 +426,14 @@ proptest! {
     /// and `🦀` two columns wide and U+0301 zero wide, so a table holding them
     /// misaligns on screen, which `write` documents.
     #[test]
-    fn a_table_has_one_line_per_row_without_raw_control_or_format_characters_and_aligned_columns(
+    fn a_table_has_one_line_per_row_without_raw_control_format_or_separator_characters_and_aligned_columns(
         rows in rows(),
     ) {
         let printed = table(&COLUMNS, &values(&rows));
 
         // The cells as the table shows them, header first: the column names
-        // in upper case, and each string with its control and format
-        // characters escaped.
+        // in upper case, and each string with its control characters,
+        // format characters and separators escaped.
         let mut lines = vec![COLUMNS.map(str::to_uppercase)];
         for row in &rows {
             lines.push(row.clone().map(|text| escape_controls(&text).into_owned()));
@@ -443,7 +454,9 @@ proptest! {
             prop_assert!(
                 !printed_line
                     .chars()
-                    .any(|character| character.is_control() || is_format(character)),
+                    .any(|character| character.is_control()
+                        || is_format(character)
+                        || matches!(character, '\u{2028}' | '\u{2029}')),
                 "{printed_line:?}"
             );
 

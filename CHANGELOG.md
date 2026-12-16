@@ -5,6 +5,15 @@ format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+### Fixed
+
+- crumbkit: text output prints U+2028 and U+2029, the line and paragraph
+  separators, as `\u{2028}` and `\u{2029}` wherever it escapes a format
+  character, such as in a table cell or a failure's message.
+- crumbkit: JSON strings, prose results and bytes keep both characters. A step
+  or a recovery that runs another program gives no command when an argument
+  holds one of them, in text and in JSON (ADR-0268).
+
 ## [0.6.10](https://github.com/crumbkit/crumbkit/compare/v0.6.9...v0.6.10) - 2026-12-14
 ### Added
 

@@ -288,7 +288,8 @@ pub(super) fn styles<'r, R: Row + 'r>(
 }
 
 /// Returns the text of one cell. A string shows as it is, except that each
-/// control character and each Unicode format character shows as its escape,
+/// control character, each Unicode format character and the line and paragraph
+/// separators, U+2028 and U+2029, show as their escapes,
 /// such as `\n` or `\u{202e}`, so every row stays on one line in the order it
 /// was written. A number or a boolean shows in its JSON form, `null` or a
 /// missing field as `-`, and an array or an object as compact JSON.
@@ -301,12 +302,14 @@ pub(crate) fn cell(value: Option<&Value>) -> Cow<'_, str> {
     }
 }
 
-/// Returns `text` with each control character and each Unicode format
-/// character replaced by its `char::escape_default` form, such as `\n`, `\t`,
-/// `\u{1b}` or `\u{202e}`. A control character is one of general category Cc,
-/// which `char::is_control` reports. A format character is one of general
-/// category Cf, such as a bidirectional override or a zero-width space, which
-/// can reorder or hide text at a terminal. A string without either is
+/// Returns `text` with each control character, each Unicode format character,
+/// and U+2028 and U+2029, the line and paragraph separators, replaced by its
+/// `char::escape_default` form, such as `\n`, `\t`, `\u{1b}`, `\u{202e}` or
+/// `\u{2028}`. A control character is one of general category Cc, which
+/// `char::is_control` reports. A format character is one of general category
+/// Cf, such as a bidirectional override or a zero-width space, which can
+/// reorder or hide text at a terminal. Some terminals and viewers start a new
+/// line at a separator (ADR-0268). A string without any of them is
 /// borrowed unchanged, so it costs no allocation.
 pub(crate) fn escape_controls(text: &str) -> Cow<'_, str> {
     if !text.chars().any(escaped) {
@@ -325,7 +328,7 @@ pub(crate) fn escape_controls(text: &str) -> Cow<'_, str> {
 
 /// Reports whether `escape_controls` replaces `character` with its escape.
 pub(crate) fn escaped(character: char) -> bool {
-    character.is_control() || is_format(character)
+    character.is_control() || is_format(character) || matches!(character, '\u{2028}' | '\u{2029}')
 }
 
 /// Reports whether `character` is in Unicode general category Cf, a format

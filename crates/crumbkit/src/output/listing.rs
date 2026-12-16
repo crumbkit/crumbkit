@@ -158,7 +158,8 @@ pub(super) fn next_steps<'a, T: Rows>(
 /// Returns the lines of `summary`, the text of a summary's `Display`, as the
 /// text prints them above the table (ADR-0158). Each line feed ends a line,
 /// and a final line feed ends the last line without adding an empty one.
-/// Each other control character and each Unicode format character is
+/// Each other control character, each Unicode format character and each line
+/// or paragraph separator is
 /// escaped as a table cell escapes it, and each line ends with a line feed.
 /// A summary with nothing to escape is returned with at most a line feed
 /// added, so it allocates no second string.

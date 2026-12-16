@@ -68,6 +68,26 @@ fn a_text_line_with_a_zero_width_space_prints_it_escaped() {
 }
 
 #[test]
+fn a_text_line_with_a_line_or_paragraph_separator_prints_it_escaped() {
+    let finished = finish_with(&[], LINKS, vec![link("a\u{2028}b", "c\u{2029}d")]);
+
+    assert_eq!(finished.out, "a\\u{2028}b -> c\\u{2029}d\n");
+}
+
+#[test]
+fn the_json_of_a_row_keeps_a_line_and_a_paragraph_separator() {
+    let finished = finish_with(&["--json"], LINKS, vec![link("a\u{2028}b", "c\u{2029}d")]);
+
+    assert!(
+        finished
+            .out
+            .contains("{\"pointer\":\"a\u{2028}b\",\"target\":\"c\u{2029}d\"}"),
+        "{}",
+        finished.out
+    );
+}
+
+#[test]
 fn a_row_without_a_text_line_prints_as_one_line_of_compact_json_with_every_field() {
     let unlinked = Link {
         pointer: "e".to_owned(),
