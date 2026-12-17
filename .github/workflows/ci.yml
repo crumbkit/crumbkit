@@ -81,7 +81,7 @@ jobs:
       # install-action runs before rust-cache, so the cache leaves out the
       # tool binaries that install-action downloads on every run. The pins
       # are the shared lane's.
-      - uses: taiki-e/install-action@ba5e746c23a7afe3397118297613968c6e2d46e6 # v2.90.16
+      - uses: taiki-e/install-action@b1bff72f9b577aab3eca17ec2d85fb5926c2c457 # v2.90.19
         with:
           tool: cargo-nextest@0.9.140
           fallback: none
@@ -141,7 +141,7 @@ jobs:
       # rust-toolchain.toml pins.
       - run: rustup toolchain install
       # The cargo-hack pin is the shared lane's.
-      - uses: taiki-e/install-action@ba5e746c23a7afe3397118297613968c6e2d46e6 # v2.90.16
+      - uses: taiki-e/install-action@b1bff72f9b577aab3eca17ec2d85fb5926c2c457 # v2.90.19
         with:
           tool: cargo-hack@0.6.46
           fallback: none
@@ -227,7 +227,7 @@ jobs:
       # The image includes rustup, which installs the toolchain that
       # rust-toolchain.toml pins.
       - run: rustup toolchain install
-      - uses: taiki-e/install-action@ba5e746c23a7afe3397118297613968c6e2d46e6 # v2.90.16
+      - uses: taiki-e/install-action@b1bff72f9b577aab3eca17ec2d85fb5926c2c457 # v2.90.19
         with:
           tool: cargo-nextest@0.9.140
           fallback: none
