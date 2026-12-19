@@ -6,6 +6,8 @@ the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.6.12](https://github.com/crumbkit/crumbkit/compare/v0.6.11...v0.6.12) - 2026-12-19
+
 ### Added
 
 - crumbkit-usage: Setting `CRUMBKIT_USAGE_LOG` to `off`, `0` or any value
