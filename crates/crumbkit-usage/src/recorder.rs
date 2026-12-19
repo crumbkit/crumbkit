@@ -43,7 +43,11 @@ thread_local! {
     static CHANGING: Cell<bool> = const { Cell::new(false) };
 }
 
-/// Whether the signal thread has taken SIGINT.
+/// Whether the signal thread has taken SIGINT, SIGTERM or both. On Unix it
+/// leaves out one that the process started with ignored, so a tool started
+/// with SIGINT ignored sets this flag when the thread takes SIGTERM alone.
+/// The flag then still tells a child hand-over to install no SIGINT
+/// handler, so SIGINT stays ignored.
 static LISTENS: AtomicBool = AtomicBool::new(false);
 
 /// The most tolerated codes that one line holds. A run that reports more
@@ -305,7 +309,8 @@ pub(super) fn ids() -> Option<TraceIds> {
     ))
 }
 
-/// Reports whether the signal thread has taken SIGINT.
+/// Reports whether the signal thread has taken SIGINT, SIGTERM or both, as
+/// [`LISTENS`] describes.
 pub(super) fn listens() -> bool {
     LISTENS.load(Ordering::SeqCst)
 }

@@ -254,24 +254,11 @@ fn the_slow_change_test_s_child_raises_sigterm_inside_a_change_that_sleeps() {
 #[test]
 fn a_tool_started_with_sigint_ignored_survives_sigint_and_writes_its_line_at_the_end() {
     let state = TempDir::new("sigint-ignored");
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "the test runs this test binary again under sh, which ignores SIGINT"
-    )]
-    let mut child = std::process::Command::new("sh");
-    child
-        .args(["-c", "trap '' INT; exec \"$0\" \"$@\""])
-        .arg(std::env::current_exe().unwrap())
-        .args([
-            "--exact",
-            "recorder::tests::processes::unix::the_sigint_ignored_test_s_child_raises_sigint",
-        ])
-        .env_remove(SWITCH)
-        .env(CHILD, "1")
-        .env("XDG_STATE_HOME", state.path());
-    std::os::unix::process::CommandExt::process_group(&mut child, 0);
 
-    let status = child.status().unwrap();
+    let status = run_with_sigint_ignored(
+        "recorder::tests::processes::unix::the_sigint_ignored_test_s_child_raises_sigint",
+        &state,
+    );
 
     assert_eq!(status.code(), Some(0), "the tool ended with {status:?}");
     let lines = log_lines(&state, "patient");
@@ -296,4 +283,51 @@ fn the_sigint_ignored_test_s_child_raises_sigint() {
     signal_hook::low_level::raise(signal_hook::consts::SIGINT).unwrap();
     std::thread::sleep(Duration::from_millis(200));
     drop(log);
+}
+
+#[test]
+fn a_tool_started_with_sigint_ignored_still_tells_a_hand_over_that_the_log_handles_interrupts() {
+    let state = TempDir::new("sigint-ignored-listens");
+
+    let status = run_with_sigint_ignored(
+        "recorder::tests::processes::unix::the_listens_test_s_child_reads_what_the_log_took",
+        &state,
+    );
+
+    assert_eq!(status.code(), Some(0), "the child ended with {status:?}");
+}
+
+/// Runs only as the child of the listens test, which starts it with SIGINT
+/// ignored. The log's thread takes SIGTERM alone, and the observer still
+/// answers that it handles interrupts, so a hand-over leaves SIGINT ignored.
+#[test]
+fn the_listens_test_s_child_reads_what_the_log_took() {
+    if !is_child() {
+        return;
+    }
+    let _log = start();
+    assert!(crumbkit_signal::is_ignored(signal_hook::consts::SIGINT));
+    assert!(!crumbkit_signal::is_ignored(signal_hook::consts::SIGTERM));
+    assert!(crate::recorder::listens());
+    assert!(crumbkit::events::handles_interrupt());
+}
+
+/// Runs the test `name` of this test binary as a child under sh, which
+/// ignores SIGINT before it runs the binary, with the log's state in
+/// `state`, and returns how the child ended.
+fn run_with_sigint_ignored(name: &str, state: &TempDir) -> std::process::ExitStatus {
+    #[expect(
+        clippy::disallowed_methods,
+        reason = "the test runs this test binary again under sh, which ignores SIGINT"
+    )]
+    let mut child = std::process::Command::new("sh");
+    child
+        .args(["-c", "trap '' INT; exec \"$0\" \"$@\""])
+        .arg(std::env::current_exe().unwrap())
+        .args(["--exact", name])
+        .env_remove(SWITCH)
+        .env(CHILD, "1")
+        .env("XDG_STATE_HOME", state.path());
+    std::os::unix::process::CommandExt::process_group(&mut child, 0);
+    child.status().unwrap()
 }
