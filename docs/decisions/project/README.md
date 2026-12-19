@@ -12,7 +12,6 @@ chain and releases, documentation, and the repository layout.
 ## Children
 
 - [ADR-0003. Dependencies and MSRV](0003-dependency-policy.md)
-- [ADR-0009. Lints](0009-lints-and-warnings.md)
 - [ADR-0010. Standards and xtask](0010-standards-and-xtask.md)
 - [ADR-0011. CI lanes](0011-ci-lanes-and-timing.md)
 - [ADR-0012. Supply chain and releases](0012-supply-chain-and-releases.md)
@@ -25,3 +24,4 @@ chain and releases, documentation, and the repository layout.
 - [ADR-0260. Pull requests run the shared Rust lane](0260-pull-requests-run-the-shared-rust-lane.md)
 - [ADR-0261. crumbkit's job runs the library checks](0261-crumbkits-job-runs-the-library-checks.md)
 - [ADR-0270. CI jobs](ci-jobs/README.md)
+- [ADR-0274. Lints](lints/README.md)

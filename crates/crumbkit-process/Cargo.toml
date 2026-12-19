@@ -28,6 +28,9 @@ rustix = { workspace = true, features = ["std", "process", "event"] }
 # `iterator` feature gives `Signals`, and `low_level` gives the default
 # action. crumbkit-usage and crumbkit-child already use it.
 signal-hook = { workspace = true, features = ["iterator"], optional = true }
+# crumbkit-signal tells the `forward` feature which of the three signals the
+# tool started with ignored, so the forwarder leaves those alone (ADR-0273).
+crumbkit-signal = { workspace = true, optional = true }
 
 [target.'cfg(windows)'.dependencies]
 # process-wrap runs the child in a job object, so ending the job ends the
@@ -38,7 +41,7 @@ process-wrap = { workspace = true, features = ["std", "job-object"] }
 [features]
 # Stops every live child group when the tool receives SIGINT, SIGTERM or
 # SIGHUP, on Unix only (ADR-0171, ADR-0172). Off by default.
-forward = ["dep:signal-hook"]
+forward = ["dep:signal-hook", "dep:crumbkit-signal"]
 
 [package.metadata.docs.rs]
 all-features = true

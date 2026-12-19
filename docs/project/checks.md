@@ -10,9 +10,10 @@ job runs each check.
 - `[workspace.lints]` sets every lint except `unsafe_code` to warn, and CI
   turns each warning into a failure through `CARGO_BUILD_WARNINGS=deny`
   (RUST-1), because a warning left in the build hides the next one.
-- rustc's `unsafe_code` lint is forbidden (RUST-2), because crumbkit needs
-  no `unsafe` and forbidding it rules out memory-safety bugs in crumbkit's
-  own code.
+- rustc's `unsafe_code` lint is forbidden (RUST-2), because forbidding it
+  rules out memory-safety bugs in crumbkit's own code. The exception is
+  crumbkit-signal, whose lint tables copy `[workspace.lints]` with
+  `unsafe_code` at `deny`, for its one read-only `sigaction` call.
 - A suppressed lint carries `#[expect]` and a reason (RUST-3). The reason
   records why, and `#[expect]` warns when the lint stops firing.
 - `clippy.toml` confines each effect to the module that owns it (RUST-4),
@@ -21,7 +22,7 @@ job runs each check.
 - `rust-toolchain.toml` pins the stable toolchain (RUST-9), so a new clippy
   release never fails an unrelated change.
 
-Why: ADR-0009.
+Why: ADR-0009, ADR-0273.
 
 ## Repository checks
 
@@ -33,7 +34,11 @@ calls each one. xtask parses its arguments with clap. Its rustdoc in
   agent can read each `.rs` file whole. It lists files with `git ls-files`, including untracked files
   that are not ignored. It also runs the docs checks and the docs trailer
   check of DOCS-7, which reads the commit messages after the merge base
-  with `origin/main`.
+  with `origin/main`. Its unsafe scope check fails when the workspace's
+  `unsafe_code` lint is not `forbid`, when a package other than
+  crumbkit-signal lacks `[lints]` with `workspace = true`, or when
+  crumbkit-signal's lint tables differ from `[workspace.lints]` in more
+  than their three allowed entries (ADR-0273).
 - `cargo xtask check docs` runs only the docs checks: the directory word
   limit of DOCS-2, so each directory of the docs tree can be read in one
   sitting, the record checks of DOCS-3, and the frozen record check of

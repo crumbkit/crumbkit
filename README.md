@@ -10,7 +10,7 @@ your own `main`, and you adopt only the parts you want.
 
 ## Crates
 
-The twelve crates share one version, and their API
+The thirteen crates share one version, and their API
 reference is on [docs.rs](https://docs.rs/crumbkit). The crumbkit crate README's
 [Adding it](crates/crumbkit/README.md#adding-it) section shows the
 dependencies that a tool needs.
@@ -34,6 +34,8 @@ dependencies that a tool needs.
 - [crumbkit-durable](crates/crumbkit-durable/README.md) replaces a file
   atomically, so a crash never leaves part of it written, and locks a lock
   file.
+- [crumbkit-signal](crates/crumbkit-signal/README.md) tells whether the
+  process ignores a signal, and holds crumbkit's only unsafe code.
 - [crumbkit-client](crates/crumbkit-client/README.md) reads another
   crumbkit tool's JSON output and failure document into typed results.
 - [crumbkit-markdown](crates/crumbkit-markdown/README.md) writes a Markdown

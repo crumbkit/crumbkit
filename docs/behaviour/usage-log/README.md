@@ -272,14 +272,14 @@ default effect, so the process ends as it would have without the log.
   [`recorder.rs`](../../../crates/crumbkit-usage/src/recorder.rs) states it
   as 500 ms, which is also the longest a person who presses Ctrl-C waits for
   the tool to end.
-- A process that started with SIGINT or SIGTERM ignored ends on that signal
-  once the log has started, such as a background job of a non-interactive
-  shell, which starts with SIGINT ignored. crumbkit forbids unsafe code,
-  and reading a signal's current action needs `sigaction`, which is unsafe.
+- The thread leaves alone SIGINT or SIGTERM when the process started with
+  it ignored, such as SIGINT in a background job of a non-interactive
+  shell, so the signal stays ignored and the line is written when the run
+  ends.
 - SIGHUP is left alone, so a run under `nohup` behaves as it would without
   the log.
 
-Why: ADR-0029.
+Why: ADR-0029, ADR-0273.
 
 ## Signals on Windows
 

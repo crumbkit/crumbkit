@@ -1,0 +1,51 @@
+[package]
+name = "crumbkit-signal"
+description = "Tells whether the process ignores a signal, such as SIGHUP under nohup, without changing it"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+readme = "README.md"
+keywords = ["signal", "sigaction", "nohup", "unix"]
+categories = ["os::unix-apis"]
+include = ["src/**/*.rs", "README.md", "LICENSE-APACHE", "LICENSE-MIT"]
+
+# The crate holds crumbkit's only unsafe code, one read-only `sigaction` call
+# (ADR-0273). It depends on no other crumbkit crate.
+
+# libc declares `sigaction`, which reads a signal's disposition. No safe crate
+# reads one without installing a handler. It is already in the lock file
+# through signal-hook.
+[target.'cfg(unix)'.dependencies]
+libc = { workspace = true }
+
+# These tables copy `[workspace.lints]`, because a crate cannot change one
+# inherited lint. They differ in three entries, which `cargo xtask check`
+# allows and no others (ADR-0273): `unsafe_code` is `deny`, so the one
+# function can expect it, and clippy's `undocumented_unsafe_blocks` and
+# `multiple_unsafe_ops_per_block` are added.
+[lints.rust]
+unsafe_code = "deny"
+missing_docs = "warn"
+unreachable_pub = "warn"
+unused_qualifications = "warn"
+rust_2018_idioms = { level = "warn", priority = -1 }
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+pedantic = { level = "warn", priority = -1 }
+cargo = { level = "warn", priority = -1 }
+allow_attributes = "warn"
+allow_attributes_without_reason = "warn"
+unwrap_used = "warn"
+expect_used = "warn"
+panic = "warn"
+todo = "warn"
+unimplemented = "warn"
+dbg_macro = "warn"
+print_stdout = "warn"
+print_stderr = "warn"
+mod_module_files = "warn"
+undocumented_unsafe_blocks = "warn"
+multiple_unsafe_ops_per_block = "warn"

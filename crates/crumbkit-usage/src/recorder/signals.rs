@@ -22,14 +22,12 @@ use crate::platform::Interrupts;
 /// a child took the terminal, and on Windows before it reported that the
 /// child gave the terminal back, because Ctrl-C then belongs to the child
 /// (ADR-0042).
-//
-// RUST-10: the thread takes both signals from the start of the run. A
-// process that started with one of them ignored now ends on it, such as a
-// background job of a non-interactive shell, which starts with SIGINT
-// ignored. A tool that handles one of them itself ends on it too, so such a
-// tool calls `start_under`, which starts no thread (ADR-0179). Reading each signal's disposition
-// before taking it replaces this, which needs the `sigaction` call that
-// crumbkit's ban on unsafe code rules out today.
+///
+/// On Unix the thread leaves alone a signal that the process started with
+/// ignored, such as SIGINT in a background job of a non-interactive shell,
+/// and starts no listener when the process ignores both. A tool that handles
+/// one of them itself calls `start_under`, which starts no thread
+/// (ADR-0179).
 pub(super) fn watch_signals() {
     let (listening, listens) = mpsc::channel();
     let spawned = thread::Builder::new()
