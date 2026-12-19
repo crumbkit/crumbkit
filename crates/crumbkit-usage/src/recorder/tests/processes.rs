@@ -6,7 +6,7 @@ use std::fs;
 use clap::Command;
 use serde_json::Value;
 
-use crate::recorder::{listens, start, start_under};
+use crate::recorder::{OBSERVING, RECORDER, State, listens, lock, start, start_under};
 use crate::testing::TempDir;
 use crumbkit::events::Observing;
 use crumbkit::tool::{Exit, Failures};
@@ -47,6 +47,10 @@ fn bare_output() -> Run {
 /// The variable that tells a signal test's child process to run.
 const CHILD: &str = "CRUMBKIT_USAGE_SIGNAL_CHILD";
 
+/// The variable that turns the usage log off, which a child runs without
+/// unless its test sets it (ADR-0272).
+const SWITCH: &str = "CRUMBKIT_USAGE_LOG";
+
 /// Runs the test named `test` of this test binary as a child process with
 /// [`CHILD`] set and the state directory `state`, and returns how it ended.
 /// On Unix the child runs in a process group of its own, so a signal that
@@ -59,6 +63,7 @@ fn run_child(test: &str, state: &TempDir) -> std::process::ExitStatus {
     let mut child = std::process::Command::new(std::env::current_exe().unwrap());
     child
         .args(["--exact", test, "--nocapture"])
+        .env_remove(SWITCH)
         .env(CHILD, "1")
         .env("XDG_STATE_HOME", state.path());
     #[cfg(unix)]
@@ -68,7 +73,6 @@ fn run_child(test: &str, state: &TempDir) -> std::process::ExitStatus {
 
 /// Runs the test named `test` as [`run_child`] does, with the variables
 /// `env` added, and returns its output.
-#[cfg(unix)]
 fn run_child_with(test: &str, state: &TempDir, env: &[(&str, &str)]) -> std::process::Output {
     #[expect(
         clippy::disallowed_methods,
@@ -77,9 +81,11 @@ fn run_child_with(test: &str, state: &TempDir, env: &[(&str, &str)]) -> std::pro
     let mut child = std::process::Command::new(std::env::current_exe().unwrap());
     child
         .args(["--exact", test, "--nocapture", "--test-threads", "1"])
+        .env_remove(SWITCH)
         .env(CHILD, "1")
         .env("XDG_STATE_HOME", state.path())
         .envs(env.iter().copied());
+    #[cfg(unix)]
     std::os::unix::process::CommandExt::process_group(&mut child, 0);
     child.output().unwrap()
 }
@@ -99,6 +105,46 @@ fn is_child() -> bool {
         reason = "a signal test tells its child process to run through the environment"
     )]
     std::env::var_os(CHILD).is_some()
+}
+
+#[test]
+fn a_log_turned_off_installs_no_observer_and_starts_no_thread() {
+    let state = TempDir::new("switched-off");
+
+    let output = run_child_with(
+        "recorder::tests::processes::the_switched_off_test_s_child_starts_the_log",
+        &state,
+        &[(SWITCH, "off")],
+    );
+
+    assert!(output.status.success(), "{output:?}");
+    assert_eq!(
+        String::from_utf8_lossy(&output.stdout)
+            .matches("CHILD RAN")
+            .count(),
+        1,
+        "{output:?}"
+    );
+    assert!(!state.path().exists());
+}
+
+/// Runs only as the child of the switched-off test, which sets [`CHILD`]
+/// and turns the log off. It starts the log, checks that no observer,
+/// recorder or signal thread was installed, and ends the run.
+#[test]
+fn the_switched_off_test_s_child_starts_the_log() {
+    if !is_child() {
+        return;
+    }
+    let log = start();
+    let command = Command::new("switched");
+    typed(&command, &["switched".into()], Spelling::COLONS);
+
+    assert!(!OBSERVING.load(std::sync::atomic::Ordering::SeqCst));
+    assert!(matches!(lock(&RECORDER).as_deref(), Some(State::Idle)));
+    assert!(!listens());
+    drop(log);
+    println!("CHILD RAN");
 }
 
 #[test]

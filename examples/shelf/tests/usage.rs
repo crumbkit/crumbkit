@@ -342,3 +342,116 @@ fn books_show_records_how_many_books_it_looked_up_and_how_many_were_missing() {
     );
     assert_eq!(lines[1].get("facts"), None);
 }
+
+/// The variable that turns the usage log off in every crumbkit tool
+/// (ADR-0272).
+const SWITCH: &str = "CRUMBKIT_USAGE_LOG";
+
+#[test]
+fn a_run_with_the_log_off_writes_nothing_and_creates_no_state_directory() {
+    let dir = tempfile::tempdir().unwrap();
+    let home = dir.path();
+
+    shelf_with(home, &["books", "list"], &[(SWITCH, "off")]).success();
+
+    assert!(!home.join("state").exists());
+}
+
+#[test]
+fn every_off_value_turns_the_log_off() {
+    let dir = tempfile::tempdir().unwrap();
+    let home = dir.path();
+
+    for value in [
+        "0", "off", "false", "no", "OFF", "No", "disabled", " on", "on ", "y", "2",
+    ] {
+        shelf_with(home, &["books", "list"], &[(SWITCH, value)]).success();
+    }
+    #[cfg(unix)]
+    {
+        use std::os::unix::ffi::OsStrExt as _;
+        Command::new(env!("CARGO_BIN_EXE_shelf"))
+            .args(["books", "list"])
+            .env_clear()
+            .env("XDG_CONFIG_HOME", home.join("config"))
+            .env("XDG_STATE_HOME", home.join("state"))
+            .env(SWITCH, std::ffi::OsStr::from_bytes(b"o\xffn"))
+            .assert()
+            .success();
+    }
+
+    assert!(!home.join("state").exists());
+}
+
+#[test]
+fn an_unrecognised_value_turns_the_log_off_and_prints_nothing_on_stderr() {
+    let dir = tempfile::tempdir().unwrap();
+    let home = dir.path();
+    let on = tempfile::tempdir().unwrap();
+
+    let off = shelf_with(home, &["books", "list", "--json"], &[(SWITCH, "disabled")]).success();
+    let logged = shelf(on.path(), &["books", "list", "--json"]).success();
+
+    assert_eq!(off.get_output().stderr, b"");
+    assert_eq!(off.get_output().stdout, logged.get_output().stdout);
+    assert!(!home.join("state").exists());
+}
+
+#[test]
+fn a_run_with_the_log_off_prints_no_program_warning() {
+    let dir = tempfile::tempdir().unwrap();
+    let home = dir.path();
+
+    let run = shelf_with(
+        home,
+        &["books", "list", "--json"],
+        &[(SWITCH, "off"), ("SHELF_PROGRAM", "Flight Deck")],
+    )
+    .success();
+
+    assert_eq!(run.get_output().stderr, b"");
+    assert!(!home.join("state").exists());
+}
+
+#[test]
+fn a_run_with_the_log_off_after_one_with_it_on_leaves_the_log_files_unchanged() {
+    let dir = tempfile::tempdir().unwrap();
+    let home = dir.path();
+    let tool = home.join("state").join("shelf");
+    let files = ["usage.jsonl", "usage.key", "usage.lock"];
+    let read = || {
+        files
+            .map(|file| fs::read(tool.join(file)).unwrap())
+            .to_vec()
+    };
+
+    shelf(home, &["books", "list"]).success();
+    let before = read();
+    shelf_with(home, &["books", "list"], &[(SWITCH, "off")]).success();
+
+    assert_eq!(read(), before);
+    assert_eq!(lines(home).unwrap().len(), 1);
+}
+
+#[test]
+fn each_on_value_keeps_the_log_on() {
+    let dir = tempfile::tempdir().unwrap();
+    let home = dir.path();
+    let values = ["", "1", "on", "true", "yes", "ON", "True", "YES"];
+
+    for value in values {
+        shelf_with(home, &["books", "list"], &[(SWITCH, value)]).success();
+    }
+
+    assert_eq!(lines(home).unwrap().len(), values.len());
+}
+
+#[test]
+fn a_run_with_the_log_on_still_writes_its_line() {
+    let dir = tempfile::tempdir().unwrap();
+    let home = dir.path();
+
+    shelf(home, &["books", "list"]).success();
+
+    assert_eq!(lines(home).unwrap().len(), 1);
+}

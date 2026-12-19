@@ -6,6 +6,13 @@ the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- crumbkit-usage: Setting `CRUMBKIT_USAGE_LOG` to `off`, `0` or any value
+  other than `1`, `on`, `true` or `yes` turns the usage log off in every
+  tool. The run then writes no line and creates no file or directory
+  (ADR-0272).
+
 ## [0.6.11](https://github.com/crumbkit/crumbkit/compare/v0.6.10...v0.6.11) - 2026-12-19
 
 ### Added

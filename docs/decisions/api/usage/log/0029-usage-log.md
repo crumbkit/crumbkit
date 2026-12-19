@@ -1,7 +1,7 @@
 # ADR-0029. Usage log
 
 - Date: 2026-10-10
-- Status: amended by ADR-0095, ADR-0191, ADR-0197, ADR-0223 and ADR-0234
+- Status: amended by ADR-0095, ADR-0191, ADR-0197, ADR-0223, ADR-0234 and ADR-0272
 
 ## Context
 

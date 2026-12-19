@@ -48,6 +48,9 @@ tool with crumbkit-process's `forward` feature calls
 `usage.jsonl` in the tool's directory under the XDG state directory, such
 as `~/.local/state/shelf/usage.jsonl`. The guard's type is [`Log`].
 
+Setting `CRUMBKIT_USAGE_LOG=off` makes `start` return a guard that writes
+nothing.
+
 A tool records value-free facts of its own, such as the requests it sent
 to a server and the time it waited for them, with an [`Extension`] type and
 [`extend`]. The extension writes each fact into [`Facts`] under a [`Key`],
