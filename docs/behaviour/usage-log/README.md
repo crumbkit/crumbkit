@@ -1,12 +1,13 @@
 # Usage log
 
 The usage log appends one JSON line per run of a tool to a file on the
-user's machine, from the crumbkit-usage crate. This page covers how a tool
-turns the log on, what each run reports, what the line holds, where the file
-lives, and concurrent runs and signals. The
+user's machine, from the crumbkit-usage crate. This page covers starting
+the log, each run's reports, the line, the file, and concurrent runs and
+signals. The
 [trace context](trace-context.md) page covers the trace ids, the
-[usage report](report.md) page the reports, and the
-[program](program/README.md) page how a program marks its runs.
+[usage report](report.md) page the reports, the
+[program](program/README.md) page how a program marks its runs, and the
+[off](off/README.md) page how a user turns the log off.
 
 ## The crate and its platforms
 

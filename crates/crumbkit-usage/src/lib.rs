@@ -62,6 +62,7 @@ mod self_runs;
 mod self_runs_export;
 mod self_usage;
 mod shape;
+mod switch;
 #[cfg(test)]
 mod testing;
 mod time;

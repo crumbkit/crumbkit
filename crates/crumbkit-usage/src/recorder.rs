@@ -20,6 +20,7 @@ use super::platform;
 use super::program::Program;
 use super::record::{self, Hash, Help, Name, Record, Run};
 use super::shape;
+use super::switch;
 use clap::Command;
 use crumbkit::events::TraceIds;
 use crumbkit::{Code, CodeBuf, Spelling, ToolName};
@@ -191,6 +192,10 @@ impl Drop for Log {
 /// `C:\Users\me\AppData\Local\shelf\usage.jsonl`. Any failure
 /// drops the line without a word, and recording never changes the tool's
 /// output or exit code (ADR-0029).
+///
+/// Setting `CRUMBKIT_USAGE_LOG` to a value other than `1`, `on`, `true` or
+/// `yes`, such as `off`, turns the log off, and `start` then returns a guard
+/// that writes nothing.
 pub fn start() -> Log {
     let log = begin();
     if log.active && !crumbkit::events::handles_interrupt() {
@@ -249,8 +254,12 @@ fn write_interrupted() {
 }
 
 /// The body that [`start`] and [`start_under`] share: it notes the time and
-/// installs the observer and the recorder.
+/// installs the observer and the recorder. A run whose `CRUMBKIT_USAGE_LOG`
+/// turns the log off installs neither and reads no other variable.
 fn begin() -> Log {
+    if switch::off() {
+        return Log { active: false };
+    }
     let started = Instant::now();
     let first = !OBSERVING.swap(true, Ordering::SeqCst);
     let active = first
