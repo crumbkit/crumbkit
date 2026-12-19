@@ -449,3 +449,13 @@ fn a_typed_call_that_takes_every_value_of_a_field_renders_its_placeholder_unquot
     );
     assert_eq!(super::words(&call, &Tool::command()), None);
 }
+
+#[test]
+fn a_help_call_renders_a_path_word_that_holds_a_semicolon_between_quotes() {
+    let call = Call::help(vec!["books".to_owned(), "a; two words".to_owned()]);
+
+    assert_eq!(
+        call.render(&mut Tool::command()).unwrap(),
+        "shelf books 'a; two words' -h"
+    );
+}

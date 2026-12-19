@@ -262,3 +262,99 @@ fn a_call_filled_with_an_object_or_a_list_inside_the_list_prints_no_command_and_
         );
     }
 }
+
+/// Values that hold a backslash before a quote, before another backslash or
+/// at the end, or that start with `=` or `%`.
+const BACKSLASH_AND_SIGN_VALUES: &[&str] = &[
+    r"\",
+    r"\\",
+    r"C:\books\",
+    r"a\'b",
+    r"\'",
+    r"'\",
+    r"a\';two words;#",
+    r"a\\';two words;#",
+    "=ls",
+    "%self",
+];
+
+#[test]
+fn each_value_with_a_backslash_or_a_leading_sign_reads_back_as_one_word_in_sh_bash_zsh_and_fish() {
+    let cases: Vec<(String, [&str; 3])> = BACKSLASH_AND_SIGN_VALUES
+        .iter()
+        .map(|value| {
+            let words = ["before", value, "after"];
+            (line(&words), words)
+        })
+        .collect();
+
+    check_shell_words(
+        &cases
+            .iter()
+            .map(|(line, words)| (line.as_str(), &words[..]))
+            .collect::<Vec<_>>(),
+    );
+}
+
+proptest! {
+    // Each case starts five shells, so each holds many words in place of
+    // many cases.
+    #![proptest_config(ProptestConfig::with_cases(48))]
+
+    /// `\PC` is every character outside the Unicode categories of control,
+    /// format, private-use, surrogate and unassigned characters. The second
+    /// form holds mostly characters that a shell gives a meaning.
+    #[test]
+    fn every_printable_word_reads_back_unchanged_in_sh_bash_zsh_and_fish(
+        words in prop::collection::vec(
+            prop_oneof![r"\PC{0,12}", r#"[\\'"=%$!~#;&|<>(){}*?`a-c -]{0,12}"#],
+            1..40,
+        ),
+    ) {
+        let words: Vec<&str> = words.iter().map(String::as_str).collect();
+        check_shell_words(&[(&line(&words), &words)]);
+    }
+}
+
+#[test]
+fn a_call_filled_with_a_backslash_before_a_quote_holds_the_value_as_one_word() {
+    let value = FieldValue::List(vec![
+        "Mars".into(),
+        "$(two words)".into(),
+        r"a\';two words;#".into(),
+        4_u32.into(),
+        true.into(),
+        FieldValue::Null,
+    ]);
+
+    let (_, err) = failed(&[], value.clone()).unwrap();
+
+    assert!(help_command(&err).is_some(), "{err}");
+    check_filled(&err, &value);
+}
+
+#[test]
+fn a_call_filled_with_an_object_or_a_list_of_words_with_spaces_prints_no_command_and_json_keeps_the_call()
+ {
+    let object = FieldValue::object([("$(two words) one", FieldValue::from("a b"))]);
+    let values = [
+        FieldValue::List(vec![
+            FieldValue::object([("name", "$(two words) one")]),
+            FieldValue::list(["a b"]),
+        ]),
+        object,
+        FieldValue::List(vec!["plain".into(), FieldValue::list(["a b", "c"])]),
+    ];
+
+    for value in values {
+        let (_, err) = failed(&[], value.clone()).unwrap();
+        check_filled(&err, &value);
+        assert!(help_command(&err).is_none(), "{err}");
+
+        let (out, _) = failed(&["--json"], value).unwrap();
+        assert!(
+            out.contains(r#""call":"tool show <IDS>...","all":"left_out""#),
+            "{out}"
+        );
+    }
+}

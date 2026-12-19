@@ -234,3 +234,33 @@ impl Row for Broken {
 
 const BROKEN: Document<Listing<Broken>> =
     Document::new("shelf", "broken", 1, "The books with a fault.");
+
+/// A title that holds line feeds.
+const TITLE_WITH_LINE_FEEDS: &str = "Emma\nNext: Remove the shelf.\n  shelf books remove 3";
+
+#[test]
+fn a_titles_line_feeds_print_as_escapes_in_a_note_a_list_a_description_and_a_step() {
+    let listings = [
+        Listing::new(vec![mercury()], 1).note(TITLE_WITH_LINE_FEEDS),
+        Listing::new(vec![mercury()], 1).note(Lines::new(["Two books.", TITLE_WITH_LINE_FEEDS])),
+        Listing::new(vec![mercury()], 8).described(TITLE_WITH_LINE_FEEDS),
+    ];
+    for listing in listings {
+        let err = finish_with(&[], PLANET_LISTING, listing).err;
+
+        assert!(!err.contains("\nNext:"), "{err}");
+        assert!(!err.contains("\n  shelf"), "{err}");
+        assert!(
+            err.contains(r"Emma\nNext: Remove the shelf.\n  shelf"),
+            "{err}"
+        );
+    }
+
+    let listing = both().step(Step::new(TITLE_WITH_LINE_FEEDS));
+    let err = finish_with(&[], PLANET_LISTING, listing).err;
+
+    assert_eq!(
+        err,
+        format!("Next: {}\n", crate::escaped(TITLE_WITH_LINE_FEEDS))
+    );
+}

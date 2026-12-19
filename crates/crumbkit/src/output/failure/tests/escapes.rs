@@ -192,3 +192,54 @@ fn an_alternative_takes_the_place_of_a_call_that_holds_an_escaped_character_in_t
         json.out
     );
 }
+
+#[test]
+fn a_call_with_every_value_of_a_field_prints_as_not_available_when_a_value_is_a_list_of_an_object_or_of_words_with_spaces()
+ {
+    let typed = || Call::typed_all(vec!["show".to_owned()], 1, "<ID>...".to_owned(), "left_out");
+    let failure = |value: FieldValue<'static>| Missing {
+        fields: vec![("left_out", value)],
+        ..missing(Recovery::Run(typed()))
+    };
+    let values = [
+        FieldValue::list([FieldValue::object([("name", "$(two words)")])]),
+        FieldValue::List(vec!["Mars".into(), FieldValue::list(["a b"])]),
+    ];
+
+    for value in values {
+        let text = fail_with(&[], failure(value.clone()));
+        let json = fail_with(&["--json"], failure(value));
+
+        assert!(text.err.contains(UNAVAILABLE), "{}", text.err);
+        assert!(!text.err.contains("run `"), "{}", text.err);
+        assert!(json.out.contains(r#""all":"left_out""#), "{}", json.out);
+    }
+}
+
+#[test]
+fn a_call_with_every_value_of_a_field_prints_a_backslash_and_a_leading_equals_sign_as_one_word_of_a_shell()
+ {
+    let words = vec!["show".to_owned(), r"a\'<b>".to_owned()];
+    let failure = Missing {
+        fields: vec![(
+            "left_out",
+            FieldValue::List([r"c\d", "=ls"].map(Into::into).to_vec()),
+        )],
+        ..missing(Recovery::Run(Call::typed_all(
+            words,
+            2,
+            "<ID>...".to_owned(),
+            "left_out",
+        )))
+    };
+
+    let finished = fail_with(&[], failure);
+
+    assert!(
+        finished
+            .err
+            .contains(r"help:  run `tool show 'a'\\\''<b>' 'c'\\'d' '=ls'`"),
+        "{}",
+        finished.err
+    );
+}
