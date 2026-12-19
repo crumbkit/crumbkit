@@ -7,7 +7,7 @@ use schemars::{JsonSchema, Schema, SchemaGenerator};
 use serde::{Serialize, Serializer};
 
 use crate::row::problems::Marks;
-use crate::{Row, Shape, Step};
+use crate::{Lines, Row, Shape, Step};
 
 #[cfg(test)]
 mod tests;
@@ -68,10 +68,10 @@ pub struct Listing<R: Row, S = NoSummary> {
     summary: Option<S>,
     /// The line that the text output prints after the table and any
     /// footer, such as the path of the file that the rows come from.
-    note: Option<String>,
+    note: Option<Lines>,
     /// The line that the text output prints after the note under `--long`
     /// only, such as how the figures of the rows were measured.
-    long_note: Option<String>,
+    long_note: Option<Lines>,
     /// The next steps that the output names, in order.
     steps: Vec<Step>,
     /// The most rows that the command's `--limit` takes, which the footer
@@ -238,31 +238,33 @@ impl<R: Row, S> Listing<R, S> {
         }
     }
 
-    /// Sets the note: a line that the text output prints on standard error
+    /// Sets the note: the lines that the text output prints on standard error
     /// after any footer and before any next step, such as `Aliases file:
-    /// /home/ada/.config/shelf/aliases.toml`. The text carries its own full
-    /// stop when it needs one. The JSON document leaves it out, so a note
-    /// holds only what a person reading the table needs and a program can do
-    /// without.
+    /// /home/ada/.config/shelf/aliases.toml`. A string is one line, and a list
+    /// from [`Lines::new`] prints one line for each item. The text carries its
+    /// own full stop when it needs one. The JSON document leaves it out, so a
+    /// note holds only what a person reading the table needs and a program can
+    /// do without.
     #[must_use]
-    pub fn note(mut self, text: impl Into<String>) -> Self {
+    pub fn note(mut self, text: impl Into<Lines>) -> Self {
         self.note = Some(text.into());
         self
     }
 
-    /// Sets the long note: a line that the text output prints on standard
+    /// Sets the long note: the lines that the text output prints on standard
     /// error after the note and before any next step, under `--long` only,
     /// such as `Sizes are blocks on disk, and a hard-linked file counts
-    /// once.` The default text, `--fields` and the JSON document leave it
-    /// out, so a long note holds detail that a person asks for with
-    /// `--long`, such as how the figures of the rows were measured.
+    /// once.` It takes [`Lines`], as the note does. The default text,
+    /// `--fields` and the JSON document leave it out, so a long note holds
+    /// detail that a person asks for with `--long`, such as how the figures of
+    /// the rows were measured.
     ///
     /// When the row type has no long columns, the command offers `--long`
     /// only when the listing's document declares the note with
     /// `Document::long_noted` (ADR-0139). Help then promises the note, so
     /// such a command sets it on every listing it returns.
     #[must_use]
-    pub fn long_note(mut self, text: impl Into<String>) -> Self {
+    pub fn long_note(mut self, text: impl Into<Lines>) -> Self {
         self.long_note = Some(text.into());
         self
     }
@@ -379,11 +381,12 @@ impl<R: Row, S> Listing<R, S> {
         self.summary.as_ref()
     }
 
-    /// Returns the note that [`Listing::note`] set, or `None` when the tool
-    /// set none, as [`Batch::get_note`](crate::Batch::get_note) does.
+    /// Returns the note that [`Listing::note`] set as the text prints it, with
+    /// a line feed between its lines, or `None` when the tool set none, as
+    /// [`Batch::get_note`](crate::Batch::get_note) does.
     #[must_use]
     pub fn get_note(&self) -> Option<&str> {
-        self.note.as_deref()
+        self.note.as_ref().and_then(Lines::printed)
     }
 }
 
@@ -437,12 +440,12 @@ impl<R: Row, S: Serialize + fmt::Display + JsonSchema> crate::row::Sealed for Li
         self.get_summary()
     }
 
-    fn note(&self) -> Option<&str> {
-        self.get_note()
+    fn note(&self) -> Option<&Lines> {
+        self.note.as_ref()
     }
 
-    fn long_note(&self) -> Option<&str> {
-        self.long_note.as_deref()
+    fn long_note(&self) -> Option<&Lines> {
+        self.long_note.as_ref()
     }
 
     fn steps(&self) -> &[Step] {

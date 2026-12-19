@@ -1,7 +1,7 @@
 //! The child lines that a row prints under itself in text (ADR-0120,
 //! ADR-0135).
 
-use super::table::escape_controls;
+use crate::printable::escaped;
 use crate::view::{Table, View};
 use crate::{Children, Row};
 
@@ -41,7 +41,7 @@ pub(super) fn block<R: Row>(row: &R, long: bool) -> String {
     let mut block = String::new();
     for line in lines {
         block.extend(std::iter::repeat_n(' ', usize::from(children.get_indent())));
-        block.push_str(&escape_controls(&line));
+        block.push_str(&escaped(&line));
         block.push('\n');
     }
     block

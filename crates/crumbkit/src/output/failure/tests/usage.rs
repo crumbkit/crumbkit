@@ -19,9 +19,9 @@ fn prepared<'a>(failure: &'a Missing, usage: &'a [String]) -> PreparedFailure<'a
 
 /// Returns the text form of `document`.
 fn text(document: &PreparedFailure<'_>) -> String {
-    let mut err = Vec::new();
-    write_crumbkit_text(&mut err, document).unwrap();
-    String::from_utf8(err).unwrap()
+    let mut err = crate::printable::Printable::default();
+    write_crumbkit_text(&mut err, document);
+    err.as_str().to_owned()
 }
 
 #[test]

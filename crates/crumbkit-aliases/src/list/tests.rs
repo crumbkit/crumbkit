@@ -506,3 +506,19 @@ fn a_table_entry_with_no_words_says_the_value_must_be_words() {
         "the value must be a list of one or more words"
     );
 }
+
+#[test]
+fn a_tool_with_two_aliases_files_names_each_on_its_own_line() {
+    let aliases = personal("").source(Source::text_at(
+        "/srv/shelf/aliases.toml",
+        Kind::Personal,
+        Some(""),
+    ));
+
+    let finished = finish(output(), aliases.listing(&tree(), &args(&[])));
+
+    assert_eq!(
+        finished.err,
+        format!("Aliases file: {FILE}\nAliases file: /srv/shelf/aliases.toml\n")
+    );
+}

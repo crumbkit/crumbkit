@@ -1,9 +1,10 @@
 //! `Menu`, a picker that shows a numbered list and reads numbers or text.
 
+use std::fmt;
 use std::io::{self, BufRead, Write};
 
 use super::{Answer, Choice, Picker, Question};
-use crate::output::table::escape_controls;
+use crate::printable::Printable;
 
 #[cfg(test)]
 mod tests;
@@ -27,9 +28,9 @@ const ROWS: usize = 20;
 /// another number, and then a line that says how many more match. Each
 /// control character, each Unicode format character, such as a bidirectional
 /// override or a zero-width space, and each line or paragraph separator,
-/// U+2028 or U+2029, in a label shows as its escape, such as
-/// `\n` or `\u{202e}`. Every choice therefore stays on one line, and a label
-/// cannot move the cursor or reorder or hide text.
+/// U+2028 or U+2029, in a label or in the words that the caller typed shows as
+/// its escape, such as `\n` or `\u{202e}`. Every choice therefore stays on one
+/// line, and a label cannot move the cursor or reorder or hide text.
 ///
 /// A tool keeps one menu in a `static` and sets it on its tool record:
 ///
@@ -82,7 +83,7 @@ impl Picker for Menu {
         loop {
             let mut matches = matching(choices, &filter);
             if matches.is_empty() {
-                writeln!(output, "No choice matches `{}`.", escape_controls(&filter))?;
+                say(output, format_args!("No choice matches `{filter}`."))?;
                 filter.clear();
                 matches = matching(choices, &filter);
             }
@@ -105,7 +106,10 @@ impl Picker for Menu {
                 continue;
             };
             if numbers.len() < question.least() || numbers.len() > question.most() {
-                writeln!(output, "{}", count(question.least(), question.most()))?;
+                say(
+                    output,
+                    format_args!("{}", count(question.least(), question.most())),
+                )?;
                 continue;
             }
             let picked: Option<Vec<usize>> = numbers
@@ -117,7 +121,7 @@ impl Picker for Menu {
                 .collect();
             match picked {
                 Some(picked) => return Ok(Answer::Picked(picked)),
-                None => writeln!(output, "Pick numbers from 1 to {shown}.")?,
+                None => say(output, format_args!("Pick numbers from 1 to {shown}."))?,
             }
         }
     }
@@ -146,29 +150,37 @@ fn show(
     shown: &[usize],
     hidden: usize,
 ) -> io::Result<()> {
-    write!(output, "{} needs {}", question.command(), question.name())?;
+    let mut menu = Printable::default();
+    let (command, name) = (question.command(), question.name());
     match question.get_help() {
-        Some(help) => writeln!(output, ": {}", escape_controls(help))?,
-        None => writeln!(output)?,
+        Some(help) => menu.line(format_args!("{command} needs {name}: {help}")),
+        None => menu.line(format_args!("{command} needs {name}")),
     }
     let width = shown.len().to_string().len().max(3);
     for (number, &position) in (1..).zip(shown) {
         let label = question.choices().get(position).map_or("", Choice::label);
-        writeln!(output, "{number:>width$}. {}", escape_controls(label))?;
+        menu.line(format_args!("{number:>width$}. {label}"));
     }
     if hidden > 0 {
-        writeln!(output, "{hidden} more match. Type text to narrow the list.")?;
+        menu.line(format_args!(
+            "{hidden} more match. Type text to narrow the list."
+        ));
     }
     let pick = if question.most() == 1 {
         "Type a number to pick"
     } else {
         "Type numbers separated by spaces to pick"
     };
-    write!(
-        output,
+    menu.text(format_args!(
         "{pick}, text to narrow the list, or nothing to cancel: "
-    )?;
+    ));
+    output.write_all(menu.as_bytes())?;
     output.flush()
+}
+
+/// Writes `text` as one line.
+fn say(output: &mut dyn Write, text: fmt::Arguments<'_>) -> io::Result<()> {
+    output.write_all(Printable::of_line(text).as_bytes())
 }
 
 /// Returns the line that says how many numbers to type.

@@ -20,6 +20,19 @@ fn split_reads_plain_and_quoted_words_back_as_a_shell_would() {
 }
 
 #[test]
+fn split_reads_a_backslash_outside_quotes_as_quote_writes_it() {
+    assert_eq!(
+        split(r"shelf 'C:'\\'books' 'a'\\'b' 'it'\''s'"),
+        Some(vec![
+            "shelf".to_owned(),
+            r"C:\books".to_owned(),
+            r"a\b".to_owned(),
+            "it's".to_owned(),
+        ])
+    );
+}
+
+#[test]
 fn split_keeps_a_placeholder_such_as_id_as_one_word() {
     assert_eq!(
         split("shelf books show <ID>..."),

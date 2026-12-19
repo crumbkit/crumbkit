@@ -83,7 +83,12 @@ proceeds at once with `--yes` or on a dry run.
 - When a person can answer ([pickers](pickers.md#who-can-answer)), `confirm`
   writes the question with ` [y/N] ` to standard error and proceeds on `y`
   or `yes`. Any other answer fails with `<tool>::confirmation::declined`,
-  which has no next step.
+  which has no next step. `confirm` takes a question of one line, and
+  `confirm_lines` takes `Lines`, as a
+  [listing's
+  note](../output/listings/README.md#the-lines-that-describe-a-listing) does: a
+  string is one line, and `Lines::new` with a list prints one line for each
+  item, with ` [y/N] ` after the last one.
 - When no person can answer, or the caller passed `--no-input`, `confirm`
   fails with `<tool>::confirmation::needs_yes`. Its recovery runs the words
   that the caller typed with `--yes` added before any `--`, through
@@ -103,4 +108,4 @@ touches it. A picker asks through the same sink.
 agent without a terminal could not run it. A tool opts out of `Rule::Yes`
 with a reason.
 
-Why: ADR-0039, ADR-0043.
+Why: ADR-0039, ADR-0043, ADR-0271.

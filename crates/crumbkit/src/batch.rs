@@ -4,7 +4,7 @@ use std::fmt;
 
 use serde::{Serialize, Serializer};
 
-use crate::{AsFailure, Call, Failure, Row, Shape};
+use crate::{AsFailure, Call, Failure, Lines, Row, Shape};
 
 #[cfg(test)]
 mod tests;
@@ -97,7 +97,7 @@ pub struct Batch<R: Row, E: AsFailure> {
     failure_positions: Vec<usize>,
     /// The line that the text output prints on standard error after the
     /// rows and before the failures.
-    note: Option<String>,
+    note: Option<Lines>,
 }
 
 impl<R: Row, E: AsFailure> Batch<R, E> {
@@ -138,14 +138,15 @@ impl<R: Row, E: AsFailure> Batch<R, E> {
         self
     }
 
-    /// Sets the note: a line that the text output prints on standard error
+    /// Sets the note: the lines that the text output prints on standard error
     /// after the rows and before the failures, such as `Books 2 and 5 were
-    /// removed from the shelf.` The text carries its own full stop when it
-    /// needs one. The note prints also when the output budget leaves out
-    /// some of the rows. The JSON document leaves it out, as it leaves out a
-    /// listing's note ([`Listing::note`](crate::Listing::note)).
+    /// removed from the shelf.` A string is one line, and a list from
+    /// [`Lines::new`] prints one line for each item. The text carries its own
+    /// full stop when it needs one. The note prints also when the output budget
+    /// leaves out some of the rows. The JSON document leaves it out, as it
+    /// leaves out a listing's note ([`Listing::note`](crate::Listing::note)).
     #[must_use]
-    pub fn note(mut self, text: impl Into<String>) -> Self {
+    pub fn note(mut self, text: impl Into<Lines>) -> Self {
         self.note = Some(text.into());
         self
     }
@@ -187,7 +188,7 @@ impl<R: Row, E: AsFailure> Batch<R, E> {
     /// takes the plain name, as `Tool` and `Leaf` getters do.
     #[must_use]
     pub fn get_note(&self) -> Option<&str> {
-        self.note.as_deref()
+        self.note.as_ref().and_then(Lines::printed)
     }
 
     /// Returns the keys that the batch leaves out when it shows only its
@@ -251,8 +252,8 @@ impl<R: Row, E: AsFailure> crate::row::Sealed for Batch<R, E> {
         Batch::left_out(self, shown)
     }
 
-    fn note(&self) -> Option<&str> {
-        self.get_note()
+    fn note(&self) -> Option<&Lines> {
+        self.note.as_ref()
     }
 
     fn failure_indexes(&self) -> &[usize] {

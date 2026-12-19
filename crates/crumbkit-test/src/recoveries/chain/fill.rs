@@ -116,7 +116,7 @@ pub(in crate::recoveries) fn first_placeholder(call: &str) -> Option<String> {
 }
 
 /// Returns `call`, a line that `split` reads, with a space in place of each
-/// quoted part and each `\'` removed.
+/// quoted part and each `\'` and `\\` removed.
 fn outside_quotes(call: &str) -> String {
     let mut outside = String::with_capacity(call.len());
     let mut chars = call.chars();

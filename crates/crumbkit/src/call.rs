@@ -183,9 +183,11 @@ impl Call {
     /// `commands::not_found` then adds the names of the visible commands that
     /// the caller's PATH words reached, such as the last `crumbkit` of
     /// `cargo crumbkit commands list crumbkit`. The call renders each word
-    /// without looking it up, and quotes a word that a POSIX shell would
-    /// split or expand. A typed call takes no arguments, so [`Call::arg`] and
-    /// [`Call::value`] leave it unchanged.
+    /// without looking it up, and quotes a word that a shell would
+    /// split or expand. A failure's text prints no `help:` line for a typed
+    /// call whose word holds a backtick, and JSON keeps the call. A typed
+    /// call takes no arguments, so [`Call::arg`] and [`Call::value`] leave it
+    /// unchanged.
     ///
     /// ```
     /// use crumbkit::{Call, CallTarget};
@@ -289,7 +291,7 @@ impl Call {
     ///
     /// An option renders as `--author 'Le Guin'`, with its short name when
     /// it has no long name, and a positional renders as the value alone. A
-    /// value that a POSIX shell would split or expand renders between single
+    /// value that a shell would split or expand renders between single
     /// quotes, as a leaf's examples do. Each call adds one occurrence, so two
     /// values of one positional render as two words, and two values of one
     /// option repeat the option. crumbkit's `RenderCall::render` says which
@@ -326,8 +328,12 @@ impl Call {
     /// [`Call::arg`], so the field's values alone fill the call. A failure
     /// whose recovery holds such a call names the field beside the call in
     /// its JSON, and its text prints the call with the values in place of the
-    /// placeholder. A batch's over-budget failure uses it to name the command
-    /// that fetches every key it left out in one run.
+    /// placeholder. Each value is one word: text quoted by
+    /// [`help::quote`](crate::help::quote), and a number, a boolean or null
+    /// as its JSON. When a value is an object or a list inside the list, the
+    /// text prints no command, as for a call that cannot render. A batch's
+    /// over-budget failure uses it to name the command that fetches every key
+    /// it left out in one run.
     ///
     /// ```
     /// use crumbkit::{Call, CallArg, CallTarget};

@@ -57,6 +57,18 @@ fn confirm_with(tool: &Tool, words: &[&str], input: &str, interactive: bool) -> 
     }
 }
 
+/// Returns what `confirm_to` writes for `question` at a terminal.
+fn asked(question: impl Into<crate::Lines>) -> String {
+    let words = ["tool", "remove", "pluto"];
+    let mut sink = Sink::new(Vec::new(), Vec::new());
+    let (cli, mut output) = crate::parse_to::<Cli>(&mut sink, &Tool::new(), words).unwrap();
+    let Commands::Remove { yes, .. } = cli.command;
+    let mut err = Vec::new();
+    let mut sink = Sink::with_input(Vec::new(), &mut err, &b"y\n"[..], true);
+    output.confirm_lines_to(&mut sink, yes, question).unwrap();
+    String::from_utf8(err).unwrap()
+}
+
 /// Returns the code of `result`'s failure in the colon spelling.
 fn code(result: &Result<(), Error>) -> String {
     let failure = result.as_ref().unwrap_err().failure();
@@ -227,4 +239,30 @@ fn a_tool_that_parses_with_clap_alone_keeps_the_tools_terminal_detection() {
 
     assert_eq!(String::from_utf8(err).unwrap(), "");
     assert_eq!(code(&result), "crumbkit::confirmation::needs_yes");
+}
+
+#[test]
+fn a_question_prints_its_characters_as_a_table_cell_does() {
+    assert_eq!(
+        asked("Remove \u{201c}Emma\nand others\u{201d}?"),
+        "Remove \u{201c}Emma\\nand others\u{201d}? [y/N] "
+    );
+}
+
+#[test]
+fn a_question_that_starts_with_a_label_prints_after_the_word_note() {
+    assert_eq!(asked("help: remove it?"), "note: help: remove it? [y/N] ");
+}
+
+#[test]
+fn a_question_that_is_a_list_prints_one_line_for_each_item_and_asks_on_the_last() {
+    assert_eq!(
+        asked(crate::Lines::new([
+            "The shelf holds:",
+            "",
+            "  Emma\nby Austen",
+            "Remove it?"
+        ])),
+        "The shelf holds:\n\n  Emma\\nby Austen\nRemove it? [y/N] "
+    );
 }

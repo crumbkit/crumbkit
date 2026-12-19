@@ -3,11 +3,9 @@
 //! error after the table, which are the footer of a listing cut short, the
 //! note of a listing with no matching rows and the next step.
 
-use std::io::{self, Write};
-
 use clap::Command;
 
-use super::table::{escape_controls, escaped};
+use crate::printable::{Printable, escaped, is_escaped};
 use crate::step::RenderedStep;
 use crate::{Rows, Shape};
 
@@ -36,30 +34,31 @@ pub(super) fn matches_none<T: Rows>(value: &T) -> bool {
 /// --limit takes up to 100, and --all shows every one.` A listing from a
 /// capped source writes [`write_capped_footer`]'s line. Otherwise it writes
 /// nothing.
-pub(super) fn write_footer<T: Rows>(out: &mut impl Write, value: &T) -> io::Result<()> {
+pub(super) fn write_footer<T: Rows>(out: &mut Printable, value: &T) {
     if !leaves_out(value) {
-        return Ok(());
+        return;
     }
     if let Some(read) = value.at_least() {
-        return write_capped_footer(out, value, read);
+        write_capped_footer(out, value, read);
+        return;
     }
     let total = value.total();
-    write_shown(
-        out,
+    let start = shown_start(
         value.rows().len(),
         total,
         value.description(),
         value.singular(),
-    )?;
-    if total.is_none() {
-        write!(out, ", and more match")?;
-    }
+    );
+    let more = if total.is_none() {
+        ", and more match"
+    } else {
+        ""
+    };
     match value.limit_bound() {
-        Some(most) => writeln!(
-            out,
-            ". --limit takes up to {most}, and --all shows every one."
-        ),
-        None => writeln!(out, ". --all shows every one."),
+        Some(most) => out.line(format_args!(
+            "{start}{more}. --limit takes up to {most}, and --all shows every one."
+        )),
+        None => out.line(format_args!("{start}{more}. --all shows every one.")),
     }
 }
 
@@ -71,37 +70,36 @@ pub(super) fn write_footer<T: Rows>(out: &mut impl Write, value: &T) -> io::Resu
 /// one. When the page shows every row that the tool read, `--all` shows
 /// nothing more, so the footer reads `Showing 100 records, and more
 /// match.`, with the singular or `rows` as a listing without a total uses.
-fn write_capped_footer<T: Rows>(out: &mut impl Write, value: &T, read: usize) -> io::Result<()> {
+fn write_capped_footer<T: Rows>(out: &mut Printable, value: &T, read: usize) {
     let shown = value.rows().len();
     if shown >= read {
-        write_shown(out, shown, None, value.description(), value.singular())?;
-        return writeln!(out, ", and more match.");
+        let start = shown_start(shown, None, value.description(), value.singular());
+        out.line(format_args!("{start}, and more match."));
+        return;
     }
-    match value.description() {
-        Some(description) => write!(out, "Showing {shown} of at least {read} {description}")?,
-        None => write!(out, "Showing {shown} of at least {read}")?,
-    }
+    let start = match value.description() {
+        Some(description) => format!("Showing {shown} of at least {read} {description}"),
+        None => format!("Showing {shown} of at least {read}"),
+    };
     match value.limit_bound() {
-        Some(most) => writeln!(
-            out,
-            ". --limit takes up to {most}, and --all shows {read} of them."
-        ),
-        None => writeln!(out, ". --all shows {read} of them."),
+        Some(most) => out.line(format_args!(
+            "{start}. --limit takes up to {most}, and --all shows {read} of them."
+        )),
+        None => out.line(format_args!("{start}. --all shows {read} of them.")),
     }
 }
 
-/// Writes the start of the footer and of the cut line: `Showing {shown} of
+/// Returns the start of the footer and of the cut line: `Showing {shown} of
 /// {total} {description}`, with no description when there is none, or
 /// `Showing {shown} {description}` without a total, with `rows` when there
 /// is no description. Without a total, one shown row takes `singular`, or
 /// `row` when there is no description, so the line reads `Showing 1 book`.
-pub(super) fn write_shown(
-    out: &mut impl Write,
+pub(super) fn shown_start(
     shown: usize,
     total: Option<usize>,
     description: Option<&str>,
     singular: Option<&str>,
-) -> io::Result<()> {
+) -> String {
     let Some(total) = total else {
         let noun = match (shown, singular, description) {
             (1, Some(one), _) => one,
@@ -109,11 +107,11 @@ pub(super) fn write_shown(
             (_, _, Some(many)) => many,
             (_, _, None) => "rows",
         };
-        return write!(out, "Showing {shown} {noun}");
+        return format!("Showing {shown} {noun}");
     };
     match description {
-        Some(description) => write!(out, "Showing {shown} of {total} {description}"),
-        None => write!(out, "Showing {shown} of {total}"),
+        Some(description) => format!("Showing {shown} of {total} {description}"),
+        None => format!("Showing {shown} of {total}"),
     }
 }
 
@@ -122,18 +120,14 @@ pub(super) fn write_shown(
 /// `no {description} match`, such as `note: no books match`, or `note: no
 /// rows match` for a listing without a description (ADR-0050). Otherwise it
 /// writes nothing.
-pub(super) fn write_empty_note<T: Rows>(
-    out: &mut impl Write,
-    value: &T,
-    wording: Option<&str>,
-) -> io::Result<()> {
+pub(super) fn write_empty_note<T: Rows>(out: &mut Printable, value: &T, wording: Option<&str>) {
     if !matches_none(value) {
-        return Ok(());
+        return;
     }
     match (wording, value.description()) {
-        (Some(wording), _) => writeln!(out, "note: {wording}"),
-        (None, Some(description)) => writeln!(out, "note: no {description} match"),
-        (None, None) => writeln!(out, "note: no rows match"),
+        (Some(wording), _) => out.line(format_args!("note: {wording}")),
+        (None, Some(description)) => out.line(format_args!("note: no {description} match")),
+        (None, None) => out.line(format_args!("note: no rows match")),
     }
 }
 
@@ -166,7 +160,7 @@ pub(super) fn next_steps<'a, T: Rows>(
 pub(super) fn summary_lines(mut summary: String) -> String {
     if !summary
         .chars()
-        .any(|character| character != '\n' && escaped(character))
+        .any(|character| character != '\n' && is_escaped(character))
     {
         if !summary.ends_with('\n') {
             summary.push('\n');
@@ -176,7 +170,7 @@ pub(super) fn summary_lines(mut summary: String) -> String {
     let body = summary.strip_suffix('\n').unwrap_or(&summary);
     let mut lines = String::with_capacity(body.len() + 1);
     for line in body.split('\n') {
-        lines.push_str(&escape_controls(line));
+        lines.push_str(&escaped(line));
         lines.push('\n');
     }
     lines

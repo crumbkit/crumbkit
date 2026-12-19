@@ -80,3 +80,16 @@ fn the_echo_of_a_picked_run_delivers_as_an_echo_message() {
         )]
     );
 }
+
+#[test]
+fn the_echo_of_a_picked_run_whose_words_hold_an_escaped_character_names_no_command() {
+    let mut recorded = Recorded::default();
+    let words = [OsString::from("books"), OsString::from("Emma\nby Austen")];
+
+    echo(&mut recorded, &Command::new("shelf"), &words);
+
+    assert_eq!(
+        recorded.texts()[0].1,
+        "Running the picked command, which holds a character that cannot be shown here.\n"
+    );
+}

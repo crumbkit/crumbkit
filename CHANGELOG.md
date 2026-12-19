@@ -6,11 +6,50 @@ the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- crumbkit: `Lines` is the text of a note or a question. A string is one line,
+  and `Lines::new` takes a list of lines. A note still takes every type that
+  it took before (ADR-0271).
+- crumbkit: `Run::confirm_lines` and `Run::confirm_lines_to` ask a question of
+  several lines. `Run::confirm` and `Run::confirm_to` still take `&str`.
+- crumbkit: `escaped` returns text as a table cell shows it, with control
+  characters, format characters and line and paragraph separators as escapes
+  such as `\n` and `\u{200b}`.
+- crumbkit-test: `check_shell_words` reads printed command lines back through
+  sh, bash, zsh and fish, and fails when a shell reads other words than the
+  test expects or writes to standard error. It exists only on Unix.
+- crumbkit-test: `EVERY_SHELL_VARIABLE` names `CRUMBKIT_EVERY_SHELL`. When it
+  is set, a missing bash, zsh or fish fails `check_shell_words`. Without it,
+  the check leaves that shell out. sh must always be installed.
+
+### Changed
+
+- crumbkit: notes, questions, listing descriptions and next steps print their
+  characters as a table cell does, so a line feed prints as `\n`. A note's or
+  a question's line that starts with `Next:` or another label prints after
+  `note:` (ADR-0271).
+- crumbkit: when the tool's command contains a character that `escaped`
+  replaces, crumbkit omits the command from text output and keeps it in JSON.
+  Text output says how many next steps appear only in `--json`.
+- crumbkit: `help::quote` writes a value's single quotes and backslashes
+  outside the quoted parts, as `\'` and `\\`, and quotes a value that starts
+  with `=` or `%`. sh, bash, zsh and fish each read the result as one word.
+- crumbkit: every command line that crumbkit builds quotes each value with
+  `help::quote`, and a `Call::help` quotes each word of its path in the same
+  way.
+- crumbkit: when `Call::all` fills a call with a JSON object or list value,
+  text output omits the command and JSON includes the call.
+- crumbkit: when a recovery's command line holds a backtick, text output
+  omits the command, as for a line feed or another control character, and
+  JSON includes the call.
+
 ### Fixed
 
 - crumbkit-process: on Windows, a run ends its job and returns when its child
-  exits. Since 0.6.5 it waited for every process that the child left running,
-  and a deadline that passed meanwhile gave `TimedOut`.
+  exits. Since 0.6.5 it waited for every process the child left. After the
+  child exited, a deadline returned `TimedOut`, cancellation returned
+  `Stopped(Cancelled)`, and the `RunOptions::overdue` report ran.
 - crumbkit: text output prints U+2028 and U+2029, the line and paragraph
   separators, as `\u{2028}` and `\u{2029}` wherever it escapes a format
   character, such as in a table cell or a failure's message.

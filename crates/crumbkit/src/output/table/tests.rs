@@ -5,8 +5,9 @@ use std::borrow::Cow;
 use proptest::prelude::*;
 use serde_json::{Value, json};
 
-use super::{FORMAT, Table, cell, escape_controls, is_format};
+use super::{Table, cell};
 use crate::Style;
+use crate::printable::{escaped, is_escaped};
 
 /// Returns the table that `Table::write` prints for `columns` and every
 /// row of `rows`, with columns that crumbkit chose, so a column that every
@@ -333,50 +334,6 @@ fn a_line_or_paragraph_separator_in_a_cell_prints_as_its_unicode_escape() {
 }
 
 #[test]
-fn a_soft_hyphen_prints_as_its_unicode_escape() {
-    assert_eq!(escape_controls("co\u{ad}operate"), "co\\u{ad}operate");
-}
-
-#[test]
-fn ordinary_text_with_letters_outside_ascii_is_borrowed_unchanged() {
-    let text = "Brontë é 日本 \u{301}";
-
-    let escaped = escape_controls(text);
-
-    assert!(
-        matches!(escaped, Cow::Borrowed(borrowed) if borrowed == text),
-        "{escaped:?}"
-    );
-}
-
-#[test]
-fn the_format_character_table_is_sorted_and_its_ranges_do_not_overlap() {
-    for (&(first, last), &(next, _)) in FORMAT.iter().zip(FORMAT.iter().skip(1)) {
-        assert!(first <= last && last < next, "{first:x} {last:x} {next:x}");
-    }
-}
-
-#[test]
-fn the_first_and_last_code_point_of_each_format_range_is_a_format_character() {
-    for &(first, last) in FORMAT {
-        for point in [first, last] {
-            let character = char::from_u32(point).unwrap();
-            assert!(is_format(character), "{point:x}");
-        }
-    }
-}
-
-#[test]
-fn a_code_point_next_to_a_format_range_is_not_a_format_character() {
-    for &(first, last) in FORMAT {
-        for point in [first - 1, last + 1] {
-            let character = char::from_u32(point).unwrap();
-            assert!(!is_format(character), "{point:x}");
-        }
-    }
-}
-
-#[test]
 fn a_string_without_a_control_character_is_borrowed_unchanged() {
     let value = json!("Brontë \"quoted\" \\ text");
 
@@ -436,7 +393,7 @@ proptest! {
         // format characters and separators escaped.
         let mut lines = vec![COLUMNS.map(str::to_uppercase)];
         for row in &rows {
-            lines.push(row.clone().map(|text| escape_controls(&text).into_owned()));
+            lines.push(row.clone().map(|text| escaped(&text).into_owned()));
         }
         let mut starts = [0; 3];
         for column in 1..3 {
@@ -452,11 +409,7 @@ proptest! {
         prop_assert_eq!(printed_lines.len(), rows.len() + 1);
         for (printed_line, cells) in printed_lines.iter().zip(&lines) {
             prop_assert!(
-                !printed_line
-                    .chars()
-                    .any(|character| character.is_control()
-                        || is_format(character)
-                        || matches!(character, '\u{2028}' | '\u{2029}')),
+                !printed_line.chars().any(is_escaped),
                 "{printed_line:?}"
             );
 

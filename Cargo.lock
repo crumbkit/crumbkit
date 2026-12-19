@@ -259,6 +259,7 @@ dependencies = [
  "clap_complete",
  "crumbkit-derive",
  "crumbkit-durable",
+ "crumbkit-test",
  "is-ai-agent",
  "jiff",
  "miette",

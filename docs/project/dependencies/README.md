@@ -85,8 +85,8 @@ Why: ADR-0003, ADR-0009.
 
 Windows at tier 2 has these limits:
 
-- `help::quote` quotes for a POSIX shell, so an example line pasted into
-  PowerShell or `cmd` may need other quoting.
+- `help::quote` quotes for sh, bash, zsh and fish, so an example line pasted
+  into PowerShell or `cmd` may need other quoting.
 - The usage log's directory and files inherit the access control list of
   `%LOCALAPPDATA%` in place of Unix modes.
 - Closing the console, logging off and shutting down end a tool with no

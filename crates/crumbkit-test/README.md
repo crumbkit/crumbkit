@@ -89,6 +89,8 @@ These checks read the tool record, failure codes or crumbkit's output:
   printed in a tool's own shape.
 - JSON documents: [`check_schema_goldens`], [`check_document_ids`] and
   [`check_mounts`].
+- Printed command lines: [`check_shell_words`] reads them back through
+  four shells.
 - Opt-outs: [`check_opt_outs`] pins the opt-outs and budgets that a tool
   passes to the other checks, with their reasons and costs, in golden
   files.
@@ -143,6 +145,7 @@ option.
 [`Twins`]: src/twins.rs
 [`RuntimeFailing`]: src/recoveries/runtime.rs
 [`check_schema_goldens`]: src/schemas.rs
+[`check_shell_words`]: src/shells.rs
 [`check_document_ids`]: src/documents.rs
 [`check_mounts`]: src/documents.rs
 [ADR-0025]: ../../docs/decisions/api/help/checks/0025-help-checks.md

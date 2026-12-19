@@ -181,6 +181,19 @@ fn an_answer_without_bytes_prints_as_one_line_of_compact_json_under_its_header()
 }
 
 #[test]
+fn an_answer_that_prints_as_json_prints_each_escaped_character_in_the_form_that_json_reads_back() {
+    let mut pages: Batch<Page, Error> = Batch::new(&["show"], "names", &["a"]);
+    pages.push(Ok(Page {
+        name: "Emma\u{2028}by Austen".to_owned(),
+        content: None,
+    }));
+
+    let finished = finish_pages(&[], pages);
+
+    assert_eq!(finished.text(), "{\"name\":\"Emma\\u2028by Austen\"}\n");
+}
+
+#[test]
 fn a_header_escapes_the_control_characters_of_its_key() {
     let finished = finish_pages(
         &[],

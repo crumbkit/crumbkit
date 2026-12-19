@@ -9,6 +9,7 @@ use self::colour::{
     ColorVariables, clicolor_off, color_forced, color_off, term_dumb, wants_styles,
 };
 use self::role::{Deliver, Message, Role};
+use crate::printable::Printable;
 
 mod colour;
 pub(crate) mod role;
@@ -369,10 +370,28 @@ impl<O: Write, E, I> Sink<O, E, I> {
 }
 
 impl<O: Write, E: Write, I> Sink<O, E, I> {
-    /// Returns the sink's input and the writer of `role`, which a question
-    /// that a picker asks writes to while it reads the answer.
-    pub(crate) fn dialogue(&mut self, role: Role) -> (&mut I, &mut dyn Write) {
-        let writer: &mut dyn Write = match writer_of(role) {
+    /// Writes `bytes` to the writer of `role` and flushes it. Only the two
+    /// methods of `Deliver` call it, so a message reaches it as `Printable`.
+    fn deliver(&mut self, role: Role, bytes: &[u8]) -> io::Result<()> {
+        match writer_of(role) {
+            Writer::Output => self.deliver_result(bytes),
+            Writer::Error => self.err.write_all(bytes).and_then(|()| self.err.flush()),
+        }
+    }
+
+    /// Writes `question` as a prompt and returns the sink's input, which
+    /// the answer is read from. A prompt that cannot be written leaves the
+    /// answer to the input.
+    pub(crate) fn ask(&mut self, question: &Printable) -> &mut I {
+        let _ = self.message(Message::Prompt, question);
+        &mut self.input
+    }
+
+    /// Returns the sink's input and the writer of a prompt, which a picker
+    /// writes its question to while it reads the answer. The tool can bring
+    /// its own picker, which escapes what it writes itself.
+    pub(crate) fn dialogue(&mut self) -> (&mut I, &mut dyn Write) {
+        let writer: &mut dyn Write = match writer_of(Role::Message(Message::Prompt)) {
             Writer::Output => &mut self.out,
             Writer::Error => &mut self.err,
         };
@@ -381,11 +400,12 @@ impl<O: Write, E: Write, I> Sink<O, E, I> {
 }
 
 impl<O: Write, E: Write, I> Deliver for Sink<O, E, I> {
-    fn deliver(&mut self, role: Role, bytes: &[u8]) -> io::Result<()> {
-        match writer_of(role) {
-            Writer::Output => self.deliver_result(bytes),
-            Writer::Error => self.err.write_all(bytes).and_then(|()| self.err.flush()),
-        }
+    fn result(&mut self, bytes: &[u8]) -> io::Result<()> {
+        self.deliver(Role::Result, bytes)
+    }
+
+    fn message(&mut self, kind: Message, text: &Printable) -> io::Result<()> {
+        self.deliver(Role::Message(kind), text.as_bytes())
     }
 
     fn styles(&self, role: Role) -> bool {

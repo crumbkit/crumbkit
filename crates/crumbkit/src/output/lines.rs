@@ -3,9 +3,9 @@
 
 use std::io;
 
-use super::table::escape_controls;
 use super::{children, layout};
 use crate::Row;
+use crate::printable::{escaped, escaped_json};
 use crate::view::{Table, View};
 
 /// Reports whether the text of rows of type `R` prints each row's own
@@ -20,16 +20,15 @@ pub(super) fn chosen<R: Row>(view: &View) -> bool {
 /// each Unicode format character and each line or paragraph separator escaped,
 /// as a table cell escapes
 /// them, or one line of compact JSON with every field when the row has no
-/// text line. A JSON line holds no control character, because JSON escapes
-/// them inside strings. The child lines are empty unless the row's type
-/// sets `Row::CHILDREN` (ADR-0120).
+/// text line, with each of those characters as JSON's `\u` escape. The child
+/// lines are empty unless the row's type sets `Row::CHILDREN` (ADR-0120).
 pub(super) fn line<R: Row>(row: &R) -> io::Result<(String, String)> {
     let mut line = if let Some(text) = R::LINE.and_then(|line| line.text(row)) {
-        escape_controls(&text).into_owned()
+        escaped(&text).into_owned()
     } else {
         let mut json = Vec::new();
         layout::serialize(&mut json, row)?;
-        String::from_utf8(json).map_err(io::Error::other)?
+        escaped_json(String::from_utf8(json).map_err(io::Error::other)?)
     };
     line.push('\n');
     Ok((line, children::block(row, false)))

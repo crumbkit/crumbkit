@@ -40,12 +40,13 @@ whose row type has no compact column. A row type that sets `Row::WHOLE` and
 declares `Row::LINE` may also name no column, as [rows printed whole](shapes/README.md#rows-printed-whole) describes.
 
 The table pads columns by characters and escapes control characters, format
-characters and the line and paragraph separators, U+2028 and U+2029, so each
+characters, U+2028 and U+2029, so each
 row stays on one line and no line ends in padding. A format character is a
-Unicode character of general category Cf, such as a bidirectional override or
-a zero-width space. Each prints as its escape, such as `\u{202e}`, so a cell
-cannot reorder or hide the text around it. Cell widths count characters, so a
-wide character misaligns a column. A cell shows `null` or a missing field as `-`, and an array or an object as compact JSON. A field of a
+Unicode character of general category Cf, such as a zero-width space. Each
+prints as its escape, such as `\u{202e}`. Cell widths count characters, so a
+wide character misaligns a column. A cell shows `null` or a missing field as
+`-`, and an array or an object as compact JSON, with these characters as
+`\u202e`. A field of a
 [value type](values/README.md), such as `Age` or `Elapsed`, shows its
 text form, such as `3h`, and every JSON form holds its JSON form.
 
@@ -186,11 +187,12 @@ In text, the lines that describe a result print on standard error, and
 standard output holds the result alone. These lines are a listing's footer,
 its empty note, the note of the rows that report a problem, the tool's note
 of a listing, a batch or a prose result, a listing's long note under
-`--long`, the lines of each next step, the output budget's [cut line](budget/README.md#listings-and-lists),
-the [dry-run line](../effects/README.md) and a [stream's notes](streams.md#notes).
-A pipe such as `| grep` therefore sees only data. A
-listing's summary lines stay on standard output above the table, because
-they are part of the result.
+`--long`, the lines of each next step and the count of [steps that only the
+JSON holds](listings/README.md#next-steps), the output budget's [cut
+line](budget/README.md#listings-and-lists), the [dry-run
+line](../effects/README.md) and a [stream's notes](streams.md#notes). A pipe
+such as `| grep` therefore sees only data. A listing's summary lines stay on
+standard output above the table, because they are part of the result.
 
 crumbkit flushes standard output before it writes the notes, and it writes
 all of a result's notes to standard error in one write
@@ -206,10 +208,11 @@ error.
 
 A failure prints as text on standard error with nothing on standard output,
 or with `--json` as one failure document on standard output. In text, each
-alternative repair prints on its own `help:` line after the recovery's, and
-each control character, format character and separator in a failure's text
-prints as the table prints it. Each failure's text reaches standard
-error in one write.
+alternative repair prints on its own `help:` line after the recovery's. Each
+failure prints in one write.
+
+Every message prints its characters as the table does. `crumbkit::escaped`
+does the same for the names in a tool's prose, which keeps its line feeds.
 
 `finish` writes through a [`Sink`](../../../crates/crumbkit/src/sink.rs), and
 `finish_to` writes into a given sink, so tests run in memory. crumbkit names
@@ -226,7 +229,7 @@ handler that reads the `Run` with `&mut`, such as `commands::list` or a
 command that confirms, runs before `finish`. A second `finish` with the same
 `Run` does not compile.
 
-Why: ADR-0050, ADR-0016, ADR-0077, ADR-0094, ADR-0128.
+Why: ADR-0050, ADR-0016, ADR-0077, ADR-0094, ADR-0128, ADR-0271.
 
 ## Result shapes
 

@@ -3,6 +3,8 @@ use std::io;
 
 use clap::ColorChoice;
 
+use crate::printable::Printable;
+
 use super::role::{Deliver as _, Message, Role};
 use super::{ColorVariables, Sink, clicolor_off, color_forced, color_off, term_dumb, wants_styles};
 
@@ -35,12 +37,17 @@ const fn listed(kind: Message) {
     }
 }
 
+/// Returns `text` as the one line of a message.
+fn line(text: &str) -> Printable {
+    Printable::of_line(format_args!("{text}"))
+}
+
 #[test]
 fn a_result_delivers_to_the_output_writer() {
     let (mut out, mut err) = (Vec::new(), Vec::new());
     let mut sink = Sink::new(&mut out, &mut err);
 
-    sink.deliver(Role::Result, b"rows\n").unwrap();
+    sink.result(b"rows\n").unwrap();
 
     assert_eq!((out, err), (b"rows\n".to_vec(), Vec::new()));
 }
@@ -52,7 +59,7 @@ fn every_message_kind_delivers_to_the_error_writer() {
         let (mut out, mut err) = (Vec::new(), Vec::new());
         let mut sink = Sink::new(&mut out, &mut err);
 
-        sink.deliver(Role::Message(kind), b"note\n").unwrap();
+        sink.message(kind, &line("note")).unwrap();
 
         assert_eq!((out, err), (Vec::new(), b"note\n".to_vec()), "{kind:?}");
     }
@@ -62,10 +69,9 @@ fn every_message_kind_delivers_to_the_error_writer() {
 fn a_results_bytes_are_counted_and_a_messages_are_not() {
     let mut sink = Sink::new(Vec::new(), Vec::new());
 
-    sink.deliver(Role::Result, b"rows\n").unwrap();
-    sink.deliver(Role::Message(Message::Note), b"note: one\n")
-        .unwrap();
-    sink.deliver(Role::Result, b"more\n").unwrap();
+    sink.result(b"rows\n").unwrap();
+    sink.message(Message::Note, &line("note: one")).unwrap();
+    sink.result(b"more\n").unwrap();
 
     assert_eq!(sink.result_bytes(), 10);
 }
@@ -74,7 +80,7 @@ fn a_results_bytes_are_counted_and_a_messages_are_not() {
 fn a_result_that_a_writer_takes_in_part_counts_the_bytes_it_took() {
     let mut sink = Sink::new(Short { room: 3 }, Vec::new());
 
-    let error = sink.deliver(Role::Result, b"rows\n").unwrap_err();
+    let error = sink.result(b"rows\n").unwrap_err();
 
     assert_eq!(
         (error.kind(), sink.result_bytes()),
@@ -346,9 +352,9 @@ fn a_sink_over_a_buffer_sends_the_result_to_the_buffer_and_messages_to_the_error
     let mut sink = Sink::new(&mut out, &mut err);
 
     let mut buffering = sink.buffering_result(&mut buffer);
-    buffering.deliver(Role::Result, b"{}\n").unwrap();
+    buffering.result(b"{}\n").unwrap();
     buffering
-        .deliver(Role::Message(Message::Refusal), b"error: no\n")
+        .message(Message::Refusal, &line("error: no"))
         .unwrap();
 
     assert_eq!(
@@ -363,10 +369,8 @@ fn a_borrowed_sink_writes_to_the_writers_of_the_sink_it_borrows() {
     let mut sink = Sink::new(&mut out, &mut err);
 
     let mut borrowed = sink.by_ref();
-    borrowed.deliver(Role::Result, b"rows\n").unwrap();
-    borrowed
-        .deliver(Role::Message(Message::Note), b"note\n")
-        .unwrap();
+    borrowed.result(b"rows\n").unwrap();
+    borrowed.message(Message::Note, &line("note")).unwrap();
 
     assert_eq!((out, err), (b"rows\n".to_vec(), b"note\n".to_vec()));
 }
@@ -376,7 +380,7 @@ fn the_prompt_writer_is_the_error_writer() {
     let (mut out, mut err) = (Vec::new(), Vec::new());
     let mut sink = Sink::with_input(&mut out, &mut err, &b"y\n"[..], true);
 
-    let (input, prompt) = sink.dialogue(Role::Message(Message::Prompt));
+    let (input, prompt) = sink.dialogue();
     write!(prompt, "Remove? [y/N] ").unwrap();
     let mut answer = String::new();
     io::BufRead::read_line(input, &mut answer).unwrap();

@@ -59,7 +59,7 @@ const PAGE: usize = 4096;
 /// Delivers `text` as the result and returns the exit code as a number, as
 /// [`print_page`] does.
 pub(super) fn print_text(sink: &mut dyn Deliver, text: &str) -> u8 {
-    let written = sink.deliver(Role::Result, text.as_bytes());
+    let written = sink.result(text.as_bytes());
     exit_code(sink, written)
 }
 

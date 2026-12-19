@@ -28,6 +28,7 @@ use super::layout::{self, JsonLayout};
 use super::table::{self, Table};
 use super::{Run, children, fields, lines, listing, problems, prose};
 use crate::help::view::{Kind, Printed};
+use crate::printable::Printable;
 use crate::row::problems::Marks;
 use crate::shown::text_cells;
 use crate::sink::role::{Deliver, Message, Role};
@@ -123,7 +124,7 @@ pub(super) fn write_result<T: Rows>(
             };
             return Ok((Answer::Refused(over), 0));
         }
-        sink.deliver(Role::Result, bytes)?;
+        sink.result(bytes)?;
         return Ok((Answer::Whole, bytes.len()));
     }
     // The problem note names the exit, so the notes print only without a
@@ -244,11 +245,10 @@ fn write_rows<T: Rows>(
     } else {
         None
     };
-    if let Some(mut bytes) = whole {
+    if let Some(bytes) = whole {
         prepared.write_measured(sink, &bytes, rows, listed)?;
         let written = bytes.len();
-        // The buffer of the result is free again, so the notes reuse it.
-        prepared.send_notes(sink, &mut bytes, rows, None);
+        prepared.send_notes(sink, rows, None);
         return Ok((Answer::Whole, written));
     }
     match T::SHAPE {
@@ -277,12 +277,12 @@ fn write_rows<T: Rows>(
         }
         Shape::Listing | Shape::List => {
             let bytes = prepared.measured_write(sink, rows, None, listed)?;
-            prepared.send_notes(sink, &mut Vec::new(), rows, None);
+            prepared.send_notes(sink, rows, None);
             Ok((Answer::Whole, bytes))
         }
         _ if document.get_always_print_first() => {
             let bytes = prepared.measured_write(sink, rows, None, listed)?;
-            prepared.send_notes(sink, &mut Vec::new(), rows, None);
+            prepared.send_notes(sink, rows, None);
             Ok((Answer::Whole, bytes))
         }
         shape => {
@@ -443,22 +443,14 @@ impl<'a, T: Rows> Prepared<'a, T> {
     /// Delivers the lines that describe the result with its first `shown`
     /// rows to `sink` as a note, after the result (ADR-0050).
     ///
-    /// The lines are rendered into `buffer`, which is cleared first, and
-    /// are delivered as one piece, so a reader that merges the two streams
-    /// never sees a note split by other output. A note is the last thing to
-    /// report, so a failure to deliver it goes unreported.
-    fn send_notes(
-        &self,
-        sink: &mut dyn Deliver,
-        buffer: &mut Vec<u8>,
-        shown: usize,
-        cut: Option<&Cut>,
-    ) {
-        buffer.clear();
-        // A `Vec` takes every byte, so writing the notes cannot fail.
-        let _ = self.write_notes(buffer, shown, cut);
-        if !buffer.is_empty() {
-            let _ = sink.deliver(Role::Message(Message::Note), buffer);
+    /// The lines are delivered as one piece, so a reader that merges the two
+    /// streams never sees a note split by other output. A note is the last
+    /// thing to report, so a failure to deliver it goes unreported.
+    fn send_notes(&self, sink: &mut dyn Deliver, shown: usize, cut: Option<&Cut>) {
+        let mut notes = Printable::default();
+        self.write_notes(&mut notes, shown, cut);
+        if !notes.is_empty() {
+            let _ = sink.message(Message::Note, &notes);
         }
     }
 
@@ -469,46 +461,56 @@ impl<'a, T: Rows> Prepared<'a, T> {
     /// which names the exit, does not print, and the tool's note does.
     fn send_notes_before_left_out(&mut self, sink: &mut dyn Deliver, shown: usize) {
         self.marks = Marks::default();
-        self.send_notes(sink, &mut Vec::new(), shown, None);
+        self.send_notes(sink, shown, None);
     }
 
     /// Writes the lines that describe the result to `out`: in text, the cut
     /// line, or else the footer and the empty note, then the note of the
     /// rows that report a problem, the tool's note, under `--long` its long
-    /// note, and the `Next:` line; with `--json`, only the cut line of a document
+    /// note, the `Next:` lines, and the count of the steps that only the JSON
+    /// holds (ADR-0271); with `--json`, only the cut line of a document
     /// without the envelope, which has no `cut` field, and the note of a
     /// view flag that adds nothing to the JSON (ADR-0149).
-    fn write_notes(&self, out: &mut impl Write, shown: usize, cut: Option<&Cut>) -> io::Result<()> {
+    fn write_notes(&self, out: &mut Printable, shown: usize, cut: Option<&Cut>) {
         let value = self.value;
         if self.view.is_json() {
             if let Some(cut) = cut.filter(|_| !self.document.get_envelope().wraps()) {
-                self.write_cut_line(out, shown, cut)?;
+                self.write_cut_line(out, shown, cut);
             }
             let printed = Printed::of::<T::Row, T>(Kind::Document(T::SHAPE), &self.document);
             if let Some(note) = fields::adds_nothing_note(&printed, self.view) {
-                writeln!(out, "{note}")?;
+                out.line(format_args!("{note}"));
             }
-            return Ok(());
+            return;
         }
         if let Some(cut) = cut {
-            self.write_cut_line(out, shown, cut)?;
+            self.write_cut_line(out, shown, cut);
         } else {
-            listing::write_footer(out, value)?;
-            listing::write_empty_note(out, value, self.document.empty_note())?;
+            listing::write_footer(out, value);
+            listing::write_empty_note(out, value, self.document.empty_note());
         }
         for note in problems::notes(self.marks, value.description()) {
-            writeln!(out, "{note}")?;
+            out.line(format_args!("{note}"));
         }
         if let Some(note) = value.note() {
-            writeln!(out, "{note}")?;
+            out.lines(note);
         }
         if let Some(note) = value.long_note().filter(|_| self.view.is_long()) {
-            writeln!(out, "{note}")?;
+            out.lines(note);
         }
-        for step in &self.next {
-            step.write_lines(out)?;
+        for step in self.next.iter().filter(|step| step.prints()) {
+            step.write_lines(out);
         }
-        Ok(())
+        let left_out = self.next.iter().filter(|step| !step.prints()).count();
+        // A document without the envelope has no `next` to name.
+        if left_out > 0 && self.document.get_envelope().wraps() {
+            let steps = if left_out == 1 {
+                "step is"
+            } else {
+                "steps are"
+            };
+            out.line(format_args!("{left_out} next {steps} only in --json."));
+        }
     }
 
     /// Writes `data` with `extras` in the document's envelope, with the
@@ -634,12 +636,12 @@ impl<'a, T: Rows> Prepared<'a, T> {
             return Ok((Answer::Refused(over), 0));
         }
         let bytes = self.measured_write(sink, shown, Some(cut), None)?;
-        self.send_notes(sink, &mut Vec::new(), shown, Some(cut));
+        self.send_notes(sink, shown, Some(cut));
         Ok((Answer::Cut(code), bytes))
     }
 
     /// Writes the line that says the budget cut the result short to `out`.
-    fn write_cut_line(&self, out: &mut impl Write, shown: usize, cut: &Cut) -> io::Result<()> {
+    fn write_cut_line(&self, out: &mut Printable, shown: usize, cut: &Cut) {
         let listing = T::SHAPE == Shape::Listing;
         // A list holds every row it has, and a listing without a total has
         // no count to give.
@@ -655,7 +657,7 @@ impl<'a, T: Rows> Prepared<'a, T> {
             self.value.singular(),
             cut.budget,
             cut.pages,
-        )
+        );
     }
 
     /// Measures the result as [`Prepared::write`] writes it, then delivers
@@ -693,7 +695,7 @@ impl<'a, T: Rows> Prepared<'a, T> {
         let written = self.write(&mut piece, shown, cut, failures);
         self.final_write = false;
         written?;
-        sink.deliver(Role::Result, &piece)
+        sink.result(&piece)
     }
 
     /// Delivers `measured`, the bytes that [`Prepared::write`] wrote for the
@@ -714,7 +716,7 @@ impl<'a, T: Rows> Prepared<'a, T> {
         if decorated {
             return self.deliver_fitted(sink, measured.len(), shown, None, failures);
         }
-        sink.deliver(Role::Result, measured)
+        sink.result(measured)
     }
 
     /// Writes the JSON of a document without the envelope with its first

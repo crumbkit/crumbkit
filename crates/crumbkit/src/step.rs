@@ -2,15 +2,12 @@
 //! commands that carry it out, and the other programs whose commands such a
 //! step may name.
 
-use std::borrow::Cow;
-use std::io::{self, Write};
-
 use clap::Command;
 use serde::ser::{Serialize, SerializeMap, Serializer};
 
 use crate::Call;
 use crate::help::words::quote;
-use crate::output::table::escape_controls;
+use crate::printable::{Printable, holds_escaped};
 
 #[cfg(test)]
 mod tests;
@@ -129,7 +126,8 @@ enum StepCommand {
 
 impl Step {
     /// Returns a step with the sentence `sentence` and no commands. The
-    /// sentence prints unchanged, so it carries its own full stop. A step
+    /// sentence carries its own full stop, and its characters print as a
+    /// table cell prints them. A step
     /// without commands prints its `Next:` line alone.
     #[must_use]
     pub fn new(sentence: impl Into<String>) -> Self {
@@ -145,6 +143,11 @@ impl Step {
     /// does not resolve, because it names a missing or hidden command or
     /// argument, the whole step is left out of the text and the JSON, so a
     /// step never prints with one of its commands missing.
+    ///
+    /// When the rendered command line holds a character that
+    /// [`escaped`](crate::escaped) replaces, the text leaves the whole step
+    /// out and a line says how many steps are only in `--json`. The JSON
+    /// document keeps the step.
     #[must_use]
     pub fn call(mut self, call: Call) -> Self {
         self.commands.push(StepCommand::Call(call));
@@ -153,7 +156,7 @@ impl Step {
 
     /// Adds the command of `program` with the arguments `args` after the
     /// commands already added. It prints as the program's name followed by
-    /// each argument, and an argument that a POSIX shell would split or
+    /// each argument, and an argument that a shell would split or
     /// expand prints between single quotes, as a [`Call`]'s values do.
     ///
     /// Each argument prints as a literal word. A placeholder such as
@@ -212,14 +215,23 @@ pub(crate) struct RenderedStep<'a> {
 }
 
 impl RenderedStep<'_> {
+    /// Reports whether the text prints the step: no command line holds a
+    /// character that the text escapes, because the escape would make it
+    /// another command (ADR-0271).
+    pub(crate) fn prints(&self) -> bool {
+        !self
+            .commands
+            .iter()
+            .any(|command| holds_escaped(command.line()))
+    }
+
     /// Writes the text lines of the step to `out`, each with its line feed:
     /// the line `Next: {sentence}`, then each command indented by two spaces.
-    pub(crate) fn write_lines(&self, out: &mut impl Write) -> io::Result<()> {
-        writeln!(out, "Next: {}", self.sentence)?;
+    pub(crate) fn write_lines(&self, out: &mut Printable) {
+        out.line(format_args!("Next: {}", self.sentence));
         for command in &self.commands {
-            writeln!(out, "  {}", command.line())?;
+            out.line(format_args!("  {}", command.line()));
         }
-        Ok(())
     }
 }
 
@@ -237,7 +249,7 @@ impl Serialize for RenderedStep<'_> {
 pub(crate) enum RenderedCommand {
     /// The command line of the tool's own call, as the text prints it.
     Call(String),
-    /// The command line of another program, quoted for a POSIX shell.
+    /// The command line of another program, quoted for a shell.
     Run(String),
 }
 
@@ -265,11 +277,11 @@ impl Serialize for RenderedCommand {
 }
 
 /// Returns the command line that runs `program` with `args`, or `None` when
-/// an argument holds a character that `escape_controls` replaces.
+/// an argument holds a character that `escaped` replaces.
 pub(crate) fn program_line(program: Program, args: &[String]) -> Option<String> {
     let mut line = program.name().to_owned();
     for arg in args {
-        if matches!(escape_controls(arg), Cow::Owned(_)) {
+        if holds_escaped(arg) {
             return None;
         }
         line.push(' ');

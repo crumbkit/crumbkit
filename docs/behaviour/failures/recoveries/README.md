@@ -34,6 +34,15 @@ that offers one takes its place, so the output never says that there is no
 next step and then names one. In text, each alternative prints on its own
 `help:` line after the recovery's.
 
+A command line of the tool prints in text only when it holds no character that
+a table cell escapes, so the line that a person reads is the command that runs.
+In text, a recovery or an alternative with another command line counts as one
+that offers no step: the first alternative that prints takes its place, and
+without one the `help:` line says that the suggested command is not available.
+JSON keeps the call. A command line, of the tool or of another program, that
+holds a backtick counts the same way. A call from `Call::all` that a field's values fill counts
+the same way when a value is an object or a list inside the list.
+
 `Recovery::program` names a command of another program, such as
 ``Recovery::program(GIT, ["status"])`` with `const GIT: Program =
 Program::new("git");`. Text prints it as ``run `git status` ``, with each
@@ -75,4 +84,4 @@ because the check cannot make the repair, so the report writes `fails with
 <code>, as before the repair` and the branch ends. Any other code continues the
 chain.
 
-Why: ADR-0001, ADR-0252, ADR-0253, ADR-0268.
+Why: ADR-0001, ADR-0252, ADR-0253, ADR-0268, ADR-0271.

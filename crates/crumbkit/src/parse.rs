@@ -26,7 +26,7 @@ mod help_word;
 mod lines;
 mod message;
 pub(crate) mod page;
-mod pick;
+pub(crate) mod pick;
 pub(crate) mod reach;
 mod refused;
 mod stop;
@@ -165,7 +165,7 @@ pub fn parse_from<C: CommandFactory + FromArgMatches>(
 ///
 /// - `-h` and `--help` list the leaf's examples under `Examples:`, each as
 ///   the full command line, such as `shelf books list --all`. A word that a
-///   POSIX shell would split or expand prints in single quotes. `--help`
+///   shell would split or expand prints in single quotes. `--help`
 ///   prints each example's description on the next line, in the layout of
 ///   clap's long options.
 /// - `-h` and `--help` list the leaf's notes (`Leaf::notes`) under `Notes:`

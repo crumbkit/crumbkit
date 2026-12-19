@@ -1,6 +1,6 @@
 //! Tests for the reading of the placeholders inside one word of a step.
 
-use super::super::chain::fill::fill_word;
+use super::super::chain::fill::{fill_word, first_placeholder};
 use super::{NOT_FOUND, OTHERS, Setup, failure, problems, recoveries, run};
 use crate::recoveries::Failing;
 
@@ -53,4 +53,13 @@ fn a_word_whose_second_placeholder_has_no_value_fails_the_check_naming_that_plac
         "the tool's recoveries break crumbkit's recovery rules:\n\
          tool books show 7: the step `tool books list <plugin>.<capability>` has the placeholder <capability>, and no value of Failing::values, the fields of the failure or Recoveries::values fills it"
     );
+}
+
+#[test]
+fn the_first_placeholder_is_found_after_a_value_with_a_backslash() {
+    assert_eq!(
+        first_placeholder(r"tool books show 'a'\\'<draft>' <id>"),
+        Some("<id>".to_owned())
+    );
+    assert_eq!(first_placeholder(r"tool books show \\'<draft>'\'"), None);
 }

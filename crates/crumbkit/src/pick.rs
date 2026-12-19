@@ -17,7 +17,8 @@ use serde::Serialize;
 use serde_json::Value;
 
 pub use self::menu::Menu;
-use crate::output::table::{cell, escape_controls};
+use crate::output::table::cell;
+use crate::printable::escaped;
 use crate::shown::text_cells;
 use crate::{Error, Row};
 
@@ -260,7 +261,7 @@ pub fn from_rows<T: Row + Serialize>(rows: &[T], id: &str) -> Vec<Choice> {
                 .collect::<Vec<_>>()
                 .join("  ");
             let label = if label.is_empty() {
-                escape_controls(&value).into_owned()
+                escaped(&value).into_owned()
             } else {
                 label
             };

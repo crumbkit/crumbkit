@@ -28,7 +28,7 @@ which is 1 unless the tool record declares another for that failure's code
 ([exit codes](../../failures/exit-codes.md)). The over-budget failure that names
 the answers left out prints after the batch's own failures.
 
-`Batch::note` sets a line that the text prints on standard error after the
+`Batch::note` sets the lines that the text prints on standard error after the
 rows and before the failures, in the place of a
 [listing's note](../listings/README.md#the-lines-that-describe-a-listing). It
 prints also when the output budget leaves out some answers, and the JSON
@@ -48,7 +48,7 @@ result as a refused command line with a hint that names `--json`. `--long`
 or `--full` with `--json` adds nothing and [prints a
 note](#rows-printed-whole).
 
-`Prose::note` sets a line that the text prints on standard error after the
+`Prose::note` sets the lines that the text prints on standard error after the
 text and before the failures, as a batch's note prints, and the JSON
 document leaves it out. A prose result that the output budget refuses
 prints no note. shelf's `books summarize` notes the removed books that a
@@ -171,7 +171,8 @@ line, such as `Some(Line::new("<NAME>: <ABOUT>", Self::line))`. Without
 `--json`, `--long` and `--fields`, the text then prints each row's line
 with control characters, format characters and the line and paragraph
 separators, U+2028 and U+2029, escaped and no header, and
-a row whose function returns `None` prints as one line of compact JSON.
+a row whose function returns `None` prints as one line of compact JSON, with
+these characters as `\u` escapes.
 `--long` and `--fields` print the table, and JSON is unchanged. Streams,
 the [output budget](../budget/README.md) and the listing footer work as for a
 table, and help prints a `Text:` line ([help](../../help/README.md)). A row
@@ -180,7 +181,7 @@ so its `Text:` line names no table. crumbkit-test's `check_help` fails a
 `LINE` that is not one non-empty line, and a
 [headed](#headed-bytes) leaf whose row type declares one.
 
-Why: ADR-0064, ADR-0114, ADR-0268.
+Why: ADR-0064, ADR-0114, ADR-0268, ADR-0271.
 
 ## Rows with children
 

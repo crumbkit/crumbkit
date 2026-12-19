@@ -3,6 +3,8 @@
 
 use std::io;
 
+use crate::printable::Printable;
+
 /// What one piece of output is. A printing site names the role of each
 /// piece, and [`Sink`](crate::Sink) decides the stream, the styling and the
 /// width from it.
@@ -14,20 +16,6 @@ pub(crate) enum Role {
     Result,
     /// A message that crumbkit prints about the run.
     Message(Message),
-}
-
-impl Role {
-    /// Returns the role of a failure printed in the form that `json`
-    /// chooses: the result for the JSON document, and the message `text`
-    /// for the text form. The form is settled before the role, so a form
-    /// that a tool fixed with `Refused::as_json` fixes the role.
-    pub(crate) const fn of_failure(json: bool, text: Message) -> Self {
-        if json {
-            Self::Result
-        } else {
-            Self::Message(text)
-        }
-    }
 }
 
 /// The kinds of message that crumbkit prints about a run.
@@ -64,13 +52,22 @@ pub(crate) enum Message {
 /// implements it, and a function below a printing site takes a
 /// `&mut dyn Deliver` in place of a pair of writers.
 pub(crate) trait Deliver {
-    /// Writes `bytes` as one piece of output with `role`, and flushes the
-    /// writer that took them.
+    /// Writes `bytes` as one piece of the result, and flushes the writer that
+    /// took them.
     ///
     /// # Errors
     ///
     /// Returns the error of the write or the flush.
-    fn deliver(&mut self, role: Role, bytes: &[u8]) -> io::Result<()>;
+    fn result(&mut self, bytes: &[u8]) -> io::Result<()>;
+
+    /// Writes `text` as one message of the kind `kind`, and flushes the
+    /// writer that took it. A message is [`Printable`], so its text is
+    /// already escaped (ADR-0271).
+    ///
+    /// # Errors
+    ///
+    /// Returns the error of the write or the flush.
+    fn message(&mut self, kind: Message, text: &Printable) -> io::Result<()>;
 
     /// Reports whether output with `role` is written with clap's styles.
     fn styles(&self, role: Role) -> bool;
@@ -84,8 +81,10 @@ pub(crate) trait Deliver {
     /// nowhere else to go, so a failure of the report itself goes
     /// unreported.
     fn report_failed_write(&mut self, error: &io::Error) {
-        let line = format!("error: cannot write to standard output: {error}\n");
-        let _ = self.deliver(Role::Message(Message::FailedWrite), line.as_bytes());
+        let line = Printable::of_line(format_args!(
+            "error: cannot write to standard output: {error}"
+        ));
+        let _ = self.message(Message::FailedWrite, &line);
     }
 }
 
@@ -120,8 +119,14 @@ impl Recorded {
 
 #[cfg(test)]
 impl Deliver for Recorded {
-    fn deliver(&mut self, role: Role, bytes: &[u8]) -> io::Result<()> {
-        self.pieces.push((role, bytes.to_vec()));
+    fn result(&mut self, bytes: &[u8]) -> io::Result<()> {
+        self.pieces.push((Role::Result, bytes.to_vec()));
+        Ok(())
+    }
+
+    fn message(&mut self, kind: Message, text: &Printable) -> io::Result<()> {
+        self.pieces
+            .push((Role::Message(kind), text.as_bytes().to_vec()));
         Ok(())
     }
 

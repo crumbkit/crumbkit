@@ -78,3 +78,15 @@ fn an_unclosed_quote_gives_a_reason() {
         "the command line has an unclosed quote"
     );
 }
+
+#[test]
+fn a_word_that_crumbkit_quotes_reads_back_as_it_was() {
+    for word in [r"C:\books", "Ceres's", "a;b|c #d", ""] {
+        let line = format!("shelf books add {} --all", crumbkit::help::quote(word));
+        assert_eq!(
+            words(&line),
+            ["shelf", "books", "add", word, "--all"],
+            "{line}"
+        );
+    }
+}

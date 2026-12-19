@@ -9,6 +9,7 @@ use std::io::{self, Write};
 use serde::Serialize;
 use serde::ser::{SerializeMap, Serializer};
 
+use crate::printable::Printable;
 use crate::{Call, Code, Failure, Field, FieldValue, Recovery, ToolName};
 
 #[cfg(test)]
@@ -200,25 +201,24 @@ impl Serialize for Cut {
 /// listing whose command has it, and names only `--fields` otherwise, as
 /// for a list, which has no paging flags.
 pub(super) fn write_cut_line(
-    out: &mut impl Write,
+    out: &mut Printable,
     shown: usize,
     total: Option<usize>,
     description: Option<&str>,
     singular: Option<&str>,
     budget: usize,
     pages: bool,
-) -> io::Result<()> {
-    super::listing::write_shown(out, shown, total, description, singular)?;
+) {
+    let start = super::listing::shown_start(shown, total, description, singular);
     let flags = if pages {
         "--limit or --fields"
     } else {
         "--fields"
     };
-    writeln!(
-        out,
-        ", because output stops at {}. Ask for less with {flags}.",
+    out.line(format_args!(
+        "{start}, because output stops at {}. Ask for less with {flags}.",
         byte_count(budget)
-    )
+    ));
 }
 
 /// Returns `bytes` as a count of bytes, such as `1 byte` or `400 bytes`,

@@ -13,7 +13,8 @@ use crate::help::{Leaf, quote};
 use crate::output::failure::{self, Printing};
 use crate::pick::no_input::NO_INPUT_ID;
 use crate::pick::{Answer, Choice, Choices, Picker, Question};
-use crate::sink::role::{Deliver, Message, Role};
+use crate::printable::{Printable, holds_escaped};
+use crate::sink::role::{Deliver, Message};
 use crate::{Sink, Spelling, Tool};
 
 #[cfg(test)]
@@ -207,16 +208,29 @@ pub(super) fn args(command: &Command, words: &[OsString]) -> Vec<OsString> {
 /// Delivers the whole command line of a run whose missing arguments were
 /// picked as an echo message, such as `Running: shelf books show 3`, so the
 /// person sees what runs and can type it next time.
-pub(super) fn echo(sink: &mut dyn Deliver, command: &Command, words: &[OsString]) {
-    let mut line = format!("Running: {}", quote(command.get_name()));
+///
+/// A command line that holds a character that the text escapes would print
+/// as another command, so the message says only that the picked command runs
+/// (ADR-0271).
+pub(crate) fn echo(sink: &mut dyn Deliver, command: &Command, words: &[OsString]) {
+    let mut line = quote(command.get_name());
     for word in words {
         line.push(' ');
         line.push_str(&quote(&word.to_string_lossy()));
     }
-    line.push('\n');
+    let message = if holds_escaped(&line) {
+        Printable::of_line(format_args!("{HIDDEN}"))
+    } else {
+        Printable::of_line(format_args!("Running: {line}"))
+    };
     // A run whose echo cannot be written still runs.
-    let _ = sink.deliver(Role::Message(Message::Echo), line.as_bytes());
+    let _ = sink.message(Message::Echo, &message);
 }
+
+/// The echo of a picked run whose command line cannot print as a person
+/// would type it.
+const HIDDEN: &str =
+    "Running the picked command, which holds a character that cannot be shown here.";
 
 /// Asks `picker` about `question` through the input of `sink` and the
 /// writer that the sink gives a prompt, and returns the picked positions,
@@ -230,7 +244,7 @@ fn ask<O: Write, E: Write, R: BufRead>(
     if !sink.is_interactive() {
         return None;
     }
-    let (input, prompt) = sink.dialogue(Role::Message(Message::Prompt));
+    let (input, prompt) = sink.dialogue();
     match picker.pick(question, input, prompt) {
         Ok(Answer::Picked(positions)) => Some(positions),
         Ok(_) | Err(_) => None,

@@ -54,7 +54,7 @@ pub trait RenderCall: sealed::Sealed {
     /// segment is looked up with `Command::find_subcommand`, so an alias
     /// resolves and prints as the subcommand's name. Each argument is looked
     /// up on the final command, which after the build also holds the global
-    /// arguments of the commands above it. A value that a POSIX shell would
+    /// arguments of the commands above it. A value that a shell would
     /// split or expand prints between single quotes.
     ///
     /// # Errors
@@ -123,9 +123,10 @@ fn build_branch(call: &Call, command: &mut Command) {
 /// A call from `Call::help` renders its path without looking it up, because
 /// the path holds the real names of commands that the caller typed, and
 /// crumbkit points the caller back at a hidden command that the caller
-/// named.
+/// named. Each word of the path is quoted when a shell would split or expand
+/// it.
 /// A call from `Call::typed` renders the caller's words in the same way,
-/// each quoted when a POSIX shell would split or expand it. A call from
+/// each quoted when a shell would split or expand it. A call from
 /// `Call::typed_all` also prints its placeholder, unquoted, at its place
 /// among the words.
 pub(crate) fn render_built(call: &Call, command: &Command) -> Result<String, CallError> {
@@ -134,7 +135,7 @@ pub(crate) fn render_built(call: &Call, command: &Command) -> Result<String, Cal
         CallTarget::Help(path) => {
             for name in path {
                 text.push(' ');
-                text.push_str(name);
+                text.push_str(&quote(name));
             }
             text.push_str(" -h");
             return Ok(text);

@@ -85,7 +85,7 @@ impl<T: Rows> Prepared<'_, T> {
             && keys.is_empty()
         {
             let bytes = self.measured_write(sink, rows, None, Some(failures(None)))?;
-            self.send_notes(sink, &mut Vec::new(), rows, None);
+            self.send_notes(sink, rows, None);
             return Ok((Answer::Whole, bytes));
         }
         let bytes = {

@@ -106,3 +106,20 @@ fn the_root_s_help_names_each_alias_that_expands() {
             .stderr_eq("");
     }
 }
+
+#[test]
+fn aliases_list_prints_a_line_feed_in_the_config_directory_as_its_escape_on_one_line() {
+    let dir = tempfile::tempdir().unwrap();
+
+    Command::new(env!("CARGO_BIN_EXE_shelf"))
+        .args(["aliases", "list"])
+        .env_clear()
+        .env("HOME", dir.path())
+        .env("XDG_CONFIG_HOME", dir.path().join("my\nbooks"))
+        .env("XDG_STATE_HOME", dir.path().join("state"))
+        .assert()
+        .success()
+        .stderr_eq(
+            "[..]Aliases file: [..]my/nbooks/shelf/aliases.toml, which does not exist yet\n",
+        );
+}
