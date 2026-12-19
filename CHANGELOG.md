@@ -6,6 +6,8 @@ the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.6.11](https://github.com/crumbkit/crumbkit/compare/v0.6.10...v0.6.11) - 2026-12-19
+
 ### Added
 
 - crumbkit: `Lines` is the text of a note or a question. A string is one line,
