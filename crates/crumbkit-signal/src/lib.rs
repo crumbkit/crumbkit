@@ -6,8 +6,6 @@
 
 #[cfg(unix)]
 use std::ffi::c_int;
-#[cfg(unix)]
-use std::mem::MaybeUninit;
 
 #[cfg(test)]
 #[cfg(unix)]
@@ -32,7 +30,7 @@ pub fn is_ignored(signal: c_int) -> bool {
     // an integer, a set of integers, padding, a raw pointer or an `Option`
     // of a function pointer, alone or in a union, so all zero bytes make a
     // valid value.
-    let mut old = unsafe { MaybeUninit::<libc::sigaction>::zeroed().assume_init() };
+    let mut old = unsafe { std::mem::zeroed::<libc::sigaction>() };
     // SAFETY: with a null new action, `sigaction` changes no disposition and
     // only writes the current disposition of `signal` to `old`, which is
     // valid for writes of a whole `sigaction`. A libc may write only some

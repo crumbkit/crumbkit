@@ -199,22 +199,44 @@ fn a_tool_started_with_sighup_ignored_and_its_child_group_survive_sighup() {
 }
 
 #[test]
-fn a_tool_started_with_sighup_at_its_default_action_ends_by_sighup() {
+fn a_tool_started_with_sighup_at_its_default_action_stops_its_child_group_and_ends_by_sighup() {
     if is_tool() {
         install().unwrap();
+        let pids = file(std::process::id(), "pids");
+        let script = format!("sleep 30 & echo $$ $! > '{}'; wait", pids.display());
+        let _runner = std::thread::spawn(move || run(sh(&script), &RunOptions::new()));
+        assert!(pids_in(&pids).is_some(), "the child wrote no process ids");
         signal_hook::low_level::raise(signal_hook::consts::SIGHUP).unwrap();
         std::thread::sleep(Duration::from_secs(10));
         return;
     }
 
-    let status = spawn_tool_after_trap(
-        "forward::tests::a_tool_started_with_sighup_at_its_default_action_ends_by_sighup",
+    let mut tool = spawn_tool_after_trap(
+        "forward::tests::a_tool_started_with_sighup_at_its_default_action_stops_its_child_group_and_ends_by_sighup",
         "-",
-    )
-    .wait()
-    .unwrap();
+    );
+    let id = tool.id();
+    let status = tool.wait().unwrap();
 
+    let pids = pids_in(&file(id, "pids"));
+    #[expect(
+        clippy::disallowed_methods,
+        reason = "the test removes the file that its tool wrote"
+    )]
+    let _ = std::fs::remove_file(file(id, "pids"));
+    let (child, grandchild) = pids.unwrap();
+    let stopped = [gone(child), gone(grandchild)];
+    for (pid, gone) in [(child, stopped[0]), (grandchild, stopped[1])] {
+        if !gone {
+            kill(pid);
+        }
+    }
     assert_eq!(status.signal(), Some(1), "the tool ended with {status:?}");
+    assert_eq!(
+        stopped,
+        [true, true],
+        "the child group outlived the tool, so the forwarder never took SIGHUP"
+    );
 }
 
 /// Starts the tool that runs the test named `test`, as [`spawn_tool`] does,
