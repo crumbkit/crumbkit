@@ -90,3 +90,15 @@ fn a_word_that_crumbkit_quotes_reads_back_as_it_was() {
         );
     }
 }
+
+#[test]
+fn a_word_with_a_backslash_or_a_leading_sign_that_crumbkit_quotes_reads_back_as_it_was() {
+    for word in [r"a\'b", r"\", "=ls", "%self"] {
+        let line = format!("shelf books add {} --all", crumbkit::help::quote(word));
+        assert_eq!(
+            words(&line),
+            ["shelf", "books", "add", word, "--all"],
+            "{line}"
+        );
+    }
+}

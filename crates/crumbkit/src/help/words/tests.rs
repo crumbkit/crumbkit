@@ -23,3 +23,15 @@ fn an_equals_or_a_percent_sign_after_the_first_character_stays_bare() {
     assert_eq!(quote("title=Emma"), "title=Emma");
     assert_eq!(quote("50%"), "50%");
 }
+
+#[test]
+fn a_backslash_before_a_quote_and_a_lone_backslash_stand_outside_the_quoted_parts() {
+    assert_eq!(quote(r"a\'b"), r"'a'\\\''b'");
+    assert_eq!(quote(r"\"), r"\\");
+}
+
+#[test]
+fn a_word_that_starts_with_an_equals_or_a_percent_sign_is_single_quoted() {
+    assert_eq!(quote("=ls"), "'=ls'");
+    assert_eq!(quote("%self"), "'%self'");
+}

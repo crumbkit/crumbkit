@@ -96,3 +96,15 @@ proptest! {
         prop_assert_eq!(split(&line), Some(words));
     }
 }
+
+#[test]
+fn split_reads_a_lone_backslash_and_a_backslash_before_a_quote_as_quote_writes_them() {
+    assert_eq!(
+        split(r"shelf \\ 'a'\\\''b'"),
+        Some(vec![
+            "shelf".to_owned(),
+            r"\".to_owned(),
+            r"a\'b".to_owned()
+        ])
+    );
+}
