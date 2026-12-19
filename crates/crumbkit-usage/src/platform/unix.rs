@@ -55,10 +55,18 @@ pub(crate) fn read_byte_at(file: &File, offset: u64) -> io::Result<u8> {
 pub(crate) struct Interrupts(SignalSet);
 
 impl Interrupts {
-    /// Takes SIGINT and SIGTERM from now on, or returns `None` when
+    /// Takes SIGINT and SIGTERM from now on, apart from one that the
+    /// process ignores, or returns `None` when it ignores both or
     /// signal-hook cannot take them.
     pub(crate) fn listen() -> Option<Self> {
-        SignalSet::new([SIGINT, SIGTERM]).ok().map(Self)
+        let taken: Vec<i32> = [SIGINT, SIGTERM]
+            .into_iter()
+            .filter(|signal| !crumbkit_signal::is_ignored(*signal))
+            .collect();
+        if taken.is_empty() {
+            return None;
+        }
+        SignalSet::new(taken).ok().map(Self)
     }
 
     /// Waits for the next signal and returns its number, or `None` when no

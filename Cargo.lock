@@ -349,10 +349,18 @@ dependencies = [
 name = "crumbkit-process"
 version = "0.6.12"
 dependencies = [
+ "crumbkit-signal",
  "process-wrap",
  "rustix",
  "signal-hook",
  "zeroize",
+]
+
+[[package]]
+name = "crumbkit-signal"
+version = "0.6.12"
+dependencies = [
+ "libc",
 ]
 
 [[package]]
@@ -395,6 +403,7 @@ dependencies = [
  "crumbkit-child",
  "crumbkit-durable",
  "crumbkit-process",
+ "crumbkit-signal",
  "etcetera",
  "getrandom 0.4.4",
  "is-ai-agent",

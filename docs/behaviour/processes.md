@@ -258,6 +258,11 @@ group and to a listed child that moved to another group, waits up to
 to every listed group, runs each clean-up, and then takes the signal's
 default action. A clean-up that panics does not stop the others.
 
+The forwarder leaves alone a signal that the tool ignores when
+`forward::install` first runs, as a tool started with nohup ignores SIGHUP,
+so the tool and its children keep running when that signal arrives. When
+the tool ignores all three signals, `install` starts no thread.
+
 A clean-up must not start a run in `Scope::Group`, or wait for a thread
 that runs one, because that run waits forever for the lock that the
 forwarder holds. A run in `Scope::Child` takes no lock.
@@ -282,4 +287,4 @@ beside `forward::install` has two handlers that each end it. The tool can
 then end before its groups have stopped or with no line, and neither crate
 can detect that.
 
-Why: ADR-0171, ADR-0172, ADR-0179.
+Why: ADR-0171, ADR-0172, ADR-0179, ADR-0273.

@@ -10,6 +10,7 @@ mod missed_lines;
 mod readme_words;
 mod record_listings;
 mod rust_lines;
+mod unsafe_scope;
 
 use std::fmt;
 
@@ -135,6 +136,14 @@ pub(crate) enum Violation {
         /// The changelog.
         path: String,
     },
+    /// A manifest lets unsafe code outside crumbkit-signal, or changes
+    /// crumbkit-signal's lints beyond the three entries that ADR-0273 allows.
+    UnsafeScope {
+        /// The manifest.
+        path: String,
+        /// What the manifest must say instead.
+        problem: &'static str,
+    },
     /// A commit message ends with a docs trailer that does not parse.
     MalformedTrailer {
         /// The commit's abbreviated hash.
@@ -162,6 +171,7 @@ pub(crate) fn run(selection: Selection, files: &[File], history: &History) -> Ve
             violations.extend(adr_records::check(files));
             violations.extend(record_listings::check(files));
             violations.extend(docs_trailers::check(&history.base, files, &history.commits));
+            violations.extend(unsafe_scope::check(files));
             violations
         }
         Selection::Docs => {
@@ -233,6 +243,7 @@ impl fmt::Display for Violation {
                 "{path}: an Unreleased entry changed, so a commit message must end with \
                  {TRAILER_FORMS} (DOCS-7)"
             ),
+            Self::UnsafeScope { path, problem } => write!(f, "{path}: {problem} (ADR-0273)"),
             Self::MalformedTrailer { commit, trailer } => write!(
                 f,
                 "commit {commit}: `{trailer}` does not parse; write {TRAILER_FORMS}, \

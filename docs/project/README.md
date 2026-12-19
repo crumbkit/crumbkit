@@ -32,6 +32,7 @@ crumbkit is a virtual workspace.
 | `crates/crumbkit-skills` | The published crate that installs a tool's agent skill. |
 | `crates/crumbkit-markdown` | The published crate that writes a tool's command reference. |
 | `crates/crumbkit-durable` | The published crate that replaces a file atomically and locks a lock file. |
+| `crates/crumbkit-signal` | The published crate that tells whether the process ignores a signal, which holds crumbkit's only unsafe code. |
 | `crates/crumbkit-client` | The published crate that reads another crumbkit tool's JSON documents and failure document. |
 | `examples/shelf` | An unpublished example package with a `shelf` binary. |
 | `examples/reading` | An unpublished example package with a `reading` binary that adds a command for each reading list at run time. |

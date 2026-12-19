@@ -6,6 +6,20 @@ the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- crumbkit-signal: A new crate whose `is_ignored` tells whether the process
+  ignores a signal. It holds crumbkit's only unsafe code, one read-only
+  `sigaction` call (ADR-0273).
+
+### Fixed
+
+- crumbkit-process: The `forward` feature leaves alone a signal that the tool
+  started with ignored, so a tool started with nohup keeps running when it
+  receives SIGHUP, and so do its children.
+- crumbkit-usage: The usage log leaves alone SIGINT or SIGTERM when the tool
+  started with it ignored.
+
 ## [0.6.12](https://github.com/crumbkit/crumbkit/compare/v0.6.11...v0.6.12) - 2026-12-19
 
 ### Added

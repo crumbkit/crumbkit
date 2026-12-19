@@ -7,8 +7,10 @@ use std::path::PathBuf;
 use std::process::Command;
 use std::time::{Duration, Instant};
 
+use rustix::process::Pid;
+
 use super::{clean_up, handed_over, install};
-use crate::testing::{gone, sh};
+use crate::testing::{gone, kill, sh};
 use crate::{RunOptions, run};
 
 /// The variable that tells the test's process to act as the tool.
@@ -161,6 +163,70 @@ fn a_second_signal_during_the_grace_changes_nothing() {
         gone(grandchild),
         "the grandchild {grandchild} outlived the tool"
     );
+}
+
+#[test]
+fn a_tool_started_with_sighup_ignored_and_its_child_group_survive_sighup() {
+    if is_tool() {
+        install().unwrap();
+        let pids = file(std::process::id(), "pids");
+        let script = format!("sleep 30 & echo $$ $! > '{}'; wait", pids.display());
+        let _runner = std::thread::spawn(move || run(sh(&script), &RunOptions::new()));
+        let (child, grandchild) = pids_in(&pids).unwrap();
+        signal_hook::low_level::raise(signal_hook::consts::SIGHUP).unwrap();
+        std::thread::sleep(Duration::from_millis(200));
+        let alive = [child, grandchild]
+            .map(|pid| rustix::process::test_kill_process(Pid::from_raw(pid).unwrap()).is_ok());
+        kill(grandchild);
+        kill(child);
+        assert_eq!(alive, [true, true], "the child group did not survive");
+        return;
+    }
+
+    let mut tool = spawn_tool_after_trap(
+        "forward::tests::a_tool_started_with_sighup_ignored_and_its_child_group_survive_sighup",
+        "''",
+    );
+    let id = tool.id();
+    let status = tool.wait().unwrap();
+
+    #[expect(
+        clippy::disallowed_methods,
+        reason = "the test removes the file that its tool wrote"
+    )]
+    let _ = std::fs::remove_file(file(id, "pids"));
+    assert_eq!(status.code(), Some(0), "the tool ended with {status:?}");
+}
+
+#[test]
+fn a_tool_started_with_sighup_at_its_default_action_ends_by_sighup() {
+    if is_tool() {
+        install().unwrap();
+        signal_hook::low_level::raise(signal_hook::consts::SIGHUP).unwrap();
+        std::thread::sleep(Duration::from_secs(10));
+        return;
+    }
+
+    let status = spawn_tool_after_trap(
+        "forward::tests::a_tool_started_with_sighup_at_its_default_action_ends_by_sighup",
+        "-",
+    )
+    .wait()
+    .unwrap();
+
+    assert_eq!(status.signal(), Some(1), "the tool ended with {status:?}");
+}
+
+/// Starts the tool that runs the test named `test`, as [`spawn_tool`] does,
+/// after `sh` sets SIGHUP's disposition with `trap <action> HUP`.
+fn spawn_tool_after_trap(test: &str, action: &str) -> std::process::Child {
+    sh(&format!("trap {action} HUP; exec \"$0\" \"$@\""))
+        .arg(std::env::current_exe().unwrap())
+        .args(["--exact", test, "--nocapture"])
+        .env(TOOL, "1")
+        .process_group(0)
+        .spawn()
+        .unwrap()
 }
 
 /// Starts this test binary as the tool that runs the test named `test`, in

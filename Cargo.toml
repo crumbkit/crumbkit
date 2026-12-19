@@ -8,6 +8,7 @@ members = [
     "crates/crumbkit-skills",
     "crates/crumbkit-child",
     "crates/crumbkit-process",
+    "crates/crumbkit-signal",
     "crates/crumbkit-markdown",
     "crates/crumbkit-durable",
     "crates/crumbkit-client",
@@ -65,6 +66,10 @@ crumbkit-client = { version = "0.6.12", path = "crates/crumbkit-client" }
 # crumbkit-client's `run` feature runs a tool through crumbkit-process, which
 # takes a version beside the path for the same reason.
 crumbkit-process = { version = "0.6.12", path = "crates/crumbkit-process" }
+# crumbkit-process and crumbkit-usage ask crumbkit-signal whether the tool
+# started with a signal ignored, which takes a version beside the path for
+# the same reason.
+crumbkit-signal = { version = "0.6.12", path = "crates/crumbkit-signal" }
 
 # clap parses the command line of every tool crumbkit serves. The workspace
 # entry enables only `std`. Cargo turns on a feature for every crate in a build
@@ -144,6 +149,12 @@ jiff = { version = "1.0.0", default-features = false, features = ["std"] }
 # terminal. crumbkit-usage enables only `iterator`, which gives `Signals` on
 # Unix, and crumbkit-child enables no feature.
 signal-hook = { version = "0.4.5", default-features = false }
+
+# libc declares the `sigaction` call that crumbkit-signal makes to read a
+# signal's disposition (ADR-0273). signal-hook already depends on this
+# version, so it adds no crate to the lock file. No default features: the
+# call needs no `std`.
+libc = { version = "0.2.190", default-features = false }
 
 # getrandom gives the usage log's key and trace ids their random bytes on
 # Windows, which has no `/dev/urandom` (ADR-0029). It needs no feature for

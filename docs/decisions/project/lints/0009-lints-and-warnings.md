@@ -1,7 +1,7 @@
 # ADR-0009. Lints
 
 - Date: 2026-10-07
-- Status: accepted
+- Status: amended by ADR-0273
 
 ## Context
 

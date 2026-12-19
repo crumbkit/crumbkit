@@ -80,9 +80,11 @@ static INSTALLED: OnceLock<Result<(), io::ErrorKind>> = OnceLock::new();
 /// the first.
 ///
 /// The thread stays for the life of the process, because removing a
-/// signal-hook handler does not restore the signal's default action. The
-/// handler replaces an inherited disposition that ignores SIGINT or SIGHUP,
-/// as `nohup` sets, because no safe API reads that disposition.
+/// signal-hook handler does not restore the signal's default action. A
+/// signal that the process ignores when `install` first runs, as a tool
+/// started with nohup ignores SIGHUP, stays ignored, so its children inherit
+/// the ignore. When the process ignores all three, `install` starts no
+/// thread.
 ///
 /// # Errors
 ///
@@ -136,7 +138,14 @@ pub fn handed_over() {
 
 /// Installs the handlers and starts the forwarder's thread.
 fn start() -> Result<(), io::ErrorKind> {
-    let mut signals = Signals::new([SIGINT, SIGTERM, SIGHUP]).map_err(|error| error.kind())?;
+    let taken: Vec<i32> = [SIGINT, SIGTERM, SIGHUP]
+        .into_iter()
+        .filter(|raw| !crumbkit_signal::is_ignored(*raw))
+        .collect();
+    if taken.is_empty() {
+        return Ok(());
+    }
+    let mut signals = Signals::new(taken).map_err(|error| error.kind())?;
     Builder::new()
         .name("crumbkit-process forward".to_owned())
         .spawn(move || {

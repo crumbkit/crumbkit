@@ -47,6 +47,12 @@ jiff = { workspace = true }
 # on Windows, where the log uses `flag`.
 signal-hook = { workspace = true, features = ["iterator"] }
 
+# crumbkit-signal tells the signal thread whether the tool started with
+# SIGINT or SIGTERM ignored, so the thread leaves that signal alone
+# (ADR-0273).
+[target.'cfg(unix)'.dependencies]
+crumbkit-signal = { workspace = true }
+
 # Windows has no `/dev/urandom`, so the log reads its random bytes through
 # getrandom there (ADR-0029).
 [target.'cfg(windows)'.dependencies]
