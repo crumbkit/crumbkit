@@ -6,6 +6,8 @@ the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.6.13](https://github.com/crumbkit/crumbkit/compare/v0.6.12...v0.6.13) - 2026-12-21
+
 ### Added
 
 - crumbkit-signal: A new crate whose `is_ignored` tells whether the process
