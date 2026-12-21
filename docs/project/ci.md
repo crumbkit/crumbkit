@@ -58,11 +58,12 @@ workflow, so the newest report on `main` is never older than a day.
   their results into the results file of the suite `gates` in
   `standards.toml`, one case per job: `success` passes the case, `failure`
   fails it, and `cancelled` or `skipped` leaves it not run. The same file
-  gives KIT-6 and KIT-SKILL-1, the rules of crumbkit's standard in the Tests
-  group, the `lane` job's result, because the lane runs cargo-crumbkit's
-  crumbkit-test checks and its tool-skill check. The other eight rules of
-  crumbkit's standard have no result or review, so the report shows them
-  stale. The xtask tests run the script.
+  gives the `lane` job's result to KIT-1, KIT-2, KIT-4, KIT-5, KIT-6, KIT-7,
+  KIT-DUR-1, KIT-DUR-2 and KIT-SKILL-1, because the lane's clippy and
+  workspace tests run every check that `crumbkit-standards.toml` binds to
+  them. KIT-3 has no result or review, so the report shows it stale: its
+  binding also names a review of each new code's area, which no job runs.
+  The xtask tests run the script.
 - `compliance` calls trew's `compliance.yml` at the commit of its tag v0.6.0
   with that results file, and uploads the report. It runs only when
   `results` succeeded.
