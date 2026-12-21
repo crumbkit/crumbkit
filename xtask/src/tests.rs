@@ -110,8 +110,8 @@ fn a_node_link_to_a_tracked_json_or_toml_file_is_not_broken() {
 /// Tests of `.github/scripts/compliance-results.sh`, which CI's `results` job
 /// runs to turn the results of the jobs that test crumbkit into the results
 /// file of the suite `gates` in `standards.toml`, and into the results of the
-/// rules of crumbkit's standard in the Tests group, which the `lane` job
-/// checks. They run the script with `sh`, so they run on Unix only.
+/// rules of crumbkit's standard that the `lane` job checks. They run the
+/// script with `sh`, so they run on Unix only.
 #[cfg(unix)]
 #[expect(
     clippy::disallowed_methods,
@@ -159,8 +159,23 @@ mod compliance_results {
     }
 
     /// The rules of crumbkit's standard that the `lane` job checks, in the
-    /// order the script prints them.
-    const LANE_RULES: [&str; 2] = ["KIT-6", "KIT-SKILL-1"];
+    /// order the script prints them. The shared lane's clippy and tests run
+    /// every check that `crumbkit-standards.toml` binds to each of them.
+    const LANE_RULES: [&str; 9] = [
+        "KIT-1",
+        "KIT-2",
+        "KIT-4",
+        "KIT-5",
+        "KIT-6",
+        "KIT-7",
+        "KIT-DUR-1",
+        "KIT-DUR-2",
+        "KIT-SKILL-1",
+    ];
+
+    /// The bound rule that no job checks, so the report reads it as stale:
+    /// its binding names a review of each new code's area.
+    const UNJUDGED_RULE: &str = "KIT-3";
 
     /// The entries of `LANE_RULES` when the `lane` job passed.
     fn lane_rules_pass() -> Vec<String> {
@@ -168,6 +183,51 @@ mod compliance_results {
             .iter()
             .map(|rule| format!(r#"{{"id": "crumbkit/{rule}", "result": "pass"}}"#))
             .collect()
+    }
+
+    /// The entries of `LANE_RULES` when the `lane` job failed.
+    fn lane_rules_fail() -> Vec<String> {
+        LANE_RULES
+            .iter()
+            .map(|rule| {
+                format!(
+                    r#"{{"id": "crumbkit/{rule}", "result": "fail", "output": "the lane job failed; its log in this workflow run says why"}}"#
+                )
+            })
+            .collect()
+    }
+
+    /// The entries of `LANE_RULES` when the `lane` job was cancelled.
+    fn lane_rules_cancelled() -> Vec<String> {
+        LANE_RULES
+            .iter()
+            .map(|rule| {
+                format!(
+                    r#"{{"id": "crumbkit/{rule}", "result": "not_run", "code": "crumbkit::gates::cancelled", "message": "The lane job was cancelled, so this run did not judge it."}}"#
+                )
+            })
+            .collect()
+    }
+
+    /// The rules that `crumbkit-standards.toml` binds, read from the `rule`
+    /// key of each `[[binding]]` table.
+    fn bound_rules() -> std::collections::BTreeSet<String> {
+        let map = std::fs::read_to_string(format!("{ROOT}/crumbkit-standards.toml"))
+            .expect("crumbkit's adoption map is readable");
+        let mut in_binding = false;
+        let mut rules = std::collections::BTreeSet::new();
+        for line in map.lines() {
+            if line.starts_with('[') {
+                in_binding = line == "[[binding]]";
+            } else if in_binding
+                && let Some(rule) = line
+                    .strip_prefix("rule = \"")
+                    .and_then(|rest| rest.strip_suffix('"'))
+            {
+                rules.insert(rule.to_owned());
+            }
+        }
+        rules
     }
 
     /// The results file of `lane_rules` followed by the `gates` entries.
@@ -257,43 +317,41 @@ mod compliance_results {
         assert_eq!(run.code, Some(0), "stderr: {}", run.stderr);
         assert_eq!(
             run.stdout,
-            document(&[
-                r#"{"id": "crumbkit/KIT-6", "result": "fail", "output": "the lane job failed; its log in this workflow run says why"}"#,
-                r#"{"id": "crumbkit/KIT-SKILL-1", "result": "fail", "output": "the lane job failed; its log in this workflow run says why"}"#,
-                r#"{"id": "gates/lane", "result": "fail", "output": "the lane job failed; its log in this workflow run says why"}"#,
-                &pass("crumbkit"),
-                &pass("features"),
-                &pass("profiles"),
-                &pass("macos"),
-            ])
+            document_with(
+                &lane_rules_fail(),
+                &[
+                    r#"{"id": "gates/lane", "result": "fail", "output": "the lane job failed; its log in this workflow run says why"}"#,
+                    &pass("crumbkit"),
+                    &pass("features"),
+                    &pass("profiles"),
+                    &pass("macos"),
+                ]
+            )
         );
     }
 
-    /// Every rule that crumbkit's index puts in the group `testing`, whose
-    /// title is Tests, gets a result, so the page's Tests cell for crumbkit
-    /// reads current when the jobs ran. A rule that joins the group without
-    /// a job to check it fails this test.
+    /// Every rule that `crumbkit-standards.toml` binds gets a result, except
+    /// `UNJUDGED_RULE`, so the page reads each of them current when the jobs
+    /// ran. A rule bound without a job to check it, or a result for a rule
+    /// that the map does not bind, fails this test.
     #[test]
-    fn every_rule_of_the_tests_group_gets_a_result() {
-        let index = std::fs::read_to_string(format!("{ROOT}/standards/crumbkit.toml"))
-            .expect("the index of crumbkit's standard is readable");
-        let testing: Vec<&str> = index
-            .lines()
-            .filter_map(|line| line.strip_suffix(r#" = "testing""#))
-            .filter_map(|id| id.strip_prefix('"')?.strip_suffix('"'))
-            .collect();
-        assert!(!testing.is_empty(), "the index puts no rule in testing");
+    fn every_bound_rule_but_kit_3_gets_a_result() {
+        let mut expected = bound_rules();
+        assert!(
+            expected.remove(UNJUDGED_RULE),
+            "the map binds {UNJUDGED_RULE}"
+        );
 
         let run = results(&EVERY_JOB_PASSED);
         assert_eq!(run.code, Some(0), "stderr: {}", run.stderr);
-        for rule in testing {
-            assert!(
-                run.stdout
-                    .contains(&format!(r#"{{"id": "crumbkit/{rule}", "result": "pass"}}"#)),
-                "the rule {rule} of the Tests group has no result in {}",
-                run.stdout
-            );
-        }
+        let judged: std::collections::BTreeSet<String> = run
+            .stdout
+            .lines()
+            .filter_map(|line| line.trim().strip_prefix(r#"{"id": "crumbkit/"#))
+            .filter_map(|rest| rest.split('"').next())
+            .map(str::to_owned)
+            .collect();
+        assert_eq!(judged, expected);
     }
 
     #[test]
@@ -309,15 +367,16 @@ mod compliance_results {
         assert_eq!(run.code, Some(0), "stderr: {}", run.stderr);
         assert_eq!(
             run.stdout,
-            document(&[
-                r#"{"id": "crumbkit/KIT-6", "result": "not_run", "code": "crumbkit::gates::cancelled", "message": "The lane job was cancelled, so this run did not judge it."}"#,
-                r#"{"id": "crumbkit/KIT-SKILL-1", "result": "not_run", "code": "crumbkit::gates::cancelled", "message": "The lane job was cancelled, so this run did not judge it."}"#,
-                r#"{"id": "gates/lane", "result": "not_run", "code": "crumbkit::gates::cancelled", "message": "The lane job was cancelled, so this run did not judge it."}"#,
-                r#"{"id": "gates/crumbkit", "result": "not_run", "code": "crumbkit::gates::skipped", "message": "The crumbkit job was skipped, so this run did not judge it."}"#,
-                &pass("features"),
-                &pass("profiles"),
-                &pass("macos"),
-            ])
+            document_with(
+                &lane_rules_cancelled(),
+                &[
+                    r#"{"id": "gates/lane", "result": "not_run", "code": "crumbkit::gates::cancelled", "message": "The lane job was cancelled, so this run did not judge it."}"#,
+                    r#"{"id": "gates/crumbkit", "result": "not_run", "code": "crumbkit::gates::skipped", "message": "The crumbkit job was skipped, so this run did not judge it."}"#,
+                    &pass("features"),
+                    &pass("profiles"),
+                    &pass("macos"),
+                ]
+            )
         );
     }
 
