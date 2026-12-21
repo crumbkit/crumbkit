@@ -6,9 +6,9 @@
 #   sh .github/scripts/compliance-results.sh lane=success crumbkit=success features=success profiles=success macos=success
 #
 # Each job is the case `gates/<job>` of standards.toml's suite `gates`.
-# The `lane` job's tests also check the rules of crumbkit's standard in
-# `lane_rules`, the rules that crumbkit's index puts in the Tests group, so
-# each takes that job's result and is printed before the cases.
+# The `lane` job's clippy and tests also check the rules of crumbkit's
+# standard in `lane_rules`, so each takes that job's result and is printed
+# before the cases.
 # `success` is `pass`, `failure` is `fail`, and `cancelled` and `skipped`
 # are `not_run` with the code `crumbkit::gates::<result>`.
 # The script refuses an unknown job, an unknown result, and a job that is
@@ -20,9 +20,14 @@ set -eu
 # The jobs that are the cases of the suite `gates`, in the order printed.
 jobs="lane crumbkit features profiles macos"
 # The rules of crumbkit's standard that the `lane` job checks, in the order
-# printed. KIT-6's crumbkit-test checks and KIT-SKILL-1's tool-skill check
-# are tests of cargo-crumbkit, which the lane runs with the workspace.
-lane_rules="KIT-6 KIT-SKILL-1"
+# printed. The shared lane runs clippy and the tests on the whole workspace
+# with every feature, which run every check that crumbkit-standards.toml
+# binds to these rules: cargo-crumbkit's crumbkit-test checks, its schema,
+# reference, examples, standards and tool-skill tests, and clippy.toml's
+# KIT-DUR-1 and KIT-DUR-2 entries. KIT-3 has no result, so the report reads
+# it as stale: its binding also names a review of each new code's area,
+# which no job runs.
+lane_rules="KIT-1 KIT-2 KIT-4 KIT-5 KIT-6 KIT-7 KIT-DUR-1 KIT-DUR-2 KIT-SKILL-1"
 # The first segment of each not_run code.
 code=crumbkit
 
