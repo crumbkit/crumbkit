@@ -1,7 +1,7 @@
 # ADR-0189. A reap waits until the child's group is empty
 
 - Date: 2026-11-10
-- Status: accepted
+- Status: amended by ADR-0278
 - Supersedes: ADR-0171 and ADR-0172, which it amends
 - Missed: ADR-0171 sent one kill to the group before the reap and assumed that it ended every process in the group, and ADR-0172's time bound had no time for the processes that the kill ends.
 

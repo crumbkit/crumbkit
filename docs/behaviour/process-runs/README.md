@@ -131,3 +131,39 @@ memory, copies that the compiler leaves in registers or on the stack, swap,
 core dumps, or copies that the caller makes.
 
 Why: ADR-0276.
+
+## A session child's signals
+
+`Scope::Session` is for a child that starts its own session with `setsid`,
+such as a sandbox launcher that must leave the caller's terminal. On Unix
+the child starts in the caller's process group, because `setsid` refuses a
+process that leads a group, and it may call `setsid` at any moment. Each
+signal that the run or the `forward` feature sends, and the SIGCONT that
+follows a graceful one, goes where the child's group says. A signal reaches
+neither a process that the child started before its `setsid`, which stays
+in the caller's group, nor a descendant that calls `setsid` or `setpgid`
+itself. The reap and the report of survivors treat the child's group as
+`Scope::Group` does. On Windows the session scope behaves as
+`Scope::Group`.
+
+| Child's group when read | Effect |
+| --- | --- |
+| the child leads it | the group gets the signal |
+| the caller's group, at both reads | the child alone gets the signal |
+| the caller's group, then the child's own | the child gets it, then the group gets it too |
+
+| From | Event | To | Effect |
+| --- | --- | --- | --- |
+| exited, no `setsid` | group killed, child reaped | reaped | no group has the child's id, so the reap returns at once |
+| exited, after `setsid` | group killed, child reaped | reaped | the group empties within `REAP_GRACE` |
+
+Crash point: the child calls `setsid` between the two reads of its group.
+The child then gets the signal twice, and its new group gets it once.
+
+Invariants:
+
+1. The run never signals the caller's group.
+2. The child gets every signal while it is unreaped.
+3. A process that the child started before its `setsid` gets no signal.
+
+Why: ADR-0278.

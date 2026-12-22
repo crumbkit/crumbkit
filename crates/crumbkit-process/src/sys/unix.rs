@@ -1,9 +1,9 @@
-//! A group on Unix: the child leads a new process group, and every call goes
-//! through rustix.
+//! A group on Unix: the child leads a new process group, or starts a session
+//! of its own, and every call goes through rustix.
 //!
 //! The child stays unreaped until [`Child::reap`], so its process id, which
-//! is also its group's id, cannot pass to another process while the crate
-//! may still signal it. [`Child::reap`] waits for the child without reaping
+//! is also the id of the group that it leads, cannot pass to another process
+//! while the crate may still signal it. [`Child::reap`] waits for the child without reaping
 //! it, kills what is left of its group, reaps it, and waits until the group
 //! is empty.
 
@@ -42,8 +42,8 @@ const EMPTY_CHECK: Duration = Duration::from_millis(1);
 /// before the next one.
 pub(crate) const GRACEFUL: bool = true;
 
-/// A started child, the id that names it and its group, and whether it
-/// leads that group.
+/// A started child, the id that names it and the group that it leads, and
+/// its scope.
 #[derive(Debug)]
 pub(crate) struct Child {
     process: std::process::Child,
@@ -52,16 +52,21 @@ pub(crate) struct Child {
 }
 
 impl Child {
-    /// Starts `command`, leading a new process group when `scope` asks for
-    /// one.
-    /// A child that leads a group of its own is listed for the `forward`
+    /// Starts `command`, leading a new process group when `scope` is
+    /// [`Scope::Group`]. A child in the session scope starts in the
+    /// caller's group, so that it can call `setsid`, which refuses a
+    /// process that leads a group.
+    ///
+    /// A child in the group or session scope is listed for the `forward`
     /// feature while the registry's lock is held around the start.
     pub(crate) fn spawn(mut command: Command, scope: Scope) -> io::Result<Self> {
-        let child = if scope != Scope::Child {
-            command.process_group(0);
-            listed(|| command.spawn())?
-        } else {
-            command.spawn()?
+        let child = match scope {
+            Scope::Group => {
+                command.process_group(0);
+                listed(scope, || command.spawn())?
+            }
+            Scope::Session => listed(scope, || command.spawn())?,
+            Scope::Child => command.spawn()?,
         };
         let pid = Pid::from_child(&child);
         Ok(Self {
@@ -73,7 +78,8 @@ impl Child {
 
     /// Returns true when another process in the group still runs. The
     /// caller knows that the child has exited and is unreaped, so its id
-    /// still names the group.
+    /// still names the group. A session child that never called `setsid`
+    /// leads no group, so nothing is in a group with its id.
     pub(crate) fn others_alive(&self) -> bool {
         self.scope != Scope::Child && others_in_group(self.pid)
     }
@@ -98,21 +104,13 @@ impl Child {
         self.process.stderr.take()
     }
 
-    /// Sends `signal` to the child's group, and to the child itself when it
-    /// has moved to another group. With [`Scope::Child`] it sends `signal`
-    /// to the child alone.
+    /// Sends `signal` to the processes in the child's scope, as
+    /// [`signal_scope`] says.
     ///
     /// macOS refuses a signal to a group whose only process has exited with
     /// `EPERM`, so a refusal after the child exited counts as sent.
     pub(crate) fn signal(&self, signal: Signal) -> io::Result<()> {
-        let raw = raw(signal);
-        let result = if self.scope == Scope::Child {
-            sent(kill_process(self.pid, raw))
-                .and_then(|()| resume(raw, |cont| kill_process(self.pid, cont)))
-        } else {
-            signal_group(self.pid, raw)
-        };
-        match result {
+        match signal_scope(self.pid, self.scope, raw(signal)) {
             Err(_) if self.has_exited().unwrap_or(false) => Ok(()),
             result => result,
         }
@@ -138,7 +136,9 @@ impl Child {
     /// Waits until the child exits, kills what is left of its group, reaps
     /// the child, and waits until the group is empty. With [`Scope::Child`]
     /// it kills nothing and waits for nothing else, because the group is the
-    /// caller's.
+    /// caller's. A child in the session scope that never called `setsid`
+    /// leads no group, so the kill finds no process and both waits end at
+    /// once.
     ///
     /// Before the reap it kills the group again for as long as a live
     /// process is left in it, because macOS can miss a process that is being
@@ -149,7 +149,7 @@ impl Child {
     /// exit, and the reap then returns the child's status with a process of
     /// the group still left.
     ///
-    /// A child that leads a group of its own leaves the `forward` feature's
+    /// A child in the group or session scope leaves the `forward` feature's
     /// list under the registry's lock before the reap, so the forwarder
     /// never signals a reaped id.
     pub(crate) fn reap(&mut self) -> io::Result<ExitStatus> {
@@ -317,6 +317,18 @@ fn consume(pid: Pid) -> io::Result<bool> {
     }
 }
 
+/// Sends `raw` to the processes that `scope` holds for the child `pid`:
+/// with [`Scope::Group`] as [`signal_group`] says, with
+/// [`Scope::Session`] as [`signal_session`] says, and with
+/// [`Scope::Child`] to the child alone.
+pub(crate) fn signal_scope(pid: Pid, scope: Scope, raw: Raw) -> io::Result<()> {
+    match scope {
+        Scope::Group => signal_group(pid, raw),
+        Scope::Session => signal_session(pid, raw),
+        Scope::Child => signal_process(pid, raw),
+    }
+}
+
 /// Sends `raw` to the group that `pid` leads, and to `pid` itself when it
 /// has moved to another group, so the child gets the signal once.
 ///
@@ -329,15 +341,53 @@ fn consume(pid: Pid) -> io::Result<bool> {
 /// A signal other than SIGKILL is followed by SIGCONT to the same target,
 /// because a process that job control stopped, as SIGTTIN stops a child
 /// that reads the terminal, handles no other signal until it continues.
-pub(crate) fn signal_group(pid: Pid, raw: Raw) -> io::Result<()> {
-    let group = sent(kill_process_group(pid, raw))
-        .and_then(|()| resume(raw, |cont| kill_process_group(pid, cont)));
-    if getpgid(Some(pid)).ok() == Some(pid) {
+fn signal_group(pid: Pid, raw: Raw) -> io::Result<()> {
+    let group = signal_led_group(pid, raw);
+    if leads_group(pid) {
         return group;
     }
-    let moved =
-        sent(kill_process(pid, raw)).and_then(|()| resume(raw, |cont| kill_process(pid, cont)));
-    group.and(moved)
+    group.and(signal_process(pid, raw))
+}
+
+/// Sends `raw` to a child `pid` that may call `setsid`, and to the group
+/// that it leads once it has.
+///
+/// A child that leads a group has called `setsid`, and the group gets the
+/// signal. Otherwise the child gets it, and the group gets it too when the
+/// child called `setsid` between the two reads of its group. The child
+/// therefore gets the signal once, or twice when `setsid` falls between the
+/// reads. A process that the child started before its `setsid` stays in the
+/// caller's group, and no signal reaches it, because a signal to that group
+/// would reach the caller.
+///
+/// The child's id cannot name a group that the child does not lead: the
+/// child is unreaped, so no other process can take its id, and the kernel
+/// gives no group an id that a live process holds.
+fn signal_session(pid: Pid, raw: Raw) -> io::Result<()> {
+    if leads_group(pid) {
+        return signal_led_group(pid, raw);
+    }
+    let own = signal_process(pid, raw);
+    if leads_group(pid) {
+        return own.and(signal_led_group(pid, raw));
+    }
+    own
+}
+
+/// Returns true when the process `pid` leads its process group.
+fn leads_group(pid: Pid) -> bool {
+    getpgid(Some(pid)).ok() == Some(pid)
+}
+
+/// Sends `raw` to the group whose id is `pid`, and SIGCONT after it.
+fn signal_led_group(pid: Pid, raw: Raw) -> io::Result<()> {
+    sent(kill_process_group(pid, raw))
+        .and_then(|()| resume(raw, |cont| kill_process_group(pid, cont)))
+}
+
+/// Sends `raw` to the process `pid` alone, and SIGCONT after it.
+fn signal_process(pid: Pid, raw: Raw) -> io::Result<()> {
+    sent(kill_process(pid, raw)).and_then(|()| resume(raw, |cont| kill_process(pid, cont)))
 }
 
 /// Sends SIGCONT with `send` after the signal `raw`, unless `raw` is
@@ -371,6 +421,7 @@ pub(crate) fn has_exited(pid: Pid) -> io::Result<bool> {
 /// `forward` feature, which is off, so it only starts the child.
 #[cfg(not(feature = "forward"))]
 fn listed(
+    _scope: Scope,
     spawn: impl FnOnce() -> io::Result<std::process::Child>,
 ) -> io::Result<std::process::Child> {
     spawn()

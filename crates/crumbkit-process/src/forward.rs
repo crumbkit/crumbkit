@@ -7,19 +7,22 @@
 //!
 //! 1. takes the registry's lock and holds it until the process ends, so no
 //!    new child starts;
-//! 2. sends the received signal, then SIGCONT, to every listed group, and
-//!    to a listed child that moved to another group;
+//! 2. sends the received signal, then SIGCONT, to every listed group, to a
+//!    listed child that moved to another group, and to each listed session
+//!    child and the group that it leads once it has called `setsid`;
 //! 3. waits up to [`FORWARD_GRACE`] until every listed child has exited;
-//! 4. sends SIGKILL to every listed group;
+//! 4. sends SIGKILL to the same processes;
 //! 5. runs each clean-up that [`clean_up`] registered;
 //! 6. takes the signal's default action, which ends the tool as the signal
 //!    would have.
 //!
 //! A run lists its child while it holds the registry's lock around the
-//! start, when the child leads a group of its own
-//! ([`Scope::Group`](crate::Scope::Group)). The run unlists it under the
-//! same lock before it reaps it, so the forwarder never signals a process
-//! id that another process may have taken.
+//! start, when the child leads a group of its own ([`Scope::Group`]) or may
+//! start a session of its own ([`Scope::Session`]). The forwarder signals a
+//! session child as a run does: the child, and its group once it has called
+//! `setsid`. The run unlists the child under the same lock before it reaps
+//! it, so the forwarder never signals a process id that another process may
+//! have taken.
 //!
 //! The forwarder must be the only handler that ends the tool on SIGINT,
 //! SIGTERM or SIGHUP. A tool that keeps crumbkit-usage's log beside the
@@ -51,7 +54,7 @@ use rustix::process::{Pid, Signal as Raw};
 use signal_hook::consts::{SIGHUP, SIGINT, SIGTERM};
 use signal_hook::iterator::Signals;
 
-use crate::sys;
+use crate::{Scope, sys};
 
 #[cfg(test)]
 mod tests;
@@ -63,8 +66,9 @@ pub const FORWARD_GRACE: Duration = Duration::from_secs(1);
 /// How long the forwarder sleeps between checks on the listed children.
 const CHECK: Duration = Duration::from_millis(10);
 
-/// The live children that lead a group of their own, by process id.
-static LISTED: Mutex<Vec<Pid>> = Mutex::new(Vec::new());
+/// The live children in the group or session scope, by process id, with
+/// their scope.
+static LISTED: Mutex<Vec<(Pid, Scope)>> = Mutex::new(Vec::new());
 
 /// The functions that the forwarder runs before the tool ends.
 static CLEAN_UPS: Mutex<Vec<fn()>> = Mutex::new(Vec::new());
@@ -107,11 +111,10 @@ pub fn install() -> io::Result<()> {
 /// later ones, so a tool that must write crumbkit-usage's line calls
 /// `start_under(forward::clean_up)` before it registers anything else.
 ///
-/// A clean-up must not start a run with
-/// [`Scope::Group`](crate::Scope::Group), or wait for a thread that runs
-/// one. The forwarder holds the list's lock while the clean-ups run, and
+/// A clean-up must not start a run with [`Scope::Group`] or
+/// [`Scope::Session`], or wait for a thread that runs one. The forwarder holds the list's lock while the clean-ups run, and
 /// such a run waits for that lock forever, so the tool never ends. A run
-/// with [`Scope::Child`](crate::Scope::Child) takes no lock.
+/// with [`Scope::Child`] takes no lock.
 pub fn clean_up(clean_up: fn()) {
     let mut clean_ups = CLEAN_UPS.lock().unwrap_or_else(PoisonError::into_inner);
     if !clean_ups
@@ -178,7 +181,7 @@ fn forward(raw: i32) {
     while until.is_some_and(|until| Instant::now() < until)
         && listed
             .iter()
-            .any(|pid| !sys::has_exited(*pid).unwrap_or(true))
+            .any(|(pid, _)| !sys::has_exited(*pid).unwrap_or(true))
     {
         std::thread::sleep(CHECK);
     }
@@ -198,20 +201,20 @@ fn forward(raw: i32) {
     let _ = signal_hook::low_level::emulate_default_handler(raw);
 }
 
-/// Sends `signal` to each group of `listed`. A refusal is skipped, because
-/// the SIGKILL that follows still applies.
-fn signal_each(listed: &[Pid], signal: Raw) {
-    for pid in listed {
-        let _ = sys::signal_group(*pid, signal);
+/// Sends `signal` to the processes in the scope of each child of `listed`.
+/// A refusal is skipped, because the SIGKILL that follows still applies.
+fn signal_each(listed: &[(Pid, Scope)], signal: Raw) {
+    for (pid, scope) in listed {
+        let _ = sys::signal_scope(*pid, *scope, signal);
     }
 }
 
-/// Starts a child with `spawn` while it holds the registry's lock, and
-/// lists the child when it starts.
-pub(crate) fn listed(spawn: impl FnOnce() -> io::Result<Child>) -> io::Result<Child> {
+/// Starts a child in `scope` with `spawn` while it holds the registry's
+/// lock, and lists the child when it starts.
+pub(crate) fn listed(scope: Scope, spawn: impl FnOnce() -> io::Result<Child>) -> io::Result<Child> {
     let mut listed = listed_children();
     let child = spawn()?;
-    listed.push(Pid::from_child(&child));
+    listed.push((Pid::from_child(&child), scope));
     Ok(child)
 }
 
@@ -219,12 +222,12 @@ pub(crate) fn listed(spawn: impl FnOnce() -> io::Result<Child>) -> io::Result<Ch
 /// registry's lock.
 pub(crate) fn unlisted<T>(pid: Pid, reap: impl FnOnce() -> T) -> T {
     let mut listed = listed_children();
-    listed.retain(|listed| *listed != pid);
+    listed.retain(|(listed, _)| *listed != pid);
     reap()
 }
 
 /// Returns the locked list. Each change is a single push or retain, so a
 /// panic while the lock was held cannot leave it half changed.
-fn listed_children() -> MutexGuard<'static, Vec<Pid>> {
+fn listed_children() -> MutexGuard<'static, Vec<(Pid, Scope)>> {
     LISTED.lock().unwrap_or_else(PoisonError::into_inner)
 }

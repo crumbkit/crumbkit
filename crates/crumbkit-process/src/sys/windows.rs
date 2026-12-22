@@ -46,7 +46,9 @@ pub(crate) struct Child {
 }
 
 impl Child {
-    /// Starts `command`, in a new job object when `scope` asks for a group.
+    /// Starts `command`, in a new job object unless `scope` is
+    /// [`Scope::Child`]. The session scope runs in a job, as the group
+    /// scope does, because Windows has no `setsid`.
     pub(crate) fn spawn(command: Command, scope: Scope) -> io::Result<Self> {
         let mut wrap = CommandWrap::from(command);
         if scope != Scope::Child {
