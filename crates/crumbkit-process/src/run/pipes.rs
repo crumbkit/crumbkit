@@ -72,21 +72,36 @@ pub(super) struct Kept {
 /// It keeps reading after that, so the child never waits on a full pipe
 /// while it is stopped.
 pub(super) fn read<P>(
-    mut pipe: P,
+    pipe: P,
     ends: &Ends,
-    mut keeper: Keeper,
+    keeper: Keeper,
     copy: Option<&OutputCopy>,
     over: impl Fn(),
 ) -> io::Result<Kept>
 where
     P: Read + Pipe,
 {
-    let mut first = None;
     let mut chunk = [0; CHUNK];
+    read_through(pipe, ends, keeper, copy, over, &mut chunk)
+}
+
+/// Does what [`read`] does, reading each chunk into `chunk`.
+fn read_through<P>(
+    mut pipe: P,
+    ends: &Ends,
+    mut keeper: Keeper,
+    copy: Option<&OutputCopy>,
+    over: impl Fn(),
+    chunk: &mut [u8; CHUNK],
+) -> io::Result<Kept>
+where
+    P: Read + Pipe,
+{
+    let mut first = None;
     let mut copy = copy;
     let mut panicked = false;
     while ends.ready(&pipe, false)? {
-        let read = match pipe.read(&mut chunk) {
+        let read = match pipe.read(chunk) {
             Ok(0) => break,
             Ok(read) => read,
             Err(error) if error.kind() == io::ErrorKind::Interrupted => continue,
