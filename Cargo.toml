@@ -121,7 +121,7 @@ proc-macro2 = { version = "1.0.107", default-features = false }
 # gives the agent's session id when the agent sets one. crumbkit's default
 # build uses it, so no picker or confirmation asks an agent a question. It
 # has no features.
-is-ai-agent = { version = "0.8.1", default-features = false }
+is-ai-agent = { version = "0.9.0", default-features = false }
 
 # The next four crates build only with crumbkit-usage, which appends one
 # line per run to a local file (ADR-0029).
@@ -187,7 +187,7 @@ tracing-core = { version = "0.1.36", default-features = false }
 # copies when it adopts the helper. No default features: they fetch remote
 # schemas over HTTP and read files, and the helper validates schemas that
 # reference only themselves.
-jsonschema = { version = ">=0.58.5, <0.66", default-features = false }
+jsonschema = { version = ">=0.58.5, <0.67", default-features = false }
 
 # snapbox runs a built binary and compares its output with golden files
 # (ADR-0004, ADR-0005), and crumbkit-test's help golden check and example
