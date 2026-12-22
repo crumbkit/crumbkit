@@ -309,6 +309,10 @@ impl Tool {
 ///
 /// Returns [`ToolError::NotInstalled`] when no folder of `PATH` holds one.
 pub(crate) fn installed(name: &str) -> Result<PathBuf, ToolError> {
+    #[expect(
+        clippy::disallowed_methods,
+        reason = "this module owns the search of PATH for an installed tool"
+    )]
     let path = std::env::var_os("PATH").unwrap_or_default();
     find(name, &path).ok_or_else(|| ToolError::NotInstalled {
         name: name.to_owned(),

@@ -61,14 +61,6 @@ its values. Placeholders such as `ID` count as values. The text prints
 `<FILE>:<LINE>: <SPAN>: <REASON>` for each failing line, and the run exits
 with 1 when one fails, so CI can run it.
 
-`cargo crumbkit tool-skill check --installed shelf --installed till --skill
-~/.claude/skills` builds nothing. It reads each tool's commands from the
-binary of that name on `PATH` and checks every skill in the folder against
-both tools. `--short-form` and `--skip-group` cover a tool that runs
-plugin commands through a dispatcher, as the
-[skill check page](../../docs/behaviour/help/skill-check/README.md)
-describes.
-
 ## Drafting the agent skill
 
 `cargo crumbkit tool-skill draft --bin shelf` rewrites the lines between

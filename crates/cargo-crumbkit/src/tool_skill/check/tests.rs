@@ -281,6 +281,25 @@ fn a_tool_that_runs_under_another_program_checks_only_lines_that_name_its_subcom
     );
 }
 
+/// Writes `text` to the file at `path`, for a fixture that the test owns.
+fn write(path: impl AsRef<Path>, text: impl AsRef<[u8]>) {
+    #[expect(
+        clippy::disallowed_methods,
+        reason = "the test writes fixtures into its own temporary folder"
+    )]
+    std::fs::write(path, text).unwrap();
+}
+
+/// Creates the folder at `path` and its parents, for a fixture that the
+/// test owns.
+fn make_dir(path: impl AsRef<Path>) {
+    #[expect(
+        clippy::disallowed_methods,
+        reason = "the test creates fixtures in its own temporary folder"
+    )]
+    std::fs::create_dir_all(path).unwrap();
+}
+
 /// A `till/commands-list/v1` document of a second tool, till.
 const TILL: &str = r#"{"schema":"till/commands-list/v1","data":[
 {"path":"till","arguments":[]},
@@ -495,7 +514,7 @@ fn a_bare_capability_span_gives_no_row() {
         &rules,
     );
 
-    assert!(checked.rows().is_empty());
+    assert_eq!(checked.rows(), []);
 }
 
 /// Returns a new temporary folder that holds `skills`, a folder of a skill
@@ -503,8 +522,8 @@ fn a_bare_capability_span_gives_no_row() {
 #[cfg(unix)]
 fn skills_folder() -> tempfile::TempDir {
     let temp = tempfile::tempdir().unwrap();
-    std::fs::create_dir_all(temp.path().join("real/pr")).unwrap();
-    std::fs::write(temp.path().join("real/pr/SKILL.md"), "`shelf books list`\n").unwrap();
+    make_dir(temp.path().join("real/pr"));
+    write(temp.path().join("real/pr/SKILL.md"), "`shelf books list`\n");
     temp
 }
 
@@ -522,7 +541,7 @@ fn read_paths(path: &Path) -> Vec<PathBuf> {
 fn a_link_to_a_folder_is_followed_and_its_rows_name_the_path_through_the_link() {
     let temp = skills_folder();
     let skills = temp.path().join("skills");
-    std::fs::create_dir(&skills).unwrap();
+    make_dir(&skills);
     std::os::unix::fs::symlink(temp.path().join("real/pr"), skills.join("pr")).unwrap();
 
     assert_eq!(read_paths(&skills), [skills.join("pr/SKILL.md")]);
@@ -568,8 +587,8 @@ fn an_entry_whose_name_starts_with_a_dot_is_skipped() {
     let skills = temp.path();
     for file in ["pr/SKILL.md", ".trash/pr/SKILL.md", "pr/.draft.md"] {
         let path = skills.join(file);
-        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
-        std::fs::write(path, "`shelf books lsit`\n").unwrap();
+        make_dir(path.parent().unwrap());
+        write(path, "`shelf books lsit`\n");
     }
 
     assert_eq!(read_paths(skills), [skills.join("pr/SKILL.md")]);

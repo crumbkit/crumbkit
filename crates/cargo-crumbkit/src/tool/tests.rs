@@ -260,10 +260,35 @@ fn each_run_happens_in_the_current_folder_so_a_tool_reads_the_folder_it_was_chec
     let output = tool.run(&["-P".to_owned()]).unwrap();
 
     let printed = String::from_utf8(output.stdout).unwrap();
-    assert_eq!(
-        Path::new(printed.trim_end()),
-        std::env::current_dir().unwrap().canonicalize().unwrap()
-    );
+    assert_eq!(Path::new(printed.trim_end()), current_dir());
+}
+
+/// Writes `text` to the file at `path`, for a fixture that the test owns.
+fn write(path: impl AsRef<Path>, text: impl AsRef<[u8]>) {
+    #[expect(
+        clippy::disallowed_methods,
+        reason = "the test writes fixtures into its own temporary folder"
+    )]
+    std::fs::write(path, text).unwrap();
+}
+
+/// Creates the folder at `path` and its parents, for a fixture that the
+/// test owns.
+fn make_dir(path: impl AsRef<Path>) {
+    #[expect(
+        clippy::disallowed_methods,
+        reason = "the test creates fixtures in its own temporary folder"
+    )]
+    std::fs::create_dir_all(path).unwrap();
+}
+
+/// Returns the canonical path of the test's current folder.
+fn current_dir() -> std::path::PathBuf {
+    #[expect(
+        clippy::disallowed_methods,
+        reason = "the test compares the tool's folder with its own"
+    )]
+    std::env::current_dir().unwrap().canonicalize().unwrap()
 }
 
 /// Writes an executable file called `name` into `dir`.
@@ -272,7 +297,7 @@ fn executable(dir: &Path, name: &str) {
     use std::os::unix::fs::PermissionsExt as _;
 
     let path = dir.join(name);
-    std::fs::write(&path, "#!/bin/sh\n").unwrap();
+    write(&path, "#!/bin/sh\n");
     std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).unwrap();
 }
 
@@ -283,7 +308,7 @@ fn an_installed_tool_is_the_first_executable_of_its_name_in_the_folders_of_path(
     let second = tempfile::tempdir().unwrap();
     executable(second.path(), "shelf");
     // A file that is not executable is no program.
-    std::fs::write(first.path().join("shelf"), "").unwrap();
+    write(first.path().join("shelf"), "");
     let path = std::env::join_paths([first.path(), second.path()]).unwrap();
 
     assert_eq!(find("shelf", &path), Some(second.path().join("shelf")));
@@ -296,7 +321,7 @@ fn a_name_with_a_path_separator_or_no_letters_names_no_installed_tool() {
     let dir = tempfile::tempdir().unwrap();
     executable(dir.path(), "shelf");
     let inner = dir.path().join("bin");
-    std::fs::create_dir(&inner).unwrap();
+    make_dir(&inner);
     executable(&inner, "shelf");
     let path = std::env::join_paths([dir.path()]).unwrap();
 

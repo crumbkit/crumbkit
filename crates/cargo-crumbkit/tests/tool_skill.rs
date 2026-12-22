@@ -144,15 +144,34 @@ fn every_command_line_of_cargo_crumbkit_s_own_skill_passes_tool_skill_check() {
     );
 }
 
+/// Writes `text` to the file at `path`, for a fixture that the test owns.
+fn write(path: impl AsRef<Path>, text: impl AsRef<[u8]>) -> std::io::Result<()> {
+    #[expect(
+        clippy::disallowed_methods,
+        reason = "the test writes fixtures into its own temporary folder"
+    )]
+    std::fs::write(path, text)
+}
+
+/// Creates the folder at `path` and its parents, for a fixture that the
+/// test owns.
+fn make_dir(path: impl AsRef<Path>) -> std::io::Result<()> {
+    #[expect(
+        clippy::disallowed_methods,
+        reason = "the test creates fixtures in its own temporary folder"
+    )]
+    std::fs::create_dir_all(path)
+}
+
 /// Builds shelf as `--bin shelf` does and returns the folder that holds
 /// the built binary, which the tests of `--installed` put on `PATH`.
-fn built_shelf_folder() -> PathBuf {
-    let output = check(&[]).unwrap();
+fn built_shelf_folder() -> std::io::Result<PathBuf> {
+    let output = check(&[])?;
     assert_eq!(output.status.code(), Some(1), "the build of shelf failed");
     let folder = Path::new(TARGET_DIR).join("debug");
     let binary = folder.join(format!("shelf{}", std::env::consts::EXE_SUFFIX));
     assert!(binary.is_file(), "{} was not built", binary.display());
-    folder
+    Ok(folder)
 }
 
 /// Runs `cargo crumbkit tool-skill check` with `args`, `path` as its `PATH`
@@ -174,7 +193,7 @@ fn installed(args: &[&str], path: &OsStr, folder: &Path) -> std::io::Result<Outp
 
 #[test]
 fn an_installed_tool_is_checked_without_a_build() {
-    let path = built_shelf_folder().into_os_string();
+    let path = built_shelf_folder().unwrap().into_os_string();
 
     let output = installed(
         &["--installed", "shelf", "--skill", FAILING],
@@ -207,26 +226,26 @@ fn proof_skill(command: &str) -> String {
 #[cfg(unix)]
 #[test]
 fn a_removed_command_put_back_into_a_linked_skill_folder_fails_naming_its_file_and_line() {
-    let path = built_shelf_folder().into_os_string();
+    let path = built_shelf_folder().unwrap().into_os_string();
     let temp = tempfile::tempdir().unwrap();
     let real = temp.path().join("real");
-    std::fs::create_dir_all(real.join("pr")).unwrap();
-    std::fs::create_dir_all(real.join(".trash/pr")).unwrap();
-    std::fs::write(real.join(".trash/pr/SKILL.md"), proof_skill("gone")).unwrap();
+    make_dir(real.join("pr")).unwrap();
+    make_dir(real.join(".trash/pr")).unwrap();
+    write(real.join(".trash/pr/SKILL.md"), proof_skill("gone")).unwrap();
     let skills = temp.path().join("skills");
-    std::fs::create_dir(&skills).unwrap();
+    make_dir(&skills).unwrap();
     std::os::unix::fs::symlink(real.join("pr"), skills.join("pr")).unwrap();
     let skill = skills.join("pr").join("SKILL.md");
     let skills_arg = skills.to_str().unwrap();
 
-    std::fs::write(real.join("pr/SKILL.md"), proof_skill("gone")).unwrap();
+    write(real.join("pr/SKILL.md"), proof_skill("gone")).unwrap();
     let failed = installed(
         &["--installed", "shelf", "--skill", skills_arg],
         &path,
         temp.path(),
     )
     .unwrap();
-    std::fs::write(real.join("pr/SKILL.md"), proof_skill("list")).unwrap();
+    write(real.join("pr/SKILL.md"), proof_skill("list")).unwrap();
     let repaired = installed(
         &["--installed", "shelf", "--skill", skills_arg],
         &path,
@@ -270,7 +289,7 @@ fn a_name_that_is_not_on_path_is_refused_naming_it() {
 
     let stderr = String::from_utf8(output.stderr).unwrap();
     assert_ne!(output.status.code(), Some(0));
-    assert!(output.stdout.is_empty());
+    assert_eq!(String::from_utf8_lossy(&output.stdout), "");
     assert!(
         stderr.contains("no program called `no-such-tool-of-crumbkit` is on PATH"),
         "{stderr}"
@@ -310,12 +329,12 @@ fn an_installed_tool_runs_once_in_the_current_folder_with_a_cleared_environment_
     let temp = tempfile::tempdir().unwrap();
     let bin = temp.path().join("bin");
     let work = temp.path().join("work");
-    let tmp = temp.path().join("tmp");
+    let scratch = temp.path().join("tmp");
     let record = temp.path().join("record");
-    for folder in [&bin, &work, &tmp, &record] {
-        std::fs::create_dir(folder).unwrap();
+    for folder in [&bin, &work, &scratch, &record] {
+        make_dir(folder).unwrap();
     }
-    std::fs::write(work.join("SKILL.md"), "Run `fake`.\n").unwrap();
+    write(work.join("SKILL.md"), "Run `fake`.\n").unwrap();
     let record_path = record.display();
     let script = format!(
         "#!/bin/sh\n\
@@ -325,7 +344,7 @@ fn an_installed_tool_runs_once_in_the_current_folder_with_a_cleared_environment_
          printf '%s' '{FAKE_DOCUMENT}'\n"
     );
     let fake = bin.join("fake");
-    std::fs::write(&fake, script).unwrap();
+    write(&fake, script).unwrap();
     std::fs::set_permissions(&fake, std::fs::Permissions::from_mode(0o755)).unwrap();
 
     #[expect(
@@ -336,7 +355,7 @@ fn an_installed_tool_runs_once_in_the_current_folder_with_a_cleared_environment_
         .args(["crumbkit", "tool-skill", "check", "--installed", "fake"])
         .args(["--skill", "SKILL.md"])
         .env("PATH", &bin)
-        .env("TMPDIR", &tmp)
+        .env("TMPDIR", &scratch)
         .env("CRUMBKIT_TEST_SECRET", "kept-out")
         .env("CARGO", "/nonexistent/cargo")
         .current_dir(&work)
@@ -356,7 +375,7 @@ fn an_installed_tool_runs_once_in_the_current_folder_with_a_cleared_environment_
         work.canonicalize().unwrap().to_str().unwrap()
     );
     let env = std::fs::read_to_string(record.join("env")).unwrap();
-    let tmp = tmp.canonicalize().unwrap();
+    let scratch_real = scratch.canonicalize().unwrap();
     let mut names = Vec::new();
     for line in env.lines() {
         let (name, value) = line.split_once('=').unwrap();
@@ -365,7 +384,7 @@ fn an_installed_tool_runs_once_in_the_current_folder_with_a_cleared_environment_
         }
         let value = Path::new(value);
         assert!(
-            value.starts_with(&tmp) || value.starts_with(temp.path().join("tmp")),
+            value.starts_with(&scratch_real) || value.starts_with(&scratch),
             "{line}"
         );
         // The temporary folders are gone once the check ends.
