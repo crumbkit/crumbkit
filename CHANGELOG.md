@@ -6,6 +6,8 @@ the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.6.14](https://github.com/crumbkit/crumbkit/compare/v0.6.13...v0.6.14) - 2026-12-22
+
 ### Added
 
 - crumbkit-process: `Capture::secret(limit)` keeps a stream in one cleared
