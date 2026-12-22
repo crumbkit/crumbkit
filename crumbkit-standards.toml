@@ -24,7 +24,7 @@
 # before it, so the map trails the workspace by at most one release.
 
 schema = "crumbkit/adoption/v1"
-standards = { version = "0.6.13", commit = "1e38cfe965f4925f6f476d4752a1167f55272591" }
+standards = { version = "0.6.14", commit = "b02aefdee692aa07faa924e6387ae39084222bb8" }
 
 # cargo-crumbkit names crumbkit, crumbkit-durable and crumbkit-skills as
 # dependencies. It also names crumbkit-test, which the crumbkit profile
