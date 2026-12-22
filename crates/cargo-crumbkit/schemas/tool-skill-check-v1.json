@@ -145,17 +145,17 @@
       ]
     },
     "Summary": {
-      "description": "The figures of one check: the path, the tool, and how many command\nlines it checked and how many failed.",
+      "description": "The figures of one check: the path, the tools, and how many command\nlines it checked, failed and skipped.",
       "type": "object",
       "properties": {
         "checked": {
-          "description": "The command lines of the tool in the checked files.",
+          "description": "The command lines of the tools in the checked files, apart from the skipped ones.",
           "type": "integer",
           "format": "uint64",
           "minimum": 0
         },
         "failed": {
-          "description": "The command lines that do not match the tool's commands.",
+          "description": "The command lines that do not match the tools' commands.",
           "type": "integer",
           "format": "uint64",
           "minimum": 0
@@ -164,8 +164,17 @@
           "description": "The path of the skill file, or of the folder whose Markdown files were checked.",
           "type": "string"
         },
+        "skipped": {
+          "description": "The command lines of the groups that --skip-group names, which were not checked; present only when --skip-group is given.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint64",
+          "minimum": 0
+        },
         "tool": {
-          "description": "The name that the tool's root command runs as, which starts each checked command line.",
+          "description": "The names that the tools' root commands run as, which start the checked command lines, such as `shelf` or `shelf and till`.",
           "type": "string"
         }
       },

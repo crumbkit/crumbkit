@@ -5,5 +5,5 @@ mod check;
 mod draft;
 mod tree;
 
-pub(crate) use check::{TOOL_SKILL_CHECK, check};
+pub(crate) use check::{ShortForm, SkipGroup, TOOL_SKILL_CHECK, check};
 pub(crate) use draft::{TOOL_SKILL_DRAFT, draft};

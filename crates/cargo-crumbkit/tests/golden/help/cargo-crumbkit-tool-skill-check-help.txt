@@ -1,25 +1,34 @@
 Check that every command line in a tool's skill names its real commands and flags
 
-Usage: cargo crumbkit tool-skill check [OPTIONS] --bin <NAME>
+Usage: cargo crumbkit tool-skill check [OPTIONS] <--bin <NAME>|--installed <NAME>>
 
 Options:
       --bin <NAME>
           Build this binary of the current workspace and check its skill against its commands
 
+      --installed <NAME>
+          Read the commands of this installed tool on PATH instead of building one
+
       --json
           Print the result as a JSON document. The default prints text.
-
-      --skill <PATH>
-          Check this Markdown file or folder [default: skill in the binary's package]
 
       --fields <FIELD>
           Print only these comma-separated fields, in this order. The default prints the compact columns.
 
+      --skill <PATH>
+          Check this Markdown file or folder [default: skill in the binary's package]
+
       --long
           Add the long columns after the compact ones. The default prints only the compact columns.
 
+      --short-form <DISPATCHER>
+          Read `<root> <group> <name>` as `<DISPATCHER> <group>.<name>`, such as `board call`
+
       --full
           With --json, print every field of every row. The default prints only the fields of the columns.
+
+      --skip-group <GROUP>
+          Skip and count the lines of this dispatcher's group, such as `board call lint`
 
       --no-input
           Fail instead of asking a question

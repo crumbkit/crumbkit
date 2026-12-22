@@ -27,6 +27,9 @@ const NO_TEMP_DIR: Code<'static> = Code::from_spelling("crumbkit::tool::no_temp_
 /// The code of a failure whose tool binary cannot start.
 const TOOL_UNAVAILABLE: Code<'static> = Code::from_spelling("crumbkit::tool::tool_unavailable");
 
+/// The code of a failure whose installed tool is not on `PATH`.
+const NOT_INSTALLED: Code<'static> = Code::from_spelling("crumbkit::tool::not_installed");
+
 /// The code of a failure whose tool prints no `commands list` document.
 const NO_COMMANDS_LIST: Code<'static> = Code::from_spelling("crumbkit::tool::no_commands_list");
 
@@ -52,6 +55,10 @@ const WRITE_FAILED: Code<'static> = Code::from_spelling("crumbkit::docs::write_f
 
 /// The code of a failure whose skill file cannot be read.
 const SKILL_UNREADABLE: Code<'static> = Code::from_spelling("crumbkit::skill::unreadable");
+
+/// The code of a failure whose two tools both read the command lines that
+/// start with one name.
+const SHARED_ROOT: Code<'static> = Code::from_spelling("crumbkit::skill::shared_root");
 
 /// The code of a failure whose skill file has a section marker without its
 /// end marker.
@@ -132,6 +139,16 @@ pub(crate) enum ToolError {
         /// `shelf commands list --all --json --full`.
         line: String,
     },
+    /// No folder of `PATH` holds an executable file of the name that
+    /// `--installed` gives.
+    #[failure(
+        code = NOT_INSTALLED,
+        hint = "install {name}, or add the folder that holds it to PATH",
+    )]
+    NotInstalled {
+        /// The name that `--installed` gives, such as `shelf`.
+        name: String,
+    },
 }
 
 /// Prints what failed, such as ``` `cargo build --workspace --bin shelf`
@@ -157,6 +174,7 @@ impl fmt::Display for ToolError {
                 f,
                 "`{line}` prints no commands-list/v1 document, so the tool's commands cannot be read"
             ),
+            Self::NotInstalled { name } => write!(f, "no program called `{name}` is on PATH"),
         }
     }
 }
@@ -169,7 +187,10 @@ impl std::error::Error for ToolError {
             Self::CargoUnavailable { error, .. }
             | Self::NoTempDir { error }
             | Self::ToolUnavailable { error, .. } => Some(error),
-            Self::BuildFailed { .. } | Self::NoBinary { .. } | Self::NoCommandsList { .. } => None,
+            Self::BuildFailed { .. }
+            | Self::NoBinary { .. }
+            | Self::NoCommandsList { .. }
+            | Self::NotInstalled { .. } => None,
         }
     }
 }
@@ -386,6 +407,21 @@ pub(crate) enum SkillError {
         /// Why it cannot be read.
         error: io::Error,
     },
+    /// Two tools that `--installed` names both read the command lines that
+    /// start with one name, so a line could not say which tool it runs.
+    #[failure(
+        code = SHARED_ROOT,
+        hint = "pass --installed for only one of {first} and {second}",
+    )]
+    SharedRoot {
+        /// The first word of the command lines that both tools read, such
+        /// as `shelf`.
+        root: String,
+        /// The name of the first of the two tools.
+        first: String,
+        /// The name of the second of the two tools.
+        second: String,
+    },
 }
 
 /// `tool-skill check` returns a failure to build or run the tool as its own.
@@ -419,6 +455,14 @@ impl fmt::Display for SkillError {
             Self::UsageUnreadable { path, .. } => {
                 write!(f, "the usage at {} cannot be read", path.display())
             }
+            Self::SharedRoot {
+                root,
+                first,
+                second,
+            } => write!(
+                f,
+                "the tools {first} and {second} both read command lines that start with `{root}`"
+            ),
         }
     }
 }
@@ -431,7 +475,7 @@ impl std::error::Error for SkillError {
             Self::Unreadable { error, .. }
             | Self::WriteFailed { error, .. }
             | Self::UsageUnreadable { error, .. } => Some(error),
-            Self::Unclosed { .. } => None,
+            Self::Unclosed { .. } | Self::SharedRoot { .. } => None,
         }
     }
 }

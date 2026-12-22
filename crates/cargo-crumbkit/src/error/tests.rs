@@ -68,6 +68,13 @@ fn every_failure_of_building_and_running_the_tool_names_what_failed_and_hints_at
             "`shelf commands list --all --json --full` prints no commands-list/v1 document, so the tool's commands cannot be read",
             "add a `commands list` command at the tool's root that takes crumbkit::commands::CommandsList, as the crumbkit::commands module shows",
         ),
+        (
+            ToolError::NotInstalled {
+                name: "shelf".to_owned(),
+            },
+            "no program called `shelf` is on PATH",
+            "install shelf, or add the folder that holds it to PATH",
+        ),
     ];
 
     for (error, message, hint) in cases {
@@ -189,6 +196,16 @@ fn every_failure_of_skill_draft_names_its_code_what_failed_and_what_to_change() 
             "crumbkit::usage::unreadable",
             "the usage at usage/a.jsonl cannot be read",
             "make the path readable, or pass --usage another directory",
+        ),
+        (
+            SkillError::SharedRoot {
+                root: "shelf".to_owned(),
+                first: "shelf".to_owned(),
+                second: "shelf-next".to_owned(),
+            },
+            "crumbkit::skill::shared_root",
+            "the tools shelf and shelf-next both read command lines that start with `shelf`",
+            "pass --installed for only one of shelf and shelf-next",
         ),
     ];
 

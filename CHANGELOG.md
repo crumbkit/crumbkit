@@ -6,6 +6,20 @@ the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- cargo-crumbkit: `tool-skill check --installed <NAME>` checks skills
+  against installed tools on `PATH`, with `--short-form` and
+  `--skip-group` for dispatched plugin commands (ADR-0279).
+
+### Changed
+
+- cargo-crumbkit: `tool-skill check` follows links to folders and skips
+  names that start with `.` (ADR-0279).
+- cargo-crumbkit: Under a command whose subcommands have dotted names,
+  `tool-skill check --bin` now fails a missing dotted word such as
+  `lint.gone`, which used to pass (ADR-0279).
+
 ## [0.6.15](https://github.com/crumbkit/crumbkit/compare/v0.6.14...v0.6.15) - 2026-12-22
 
 ### Added

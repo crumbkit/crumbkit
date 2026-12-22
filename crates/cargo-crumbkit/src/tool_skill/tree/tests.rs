@@ -82,3 +82,35 @@ fn a_flag_resolves_on_its_command_or_as_a_global_of_a_command_above_it() {
     assert!(tree.flag("shelf books show", "--all").is_none());
     assert!(tree.flag("shelf books", "--from").is_none());
 }
+
+/// A `shelf/commands-list/v1` document whose `shelf call` runs the
+/// capabilities of shelf's plugins, each named `<group>.<name>`.
+const DISPATCHER: &str = r#"{"schema":"shelf/commands-list/v1","data":[
+{"path":"shelf","arguments":[]},
+{"path":"shelf call","arguments":[]},
+{"path":"shelf call books.add","arguments":[]},
+{"path":"shelf call books.list","arguments":[]},
+{"path":"shelf call booksellers.find","arguments":[]},
+{"path":"shelf books","arguments":[]},
+{"path":"shelf books list","arguments":[]}
+]}"#;
+
+#[test]
+fn a_command_is_a_dispatcher_when_a_subcommand_one_word_below_it_holds_a_dot() {
+    let tree = Tree::read(DISPATCHER.as_bytes()).unwrap();
+
+    assert!(tree.is_dispatcher("shelf call"));
+    assert!(!tree.is_dispatcher("shelf"));
+    assert!(!tree.is_dispatcher("shelf books"));
+}
+
+#[test]
+fn a_group_of_a_dispatcher_holds_the_subcommands_whose_names_start_with_it_and_a_dot() {
+    let tree = Tree::read(DISPATCHER.as_bytes()).unwrap();
+
+    assert!(tree.has_group("shelf call", "books"));
+    assert!(tree.has_group("shelf call", "booksellers"));
+    assert!(!tree.has_group("shelf call", "book"));
+    assert!(!tree.has_group("shelf call", "loans"));
+    assert!(!tree.has_group("shelf", "books"));
+}

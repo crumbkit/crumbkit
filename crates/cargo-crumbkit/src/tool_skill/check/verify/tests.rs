@@ -1,6 +1,6 @@
 //! Tests for checking one command line against a command tree.
 
-use super::verify;
+use super::{Dispatch, Pass, SkipGroup, verify};
 use crate::tool_skill::tree::{Argument, Command, Tree};
 
 /// Returns a flag called `name` that takes the values `value_names`.
@@ -79,8 +79,13 @@ fn tree() -> Tree {
 /// Returns the reason that `line` fails against [`tree`], or `None` when it
 /// passes.
 fn reason(line: &str) -> Option<String> {
+    reason_in(&tree(), line, &Dispatch::default()).err()
+}
+
+/// Returns what checking `line` against `tree` with `dispatch` gives.
+fn reason_in(tree: &Tree, line: &str, dispatch: &Dispatch) -> Result<Pass, String> {
     let words: Vec<String> = line.split(' ').map(ToOwned::to_owned).collect();
-    verify(&tree(), &words).err()
+    verify(tree, &words, dispatch)
 }
 
 #[test]
@@ -219,4 +224,119 @@ fn a_negative_number_is_a_value_and_infinity_is_not_a_number() {
 #[test]
 fn a_double_dash_ends_the_check() {
     assert_eq!(reason("shelf books show 1 -- --anything goes"), None);
+}
+
+/// A tree whose `shelf call` runs the capabilities of shelf's plugins, each
+/// named `<group>.<name>`, and takes a target in place of one.
+fn dispatcher() -> Tree {
+    Tree::new(
+        command("shelf", vec![flag("--json", &[])]),
+        vec![
+            command(
+                "shelf call",
+                vec![positional("TARGET", false), flag("--dry-run", &[])],
+            ),
+            command("shelf call books.add", vec![flag("--title", &["TITLE"])]),
+            command("shelf call books.list", vec![]),
+        ],
+    )
+}
+
+/// A tree whose `shelf call` lists no capability, as a tool run where no
+/// plugin is on lists it.
+fn bare_dispatcher() -> Tree {
+    Tree::new(
+        command("shelf", vec![]),
+        vec![command("shelf call", vec![positional("TARGET", false)])],
+    )
+}
+
+/// Returns the reason that `line` fails against [`dispatcher`], or `None`
+/// when it passes.
+fn dispatched(line: &str) -> Option<String> {
+    reason_in(&dispatcher(), line, &Dispatch::default()).err()
+}
+
+#[test]
+fn a_dispatched_command_that_its_dispatcher_lists_passes() {
+    for line in [
+        "shelf call books.add --title Emma",
+        "shelf call books.list",
+        "shelf call books.<NAME>",
+    ] {
+        assert_eq!(dispatched(line), None, "{line}");
+    }
+}
+
+#[test]
+fn a_dispatched_command_missing_from_a_group_that_its_dispatcher_lists_is_not_a_command() {
+    assert_eq!(
+        dispatched("shelf call books.gone").as_deref(),
+        Some("`books.gone` is not a command of `shelf call`")
+    );
+}
+
+#[test]
+fn a_dispatched_command_whose_group_its_dispatcher_does_not_list_names_the_missing_group() {
+    let reason = "`shelf call` lists no command in group `lint` where its list was read, so that group is off there or removed";
+
+    assert_eq!(dispatched("shelf call lint.run").as_deref(), Some(reason));
+    assert_eq!(
+        dispatched("shelf call lint.<NAME>").as_deref(),
+        Some(reason)
+    );
+}
+
+#[test]
+fn a_skipped_group_passes_its_lines_unchecked_and_says_so() {
+    let dispatch = Dispatch {
+        named: Vec::new(),
+        skipped: vec![SkipGroup::new("shelf call", "lint")],
+    };
+
+    assert_eq!(
+        reason_in(&dispatcher(), "shelf call lint.run --anything", &dispatch),
+        Ok(Pass::Skipped)
+    );
+    assert_eq!(
+        reason_in(&dispatcher(), "shelf call books.list", &dispatch),
+        Ok(Pass::Matched)
+    );
+    assert_eq!(
+        reason_in(&dispatcher(), "shelf call books.gone", &dispatch),
+        Err("`books.gone` is not a command of `shelf call`".to_owned())
+    );
+}
+
+#[test]
+fn a_dispatcher_that_lists_no_command_is_one_only_when_the_check_names_it() {
+    // Without the name, the dotted word fills the target, as clap reads it.
+    assert_eq!(
+        reason_in(
+            &bare_dispatcher(),
+            "shelf call books.add",
+            &Dispatch::default()
+        ),
+        Ok(Pass::Matched)
+    );
+
+    let named = Dispatch {
+        named: vec!["shelf call".to_owned()],
+        skipped: Vec::new(),
+    };
+    assert_eq!(
+        reason_in(&bare_dispatcher(), "shelf call books.add", &named),
+        Err("`shelf call` lists no command in group `books` where its list was read, so that group is off there or removed".to_owned())
+    );
+}
+
+#[test]
+fn a_word_with_a_dot_that_names_no_capability_fills_the_target() {
+    for line in [
+        "shelf call ./books.sh",
+        "shelf call .hidden",
+        "shelf call -",
+    ] {
+        assert_eq!(dispatched(line), None, "{line}");
+    }
 }

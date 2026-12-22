@@ -8,7 +8,7 @@ use std::path::Path;
 
 use crumbkit::Spelling;
 
-use super::{Listed, Tool, Used, listed, used};
+use super::{Listed, Tool, Used, find, listed, used};
 
 /// The start of a `crumbkit/commands-list/v1` document of two commands, with
 /// fields that `weigh` does not read.
@@ -248,5 +248,116 @@ fn a_cargo_subcommand_runs_with_its_subcommand_word_first_as_cargo_runs_it() {
     assert_eq!(
         tool.commands_line(),
         "cargo shelf commands list --all --json --full"
+    );
+}
+
+// The test runs a program that Windows lacks.
+#[cfg(unix)]
+#[test]
+fn each_run_happens_in_the_current_folder_so_a_tool_reads_the_folder_it_was_checked_in() {
+    let tool = Tool::new(Path::new("/bin/pwd"), &std::env::temp_dir()).unwrap();
+
+    let output = tool.run(&["-P".to_owned()]).unwrap();
+
+    let printed = String::from_utf8(output.stdout).unwrap();
+    assert_eq!(Path::new(printed.trim_end()), current_dir());
+}
+
+/// Writes `text` to the file at `path`, for a fixture that the test owns.
+fn write(path: impl AsRef<Path>, text: impl AsRef<[u8]>) {
+    #[expect(
+        clippy::disallowed_methods,
+        reason = "the test writes fixtures into its own temporary folder"
+    )]
+    std::fs::write(path, text).unwrap();
+}
+
+/// Creates the folder at `path` and its parents, for a fixture that the
+/// test owns.
+fn make_dir(path: impl AsRef<Path>) {
+    #[expect(
+        clippy::disallowed_methods,
+        reason = "the test creates fixtures in its own temporary folder"
+    )]
+    std::fs::create_dir_all(path).unwrap();
+}
+
+/// Returns the canonical path of the test's current folder.
+fn current_dir() -> std::path::PathBuf {
+    #[expect(
+        clippy::disallowed_methods,
+        reason = "the test compares the tool's folder with its own"
+    )]
+    std::env::current_dir().unwrap().canonicalize().unwrap()
+}
+
+/// Writes an executable file called `name` into `dir`.
+#[cfg(unix)]
+fn executable(dir: &Path, name: &str) {
+    use std::os::unix::fs::PermissionsExt as _;
+
+    let path = dir.join(name);
+    write(&path, "#!/bin/sh\n");
+    std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).unwrap();
+}
+
+#[cfg(unix)]
+#[test]
+fn an_installed_tool_is_the_first_executable_of_its_name_in_the_folders_of_path() {
+    let first = tempfile::tempdir().unwrap();
+    let second = tempfile::tempdir().unwrap();
+    executable(second.path(), "shelf");
+    // A file that is not executable is no program.
+    write(first.path().join("shelf"), "");
+    let path = std::env::join_paths([first.path(), second.path()]).unwrap();
+
+    assert_eq!(find("shelf", &path), Some(second.path().join("shelf")));
+    assert_eq!(find("till", &path), None);
+}
+
+#[cfg(unix)]
+#[test]
+fn a_name_with_a_path_separator_or_no_letters_names_no_installed_tool() {
+    let dir = tempfile::tempdir().unwrap();
+    executable(dir.path(), "shelf");
+    let inner = dir.path().join("bin");
+    make_dir(&inner);
+    executable(&inner, "shelf");
+    let path = std::env::join_paths([dir.path()]).unwrap();
+
+    for name in ["bin/shelf", "./shelf", "", ".", ".."] {
+        assert_eq!(find(name, &path), None, "{name}");
+    }
+}
+
+#[cfg(unix)]
+#[test]
+fn a_relative_or_empty_folder_of_path_is_skipped_even_when_it_holds_the_tool() {
+    let dir = tempfile::tempdir().unwrap();
+    executable(dir.path(), "shelf");
+    // The same folder, named relative to the current folder.
+    let here = current_dir();
+    let up = "../".repeat(here.components().count() - 1);
+    let target = dir.path().canonicalize().unwrap();
+    let relative = format!("{up}{}", target.strip_prefix("/").unwrap().display());
+    assert!(Path::new(&relative).join("shelf").is_file());
+
+    for path in [
+        relative.clone(),
+        format!(":{relative}"),
+        format!("{relative}:"),
+    ] {
+        assert_eq!(find("shelf", std::ffi::OsStr::new(&path)), None, "{path}");
+    }
+}
+
+#[test]
+fn a_name_that_is_not_on_path_fails_naming_it() {
+    let error = super::installed("no-such-tool-of-crumbkit").unwrap_err();
+
+    assert_eq!(code(&error), "crumbkit::tool::not_installed");
+    assert_eq!(
+        error.to_string(),
+        "no program called `no-such-tool-of-crumbkit` is on PATH"
     );
 }

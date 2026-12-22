@@ -1,7 +1,7 @@
 # ADR-0200. Skill check reads every Markdown file of a skill
 
 - Date: 2026-11-11
-- Status: accepted
+- Status: amended by ADR-0279
 - Supersedes: ADR-0193, which it amends
 - Missed: ADR-0193 had the check read one file, `skill/SKILL.md` or the file that `--skill` names. A skill can hold other Markdown files beside its `SKILL.md` (ADR-0199), and a tool can ship several skills, so the command lines in those files went unchecked unless CI ran the check once per file.
 
