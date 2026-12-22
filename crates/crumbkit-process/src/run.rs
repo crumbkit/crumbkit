@@ -287,7 +287,8 @@ impl RunOptions {
     /// run kills those processes as it always does.
     ///
     /// The check is off by default because on Linux it reads every process
-    /// in `/proc`. It reports on [`Scope::Group`] on Linux and macOS alone.
+    /// in `/proc`. It reports on [`Scope::Group`] and [`Scope::Session`] on
+    /// Linux and macOS alone.
     #[must_use]
     pub const fn report_survivors(mut self) -> Self {
         self.report_survivors = true;

@@ -17,6 +17,7 @@ mod output_copy;
 mod overdue;
 mod reap;
 mod secret;
+mod session;
 mod survivors;
 
 /// Keeps up to 1 MiB of each stream whole and stops the child past it.

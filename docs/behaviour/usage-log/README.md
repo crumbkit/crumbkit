@@ -311,7 +311,7 @@ handler. A tool with crumbkit-process's `forward` feature passes
 `forward::clean_up` before it registers any other clean-up, so the forwarder
 ends the tool, writes the line first and takes SIGHUP as well. An extension's `write` then runs
 while the forwarder holds its list's lock, so it must not start a run in
-`Scope::Group`. The rustdoc of
+`Scope::Group` or `Scope::Session`. The rustdoc of
 [`start_under`](../../../crates/crumbkit-usage/src/recorder.rs) says so.
 
 Why: ADR-0029, ADR-0095, ADR-0179.

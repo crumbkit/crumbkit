@@ -6,6 +6,13 @@ the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- crumbkit-process: `Scope::Session` runs a child that calls `setsid`,
+  such as a sandbox launcher. Each signal reaches the child and, after its
+  `setsid`, the group that it leads. On Windows it behaves as
+  `Scope::Group` (ADR-0278).
+
 ## [0.6.14](https://github.com/crumbkit/crumbkit/compare/v0.6.13...v0.6.14) - 2026-12-22
 
 ### Added

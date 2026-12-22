@@ -41,7 +41,10 @@ signal goes to the child alone, so a process that the child starts is never
 stopped by the crate. A tool that runs inside another tool's group uses it,
 so the outer tool's signals still reach its child.
 
-Why: ADR-0171, ADR-0172, ADR-0173.
+[A session child's signals](process-runs/README.md#a-session-childs-signals)
+describes `Scope::Session`.
+
+Why: ADR-0171, ADR-0172, ADR-0173, ADR-0278.
 
 ## Around the start
 
@@ -191,7 +194,8 @@ for at most one second after the reap, and keeps running.
 any other process in the group still runs, and `ChildFinished::survivors` gives
 the answer. It answers for a child that ended by itself, and a run that stopped
 its child gives false. The check is off by default because on Linux it reads
-every process in `/proc`. It reports on `Scope::Group` on Linux and macOS alone.
+every process in `/proc`. It reports on Linux and macOS alone, and never for
+`Scope::Child`.
 
 On Unix, for a child that the tool may signal, a run takes at most the
 time to its deadline, plus the graces of its escalation, plus the reap
@@ -249,15 +253,15 @@ Why: ADR-0171, ADR-0173, ADR-0189.
 The off-by-default `forward` feature exists on Unix only. `forward::install`
 starts one thread for the life of the process, and `forward::clean_up`
 registers a function to run before the tool ends. A run lists its child
-when the child leads a group of its own, and unlists it before the reap,
+when its scope is `Scope::Group` or `Scope::Session`, and unlists it before
+the reap,
 both under one lock, so the forwarder never signals a reaped id.
 
 When the tool receives SIGINT, SIGTERM or SIGHUP, the thread takes the
 lock and holds it until the tool ends, so no child starts after the
-signal. It sends the received signal, and then SIGCONT, to every listed
-group and to a listed child that moved to another group, waits up to
-`FORWARD_GRACE`, one second, for every listed child to exit, sends SIGKILL
-to every listed group, runs each clean-up, and then takes the signal's
+signal. It sends the received signal, and then SIGCONT, to the scope of
+every listed child as a run does, waits up to `FORWARD_GRACE`, one second,
+for every listed child to exit, sends SIGKILL to the same processes, runs each clean-up, and then takes the signal's
 default action. A clean-up that panics does not stop the others.
 
 The forwarder leaves alone a signal that the tool ignores when
@@ -265,7 +269,8 @@ The forwarder leaves alone a signal that the tool ignores when
 so the tool and its children keep running when that signal arrives. When
 the tool ignores all three signals, `install` starts no thread.
 
-A clean-up must not start a run in `Scope::Group`, or wait for a thread
+A clean-up must not start a run in `Scope::Group` or `Scope::Session`, or
+wait for a thread
 that runs one, because that run waits forever for the lock that the
 forwarder holds. A run in `Scope::Child` takes no lock.
 

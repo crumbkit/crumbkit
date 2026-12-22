@@ -234,7 +234,7 @@ pub fn start() -> Log {
 ///
 /// The forwarder holds the list of live children while it runs the
 /// clean-ups, so an [`Extension`](crate::Extension)'s `write` must not start
-/// a run with `Scope::Group` under this setup.
+/// a run with `Scope::Group` or `Scope::Session` under this setup.
 ///
 /// A tool that uses crumbkit's `interrupt` feature passes
 /// `crumbkit::interrupt::clean_up` in the same way, and calls

@@ -26,13 +26,41 @@ pub enum Scope {
     /// signal from the crate goes to the child only. A process that the
     /// child starts is never stopped by the crate.
     Child,
+    /// The child, and the process group of the session that the child
+    /// starts with `setsid`, for a child such as a sandbox launcher that
+    /// must leave the caller's terminal.
+    ///
+    /// On Unix the child starts in the caller's process group, because
+    /// `setsid` refuses a process that leads a group, and [`Scope::Group`]
+    /// would make the child one. Each signal from the crate reaches:
+    ///
+    /// - the child, at every moment of the run;
+    /// - after the child's `setsid`, every process in the group that the
+    ///   child leads, which holds each process that it starts from then on.
+    ///
+    /// Each signal does not reach:
+    ///
+    /// - a process that the child starts before its `setsid`, which stays in
+    ///   the caller's group;
+    /// - a descendant that calls `setsid` or `setpgid` itself;
+    /// - the other members of a group that the child joins without leading
+    ///   it.
+    ///
+    /// The child gets each signal once, or twice when its `setsid` falls
+    /// between the crate's two reads of its group. A reap and the report of
+    /// survivors treat the child's group as [`Scope::Group`] does. A child
+    /// that never calls `setsid` leads no group, so the reap finds nothing
+    /// more to kill or wait for. With the `forward` feature the forwarder
+    /// signals the child the same way. On Windows this scope behaves as
+    /// [`Scope::Group`].
+    Session,
 }
 
 /// A signal that a run sends to the processes in its scope.
 ///
 /// On Windows every signal ends the child at once: with [`Scope::Group`]
-/// it ends the job and every process in it, and with [`Scope::Child`] it
-/// ends the child alone. Windows has no graceful step that crumbkit can
+/// and [`Scope::Session`] it ends the job and every process in it, and with
+/// [`Scope::Child`] it ends the child alone. Windows has no graceful step that crumbkit can
 /// send without unsafe code (ADR-0171).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[non_exhaustive]
@@ -129,7 +157,8 @@ impl Group {
 
     /// Sends `signal` to the processes in the group's scope. On Unix with
     /// [`Scope::Group`], a child that moved to another process group gets
-    /// the signal too. A signal that finds every process already gone
+    /// the signal too. With [`Scope::Session`] the child gets it, and its
+    /// group gets it once the child has called `setsid`. A signal that finds every process already gone
     /// succeeds.
     ///
     /// # Errors

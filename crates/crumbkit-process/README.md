@@ -51,10 +51,15 @@ one buffer that never grows and is cleared when it drops.
 `ChildFinished::into_secret_stdout` returns that buffer without copying it.
 Every reader clears its read buffer after each read.
 
-On Unix the child leads a new process group. On Windows it runs in a job
-object, and a stop ends the job at once with no graceful step. A tool that
-is killed outright or crashes leaves the job's processes running on
-Windows, and leaves the group running on Unix.
+On Unix the child leads a new process group by default. `Scope::Session`
+serves a child that starts its own session with `setsid`, such as a
+sandbox launcher: the child starts in the caller's group, and each signal
+goes to the child and, once it has called `setsid`, to the group that it
+leads.
+
+On Windows the child runs in a job object, and a stop ends the job at once
+with no graceful step. A tool that is killed outright or crashes leaves the
+job's processes running on Windows, and leaves the group running on Unix.
 
 The off-by-default `forward` feature, on Unix only, stops every live child
 group when the tool receives SIGINT, SIGTERM or SIGHUP, runs the tool's
@@ -73,7 +78,7 @@ the forwarder alone ends the tool and the log's line is its first clean-up.
 - `RunOptions::overdue` reports a child that still runs at a time and keeps
   waiting, so a tool that must never signal its child needs no wait loop.
 - The [processes docs] describe the current behaviour, and [ADR-0171],
-  [ADR-0172], [ADR-0174] and [ADR-0276] record why.
+  [ADR-0172], [ADR-0174], [ADR-0276] and [ADR-0278] record why.
 
 Licensed under either of Apache License, Version 2.0 or MIT license at your
 option.
@@ -88,4 +93,5 @@ option.
 [ADR-0172]: ../../docs/decisions/api/processes/0172-process-crate-additions.md
 [ADR-0174]: ../../docs/decisions/api/processes/0174-stopped-run-keeps-child-status.md
 [ADR-0276]: ../../docs/decisions/api/processes/secret-output/0276-a-run-clears-its-pipe-reads-and-keeps-a-secret-in-one-buffer.md
+[ADR-0278]: ../../docs/decisions/api/processes/session-scope/0278-a-session-scope-signals-the-child-and-the-session-it-starts.md
 [processes docs]: ../../docs/behaviour/processes.md

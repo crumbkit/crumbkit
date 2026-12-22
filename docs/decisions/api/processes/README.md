@@ -25,3 +25,4 @@ decided.
 - [ADR-0189. A reap waits until the child's group is empty](0189-a-reap-empties-the-group.md)
 - [ADR-0237. A run's overdue report](overdue/README.md)
 - [ADR-0275. A run's secret output](secret-output/README.md)
+- [ADR-0277. A run's session scope](session-scope/README.md)
