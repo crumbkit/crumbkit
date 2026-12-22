@@ -4,8 +4,9 @@ use std::path::{Path, PathBuf};
 
 use crumbkit::{Row as _, RowReports as _};
 
-use super::{Checked, TOOL_SKILL_CHECK, listing, read};
+use super::{Checked, Rules, ShortForm, TOOL_SKILL_CHECK, Target, claims, expand, listing, read};
 use crate::error::SkillError;
+use crate::tool_skill::check::verify::SkipGroup;
 use crate::tool_skill::tree::Tree;
 
 /// A `shelf/commands-list/v1` document of shelf's `books list` and its
@@ -45,6 +46,11 @@ const FOLDER: &str = concat!(
     "/tests/fixtures/shelf-skill-folder"
 );
 
+/// Returns the tool whose tree is `tree` and whose binary is `bin`, alone.
+fn one(tree: Tree, bin: &str) -> Vec<Target> {
+    vec![Target::new(tree, bin)]
+}
+
 /// Returns the row of `line` in `skill/SKILL.md` with `span` and `reason`.
 fn row(line: u64, span: &str, reason: Option<&str>) -> Checked {
     row_in("skill/SKILL.md", line, span, reason)
@@ -65,7 +71,12 @@ fn every_command_line_of_the_tool_gets_a_row_with_the_failing_ones_first() {
     let tree = Tree::read(DOCUMENT.as_bytes()).unwrap();
 
     let file = PathBuf::from("skill/SKILL.md");
-    let checked = listing(&file, &[(file.clone(), SKILL.to_owned())], &tree, "shelf");
+    let checked = listing(
+        &file,
+        &[(file.clone(), SKILL.to_owned())],
+        &one(tree, "shelf"),
+        &Rules::default(),
+    );
 
     assert_eq!(
         checked.rows(),
@@ -98,7 +109,12 @@ fn the_rows_of_two_files_put_the_failing_ones_first_and_keep_each_group_in_path_
         (PathBuf::from("skill/SKILL.md"), SKILL.to_owned()),
     ];
 
-    let checked = listing(Path::new("skill"), &files, &tree, "shelf");
+    let checked = listing(
+        Path::new("skill"),
+        &files,
+        &one(tree, "shelf"),
+        &Rules::default(),
+    );
 
     assert_eq!(
         checked.rows(),
@@ -134,7 +150,12 @@ fn the_summary_of_a_folder_names_the_folder() {
         (PathBuf::from("skill/SKILL.md"), SKILL.to_owned()),
     ];
 
-    let checked = listing(Path::new("skill"), &files, &tree, "shelf");
+    let checked = listing(
+        Path::new("skill"),
+        &files,
+        &one(tree, "shelf"),
+        &Rules::default(),
+    );
 
     assert_eq!(
         checked.get_summary().unwrap().to_string(),
@@ -242,8 +263,8 @@ fn a_tool_that_runs_under_another_program_checks_only_lines_that_name_its_subcom
     let checked = listing(
         &file,
         &[(file.clone(), text.to_owned())],
-        &tree,
-        "cargo-crumbkit",
+        &one(tree, "cargo-crumbkit"),
+        &Rules::default(),
     );
 
     let spans: Vec<(&str, Option<&str>)> = checked
@@ -258,4 +279,298 @@ fn a_tool_that_runs_under_another_program_checks_only_lines_that_name_its_subcom
             Some("`--limit` needs a value")
         )]
     );
+}
+
+/// A `till/commands-list/v1` document of a second tool, till.
+const TILL: &str = r#"{"schema":"till/commands-list/v1","data":[
+{"path":"till","arguments":[]},
+{"path":"till sales","arguments":[]},
+{"path":"till sales list","arguments":[]}
+]}"#;
+
+/// A `shelf/commands-list/v1` document whose `shelf call` runs the
+/// capabilities of shelf's plugins, each named `<group>.<name>`, and whose
+/// root takes `-C <DIR>`.
+const DISPATCHER: &str = r#"{"schema":"shelf/commands-list/v1","data":[
+{"path":"shelf","arguments":[
+{"name":"-C","short":"-C","value_names":["DIR"],"many":false,"possible_values":[],"global":true},
+{"name":"--json","short":null,"value_names":[],"many":false,"possible_values":[],"global":true}]},
+{"path":"shelf call","arguments":[
+{"name":"<TARGET>","short":null,"value_names":["TARGET"],"many":false,"possible_values":[],"global":false}]},
+{"path":"shelf call books.add","arguments":[
+{"name":"--title","short":null,"value_names":["TITLE"],"many":false,"possible_values":[],"global":false}]},
+{"path":"shelf call lint.run","arguments":[]},
+{"path":"shelf ls","arguments":[
+{"name":"<PATH>","short":null,"value_names":["PATH"],"many":false,"possible_values":[],"global":false}]}
+]}"#;
+
+/// Returns the words of `line`, split at spaces.
+fn words(line: &str) -> Vec<String> {
+    line.split(' ').map(ToOwned::to_owned).collect()
+}
+
+/// Returns `line` with its short form read as [`DISPATCHER`]'s `shelf call`.
+fn expanded(line: &str) -> String {
+    let tree = Tree::read(DISPATCHER.as_bytes()).unwrap();
+    expand(&tree, words(line), &[ShortForm::new("shelf call")]).join(" ")
+}
+
+#[test]
+fn the_short_form_reads_a_word_that_is_no_command_of_the_root_as_a_group_of_the_dispatcher() {
+    assert_eq!(expanded("shelf books add"), "shelf call books.add");
+    assert_eq!(
+        expanded("shelf books add --title Emma"),
+        "shelf call books.add --title Emma"
+    );
+    assert_eq!(
+        expanded("shelf -C <DIR> --json books add"),
+        "shelf -C <DIR> --json call books.add"
+    );
+}
+
+#[test]
+fn the_short_form_leaves_a_command_of_the_root_and_a_line_it_cannot_read_alone() {
+    for line in [
+        "shelf call books.add",
+        "shelf ls /books",
+        "shelf books",
+        "shelf books --all",
+        "shelf --unknown books add",
+        "shelf",
+    ] {
+        assert_eq!(expanded(line), line, "{line}");
+    }
+}
+
+#[test]
+fn a_short_form_line_is_checked_as_the_dispatched_command() {
+    let tree = Tree::read(DISPATCHER.as_bytes()).unwrap();
+    let rules = Rules {
+        short_forms: vec![ShortForm::new("shelf call")],
+        skipped: Vec::new(),
+    };
+    let text = "Run `shelf books add --title Emma`, then `shelf books gone`.\n";
+    let file = PathBuf::from("SKILL.md");
+
+    let checked = listing(
+        &file,
+        &[(file.clone(), text.to_owned())],
+        &one(tree, "shelf"),
+        &rules,
+    );
+
+    let spans: Vec<(&str, Option<&str>)> = checked
+        .rows()
+        .iter()
+        .map(|row| (row.span.as_str(), row.reason.as_deref()))
+        .collect();
+    assert_eq!(
+        spans,
+        [
+            (
+                "shelf books gone",
+                Some("`books.gone` is not a command of `shelf call`")
+            ),
+            ("shelf books add --title Emma", None),
+        ]
+    );
+}
+
+#[test]
+fn a_skipped_group_gets_no_row_and_the_summary_counts_it() {
+    let tree = Tree::read(DISPATCHER.as_bytes()).unwrap();
+    let rules = Rules {
+        short_forms: Vec::new(),
+        skipped: vec![SkipGroup::new("shelf call", "lint")],
+    };
+    let text = "Run `shelf call lint.run`, `shelf call lint.gone` and `shelf call books.gone`.\n";
+    let file = PathBuf::from("SKILL.md");
+
+    let checked = listing(
+        &file,
+        &[(file.clone(), text.to_owned())],
+        &one(tree, "shelf"),
+        &rules,
+    );
+
+    assert_eq!(checked.rows().len(), 1);
+    assert_eq!(
+        checked.get_summary().unwrap().to_string(),
+        "Checked 1 shelf command lines in SKILL.md, 1 failed and 2 were skipped."
+    );
+}
+
+#[test]
+fn a_span_is_checked_against_the_tool_whose_root_name_starts_it() {
+    let shelf = Tree::read(DOCUMENT.as_bytes()).unwrap();
+    let till = Tree::read(TILL.as_bytes()).unwrap();
+    let text = "Run `shelf books list`, `till sales list`, `till sales lsit` and `git status`.\n";
+    let file = PathBuf::from("SKILL.md");
+
+    let checked = listing(
+        &file,
+        &[(file.clone(), text.to_owned())],
+        &[Target::new(shelf, "shelf"), Target::new(till, "till")],
+        &Rules::default(),
+    );
+
+    let spans: Vec<(&str, Option<&str>)> = checked
+        .rows()
+        .iter()
+        .map(|row| (row.span.as_str(), row.reason.as_deref()))
+        .collect();
+    assert_eq!(
+        spans,
+        [
+            (
+                "till sales lsit",
+                Some("`lsit` is not a command of `till sales`")
+            ),
+            ("shelf books list", None),
+            ("till sales list", None),
+        ]
+    );
+    assert_eq!(
+        checked.get_summary().unwrap().to_string(),
+        "Checked 3 shelf and till command lines in SKILL.md, and 1 failed."
+    );
+}
+
+#[test]
+fn two_tools_whose_root_names_match_are_refused() {
+    let first = Tree::read(DOCUMENT.as_bytes()).unwrap();
+    let second = Tree::read(DOCUMENT.as_bytes()).unwrap();
+    let till = Tree::read(TILL.as_bytes()).unwrap();
+
+    let Err(SkillError::SharedRoot {
+        root,
+        first,
+        second,
+    }) = claims(&[
+        Target::new(first, "shelf"),
+        Target::new(till, "till"),
+        Target::new(second, "shelf-next"),
+    ])
+    else {
+        panic!("two tools named shelf are accepted");
+    };
+
+    assert_eq!(
+        (root.as_str(), first.as_str(), second.as_str()),
+        ("shelf", "shelf", "shelf-next")
+    );
+}
+
+#[test]
+fn two_cargo_subcommands_share_the_root_cargo_and_are_accepted() {
+    let crumbkit = DOCUMENT
+        .replace("shelf", "cargo")
+        .replace("cargo books", "cargo crumbkit");
+    let other = DOCUMENT
+        .replace("shelf", "cargo")
+        .replace("cargo books", "cargo other");
+
+    let accepted = claims(&[
+        Target::new(Tree::read(crumbkit.as_bytes()).unwrap(), "cargo-crumbkit"),
+        Target::new(Tree::read(other.as_bytes()).unwrap(), "cargo-other"),
+    ]);
+
+    assert!(accepted.is_ok());
+}
+
+#[test]
+fn a_bare_capability_span_gives_no_row() {
+    let tree = Tree::read(DISPATCHER.as_bytes()).unwrap();
+    let rules = Rules {
+        short_forms: vec![ShortForm::new("shelf call")],
+        skipped: Vec::new(),
+    };
+    let text = "The capability `books.add` and the file `review.jsonl` are not command lines.\n";
+    let file = PathBuf::from("SKILL.md");
+
+    let checked = listing(
+        &file,
+        &[(file.clone(), text.to_owned())],
+        &one(tree, "shelf"),
+        &rules,
+    );
+
+    assert!(checked.rows().is_empty());
+}
+
+/// Returns a new temporary folder that holds `skills`, a folder of a skill
+/// `pr` with a `SKILL.md`.
+#[cfg(unix)]
+fn skills_folder() -> tempfile::TempDir {
+    let temp = tempfile::tempdir().unwrap();
+    std::fs::create_dir_all(temp.path().join("real/pr")).unwrap();
+    std::fs::write(temp.path().join("real/pr/SKILL.md"), "`shelf books list`\n").unwrap();
+    temp
+}
+
+/// Returns the paths that [`read`] gives for `path`.
+fn read_paths(path: &Path) -> Vec<PathBuf> {
+    read(path)
+        .unwrap()
+        .into_iter()
+        .map(|(path, _)| path)
+        .collect()
+}
+
+#[cfg(unix)]
+#[test]
+fn a_link_to_a_folder_is_followed_and_its_rows_name_the_path_through_the_link() {
+    let temp = skills_folder();
+    let skills = temp.path().join("skills");
+    std::fs::create_dir(&skills).unwrap();
+    std::os::unix::fs::symlink(temp.path().join("real/pr"), skills.join("pr")).unwrap();
+
+    assert_eq!(read_paths(&skills), [skills.join("pr/SKILL.md")]);
+}
+
+#[cfg(unix)]
+#[test]
+fn a_link_given_as_the_skill_path_is_read_as_its_folder() {
+    let temp = skills_folder();
+    let skills = temp.path().join("skills");
+    std::os::unix::fs::symlink(temp.path().join("real"), &skills).unwrap();
+
+    assert_eq!(read_paths(&skills), [skills.join("pr/SKILL.md")]);
+}
+
+#[cfg(unix)]
+#[test]
+fn a_link_that_loops_back_to_a_folder_above_it_is_read_once() {
+    let temp = skills_folder();
+    let real = temp.path().join("real");
+    std::os::unix::fs::symlink(&real, real.join("pr/again")).unwrap();
+
+    assert_eq!(read_paths(&real), [real.join("pr/SKILL.md")]);
+}
+
+#[cfg(unix)]
+#[test]
+fn a_dangling_link_fails_naming_the_link() {
+    let temp = skills_folder();
+    let real = temp.path().join("real");
+    std::os::unix::fs::symlink(temp.path().join("gone"), real.join("old")).unwrap();
+
+    let Err(SkillError::Unreadable { path, .. }) = read(&real) else {
+        panic!("a folder with a dangling link is read");
+    };
+
+    assert_eq!(path, real.join("old"));
+}
+
+#[test]
+fn an_entry_whose_name_starts_with_a_dot_is_skipped() {
+    let temp = tempfile::tempdir().unwrap();
+    let skills = temp.path();
+    for file in ["pr/SKILL.md", ".trash/pr/SKILL.md", "pr/.draft.md"] {
+        let path = skills.join(file);
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(path, "`shelf books lsit`\n").unwrap();
+    }
+
+    assert_eq!(read_paths(skills), [skills.join("pr/SKILL.md")]);
 }

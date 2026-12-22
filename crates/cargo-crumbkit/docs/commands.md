@@ -115,8 +115,11 @@ Check that every command line in a tool's skill names its real commands and flag
 
 ### Arguments
 
-- `--bin <NAME>`: Build this binary of the current workspace and check its skill against its commands. Required.
+- `--bin <NAME>`: Build this binary of the current workspace and check its skill against its commands. Required, or give `--installed` in its place.
+- `--installed <NAME>`: Read the commands of this installed tool on PATH instead of building one. Required, or give `--bin` in its place. Takes more than one value.
 - `--skill <PATH>`: Check this Markdown file or folder \[default: skill in the binary's package\]
+- `--short-form <DISPATCHER>`: Read `<root> <group> <name>` as `<DISPATCHER> <group>.<name>`, such as `board call`. Takes more than one value.
+- `--skip-group <GROUP>`: Skip and count the lines of this dispatcher's group, such as `board call lint`. Takes more than one value.
 
 ### Examples
 

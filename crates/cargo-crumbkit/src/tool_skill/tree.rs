@@ -143,12 +143,37 @@ impl Tree {
     /// Reports whether the command whose command line is `path` has a
     /// visible subcommand.
     pub(crate) fn has_subcommands(&self, path: &str) -> bool {
-        self.below.iter().any(|command| {
+        self.subcommands(path).next().is_some()
+    }
+
+    /// Returns the names of the visible subcommands one word below the
+    /// command whose command line is `path`, such as `list` for `shelf
+    /// books`.
+    fn subcommands<'a>(&'a self, path: &'a str) -> impl Iterator<Item = &'a str> {
+        self.below.iter().filter_map(move |command| {
             command
                 .path
                 .strip_prefix(path)
                 .and_then(|rest| rest.strip_prefix(' '))
-                .is_some_and(|rest| !rest.contains(' '))
+                .filter(|rest| !rest.contains(' '))
+        })
+    }
+
+    /// Reports whether the command whose command line is `path` is a
+    /// dispatcher: a command, such as `shelf call`, with a subcommand whose
+    /// name holds a dot, such as `books.add`. A dispatcher runs commands
+    /// named `<group>.<name>`, whose group is often a plugin.
+    pub(crate) fn is_dispatcher(&self, path: &str) -> bool {
+        self.subcommands(path).any(|name| name.contains('.'))
+    }
+
+    /// Reports whether the dispatcher whose command line is `path` lists a
+    /// subcommand in `group`, whose name starts with the group and a dot,
+    /// such as `books.add` in the group `books`.
+    pub(crate) fn has_group(&self, path: &str, group: &str) -> bool {
+        self.subcommands(path).any(|name| {
+            name.strip_prefix(group)
+                .is_some_and(|rest| rest.starts_with('.'))
         })
     }
 }

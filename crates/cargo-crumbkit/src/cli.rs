@@ -11,7 +11,7 @@ use crumbkit_skills::Skill;
 use crumbkit_test::{Allow, Rule};
 
 use crate::docs::DOCS;
-use crate::tool_skill::{TOOL_SKILL_CHECK, TOOL_SKILL_DRAFT};
+use crate::tool_skill::{ShortForm, SkipGroup, TOOL_SKILL_CHECK, TOOL_SKILL_DRAFT};
 use crate::weigh::WEIGH;
 
 #[cfg(test)]
@@ -337,15 +337,37 @@ pub(crate) struct DocsArgs {
 }
 
 /// The arguments of `cargo crumbkit tool-skill check`.
+// The group needs `--bin` or `--installed`, and `--installed` conflicts
+// with `--bin` and needs `--skill`, because an installed tool has no
+// package to hold a default skill folder.
 #[derive(Debug, Args)]
+#[command(group(ArgGroup::new("tools").args(["bin", "installed"]).required(true)))]
 pub(crate) struct ToolSkillCheckArgs {
     /// Build this binary of the current workspace and check its skill against its commands
     #[arg(long, value_name = "NAME")]
-    pub(crate) bin: String,
+    pub(crate) bin: Option<String>,
+
+    /// Read the commands of this installed tool on PATH instead of building one
+    #[arg(
+        long,
+        value_name = "NAME",
+        value_delimiter = ',',
+        conflicts_with = "bin",
+        requires = "skill"
+    )]
+    pub(crate) installed: Vec<String>,
 
     /// Check this Markdown file or folder [default: skill in the binary's package]
     #[arg(long, value_name = "PATH")]
     pub(crate) skill: Option<PathBuf>,
+
+    /// Read `<root> <group> <name>` as `<DISPATCHER> <group>.<name>`, such as `board call`
+    #[arg(long, value_name = "DISPATCHER", value_delimiter = ',', value_parser = ShortForm::parse)]
+    pub(crate) short_form: Vec<ShortForm>,
+
+    /// Skip and count the lines of this dispatcher's group, such as `board call lint`
+    #[arg(long, value_name = "GROUP", value_delimiter = ',', value_parser = SkipGroup::parse)]
+    pub(crate) skip_group: Vec<SkipGroup>,
 }
 
 /// The arguments of `cargo crumbkit tool-skill draft`.

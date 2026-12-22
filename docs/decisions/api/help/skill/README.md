@@ -78,3 +78,4 @@ Considered: treating a missing usage directory as no usage, which hides a mistyp
 - [ADR-0216. A tool mounts its skills commands from crumbkit-skills](0216-a-tool-mounts-its-skills-commands-from-crumbkit-skills.md)
 - [ADR-0233. Skills help names the tool](0233-skills-help-names-the-tool.md)
 - [ADR-0259. cargo crumbkit's skill suggests guides from a tool's usage](0259-guides-from-usage.md)
+- [ADR-0279. Skill check reads installed tools and a skills folder that names several](0279-skill-check-reads-installed-tools.md)

@@ -5,7 +5,7 @@ line in a tool's agent skill against the tool's commands.
 [cargo-crumbkit](../../../../crates/cargo-crumbkit/README.md) describes the
 binary.
 
-Why: ADR-0193, ADR-0200.
+Why: ADR-0193, ADR-0200, ADR-0279.
 
 ## Running it
 
@@ -22,14 +22,96 @@ subfolders included, in path order. A Markdown file is a file whose
 extension is `md` in any ASCII case, so one run checks `skill/REVIEW.md`,
 `skill/SKILL.md` and `skill/lending/SKILL.md`. `--skill <PATH>` names
 another folder, which is read the same way, or one Markdown file, which is
-checked alone. The walk does not follow a symbolic link to a folder, and
-it reads a link to a Markdown file.
+checked alone.
+
+The walk follows a symbolic link to a folder and reads a link to a
+Markdown file. It reads each folder once, by its canonical path, so a link
+that loops back to a folder above it ends, and a folder that two paths
+reach is read at the first path in path order. It skips every file and
+folder whose name starts with `.`, such as `.trash`. A row names the path
+through the links that reached the file, such as `skills/pr/SKILL.md`
+when `skills/pr` is a link.
 
 A file or folder that cannot be read fails with
 `crumbkit::skill::unreadable`, which names it. A path that does not exist
 fails this way and names itself, so a package with no `skill` folder fails
-naming `skill` in the package. A folder that holds no Markdown file fails
-with the same code and names `SKILL.md` in that folder.
+naming `skill` in the package. A link whose target does not exist fails
+this way, names the link and stops the run. A folder that holds no
+Markdown file fails with the same code and names `SKILL.md` in that
+folder.
+
+## Checking installed skills against installed tools
+
+`cargo crumbkit tool-skill check --installed <NAME> --skill <PATH>` builds
+nothing. It reads the tool's commands from the first executable file
+called `<NAME>` in the folders that `PATH` lists, and skips each folder of
+`PATH` that is not absolute. A name that holds a path separator names no
+tool. `--installed` repeats, so one run checks a folder of skills, such as
+`~/.claude/skills`, against several tools:
+
+```sh
+cargo crumbkit tool-skill check --installed shelf --installed till --skill ~/.claude/skills
+```
+
+`--installed` conflicts with `--bin` and needs `--skill`. A name that is
+not on `PATH` fails with `crumbkit::tool::not_installed`, which names it.
+
+The only command that the check runs of each tool is
+`<NAME> commands list --all --json --full`. It runs with a cleared
+environment, with the four XDG folder variables pointing into a new
+temporary folder that the check deletes when it ends, and in the current
+folder, as `--bin` runs it. A tool that lists more commands in some
+folders, such as one that lists the commands of the plugins that a
+project turns on, lists what it lists in the folder that the check runs
+in, so run the check there.
+
+A command line belongs to the tool whose root's name is its first word.
+Two tools whose roots share a name fail with
+`crumbkit::skill::shared_root` before any row prints, unless both run
+under another program, as two cargo subcommands run under `cargo`, with
+no subcommand name in common.
+
+### Dispatchers and plugin commands
+
+A dispatcher is a command that runs commands named `<group>.<name>`, such
+as `shelf call` running `books.add`. The check treats a command as a
+dispatcher when one of its subcommands has a dot in its name, or when
+`--short-form` or `--skip-group` names it. Below a dispatcher, a word such
+as `lint.run` names the command `run` in the group `lint`:
+
+- When the dispatcher lists other commands of the group, a missing one
+  fails as any missing command does, with the reason
+  ``"`lint.gone` is not a command of `shelf call`"``.
+- When it lists no command of the group, the reason is
+  ``"`shelf call` lists no command in group `lint` where its list was
+  read, so that group is off there or removed"``. The group may be a
+  plugin that is off in the folder where the check ran, or it may be
+  gone.
+- A placeholder in place of the name, as in `shelf call books.<NAME>`,
+  passes when the group is listed.
+
+`--short-form 'shelf call'` reads a line such as `shelf books add`, whose
+second word is not a command of `shelf` and whose third word is not a
+flag, as `shelf call books.add`. The root's own flags may come before it,
+so `shelf -C <DIR> books add` reads as `shelf -C <DIR> call books.add`.
+The reader misses grouped short flags such as `-qC <DIR>`, and such a
+line fails on its group's word.
+
+`--skip-group 'shelf call lint'` passes the command lines of the group
+`lint` of `shelf call` unchecked. They get no row and do not count in
+`checked`, and the summary counts them in `skipped`. Pass it for each
+plugin that is off where the check runs.
+
+The check has two known limits here:
+
+- A capability named alone, such as `books.add` in prose, gets no row,
+  because a command line starts with a root's name. A file name such as
+  `review.jsonl` gets no row for the same reason. After a rename, search
+  the skill files for the old name.
+- A tool may still accept a former name that its list leaves out, as an
+  alias of a renamed capability. The check reports a line that uses it.
+  Reword the line. A `--skip-group` for its group would hide every removed
+  command of the group, which the check exists to find.
 
 ## What counts as a command line
 
@@ -97,7 +179,10 @@ describes. It holds one row for each command line, with the file, the line
 number, the command line and the reason it fails, or `null` when it
 passes. Failing rows come first, and each group is in path order and then
 line order. The summary names the file or folder that was checked in
-`file`, and counts the command lines and the failures.
+`file` and the tools in `tool`, and counts the command lines and the
+failures. With `--skip-group`, it also counts the skipped lines in
+`skipped`, and the text says so, as in `Checked 240 shelf and till
+command lines in skills, 2 failed and 3 were skipped.`
 
 The default text prints the summary and one line for each failing row:
 

@@ -8,12 +8,17 @@ use crate::cli::{ALLOW, Cli, TOOL};
 use crate::error::{DocsError, SkillError, ToolError, WeighError};
 
 /// The budgets of cargo-crumbkit's `-h` pages, which are crumbkit's
-/// defaults except the root's and `tool-skill draft`'s.
+/// defaults except the root's, `tool-skill check`'s and `tool-skill draft`'s.
 const BUDGETS: Budgets = Budgets::new().nodes(&[
     Budget::new(
         "crumbkit",
         850,
         "The root lists six commands under four goals, including the commands and schemas groups that every crumbkit tool mounts.",
+    ),
+    Budget::new(
+        "crumbkit tool-skill check",
+        1_550,
+        "The page lists five options of its own, which pick the tools to read and the dispatcher rules for installed skills, about 1,490 bytes.",
     ),
     Budget::new(
         "crumbkit tool-skill draft",
@@ -52,7 +57,7 @@ const UNPROVOKED: &[Unprovoked<'_>] = &[
     Unprovoked::area(
         "crumbkit",
         "tool",
-        "Each code needs cargo crumbkit to build or run the tool that --bin names, and these unit tests have no built cargo-crumbkit to run.",
+        "Each code needs cargo crumbkit to build or run the tool that --bin or --installed names, and these unit tests have no built cargo-crumbkit to run.",
     ),
     Unprovoked::area(
         "crumbkit",
@@ -67,7 +72,7 @@ const UNPROVOKED: &[Unprovoked<'_>] = &[
     Unprovoked::area(
         "crumbkit",
         "skill",
-        "Each code needs a built tool and a skill file that cannot be read, closed or written, and these unit tests have no built cargo-crumbkit to run.",
+        "Each code needs a built tool and a skill file that cannot be read, closed or written, or two installed tools that read the same command lines, and these unit tests have no built cargo-crumbkit to run.",
     ),
     Unprovoked::area(
         "crumbkit",

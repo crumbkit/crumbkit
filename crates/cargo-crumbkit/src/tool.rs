@@ -1,6 +1,7 @@
 //! Runs the tool's built binary, as an agent would, to read its command tree
 //! and to measure its help pages.
 
+use std::ffi::OsStr;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
@@ -298,6 +299,55 @@ impl Tool {
                 binary: self.binary.clone(),
                 error,
             })
+    }
+}
+
+/// Returns the path of the installed tool called `name`: the first
+/// executable file of that name in the folders that `PATH` lists.
+///
+/// # Errors
+///
+/// Returns [`ToolError::NotInstalled`] when no folder of `PATH` holds one.
+pub(crate) fn installed(name: &str) -> Result<PathBuf, ToolError> {
+    let path = std::env::var_os("PATH").unwrap_or_default();
+    find(name, &path).ok_or_else(|| ToolError::NotInstalled {
+        name: name.to_owned(),
+    })
+}
+
+/// Returns the first executable file called `name` in the folders that
+/// `path`, a value of `PATH`, lists, or `None` when there is none.
+///
+/// A name that holds a path separator, or that is empty, `.` or `..`, names
+/// no installed tool, so `--installed` never runs a file by its path. The
+/// search skips each folder of `path` that is not absolute, such as an
+/// empty entry, which a shell reads as the current folder, so the program
+/// never comes from the folder that the check runs in.
+fn find(name: &str, path: &OsStr) -> Option<PathBuf> {
+    if name.is_empty() || name == "." || name == ".." || name.contains(std::path::is_separator) {
+        return None;
+    }
+    let file = format!("{name}{}", std::env::consts::EXE_SUFFIX);
+    std::env::split_paths(path)
+        .filter(|folder| folder.is_absolute())
+        .map(|folder| folder.join(&file))
+        .find(|candidate| executable(candidate))
+}
+
+/// Reports whether `path` is a file that the current user may run: on Unix
+/// a file with an execute bit set, and elsewhere any file.
+fn executable(path: &Path) -> bool {
+    let Ok(metadata) = fs::metadata(path) else {
+        return false;
+    };
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt as _;
+        metadata.is_file() && metadata.permissions().mode() & 0o111 != 0
+    }
+    #[cfg(not(unix))]
+    {
+        metadata.is_file()
     }
 }
 

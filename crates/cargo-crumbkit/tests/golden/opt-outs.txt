@@ -1,4 +1,4 @@
-cargo has 7 opt-outs from the conventions and sets 3 budgets.
+cargo has 7 opt-outs from the conventions and sets 4 budgets.
 
 examples/run: cargo crumbkit docs
   Reason: Each run of the example writes shelf's reference into the workspace, so tests/docs.rs runs docs with a file in a temporary directory instead.
@@ -35,6 +35,11 @@ help-budget/command: cargo crumbkit
   Budget: 850 bytes, where the default is 800 bytes.
   Reason: The root lists six commands under four goals, including the commands and schemas groups that every crumbkit tool mounts.
   Cost: Each read of the page can cost 50 bytes more than the default, about 13 tokens.
+
+help-budget/command: cargo crumbkit tool-skill check
+  Budget: 1550 bytes, where the default is 1200 bytes.
+  Reason: The page lists five options of its own, which pick the tools to read and the dispatcher rules for installed skills, about 1,490 bytes.
+  Cost: Each read of the page can cost 350 bytes more than the default, about 88 tokens.
 
 help-budget/command: cargo crumbkit tool-skill draft
   Budget: 1350 bytes, where the default is 1200 bytes.

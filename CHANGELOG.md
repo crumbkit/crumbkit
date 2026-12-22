@@ -6,6 +6,24 @@ the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- cargo-crumbkit: `tool-skill check --installed <NAME>`, which repeats,
+  reads each tool's commands from the binary of that name on `PATH` and
+  builds nothing, so one run checks a folder of installed skills against
+  several tools. `--short-form` reads a dispatcher's short form, such as
+  `shelf books add` for `shelf call books.add`, and `--skip-group` passes
+  and counts the lines of a dispatcher's group that is off. A command
+  missing from a group that the dispatcher does not list gets a reason
+  that says so. The summary gains the optional field `skipped`
+  (ADR-0279).
+
+### Changed
+
+- cargo-crumbkit: `tool-skill check` follows a symbolic link to a folder,
+  reads each folder once, and skips files and folders whose names start
+  with `.` (ADR-0279).
+
 ## [0.6.15](https://github.com/crumbkit/crumbkit/compare/v0.6.14...v0.6.15) - 2026-12-22
 
 ### Added

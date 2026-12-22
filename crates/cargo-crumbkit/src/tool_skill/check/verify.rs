@@ -17,6 +17,84 @@ const BUILT_IN: [&str; 4] = ["-h", "--help", "-V", "--version"];
 /// out of its rows.
 const HELP: &str = "help";
 
+/// A group of a dispatcher whose command lines the check passes unchecked,
+/// which `--skip-group` names, such as `board call lint` for the group
+/// `lint` of `board call`. A tool lists a plugin's commands only while the
+/// plugin is on, so a skill can name commands of a plugin that is off
+/// where the check runs.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct SkipGroup {
+    /// The command line of the dispatcher, such as `board call`.
+    dispatcher: String,
+    /// The group, such as `lint`.
+    group: String,
+}
+
+impl SkipGroup {
+    /// Returns the group `group` of the dispatcher whose command line is
+    /// `dispatcher`.
+    pub(crate) fn new(dispatcher: &str, group: &str) -> Self {
+        Self {
+            dispatcher: dispatcher.to_owned(),
+            group: group.to_owned(),
+        }
+    }
+
+    /// Reads `value`, the dispatcher's command line followed by the group,
+    /// such as `board call lint`.
+    ///
+    /// # Errors
+    ///
+    /// Returns the reason when `value` holds fewer than two words.
+    pub(crate) fn parse(value: &str) -> Result<Self, String> {
+        let words: Vec<&str> = value.split_whitespace().collect();
+        match words.split_last() {
+            Some((group, dispatcher)) if !dispatcher.is_empty() => {
+                Ok(Self::new(&dispatcher.join(" "), group))
+            }
+            _ => Err(format!(
+                "`{value}` needs a dispatcher's command line and a group, such as `board call lint`"
+            )),
+        }
+    }
+}
+
+/// What the check knows about dispatchers besides the tree.
+#[derive(Debug, Default)]
+pub(crate) struct Dispatch {
+    /// The command lines of the dispatchers that `--short-form` names. A
+    /// dispatcher that lists no command, as a tool lists it where no plugin
+    /// is on, is one only when the check names it.
+    pub(crate) named: Vec<String>,
+    /// The groups whose command lines pass unchecked.
+    pub(crate) skipped: Vec<SkipGroup>,
+}
+
+impl Dispatch {
+    /// Reports whether `group` of the dispatcher at `path` is skipped.
+    fn skips(&self, path: &str, group: &str) -> bool {
+        self.skipped
+            .iter()
+            .any(|skip| skip.dispatcher == path && skip.group == group)
+    }
+
+    /// Reports whether the check names the command at `path` as a
+    /// dispatcher, through `--short-form` or `--skip-group`.
+    fn names(&self, path: &str) -> bool {
+        self.named.iter().any(|named| named == path)
+            || self.skipped.iter().any(|skip| skip.dispatcher == path)
+    }
+}
+
+/// How a command line that does not fail passes.
+#[derive(Debug, PartialEq, Eq)]
+pub(crate) enum Pass {
+    /// The words match the tree.
+    Matched,
+    /// The line runs a command of a skipped group, so it is not checked.
+    Skipped,
+}
+
 /// Checks `words`, a command line whose first word is the name of `tree`'s
 /// root, against `tree`, and returns the reason that it fails.
 ///
@@ -37,6 +115,12 @@ const HELP: &str = "help";
 ///
 /// Returns the reason for the first word that fails, such as ``"`lists` is
 /// not a command of `shelf books`"``.
+///
+/// A word such as `lint.run` below a dispatcher names a command of the
+/// group `lint`. When the dispatcher lists no command of that group, the
+/// reason says that the group is off where the list was read, or removed.
+/// When `dispatch` skips the group, the line passes as
+/// [`Pass::Skipped`].
 //
 // RUST-10: the check reads what a `commands list` row says, and a row does
 // not say which clap action or value count an argument has. So the check
@@ -50,9 +134,10 @@ const HELP: &str = "help";
 // `num_args(1..)` fails on `b`. A command alias is no subcommand to it
 // either, because the rows do not list aliases. A row that gives the
 // action, the value count and the aliases replaces this.
-pub(crate) fn verify(tree: &Tree, words: &[String]) -> Result<(), String> {
+pub(crate) fn verify(tree: &Tree, words: &[String], dispatch: &Dispatch) -> Result<Pass, String> {
     let mut walk = Walk {
         tree,
+        dispatch,
         command: tree.root(),
         globals: Vec::new(),
         positional: 0,
@@ -60,7 +145,7 @@ pub(crate) fn verify(tree: &Tree, words: &[String]) -> Result<(), String> {
     let mut rest = words.iter().skip(1).map(String::as_str);
     while let Some(word) = rest.next() {
         if word == "--" {
-            return Ok(());
+            return Ok(Pass::Matched);
         }
         let Some(word) = notation(word) else {
             continue;
@@ -86,11 +171,15 @@ pub(crate) fn verify(tree: &Tree, words: &[String]) -> Result<(), String> {
             }
         } else if word.len() > 1 && word.starts_with('-') && !is_number(word) {
             walk.shorts(&word[1..], &mut rest)?;
-        } else if walk.word(word)? == Next::Stop {
-            return Ok(());
+        } else {
+            match walk.word(word)? {
+                Next::Word => {}
+                Next::Stop => return Ok(Pass::Matched),
+                Next::Skip => return Ok(Pass::Skipped),
+            }
         }
     }
-    Ok(())
+    Ok(Pass::Matched)
 }
 
 /// What the check does after a word that is no flag.
@@ -100,12 +189,16 @@ enum Next {
     Word,
     /// The rest of the line is not checked.
     Stop,
+    /// The line runs a command of a skipped group, so it is not checked.
+    Skip,
 }
 
 /// The place that a command line has reached in the tree.
 struct Walk<'tree> {
     /// The tree.
     tree: &'tree Tree,
+    /// What the check knows about dispatchers besides the tree.
+    dispatch: &'tree Dispatch,
     /// The command that the words have reached.
     command: &'tree Command,
     /// The global arguments of the commands above `command`.
@@ -157,6 +250,26 @@ impl<'tree> Walk<'tree> {
         let path = &self.command.path;
         let groups = self.tree.has_subcommands(path);
         let child = format!("{path} {word}");
+        if let Some((group, name)) = capability(word)
+            && (self.tree.is_dispatcher(path) || self.dispatch.names(path))
+        {
+            if self.dispatch.skips(path, group) {
+                return Ok(Next::Skip);
+            }
+            if !self.tree.has_group(path, group) {
+                return Err(format!(
+                    "`{path}` lists no command in group `{group}` where its list was read, so that group is off there or removed"
+                ));
+            }
+            if is_placeholder(name) {
+                // A placeholder in place of the name stands for any command
+                // of the group, so the rest of the line is not checked.
+                return Ok(Next::Stop);
+            }
+            if self.tree.command(&child).is_none() {
+                return Err(format!("`{word}` is not a command of `{path}`"));
+            }
+        }
         if groups && let Some(command) = self.tree.command(&child) {
             self.globals.extend(
                 self.command
@@ -185,6 +298,19 @@ impl<'tree> Walk<'tree> {
         }
         value_of(argument, &argument.name, word).map(|()| Next::Word)
     }
+}
+
+/// Returns the group and the name of `word` when it names a command of a
+/// dispatcher, as `lint.run` names `run` in the group `lint`: a group of
+/// ASCII letters, digits, `_` and `-` that starts with a letter, a dot, and
+/// a name with no `/`. A path such as `./books.sh` names none.
+fn capability(word: &str) -> Option<(&str, &str)> {
+    let (group, name) = word.split_once('.')?;
+    let plain = group.starts_with(|c: char| c.is_ascii_alphabetic())
+        && group
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-');
+    (plain && !name.is_empty() && !name.contains('/')).then_some((group, name))
 }
 
 /// Returns the next word as a flag's value, or `None` when the line ends,
