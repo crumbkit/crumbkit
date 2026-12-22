@@ -76,6 +76,39 @@ const UNPROVOKED: &[Unprovoked<'_>] = &[
     ),
 ];
 
+/// The area of each of cargo-crumbkit's codes, with the noun of
+/// cargo-crumbkit's domain that it names. KIT-3 asks that each area be a
+/// domain noun, never a module name or a verb, and a person judges that in
+/// the review of the pull request that adds the area here.
+/// `tool` and `docs` are also the names of modules, which are named after
+/// the same nouns.
+const AREAS: &[(&str, &str)] = &[
+    ("tool", "the binary that cargo crumbkit builds and runs"),
+    ("weight", "the size of a tool's help that weigh measures"),
+    ("docs", "the reference files that `docs` writes"),
+    ("skill", "a tool's skill file"),
+    ("usage", "the usage log of a tool's runs"),
+];
+
+#[test]
+fn every_code_area_is_a_reviewed_noun_of_cargo_crumbkit_s_domain() {
+    let used: std::collections::BTreeSet<&str> = CODES
+        .iter()
+        .flat_map(|codes| codes.iter())
+        .map(crumbkit::Code::area)
+        .collect();
+    let reviewed: std::collections::BTreeSet<&str> = AREAS.iter().map(|(area, _)| *area).collect();
+
+    let unreviewed: Vec<&str> = used.difference(&reviewed).copied().collect();
+    let unused: Vec<&str> = reviewed.difference(&used).copied().collect();
+    assert!(
+        unreviewed.is_empty() && unused.is_empty(),
+        "every code's area has one entry in AREAS in src/tests.rs, with the domain noun it names, \
+         so its pull request's review judges it (KIT-3). Add an entry for each area without one: \
+         {unreviewed:?}. Remove each entry that no code uses: {unused:?}."
+    );
+}
+
 #[test]
 fn every_command_and_argument_has_one_name() {
     crumbkit_test::check_names(&Cli::command(), Pages::rendered(&TOOL), ALLOW);

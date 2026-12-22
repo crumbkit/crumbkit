@@ -161,9 +161,10 @@ mod compliance_results {
     /// The rules of crumbkit's standard that the `lane` job checks, in the
     /// order the script prints them. The shared lane's clippy and tests run
     /// every check that `crumbkit-standards.toml` binds to each of them.
-    const LANE_RULES: [&str; 9] = [
+    const LANE_RULES: [&str; 10] = [
         "KIT-1",
         "KIT-2",
+        "KIT-3",
         "KIT-4",
         "KIT-5",
         "KIT-6",
@@ -172,10 +173,6 @@ mod compliance_results {
         "KIT-DUR-2",
         "KIT-SKILL-1",
     ];
-
-    /// The bound rule that no job checks, so the report reads it as stale:
-    /// its binding names a review of each new code's area.
-    const UNJUDGED_RULE: &str = "KIT-3";
 
     /// The entries of `LANE_RULES` when the `lane` job passed.
     fn lane_rules_pass() -> Vec<String> {
@@ -330,17 +327,13 @@ mod compliance_results {
         );
     }
 
-    /// Every rule that `crumbkit-standards.toml` binds gets a result, except
-    /// `UNJUDGED_RULE`, so the page reads each of them current when the jobs
-    /// ran. A rule bound without a job to check it, or a result for a rule
-    /// that the map does not bind, fails this test.
+    /// Every rule that `crumbkit-standards.toml` binds gets a result, so the
+    /// page reads each of them current when the jobs ran. A rule bound
+    /// without a job to check it, or a result for a rule that the map does
+    /// not bind, fails this test.
     #[test]
-    fn every_bound_rule_but_kit_3_gets_a_result() {
-        let mut expected = bound_rules();
-        assert!(
-            expected.remove(UNJUDGED_RULE),
-            "the map binds {UNJUDGED_RULE}"
-        );
+    fn every_bound_rule_gets_a_result() {
+        let expected = bound_rules();
 
         let run = results(&EVERY_JOB_PASSED);
         assert_eq!(run.code, Some(0), "stderr: {}", run.stderr);
