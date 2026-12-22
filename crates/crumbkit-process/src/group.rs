@@ -26,6 +26,8 @@ pub enum Scope {
     /// signal from the crate goes to the child only. A process that the
     /// child starts is never stopped by the crate.
     Child,
+    /// The child and every process in the session that the child starts.
+    Session,
 }
 
 /// A signal that a run sends to the processes in its scope.

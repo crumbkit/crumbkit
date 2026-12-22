@@ -57,7 +57,7 @@ impl Child {
     /// A child that leads a group of its own is listed for the `forward`
     /// feature while the registry's lock is held around the start.
     pub(crate) fn spawn(mut command: Command, scope: Scope) -> io::Result<Self> {
-        let child = if scope == Scope::Group {
+        let child = if scope != Scope::Child {
             command.process_group(0);
             listed(|| command.spawn())?
         } else {
@@ -75,7 +75,7 @@ impl Child {
     /// caller knows that the child has exited and is unreaped, so its id
     /// still names the group.
     pub(crate) fn others_alive(&self) -> bool {
-        self.scope == Scope::Group && others_in_group(self.pid)
+        self.scope != Scope::Child && others_in_group(self.pid)
     }
 
     /// Returns the child's process id.
