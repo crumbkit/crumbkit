@@ -535,7 +535,9 @@ fn file_rows(
 /// call tasks.add`: the first word after the root's own flags, `tasks`, is
 /// no command of the root, and the word after it, `add`, is no flag. The
 /// root's flags and their values stay where they are, so `board -C <DIR>
-/// tasks add` stands for `board -C <DIR> call tasks.add`. Any other line,
+/// tasks add` stands for `board -C <DIR> call tasks.add`. A line whose
+/// words make no `group.name`, such as `board lsit /books`, and a line of
+/// clap's `help` subcommand stay as written. Any other line,
 /// such as one with a flag that the root does not take, is returned as it
 /// is, and the check then reports it.
 //
@@ -570,15 +572,21 @@ fn expand(tree: &Tree, words: Vec<String>, forms: &[ShortForm]) -> Vec<String> {
     let (Some(group), Some(name)) = (words.get(index), words.get(index + 1)) else {
         return words;
     };
+    let dispatched = format!("{group}.{name}");
+    // clap's `help` subcommand is not in the list, and a word that is no
+    // `group.name`, such as one made from `lsit /books`, would fill the
+    // dispatcher's positional and pass, so both lines stay as written.
     if name.starts_with('-')
+        || group == verify::HELP
         || group.contains('.')
+        || verify::capability(&dispatched).is_none()
         || tree.command(&format!("{root} {group}")).is_some()
     {
         return words;
     }
     let mut expanded = words[..index].to_vec();
     expanded.extend(form.after().map(str::to_owned));
-    expanded.push(format!("{group}.{name}"));
+    expanded.push(dispatched);
     expanded.extend_from_slice(&words[index + 2..]);
     expanded
 }

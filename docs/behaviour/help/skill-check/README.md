@@ -94,8 +94,10 @@ as `lint.run` names the command `run` in the group `lint`:
 second word is not a command of `shelf` and whose third word is not a
 flag, as `shelf call books.add`. The root's own flags may come before it,
 so `shelf -C <DIR> books add` reads as `shelf -C <DIR> call books.add`.
-The reader misses grouped short flags such as `-qC <DIR>`, and such a
-line fails on its group's word.
+A line whose words make no `group.name`, such as `shelf lsit /books`,
+and a line of clap's `help` subcommand, such as `shelf help ls`, are
+checked as written. The reader misses grouped short flags such as
+`-qC <DIR>`, and such a line fails on its group's word.
 
 `--skip-group 'shelf call lint'` passes the command lines of the group
 `lint` of `shelf call` unchecked. They get no row and do not count in

@@ -330,6 +330,27 @@ fn a_name_with_a_path_separator_or_no_letters_names_no_installed_tool() {
     }
 }
 
+#[cfg(unix)]
+#[test]
+fn a_relative_or_empty_folder_of_path_is_skipped_even_when_it_holds_the_tool() {
+    let dir = tempfile::tempdir().unwrap();
+    executable(dir.path(), "shelf");
+    // The same folder, named relative to the current folder.
+    let here = current_dir();
+    let up = "../".repeat(here.components().count() - 1);
+    let target = dir.path().canonicalize().unwrap();
+    let relative = format!("{up}{}", target.strip_prefix("/").unwrap().display());
+    assert!(Path::new(&relative).join("shelf").is_file());
+
+    for path in [
+        relative.clone(),
+        format!(":{relative}"),
+        format!("{relative}:"),
+    ] {
+        assert_eq!(find("shelf", std::ffi::OsStr::new(&path)), None, "{path}");
+    }
+}
+
 #[test]
 fn a_name_that_is_not_on_path_fails_naming_it() {
     let error = super::installed("no-such-tool-of-crumbkit").unwrap_err();

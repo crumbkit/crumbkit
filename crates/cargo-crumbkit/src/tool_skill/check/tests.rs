@@ -356,6 +356,9 @@ fn the_short_form_leaves_a_command_of_the_root_and_a_line_it_cannot_read_alone()
         "shelf books --all",
         "shelf --unknown books add",
         "shelf",
+        "shelf lsit /books",
+        "shelf 2fa add",
+        "shelf help ls",
     ] {
         assert_eq!(expanded(line), line, "{line}");
     }
@@ -391,6 +394,40 @@ fn a_short_form_line_is_checked_as_the_dispatched_command() {
                 Some("`books.gone` is not a command of `shelf call`")
             ),
             ("shelf books add --title Emma", None),
+        ]
+    );
+}
+
+#[test]
+fn a_short_form_line_that_names_no_capability_is_checked_as_written() {
+    let tree = Tree::read(DISPATCHER.as_bytes()).unwrap();
+    let rules = Rules {
+        short_forms: vec![ShortForm::new("shelf call")],
+        skipped: Vec::new(),
+    };
+    let text = "Run `shelf lsit /books`, then `shelf help ls`.\n";
+    let file = PathBuf::from("SKILL.md");
+
+    let checked = listing(
+        &file,
+        &[(file.clone(), text.to_owned())],
+        &one(tree, "shelf"),
+        &rules,
+    );
+
+    let spans: Vec<(&str, Option<&str>)> = checked
+        .rows()
+        .iter()
+        .map(|row| (row.span.as_str(), row.reason.as_deref()))
+        .collect();
+    assert_eq!(
+        spans,
+        [
+            (
+                "shelf lsit /books",
+                Some("`lsit` is not a command of `shelf`")
+            ),
+            ("shelf help ls", None),
         ]
     );
 }

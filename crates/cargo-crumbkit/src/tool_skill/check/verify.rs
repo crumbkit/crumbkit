@@ -15,7 +15,7 @@ const BUILT_IN: [&str; 4] = ["-h", "--help", "-V", "--version"];
 
 /// The word that runs clap's `help` subcommand, which `commands list` leaves
 /// out of its rows.
-const HELP: &str = "help";
+pub(super) const HELP: &str = "help";
 
 /// A group of a dispatcher whose command lines the check passes unchecked,
 /// which `--skip-group` names, such as `board call lint` for the group
@@ -304,7 +304,7 @@ impl<'tree> Walk<'tree> {
 /// dispatcher, as `lint.run` names `run` in the group `lint`: a group of
 /// ASCII letters, digits, `_` and `-` that starts with a letter, a dot, and
 /// a name with no `/`. A path such as `./books.sh` names none.
-fn capability(word: &str) -> Option<(&str, &str)> {
+pub(super) fn capability(word: &str) -> Option<(&str, &str)> {
     let (group, name) = word.split_once('.')?;
     let plain = group.starts_with(|c: char| c.is_ascii_alphabetic())
         && group
