@@ -46,6 +46,11 @@ fn version(mut tool: Command) -> Result<Option<Vec<u8>>, RunError> {
 from [`line_queue`] while the child runs, which the caller reads from
 another thread.
 
+`Capture::secret` keeps output that holds a secret, such as a password, in
+one buffer that never grows and is cleared when it drops.
+`ChildFinished::into_secret_stdout` returns that buffer without copying it.
+Every reader clears its read buffer after each read.
+
 On Unix the child leads a new process group. On Windows it runs in a job
 object, and a stop ends the job at once with no graceful step. A tool that
 is killed outright or crashes leaves the job's processes running on
@@ -68,7 +73,7 @@ the forwarder alone ends the tool and the log's line is its first clean-up.
 - `RunOptions::overdue` reports a child that still runs at a time and keeps
   waiting, so a tool that must never signal its child needs no wait loop.
 - The [processes docs] describe the current behaviour, and [ADR-0171],
-  [ADR-0172] and [ADR-0174] record why.
+  [ADR-0172], [ADR-0174] and [ADR-0276] record why.
 
 Licensed under either of Apache License, Version 2.0 or MIT license at your
 option.
@@ -82,4 +87,5 @@ option.
 [ADR-0171]: ../../docs/decisions/api/processes/0171-the-process-crate.md
 [ADR-0172]: ../../docs/decisions/api/processes/0172-process-crate-additions.md
 [ADR-0174]: ../../docs/decisions/api/processes/0174-stopped-run-keeps-child-status.md
+[ADR-0276]: ../../docs/decisions/api/processes/secret-output/0276-a-run-clears-its-pipe-reads-and-keeps-a-secret-in-one-buffer.md
 [processes docs]: ../../docs/behaviour/processes.md

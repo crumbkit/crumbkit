@@ -82,6 +82,8 @@ returns. The default is `Capture::discard()`.
   stream is over its limit, and `.over(..)` takes an `OverLimit` that decides
   what happens then: `Stop`, the default, stops the child, and `Sink` reads
   the rest of the stream and drops it, so the child runs to its end.
+- `Capture::secret(limit)` keeps a secret, as
+  [process runs](process-runs/README.md#a-secret-capture) describes.
 - `Capture::tail(limit)` reads the whole stream and keeps its last `limit`
   bytes.
 - `Capture::lines(queue, total)` splits the stream into lines and pushes

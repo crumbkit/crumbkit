@@ -4,6 +4,8 @@ use std::fmt;
 use std::io;
 use std::time::Duration;
 
+use zeroize::Zeroizing;
+
 use super::Captured;
 use crate::{Outcome, Status};
 
@@ -74,6 +76,25 @@ impl ChildFinished {
     #[must_use]
     pub fn into_output(self) -> (Captured, Captured) {
         (self.stdout, self.stderr)
+    }
+
+    /// Returns the kept bytes of standard output in the buffer that holds
+    /// them, without copying them. The buffer is cleared when it drops.
+    /// Keep standard output with [`Capture::secret`](crate::Capture::secret)
+    /// when it holds a secret, because that capture never moves its bytes
+    /// while it keeps them.
+    #[must_use]
+    pub fn into_secret_stdout(self) -> Zeroizing<Vec<u8>> {
+        self.stdout.into_zeroizing()
+    }
+
+    /// Returns the kept bytes of standard error in the buffer that holds
+    /// them, without copying them, as
+    /// [`into_secret_stdout`](Self::into_secret_stdout) does for standard
+    /// output.
+    #[must_use]
+    pub fn into_secret_stderr(self) -> Zeroizing<Vec<u8>> {
+        self.stderr.into_zeroizing()
     }
 
     /// Returns the time from the child's start to the first byte of its

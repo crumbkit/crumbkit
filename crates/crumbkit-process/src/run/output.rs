@@ -5,6 +5,8 @@ use std::process::Stdio;
 use std::sync::Arc;
 use std::time::Instant;
 
+use zeroize::Zeroizing;
+
 use crate::LineQueue;
 
 #[cfg(test)]
@@ -38,12 +40,13 @@ enum Kind {
 }
 
 /// A capture that keeps the first bytes of a stream, from
-/// [`Capture::whole`].
+/// [`Capture::whole`] or [`Capture::secret`].
 #[derive(Clone, Debug)]
 #[must_use]
 pub struct WholeCapture {
     limit: usize,
     over: OverLimit,
+    secret: bool,
 }
 
 /// A capture that delivers a stream as lines, from [`Capture::lines`].
@@ -125,6 +128,49 @@ impl Capture {
         WholeCapture {
             limit,
             over: OverLimit::Stop,
+            secret: false,
+        }
+    }
+
+    /// Returns a capture that keeps the stream's first `limit` bytes, as
+    /// [`Capture::whole`] does, for output that holds a secret, such as a
+    /// password that a child prints.
+    ///
+    /// The run reserves a buffer of `limit` bytes before it reads the
+    /// stream, and never grows it, so no earlier copy of the bytes is left
+    /// in freed memory. The buffer is cleared when it drops. A limit that
+    /// cannot be reserved panics or aborts as [`Vec::with_capacity`] does,
+    /// so keep `limit` to the most bytes the secret can take. A stream
+    /// longer than `limit` bytes is over its limit, and the run stops the
+    /// child then unless [`WholeCapture::over`] says otherwise.
+    ///
+    /// [`ChildFinished::into_secret_stdout`](crate::ChildFinished::into_secret_stdout)
+    /// and [`ChildFinished::into_secret_stderr`](crate::ChildFinished::into_secret_stderr)
+    /// move the buffer out as a [`Zeroizing`] without copying it. The
+    /// `Debug` output of the [`Captured`] tells how many bytes it holds and
+    /// prints none of them.
+    ///
+    /// The run clears its own copies of the bytes: the chunk buffer of each
+    /// read, which every capture clears, and this buffer. It cannot clear
+    /// these copies:
+    ///
+    /// - the operating system's pipe buffer and the child's own memory;
+    /// - copies that the compiler leaves in registers or on the stack;
+    /// - memory written to swap or to a core dump;
+    /// - copies that the caller makes, such as a `clone`, a
+    ///   `String::from_utf8`, or the buffer of a copy function from
+    ///   [`RunOptions::stdout_copy`](crate::RunOptions::stdout_copy);
+    /// - bytes taken with [`Captured::into_bytes`], which returns a plain
+    ///   `Vec<u8>`.
+    ///
+    /// Streams kept with [`Capture::whole`], [`Capture::tail`] or
+    /// [`Capture::lines`] grow or move their bytes, which can leave copies
+    /// in freed memory.
+    pub const fn secret(limit: usize) -> WholeCapture {
+        WholeCapture {
+            limit,
+            over: OverLimit::Stop,
+            secret: true,
         }
     }
 
@@ -254,11 +300,16 @@ impl From<LineCapture> for Capture {
 }
 
 /// What a run kept of one output stream.
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
+///
+/// The kept bytes are cleared when the `Captured` drops. Its `Debug`
+/// output prints the bytes, except for a stream kept with
+/// [`Capture::secret`], whose byte count it prints instead.
+#[derive(Clone, Default, PartialEq, Eq)]
 pub struct Captured {
-    bytes: Vec<u8>,
+    bytes: Zeroizing<Vec<u8>>,
     over_limit: bool,
     long_line: bool,
+    secret: bool,
 }
 
 impl Captured {
@@ -266,12 +317,19 @@ impl Captured {
     /// last bytes of a tail, and nothing of a discarded stream.
     #[must_use]
     pub fn bytes(&self) -> &[u8] {
-        &self.bytes
+        self.bytes.as_slice()
     }
 
-    /// Returns the kept bytes, consuming what was captured.
+    /// Returns the kept bytes, consuming what was captured. The returned
+    /// `Vec` is not cleared when it drops.
     #[must_use]
-    pub fn into_bytes(self) -> Vec<u8> {
+    pub fn into_bytes(mut self) -> Vec<u8> {
+        std::mem::take(&mut *self.bytes)
+    }
+
+    /// Returns the kept bytes in the buffer that holds them, which is
+    /// cleared when it drops.
+    pub(super) fn into_zeroizing(self) -> Zeroizing<Vec<u8>> {
         self.bytes
     }
 
@@ -291,6 +349,20 @@ impl Captured {
     #[must_use]
     pub const fn long_line(&self) -> bool {
         self.long_line
+    }
+}
+
+impl fmt::Debug for Captured {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let mut out = f.debug_struct("Captured");
+        if self.secret {
+            out.field("bytes", &format_args!("{} bytes", self.bytes.len()));
+        } else {
+            out.field("bytes", &self.bytes.as_slice());
+        }
+        out.field("over_limit", &self.over_limit)
+            .field("long_line", &self.long_line)
+            .finish()
     }
 }
 
@@ -336,11 +408,25 @@ pub(super) struct Keeper {
 }
 
 impl Keeper {
-    /// Returns a keeper that keeps what `capture` asks for.
+    /// Returns a keeper that keeps what `capture` asks for. A secret
+    /// capture reserves its whole buffer here, so keeping its bytes never
+    /// moves them.
     pub(super) fn new(capture: &Capture) -> Self {
+        let kept = match capture.0 {
+            Kind::Whole(WholeCapture {
+                limit,
+                secret: true,
+                ..
+            }) => Captured {
+                bytes: Zeroizing::new(Vec::with_capacity(limit)),
+                secret: true,
+                ..Captured::default()
+            },
+            _ => Captured::default(),
+        };
         Self {
             capture: capture.clone(),
-            kept: Captured::default(),
+            kept,
             line: Vec::new(),
             read: 0,
             listening: true,
@@ -363,7 +449,7 @@ impl Keeper {
                 end,
                 ..
             }) => self.add_lines(bytes, line, total, long, end) && over == OverLimit::Stop,
-            Kind::Whole(WholeCapture { limit, over }) => {
+            Kind::Whole(WholeCapture { limit, over, .. }) => {
                 let room = limit.saturating_sub(kept.bytes.len());
                 kept.bytes
                     .extend_from_slice(&bytes[..room.min(bytes.len())]);
@@ -376,7 +462,8 @@ impl Keeper {
             Kind::Tail { limit } => {
                 kept.bytes.extend_from_slice(bytes);
                 if kept.bytes.len() > limit.saturating_add(SLACK) {
-                    kept.bytes.drain(..kept.bytes.len() - limit);
+                    let excess = kept.bytes.len() - limit;
+                    kept.bytes.drain(..excess);
                     kept.over_limit = true;
                 }
                 false
@@ -455,7 +542,8 @@ impl Keeper {
         if let Kind::Tail { limit } = self.capture.0
             && self.kept.bytes.len() > limit
         {
-            self.kept.bytes.drain(..self.kept.bytes.len() - limit);
+            let excess = self.kept.bytes.len() - limit;
+            self.kept.bytes.drain(..excess);
             self.kept.over_limit = true;
         }
         self.kept

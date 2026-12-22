@@ -6,6 +6,18 @@ the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- crumbkit-process: `Capture::secret(limit)` keeps a stream in one cleared
+  buffer that never grows, `ChildFinished::into_secret_stdout` and
+  `into_secret_stderr` return it without copying, and its `Debug` output
+  hides the bytes (ADR-0276).
+
+### Fixed
+
+- crumbkit-process: Each output reader clears its chunk buffer after every
+  read, and every `Captured` clears its bytes when it drops (ADR-0276).
+
 ## [0.6.13](https://github.com/crumbkit/crumbkit/compare/v0.6.12...v0.6.13) - 2026-12-21
 
 ### Added

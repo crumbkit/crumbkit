@@ -267,3 +267,18 @@ fn a_long_line_with_the_over_policy_still_takes_the_stream_over_its_limit() {
     assert!(kept.over_limit());
     assert!(kept.long_line());
 }
+
+#[test]
+fn a_secret_capture_never_reallocates() {
+    let secret = Capture::secret(64).into();
+    let mut keeper = Keeper::new(&secret);
+    let before = (keeper.kept.bytes.as_ptr(), keeper.kept.bytes.capacity());
+
+    keeper.add(&[b'a'; 10]);
+    keeper.add(&[b'b'; 100]);
+    keeper.add(&[b'c'; 10]);
+
+    let after = (keeper.kept.bytes.as_ptr(), keeper.kept.bytes.capacity());
+    assert_eq!(before, after);
+    assert_eq!(keeper.kept.bytes.len(), 64);
+}
