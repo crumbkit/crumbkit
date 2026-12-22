@@ -79,3 +79,55 @@ Invariants:
 3. The run still reaps the child on every path where the child is still its
    own, so a wait that fails with another error leaves the drop to kill and
    reap.
+
+## A secret capture
+
+Each reader reads its pipe through a chunk buffer of 8 KiB. It clears the
+bytes of each read after the capture and the copy function have seen them,
+and clears the whole buffer again when it ends, returns an error or unwinds
+from a panic. Every capture gets this.
+
+`Capture::secret(limit)` keeps a stream's first `limit` bytes as
+`Capture::whole` does, and `.over(..)` applies as it does there.
+
+States of a secret capture's buffer:
+
+- **reserved**: the keeper holds an empty `Zeroizing<Vec<u8>>` of capacity
+  `limit`, before the first read.
+- **filling**: the buffer holds up to `limit` bytes and never reallocates.
+- **taken**: `ChildFinished::into_secret_stdout` or `into_secret_stderr`
+  moved the buffer to the caller without copying it.
+- **cleared**: the buffer dropped and zeroize wrote zeros over its whole
+  capacity.
+
+| From | Event | To | Effect |
+| --- | --- | --- | --- |
+| reserved | the run starts its reader | reserved | the keeper allocates `limit` bytes up front |
+| reserved, filling | a read returns bytes | filling | the keeper copies up to the room left; the chunk's bytes are cleared |
+| filling | the stream passes `limit` | filling | `over_limit` is set and `OverLimit::Stop` stops the child |
+| filling | the caller calls `into_secret_stdout` | taken | the caller owns a `Zeroizing<Vec<u8>>` |
+| filling | the caller calls `Captured::into_bytes` | taken | the caller owns a plain `Vec<u8>` that is not cleared |
+| filling, taken | the buffer drops | cleared | |
+
+Crash points:
+
+- The reader panics or a read fails: the chunk buffer is cleared as the
+  reader unwinds or returns, and the run returns `RunError::Run`. The
+  secret buffer drops with the keeper and is cleared.
+- `limit` cannot be reserved: `Vec::with_capacity` panics or aborts on the
+  run's thread before the child starts.
+
+Invariants:
+
+1. A secret capture's buffer never reallocates, so no earlier copy of its
+   bytes stays in freed memory.
+2. The `Debug` output of a secret `Captured`, and of a `ChildFinished` that
+   holds one, prints its byte count and none of its bytes.
+3. Every `Captured` clears its bytes when it drops. Whole, tail and lines
+   captures can leave earlier copies when they grow or move their bytes.
+
+The crate cannot clear the operating system's pipe buffer, the child's
+memory, copies that the compiler leaves in registers or on the stack, swap,
+core dumps, or copies that the caller makes.
+
+Why: ADR-0276.

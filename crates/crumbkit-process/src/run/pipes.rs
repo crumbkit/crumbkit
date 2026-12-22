@@ -6,8 +6,13 @@ use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::OnceLock;
 use std::time::{Duration, Instant};
 
+use zeroize::{Zeroize, Zeroizing};
+
 use super::output::{Captured, Keeper, OutputCopy};
 use crate::sys::{self, Pipe};
+
+#[cfg(test)]
+mod tests;
 
 /// How long a read or a write waits on a pipe before it checks again
 /// whether the run's drain has ended.
@@ -71,6 +76,11 @@ pub(super) struct Kept {
 /// with `keeper`, and calls `over` when the keeper asks to stop the child.
 /// It keeps reading after that, so the child never waits on a full pipe
 /// while it is stopped.
+///
+/// The chunk buffer that each read fills is cleared after the keeper and
+/// the copy function have seen its bytes, and again when the reader ends,
+/// returns an error or unwinds from a panic, because the child's output can
+/// hold a secret.
 pub(super) fn read<P>(
     pipe: P,
     ends: &Ends,
@@ -81,11 +91,12 @@ pub(super) fn read<P>(
 where
     P: Read + Pipe,
 {
-    let mut chunk = [0; CHUNK];
+    let mut chunk = Zeroizing::new([0; CHUNK]);
     read_through(pipe, ends, keeper, copy, over, &mut chunk)
 }
 
-/// Does what [`read`] does, reading each chunk into `chunk`.
+/// Does what [`read`] does, reading each chunk into `chunk` and clearing
+/// the bytes of each read once they are kept.
 fn read_through<P>(
     mut pipe: P,
     ends: &Ends,
@@ -114,7 +125,9 @@ where
             copy = None;
             panicked = true;
         }
-        if keeper.add(&chunk[..read]) {
+        let stop = keeper.add(&chunk[..read]);
+        chunk[..read].zeroize();
+        if stop {
             over();
         }
     }

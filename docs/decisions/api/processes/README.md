@@ -24,3 +24,4 @@ decided.
 - [ADR-0188. A run takes a file as input, copies output and inherits output](0188-a-run-takes-a-file-copies-output-and-inherits-output.md)
 - [ADR-0189. A reap waits until the child's group is empty](0189-a-reap-empties-the-group.md)
 - [ADR-0237. A run's overdue report](overdue/README.md)
+- [ADR-0275. A run's secret output](secret-output/README.md)
