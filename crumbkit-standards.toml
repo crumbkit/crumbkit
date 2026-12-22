@@ -55,7 +55,7 @@ rule = "KIT-3"
 owners = ["crates/cargo-crumbkit/src/error.rs"]
 checks = [
   "check_recoveries and check_twins in crates/cargo-crumbkit/src/tests.rs, which pin the codes in crates/cargo-crumbkit/tests/golden/recoveries.txt",
-  "review of each new code's area",
+  "review of each new code's area in the pull request that adds it to AREAS in crates/cargo-crumbkit/src/tests.rs, with the domain noun it names; every_code_area_is_a_reviewed_noun_of_cargo_crumbkit_s_domain fails while a code's area has no entry or an entry has no code",
 ]
 note = "Each failure of weigh, docs and tool-skill derives crumbkit's Failure in error.rs, and each code's area is a noun from cargo-crumbkit's domain: tool (the binary it builds and runs), weight, docs (the reference files that `docs` writes), skill and usage. The codes use the crumbkit component, as cargo-crumbkit's documents do. Every code needs a built cargo-crumbkit and a tool that it builds, so src/tests.rs lists each area as unprovoked with its reason, and check_recoveries pins that list."
 
