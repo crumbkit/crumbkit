@@ -6,6 +6,8 @@ the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.6.17](https://github.com/crumbkit/crumbkit/compare/v0.6.16...v0.6.17) - 2026-12-23
+
 ### Breaking
 
 - crumbkit-test: `check_schema_goldens` fails after the upgrade when a row
