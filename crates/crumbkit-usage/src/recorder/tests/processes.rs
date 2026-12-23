@@ -54,6 +54,10 @@ const CHILD: &str = "CRUMBKIT_USAGE_SIGNAL_CHILD";
 /// [`CHILD`] set and the state directory `state`, and returns how it ended.
 /// On Unix the child runs in a process group of its own, so a signal that
 /// it sends to its process group never reaches the test runner.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "a signal test runs this test binary again as the child that receives the signal; the run still has no deadline of its own"
+)]
 fn run_child(test: &str, state: &TempDir) -> std::process::ExitStatus {
     #[expect(
         clippy::disallowed_methods,
@@ -71,6 +75,10 @@ fn run_child(test: &str, state: &TempDir) -> std::process::ExitStatus {
 
 /// Runs the test named `test` as [`run_child`] does, with the variables
 /// `env` added, and returns its output.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "a test runs this test binary again as the child whose output it reads; the run still has no deadline of its own"
+)]
 fn run_child_with(test: &str, state: &TempDir, env: &[(&str, &str)]) -> std::process::Output {
     #[expect(
         clippy::disallowed_methods,

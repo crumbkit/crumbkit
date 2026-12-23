@@ -115,7 +115,7 @@ fn build_shelf(env: &[(&str, &str)]) -> std::io::Result<std::process::Output> {
         .map_or("cargo", |(_, value)| *value);
     #[expect(
         clippy::disallowed_methods,
-        reason = "the test builds shelf before weigh's examples run"
+        reason = "the test builds shelf before weigh's examples run; the build still has no deadline of its own (KIT-PROC-1)"
     )]
     std::process::Command::new(cargo)
         .args(["build", "--workspace", "--bin", "shelf"])

@@ -53,6 +53,10 @@ fn running(script: &str) -> (Child, Pid) {
 }
 
 /// Returns true when `ps` shows the process `pid` stopped.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "the test reads one line of `ps` about a process that it started, and `ps` ends at once"
+)]
 fn stopped(pid: Pid) -> bool {
     let output = sh(&format!("ps -o stat= -p {}", pid.as_raw_nonzero()))
         .output()

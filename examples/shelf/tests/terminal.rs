@@ -137,6 +137,10 @@ fn shelf(args: &[&str], columns: u16) -> io::Result<Run> {
 
 /// Runs the built `shelf` binary as [`shelf`] does, with the environment
 /// variables `env` added.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "the test runs shelf on a pseudo-terminal, and wait kills a run that has not ended within TIMEOUT"
+)]
 fn shelf_with(args: &[&str], columns: u16, env: &[(&str, &str)]) -> io::Result<Run> {
     let home = TempDir::new()?;
     let out = pty(columns)?;
@@ -189,6 +193,10 @@ fn shelf_with(args: &[&str], columns: u16, env: &[(&str, &str)]) -> io::Result<R
 
 /// Waits for `child` to exit and returns how it ended. A run that does not
 /// end within [`TIMEOUT`] is killed and returns a `TimedOut` error.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the wait polls the child and kills it when TIMEOUT ends"
+)]
 fn wait(child: &mut Child) -> io::Result<ExitStatus> {
     let started = Instant::now();
     while started.elapsed() < TIMEOUT {
@@ -472,6 +480,10 @@ fn a_table_at_a_terminal_under_clicolor_0_prints_its_piped_bytes() {
 }
 
 #[test]
+#[expect(
+    clippy::disallowed_methods,
+    reason = "the test runs shelf once to print a short table; the run still has no deadline of its own"
+)]
 fn a_piped_table_under_clicolor_force_shows_each_title_in_bold() {
     let expected = std::fs::read_to_string(LIST_ALL).unwrap();
     let home = TempDir::new().unwrap();

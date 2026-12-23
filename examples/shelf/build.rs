@@ -61,7 +61,7 @@ fn git_metadata() -> Option<String> {
 fn git(args: &[&str]) -> Option<String> {
     #[expect(
         clippy::disallowed_methods,
-        reason = "the build script owns shelf's build-time process effects and runs git to read the commit"
+        reason = "the build script owns shelf's build-time process effects and runs git to read the commit, which prints one line and ends by itself (KIT-PROC-1)"
     )]
     let output = Command::new("git").args(args).output().ok()?;
     if !output.status.success() {

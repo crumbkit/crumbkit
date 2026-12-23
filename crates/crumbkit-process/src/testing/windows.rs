@@ -51,7 +51,7 @@ pub(crate) fn pid_in(bytes: &[u8]) -> u32 {
 fn alive(pid: u32) -> bool {
     #[expect(
         clippy::disallowed_methods,
-        reason = "the tests ask tasklist whether a process is running"
+        reason = "the tests ask tasklist whether a process is running, and tasklist ends at once (KIT-PROC-1)"
     )]
     let listed = Command::new("tasklist")
         .raw_arg(format!("/FI \"PID eq {pid}\" /NH /FO CSV"))

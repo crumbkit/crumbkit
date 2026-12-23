@@ -315,6 +315,10 @@ fn the_listens_test_s_child_reads_what_the_log_took() {
 /// Runs the test `name` of this test binary as a child under sh, which
 /// ignores SIGINT before it runs the binary, with the log's state in
 /// `state`, and returns how the child ended.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "the test runs this test binary again under sh, which ignores SIGINT; the run still has no deadline of its own"
+)]
 fn run_with_sigint_ignored(name: &str, state: &TempDir) -> std::process::ExitStatus {
     #[expect(
         clippy::disallowed_methods,

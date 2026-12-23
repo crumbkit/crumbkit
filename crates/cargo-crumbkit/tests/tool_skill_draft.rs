@@ -28,7 +28,7 @@ const DRAFTED: &str = concat!(
 fn skill<A: AsRef<OsStr>>(args: impl IntoIterator<Item = A>) -> std::io::Result<Output> {
     #[expect(
         clippy::disallowed_methods,
-        reason = "the test runs the built binary as cargo runs a subcommand"
+        reason = "the test runs the built binary as cargo runs a subcommand; the run ends by itself and still has no deadline of its own (KIT-PROC-1)"
     )]
     Command::new(env!("CARGO_BIN_EXE_cargo-crumbkit"))
         .args(["crumbkit", "tool-skill"])

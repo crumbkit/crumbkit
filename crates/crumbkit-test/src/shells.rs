@@ -174,6 +174,10 @@ impl Reader {
         clippy::panic,
         reason = "a check reports a shell that it cannot run by panicking, as a failed test assertion does"
     )]
+    #[expect(
+        clippy::disallowed_methods,
+        reason = "the check reads a command line back through a real shell, which runs one short script and exits; the run still has no deadline of its own"
+    )]
     fn run(&self, script: &str) -> Option<Output> {
         #[expect(
             clippy::disallowed_methods,
