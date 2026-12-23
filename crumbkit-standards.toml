@@ -24,12 +24,12 @@
 # before it, so the map trails the workspace by at most one release.
 
 schema = "crumbkit/adoption/v1"
-standards = { version = "0.6.15", commit = "afe820813ea1bf47d3a3f13c7704b0995a85b91c" }
+standards = { version = "0.6.16", commit = "b514cabb69a00712cfe6fa0ef389aac39b3ebe06" }
 
-# cargo-crumbkit names crumbkit, crumbkit-durable and crumbkit-skills as
-# dependencies. It also names crumbkit-test, which the crumbkit profile
-# covers, and crumbkit-markdown and crumbkit-usage, which have no profile.
-profiles = ["crumbkit", "crumbkit-durable", "crumbkit-skills"]
+# cargo-crumbkit names crumbkit, crumbkit-durable, crumbkit-skills and
+# crumbkit-usage as dependencies. It also names crumbkit-test, which the
+# crumbkit profile covers, and crumbkit-markdown, which has no profile.
+profiles = ["crumbkit", "crumbkit-durable", "crumbkit-skills", "crumbkit-usage"]
 
 # One binding for each rule of the adopted profiles, so `trew report` lists
 # each rule with where cargo-crumbkit meets it. The paths are from the
@@ -84,6 +84,12 @@ checks = ["crates/cargo-crumbkit/tests/standards.rs compares `profiles` with the
 note = "profiles names crumbkit, crumbkit-durable and crumbkit-skills, the crumbkit crates with a profile that cargo-crumbkit's package names."
 
 [[binding]]
+rule = "KIT-8"
+owners = ["crates/cargo-crumbkit/src/main.rs", "crates/cargo-crumbkit/src/lib.rs"]
+checks = ["none yet: the test that runs the built cargo-crumbkit once with XDG_STATE_HOME set to a temporary folder and reads one line of its usage log comes with the correction of the exception below"]
+note = "cargo-crumbkit is the one binary that crumbkit releases. Its main returns lib.rs's run, which parses without starting a usage log, so cargo-crumbkit does not meet KIT-8 yet, as the exception below says."
+
+[[binding]]
 rule = "KIT-DUR-1"
 owners = ["crates/cargo-crumbkit/src/docs.rs", "crates/cargo-crumbkit/src/tool_skill/draft.rs", "clippy.toml"]
 checks = ["the KIT-DUR-1 entries of clippy.toml: std::fs::rename, std::fs::copy and std::fs::hard_link"]
@@ -100,6 +106,18 @@ rule = "KIT-SKILL-1"
 owners = ["crates/cargo-crumbkit/skill/SKILL.md"]
 checks = ["every_command_line_of_cargo_crumbkit_s_own_skill_passes_tool_skill_check in crates/cargo-crumbkit/tests/tool_skill.rs, which runs `cargo crumbkit tool-skill check --bin cargo-crumbkit` with the built binary in the shared lane's tests"]
 note = "Every command line in cargo-crumbkit's embedded skill parses against its command tree. The check runs the binary this commit builds, so it needs no separately installed cargo-crumbkit."
+
+[[binding]]
+rule = "KIT-USE-1"
+owners = ["crates/cargo-crumbkit/src/lib.rs"]
+checks = ["none yet: review of lib.rs's run, and the KIT-8 test that comes with the correction of the exception below"]
+note = "cargo-crumbkit names crumbkit-usage for weigh --usage, which reads another tool's log through crumbkit_usage::log_path, so the map adopts the crumbkit-usage profile under KIT-7. lib.rs's run parses without starting cargo-crumbkit's own log, as the exception below says."
+
+[[binding]]
+rule = "KIT-USE-2"
+owners = ["crates/cargo-crumbkit/src/cli.rs"]
+checks = ["none yet: check_mounts in crates/cargo-crumbkit/src/tests.rs, once cli.rs mounts the four commands that the correction of the exception below adds"]
+note = "cli.rs mounts no `self` commands below `crumbkit`, because cargo-crumbkit keeps no usage log for them to read, as the exception below says."
 
 [[exception]]
 rule = "KIT-1"
@@ -121,3 +139,24 @@ paths = ["Cargo.toml", "crates/crumbkit-client/Cargo.toml"]
 owner = "the owner"
 reason = "KIT-7 counts every package of the workspace, and the map counts only cargo-crumbkit. The library crates are the subject of the profiles: crumbkit-client names crumbkit-process, the crate that KIT-PROC-1 routes every child through, so the literal rule would adopt crumbkit-process for the crates that implement it. The examples shelf, reading, tutorial and units, the benches and xtask are not installed."
 correction = "crumbkit's adoption.md says how a repository that publishes crumbkit's own crates scopes KIT-7 to its programs, or the map grows to every package of the workspace"
+
+[[exception]]
+rule = "KIT-8"
+paths = ["crates/cargo-crumbkit/src/main.rs", "crates/cargo-crumbkit/src/lib.rs"]
+owner = "the owner"
+reason = "cargo runs the binary as `cargo-crumbkit crumbkit <command>`, so cli.rs's root command is `cargo`, and crumbkit-usage names a log's folder after the root command. cargo-crumbkit's log would be `cargo/usage.jsonl` under the state directory, a file that every other cargo subcommand built on crumbkit would share, and its off switch would be read from the name `crumbkit` while the folder is named `cargo`."
+correction = "crumbkit-usage takes the name of a cargo subcommand's log from one source for both the folder and the off switch, and cargo-crumbkit's main starts the log under that name, with a test that runs the built binary once and reads one line"
+
+[[exception]]
+rule = "KIT-USE-1"
+paths = ["crates/cargo-crumbkit/src/lib.rs"]
+owner = "the owner"
+reason = "run parses without starting a usage log, for the reason the KIT-8 exception gives: the log's name would be the shared `cargo`."
+correction = "the correction of the KIT-8 exception, whose start call goes before crumbkit::parse in run"
+
+[[exception]]
+rule = "KIT-USE-2"
+paths = ["crates/cargo-crumbkit/src/cli.rs"]
+owner = "the owner"
+reason = "cli.rs mounts no `self usage`, `self runs list`, `self runs export` or `self figures list`, because cargo-crumbkit keeps no usage log for them to read, for the reason the KIT-8 exception gives."
+correction = "the correction of the KIT-8 exception, and cli.rs mounts the four commands below `crumbkit` with crumbkit-usage's argument types and documents"
