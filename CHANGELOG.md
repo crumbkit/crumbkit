@@ -8,10 +8,9 @@ the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
-- crumbkit-test: `check_help` judges an example's view flags by `parse`'s
-  rule, so it fails `--fields` without `--json` on a headed document, and
-  two flags that cannot work together, such as `--fields` with `--long`.
-  Both used to pass.
+- crumbkit-test: `check_help` fails an example whose view flags `parse`
+  refuses, such as `--fields` with `--long`, also on a tool that declares
+  only some view flags. Such examples used to pass.
 
 ## [0.6.17](https://github.com/crumbkit/crumbkit/compare/v0.6.16...v0.6.17) - 2026-12-23
 

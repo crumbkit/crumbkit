@@ -1,6 +1,7 @@
 //! Leaves, which give a command without subcommands examples in its help
 //! and let its `--help` describe each output column.
 
+use clap::ArgMatches;
 use clap::builder::StyledStr;
 use clap::builder::styling::Style;
 
@@ -9,7 +10,7 @@ use super::{Effects, write_line};
 use crate::pick::Choices;
 use crate::refusal::Refusal;
 use crate::view::View;
-use crate::{Call, Document, Row, Rows, Stream, ViewFlags};
+use crate::{Call, Document, Row, Rows, Stream};
 
 mod children;
 mod column;
@@ -295,24 +296,17 @@ impl Leaf {
 
     /// Returns the message of the refusal that `parse` gives for the view
     /// flags that the caller typed on the leaf's command, or `None` when
-    /// `parse` accepts them. `typed` says whether the caller typed a flag,
-    /// `json` whether the caller passed `--json`, and `flags` holds the
-    /// view flags when the command takes all four. As in `parse`, it first
-    /// refuses a flag that the command does not accept, as
-    /// [`Leaf::view_refusal`] decides, and then, with `flags`, two flags
-    /// that cannot work together, as `View::try_from` decides (ADR-0093).
-    /// crumbkit-test's `check_help` reads it, so that it judges an
-    /// example's view flags by the rules that `parse` uses.
+    /// `parse` accepts them. `matches` holds the matches of the leaf's
+    /// command, at the end of the path of subcommands. It reads the flags
+    /// as `parse` does, with [`View::typed`], so a tool that declares only
+    /// some of the view flags gets the same verdict as well. crumbkit-test's
+    /// `check_help` reads it, so that it judges an example's view flags by
+    /// the rules that `parse` uses.
     #[doc(hidden)]
     #[must_use]
-    pub fn view_refusal_message(
-        &self,
-        flags: Option<ViewFlags>,
-        typed: impl Fn(ViewFlag) -> bool,
-        json: bool,
-    ) -> Option<String> {
-        self.view_refusal(typed, json)
-            .or_else(|| flags.and_then(|flags| View::try_from(flags).err()))
+    pub fn view_refusal_message(&self, matches: &ArgMatches) -> Option<String> {
+        View::typed(matches, Some(self))
+            .err()
             .map(|refusal| refusal.to_string())
     }
 

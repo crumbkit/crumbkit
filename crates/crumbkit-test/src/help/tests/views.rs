@@ -548,6 +548,17 @@ fn list_leaf(words: &[&'static str], document: impl Fn(Leaf) -> Leaf) -> Leaf {
 /// document.
 type Kind = (&'static str, fn(Leaf) -> Leaf);
 
+/// Returns `shelf()` with the view flags whose ids are in `declared`, as
+/// `ViewFlags` declares them. A tool may declare only some of the four,
+/// such as `--json` and `--full` (ADR-0115).
+fn shelf_with_view_flags(declared: &[&str]) -> clap::Command {
+    let flags = ViewFlags::augment_args(clap::Command::new("flags"));
+    flags
+        .get_arguments()
+        .filter(|arg| declared.contains(&arg.get_id().as_str()))
+        .fold(shelf(), |command, arg| command.arg(arg.clone()))
+}
+
 #[test]
 fn check_help_refuses_an_example_exactly_when_parse_refuses_its_view_flags() {
     let kinds: [Kind; 5] = [
@@ -571,42 +582,58 @@ fn check_help_refuses_an_example_exactly_when_parse_refuses_its_view_flags() {
         }),
         ("headed", |leaf| leaf.document(BARE_FILES.headed())),
     ];
-    let flags: [&[&'static str]; 3] = [&["--fields", "title"], &["--long"], &["--full"]];
+    // Each flag with the words that type it, in the order of the bits of
+    // `chosen` and `declared` below.
+    let flags: [(&str, &[&'static str]); 4] = [
+        (ViewFlags::FIELDS_ID, &["--fields", "title"]),
+        (ViewFlags::LONG_ID, &["--long"]),
+        (ViewFlags::FULL_ID, &["--full"]),
+        (ViewFlags::JSON_ID, &["--json"]),
+    ];
     let mut disagreements = Vec::new();
     for (kind, document) in kinds {
-        for chosen in 0..(1u8 << 4) {
-            let mut words: Vec<&'static str> = Vec::new();
-            for (bit, flag) in flags.iter().enumerate() {
-                if chosen & (1 << bit) != 0 {
-                    words.extend_from_slice(flag);
+        // A tool may declare any of the view flags, and an example types
+        // only flags that its tool declares.
+        for declared in 0..(1u8 << 4) {
+            for chosen in (0..(1u8 << 4)).filter(|chosen| chosen & !declared == 0) {
+                let ids: Vec<&str> = flags
+                    .iter()
+                    .enumerate()
+                    .filter(|(bit, _)| declared & (1 << bit) != 0)
+                    .map(|(_, (id, _))| *id)
+                    .collect();
+                let words: Vec<&'static str> = flags
+                    .iter()
+                    .enumerate()
+                    .filter(|(bit, _)| chosen & (1 << bit) != 0)
+                    .flat_map(|(_, (_, words))| words.iter().copied())
+                    .collect();
+                let list = list_leaf(&words, document);
+                let leaves: &'static [Leaf] = Box::leak(
+                    vec![list, leaf(&["books", "show"]), leaf(&["authors", "list"])]
+                        .into_boxed_slice(),
+                );
+                let tool = Tool::new().help(Help::new().leaves(leaves));
+                let command = shelf_with_view_flags(&ids);
+                let checked = panic_message(|| check_help(&command, &tool, &[]))
+                    .is_some_and(|message| message.contains("is refused by crumbkit"));
+                let mut out = Vec::new();
+                let mut sink = crumbkit::Sink::new(&mut out, Vec::new());
+                let line = ["shelf", "books", "list"]
+                    .into_iter()
+                    .chain(words.iter().copied());
+                let parsed = crumbkit::try_parse_to::<()>(&mut sink, command, &tool, line)
+                    .map_err(|unparsed| unparsed.print_to(&mut sink));
+                let refused = parsed.err().is_some_and(|code| {
+                    std::process::ExitCode::from(code) != std::process::ExitCode::SUCCESS
+                });
+                if checked != refused {
+                    disagreements.push(format!(
+                        "{kind}, declaring {}, {}: check_help refuses {checked}, parse refuses {refused}",
+                        ids.join(" "),
+                        words.join(" ")
+                    ));
                 }
-            }
-            if chosen & (1 << 3) != 0 {
-                words.push("--json");
-            }
-            let list = list_leaf(&words, document);
-            let leaves: &'static [Leaf] = Box::leak(
-                vec![list, leaf(&["books", "show"]), leaf(&["authors", "list"])].into_boxed_slice(),
-            );
-            let tool = Tool::new().help(Help::new().leaves(leaves));
-            let command = ViewFlags::augment_args(shelf());
-            let checked = panic_message(|| check_help(&command, &tool, &[]))
-                .is_some_and(|message| message.contains("is refused by crumbkit"));
-            let mut out = Vec::new();
-            let mut sink = crumbkit::Sink::new(&mut out, Vec::new());
-            let line = ["shelf", "books", "list"]
-                .into_iter()
-                .chain(words.iter().copied());
-            let parsed = crumbkit::try_parse_to::<()>(&mut sink, command, &tool, line)
-                .map_err(|unparsed| unparsed.print_to(&mut sink));
-            let refused = parsed.err().is_some_and(|code| {
-                std::process::ExitCode::from(code) != std::process::ExitCode::SUCCESS
-            });
-            if checked != refused {
-                disagreements.push(format!(
-                    "{kind} {}: check_help refuses {checked}, parse refuses {refused}",
-                    words.join(" ")
-                ));
             }
         }
     }

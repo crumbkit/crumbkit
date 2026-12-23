@@ -7,7 +7,11 @@
 //! without `--json`. [`View::try_from`] refuses those pairs, so a
 //! [`View`] holds only a combination that every printer accepts.
 
+use clap::ArgMatches;
+use clap::parser::ValueSource;
+
 use crate::ViewFlags;
+use crate::help::Leaf;
 use crate::help::view::ViewFlag;
 use crate::refusal::Refusal;
 
@@ -46,6 +50,29 @@ pub(crate) enum Selection {
 }
 
 impl View {
+    /// Returns the view that the view flags typed in `level`, the matches
+    /// of the deepest command that the caller typed, select, or the first
+    /// refusal of those flags.
+    ///
+    /// It first refuses a typed flag that `leaf`, the leaf of that
+    /// command, does not accept, as [`Leaf::view_refusal`] decides, and
+    /// then two flags that cannot work together, on every command, as
+    /// [`View::try_from`] describes (ADR-0093). `parse` and crumbkit-test's
+    /// `check_help` both judge view flags with it, so they always agree.
+    ///
+    /// It reads the flags with [`ViewFlags::read`], so a tool that declares
+    /// only some of the view flags, such as `--json` and `--full`, reads
+    /// each undeclared flag as not typed.
+    pub(crate) fn typed(level: &ArgMatches, leaf: Option<&Leaf>) -> Result<Self, Box<Refusal>> {
+        let json = typed(level, ViewFlags::JSON_ID);
+        let unaccepted =
+            leaf.and_then(|leaf| leaf.view_refusal(|flag| typed(level, flag.id()), json));
+        match unaccepted {
+            Some(refusal) => Err(Box::new(refusal)),
+            None => Self::try_from(ViewFlags::read(level)).map_err(Box::new),
+        }
+    }
+
     /// Returns whether the answer prints as JSON.
     pub(crate) const fn is_json(&self) -> bool {
         matches!(self, Self::Json(_))
@@ -78,6 +105,20 @@ impl View {
     pub(crate) fn fields(&self) -> &[String] {
         self.names().unwrap_or_default()
     }
+}
+
+/// Returns whether the caller typed the argument with the id `id` on the
+/// command line, in `level`, the matches of the deepest command that the
+/// caller typed.
+///
+/// clap copies the value of a global flag to every command on the path, so
+/// `level` holds a view flag that the caller typed before the command path
+/// too. `value_source` panics on an id that the matches do not know, which
+/// is every view flag that a tool does not declare, so `try_contains_id`
+/// checks the id first.
+fn typed(level: &ArgMatches, id: &str) -> bool {
+    matches!(level.try_contains_id(id), Ok(true))
+        && level.value_source(id) == Some(ValueSource::CommandLine)
 }
 
 impl TryFrom<ViewFlags> for View {

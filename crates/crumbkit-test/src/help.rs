@@ -2,7 +2,7 @@
 //! topics in step with its command tree.
 
 use clap::parser::ValueSource;
-use clap::{ArgMatches, Command, FromArgMatches as _};
+use clap::{ArgMatches, Command};
 use crumbkit::help::{Column, Leaf, LeafDocument, ViewFlag, quote};
 use crumbkit::{Shape, Tool, ViewFlags};
 
@@ -581,22 +581,7 @@ pub(crate) fn push_view_flag_problems(
 ) {
     let (level, typed) = typed_view_flags(matches);
     let json = typed(ViewFlags::JSON_ID);
-    // A tool that takes only some of the view flags, such as `--json`
-    // alone, cannot build `ViewFlags` from its matches, which panics, and
-    // it cannot type two flags that do not work together, so the check
-    // builds them only when the matches know all four ids.
-    let has_flags = [
-        ViewFlags::JSON_ID,
-        ViewFlags::FIELDS_ID,
-        ViewFlags::LONG_ID,
-        ViewFlags::FULL_ID,
-    ]
-    .into_iter()
-    .all(|id| level.try_contains_id(id).is_ok());
-    let flags = has_flags
-        .then(|| ViewFlags::from_arg_matches(level).ok())
-        .flatten();
-    let refusal = leaf.view_refusal_message(flags, |flag| typed(flag.id()), json);
+    let refusal = leaf.view_refusal_message(level);
     if let Some(refusal) = refusal {
         problems.push(format!(
             "{prefix}: the {noun} `{line}` is refused by crumbkit: {refusal}"
