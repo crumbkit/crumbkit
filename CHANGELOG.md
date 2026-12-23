@@ -6,6 +6,13 @@ the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Breaking
+
+- crumbkit-test: `check_recoveries` fails a declared code's failure whose
+  message holds a caller's value or a path that no field carries, or that
+  has no message. A `FailureReader` passes it with the new
+  `ReadFailure::with_message`, or an opt-out names the command.
+
 ## [0.7.1](https://github.com/crumbkit/crumbkit/compare/v0.7.0...v0.7.1) - 2026-12-23
 
 ### Changed
@@ -2473,7 +2480,7 @@ rustdoc, or at the page in docs/ that describes the behaviour. -->
 [`Suite`]: crates/crumbkit-test/src/suite.rs
 [behaviour/checks/golden-files]: docs/behaviour/checks/golden-files.md
 [behaviour/checks/end-to-end]: docs/behaviour/checks/end-to-end.md
-[behaviour/checks/recovery-chains]: docs/behaviour/checks/recovery-chains.md
+[behaviour/checks/recovery-chains]: docs/behaviour/checks/recovery-chains/README.md
 [behaviour/durable-files]: docs/behaviour/durable-files.md
 [behaviour/reading]: docs/behaviour/reading/README.md
 [behaviour/effects]: docs/behaviour/effects/README.md

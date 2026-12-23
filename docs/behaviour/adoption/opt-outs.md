@@ -70,6 +70,7 @@ rule's page gives its reason.
 | `FieldValue` | `recoveries/field-value` | a recovery takes a placeholder's value from a field of its failure |
 | `NextStep` | `recoveries/next-step` | a failure with a declared code offers no `run`, `terminal`, `retry` or `hint` step |
 | `ProseCommand` | `recoveries/prose-command` | a failure with a declared code writes one of the tool's commands as text in its advice |
+| `MessageValue` | `recoveries/message-value` | a failure with a declared code holds a caller's value or a path in its message that no field carries |
 | `NoTwin` | `twins/no-twin` | no single word of a command line causes a declared code |
 
 An opt-out made with `Allow::untwinned` from `Rule::NoTwin` names the failing
@@ -77,7 +78,7 @@ line in place of a command path, `check_twins` runs that line, and
 `check_opt_outs` reports it by that line. An opt-out made with
 `Allow::option` is reported by its command line and option, such as `shelf
 books list --author`. The [recovery
-chains](../checks/recovery-chains.md) page covers the `recoveries/*` rules.
+chains](../checks/recovery-chains/README.md) page covers the `recoveries/*` rules.
 
 Why: ADR-0036, ADR-0015, ADR-0053, ADR-0005, ADR-0065, ADR-0071, ADR-0090, ADR-0104, ADR-0105.
 

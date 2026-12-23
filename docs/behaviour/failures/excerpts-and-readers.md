@@ -35,7 +35,9 @@ that the first of them reads.
   crumbkit-test's
   [`FailureReader`](../../../crates/crumbkit-test/src/failures.rs) and sets
   it with `Examples::failure_reader`. A reader that returns no failure
-  leaves the run to crumbkit's failure document and `code:` line.
+  leaves the run to crumbkit's failure document and `code:` line. A reader
+  passes each failure's message with `ReadFailure::with_message`, because
+  `check_recoveries` reads it for values that no field carries.
 - crumbkit's failure document is the last `<tool>/failure/v1` document on
   standard output, or every entry of the `failures` of the last document
   that has any, as a batch prints them.

@@ -19,6 +19,7 @@ use crate::runs::{Dir, Location};
 use crate::tree;
 
 mod chain;
+mod message_values;
 mod prose;
 mod runtime;
 pub(crate) mod unprovoked;
@@ -418,6 +419,18 @@ impl<'a> Recoveries<'a> {
 ///   word do not count, so "run shelf again" is no finding. A typed step,
 ///   `Recovery::Run(Call)` or `Recovery::after(repair, Then::Run(call))`,
 ///   lets an agent run the command and the check test it;
+/// - a failure with one of the tool's declared codes whose message holds,
+///   as a whole word, a value that the caller gave on the failing command
+///   line or a path, that none of its fields carries, unless an opt-out
+///   from [`Rule::MessageValue`] covers the command that failed. The check
+///   first takes out of the message each text or number that a field
+///   holds, at any depth. A caller's value is each word after the command
+///   path that is not a flag's name, and each flag's value, except a value
+///   of an argument with a fixed set of values. A path starts with `/`,
+///   `./`, `../` or `~/`, or holds a separator and ends in a file
+///   extension; a URL is none. A failure whose reader passed no message,
+///   with [`ReadFailure::with_message`](crate::ReadFailure::with_message),
+///   fails too;
 /// - a placeholder that a field of the failure fills, which the report
 ///   also shows under the step, unless an opt-out from
 ///   [`Rule::FieldValue`] covers the command whose failure printed the
@@ -444,8 +457,8 @@ impl<'a> Recoveries<'a> {
 /// - a golden file that differs, or is missing without
 ///   `SNAPSHOTS=overwrite`;
 /// - an opt-out from [`Rule::Recoveries`], [`Rule::SameCode`],
-///   [`Rule::FieldValue`], [`Rule::NextStep`] or [`Rule::ProseCommand`]
-///   that names no command or excuses no problem.
+///   [`Rule::FieldValue`], [`Rule::NextStep`], [`Rule::ProseCommand`] or
+///   [`Rule::MessageValue`] that names no command or excuses no problem.
 ///
 /// An opt-out from [`Rule::Recoveries`] skips each start below its command.
 ///
@@ -505,6 +518,7 @@ fn check(command: &Command, tool: &Tool, recoveries: &Recoveries<'_>, dir: &str,
         Rule::FieldValue,
         Rule::NextStep,
         Rule::ProseCommand,
+        Rule::MessageValue,
     ];
     let allowances = Allowances::new(recoveries.examples.opt_outs(), &rules);
     let mut walk = chain::Walk {

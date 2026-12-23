@@ -35,7 +35,8 @@ impl FailureReader for LineReader {
         };
         vec![
             ReadFailure::new(code.to_owned(), vec![RecoveryStep::Run(call.to_owned())])
-                .with_fields(vec![("path".to_owned(), FieldValue::from(path.to_owned()))]),
+                .with_fields(vec![("path".to_owned(), FieldValue::from(path.to_owned()))])
+                .with_message("the book is missing"),
         ]
     }
 }
@@ -122,7 +123,7 @@ impl FailureReader for DocumentReader {
                     .as_str()
                     .map(|call| vec![RecoveryStep::Run(call.to_owned())])
                     .unwrap_or_default();
-                Some(ReadFailure::new(code.to_owned(), steps))
+                Some(ReadFailure::new(code.to_owned(), steps).with_message("the book is missing"))
             })
             .collect()
     }
@@ -201,13 +202,21 @@ fn the_recovery_check_reads_the_code_line_of_a_failed_run_that_prints_no_documen
         "error: no book 7\n  code:  tool::books::not_found\n",
     )];
 
-    // A `code:` line gives a failure without steps, which
-    // `recoveries/next-step` reports unless an opt-out covers it.
-    let allow = [Allow::new(
-        Rule::NextStep,
-        "books show",
-        "The tool prints its recoveries only as text.",
-    )];
+    // A `code:` line gives a failure without steps or a message, which
+    // `recoveries/next-step` and `recoveries/message-value` report unless
+    // an opt-out covers them.
+    let allow = [
+        Allow::new(
+            Rule::NextStep,
+            "books show",
+            "The tool prints its recoveries only as text.",
+        ),
+        Allow::new(
+            Rule::MessageValue,
+            "books show",
+            "The tool prints its message only as text.",
+        ),
+    ];
 
     let (message, setup) = checked(answers, None, &allow);
 

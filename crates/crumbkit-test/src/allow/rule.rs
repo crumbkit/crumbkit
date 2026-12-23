@@ -132,6 +132,13 @@ pub enum Rule {
     /// `recoveries/prose-command`, and its opt-out names the command whose
     /// failure printed the text.
     ProseCommand,
+    /// [`check_recoveries`](crate::check_recoveries): the message of a
+    /// failure with one of the tool's declared codes holds a value that the
+    /// caller gave on the command line, or a path, that none of its fields
+    /// carries, or the check cannot read the message. Its id is
+    /// `recoveries/message-value`, and its opt-out names the command that
+    /// failed.
+    MessageValue,
     /// [`check_twins`](crate::check_twins): a declared code that a command
     /// line provokes has no twin, because no single word of the line causes
     /// it. Its id is `twins/no-twin`, and its opt-out, made with
@@ -173,6 +180,7 @@ impl Rule {
             Self::FieldValue => "recoveries/field-value",
             Self::NextStep => "recoveries/next-step",
             Self::ProseCommand => "recoveries/prose-command",
+            Self::MessageValue => "recoveries/message-value",
             Self::NoTwin => "twins/no-twin",
         }
     }
@@ -274,6 +282,7 @@ impl Rule {
             Self::ProseCommand => &[
                 "An agent must read the command out of the advice to run it, and no test shows that the command still runs.",
             ],
+            Self::MessageValue => &["An agent must take the value out of the failure's message."],
             Self::NoTwin => &[
                 "No test shows which word of the command line causes the failure, so a test of the refusal can pass while the command fails for another reason.",
             ],

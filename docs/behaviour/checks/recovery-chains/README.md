@@ -1,11 +1,11 @@
 # Recovery chains
 
-[`check_recoveries`](../../../crates/crumbkit-test/src/recoveries.rs) runs
+[`check_recoveries`](../../../../crates/crumbkit-test/src/recoveries.rs) runs
 command lines that fail and follows the recoveries that their failures
 print, so an agent that follows a recovery reaches somewhere new. This page
 states the rules of the check. The rustdoc of `check_recoveries`,
-[`Recoveries`](../../../crates/crumbkit-test/src/recoveries.rs) and
-[`Failing`](../../../crates/crumbkit-test/src/recoveries.rs) gives the API.
+[`Recoveries`](../../../../crates/crumbkit-test/src/recoveries.rs) and
+[`Failing`](../../../../crates/crumbkit-test/src/recoveries.rs) gives the API.
 
 ## Starts and steps
 
@@ -46,7 +46,7 @@ A failure with one of the tool's declared codes that offers no `run`,
 because an agent that reads it has nothing to act on. A `none` step with a
 reason counts as no next step. An opt-out from `Rule::NextStep`, id
 `recoveries/next-step`, that names the failing command declares the
-exception that the [failure model](../failures/README.md) allows.
+exception that the [failure model](../../failures/README.md) allows.
 
 A failure with a declared code fails the check when a hint, the repair of an
 `after` step or a `none` reason writes the tool's name and then a visible
@@ -56,6 +56,38 @@ and punctuation around a word do not count, so "run shelf again" passes.
 `Recovery::Run(Call)` or `Recovery::after(repair, Then::Run(call))` replaces
 the text, or an opt-out from `Rule::ProseCommand`, id
 `recoveries/prose-command`, names the failing command.
+
+## Values only in the message
+
+A failure with a declared code fails the check when its message holds a
+value that the caller gave, or a path, that none of its fields carries,
+because an agent reading `--json` would have to take the value out of the
+English. The check first takes out of the message each whole-word
+appearance of a text or a number that a field holds, at any depth of lists
+and objects, so a field's path with spaces, or `books.toml:12` beside a
+`file` and a `line` field, passes. A path separator does not end a word.
+It then looks for two kinds of value as whole words:
+
+- each value on the failing command line: every word after the command
+  path that is not a flag's name, and each flag's value, except a value of
+  an argument with a fixed set of values, such as `--format json`;
+- each path: a word that starts with `/`, `./`, `../` or `~/` (on Windows
+  also `.\` or a drive), or that holds a separator and ends in a file
+  extension. A URL is no path, and neither is `and/or`.
+
+`Failure::fields`, or `field(name = ..)` in `#[derive(Failure)]`, adds the
+field. An opt-out from `Rule::MessageValue`, id `recoveries/message-value`,
+names the failing command. A failure whose `FailureReader` passes no
+message with `ReadFailure::with_message`, or that the check reads only
+from a `code:` line, fails the same rule, so the rule is never skipped in
+silence. The message of one of crumbkit's own codes is not read.
+
+The check cannot see a relative path with no extension, such as
+`src/books`, or a number or name that the tool computes, such as a count.
+A value in another form than its field, such as an absolute path beside a
+relative field, fails. So does a caller's value that appears by chance,
+such as `1` in "1 file was skipped", so a test does better with values
+longer than one character.
 
 A failure from a run that writes crumbkit's warning about a recovery that
 does not render is not reported again as a dead end. A code that the tool
@@ -73,7 +105,7 @@ A printed code is in a declared code's component when it begins with that
 component and `::`, such as `shelf::`, and has more text after it.
 
 Every declared code is provoked by a chain or listed in `Unprovoked`; see
-[Code coverage](coverage/README.md).
+[Code coverage](../coverage/README.md).
 
 Why: ADR-0053, ADR-0001, ADR-0079, ADR-0177.
 
@@ -82,7 +114,7 @@ Why: ADR-0053, ADR-0001, ADR-0079, ADR-0177.
 The runs of one chain share fresh XDG directories, so a step sees what the
 earlier runs wrote. Each start
 and step runs in the working directory, standard input and XDG fixture that
-[End-to-end checks](end-to-end.md#isolation-of-each-run) describes.
+[End-to-end checks](../end-to-end.md#isolation-of-each-run) describes.
 
 `Failing::env` sets or removes environment variables for every run of the
 chain, for a failure that the environment provokes. Its entries win over
@@ -127,7 +159,7 @@ Why: ADR-0053.
 ## Steps that take every value of a field
 
 A step that runs with every value of a list field, such as the `all` step
-of a batch's [over-budget failure](../output/budget/README.md), runs once
+of a batch's [over-budget failure](../../output/budget/README.md), runs once
 with every value of the field, each as its own word, in place of the first
 word that is one placeholder, such as `<ID>...`. That fill is no finding,
 because the step names the field its values come from. A field that is
@@ -154,6 +186,6 @@ Why: ADR-0053.
 
 The check pins the chains, codes and outcomes in the golden file
 `recoveries.txt`, without messages, so a changed recovery shows in review.
-[Golden files](golden-files.md) describes how it is updated.
+[Golden files](../golden-files.md) describes how it is updated.
 
 Why: ADR-0053, ADR-0004.

@@ -157,7 +157,7 @@ checks](end-to-end.md) describes how each run is isolated and timed.
 | [`check_twins`](../../../crates/crumbkit-test/src/twins/coverage.rs) | Every declared code has a twin, an untwinned opt-out or an entry in the unprovoked list. |
 | [`check_recoveries`](../../../crates/crumbkit-test/src/recoveries.rs) | Every recovery that a failure prints parses, leads somewhere new, and every declared failure offers a next step. |
 
-[Twins](end-to-end.md#twins) and [Recovery chains](recovery-chains.md)
+[Twins](end-to-end.md#twins) and [Recovery chains](recovery-chains/README.md)
 describe the last three in more detail, and [Code coverage](coverage/README.md)
 says how the last two require each declared code to be covered. [Golden files](golden-files.md) lists
 the golden files that the checks keep.
