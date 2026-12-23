@@ -167,10 +167,12 @@ impl Child {
     /// wait finds that it is no longer this process's child, because nothing
     /// reaps it after that and its id may name another group. A wait that
     /// fails otherwise leaves it listed, because the child is still unreaped
-    /// and the drop still kills and reaps it.
+    /// and the drop still kills and reaps it. A child in the child scope is
+    /// never listed, so its reap takes no lock, and a clean-up that the
+    /// forwarder runs under that lock can still reap one.
     pub(crate) fn reap(&mut self) -> io::Result<ExitStatus> {
         if let Err(error) = self.waiter().wait() {
-            if Self::is_gone(&error) {
+            if self.scope != Scope::Child && Self::is_gone(&error) {
                 unlisted(self.pid, || ());
             }
             return Err(error);
