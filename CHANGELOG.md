@@ -12,6 +12,7 @@ the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   whose hint, `after` repair or `none` reason writes the tool's own command,
   such as "run `shelf books list`". A typed `Recovery::Run` replaces it, or
   an opt-out from `recoveries/prose-command`.
+## [0.6.19](https://github.com/crumbkit/crumbkit/compare/v0.6.18...v0.6.19) - 2026-12-23
 
 ### Fixed
 
