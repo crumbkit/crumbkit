@@ -2480,7 +2480,7 @@ rustdoc, or at the page in docs/ that describes the behaviour. -->
 [`Suite`]: crates/crumbkit-test/src/suite.rs
 [behaviour/checks/golden-files]: docs/behaviour/checks/golden-files.md
 [behaviour/checks/end-to-end]: docs/behaviour/checks/end-to-end.md
-[behaviour/checks/recovery-chains]: docs/behaviour/checks/recovery-chains.md
+[behaviour/checks/recovery-chains]: docs/behaviour/checks/recovery-chains/README.md
 [behaviour/durable-files]: docs/behaviour/durable-files.md
 [behaviour/reading]: docs/behaviour/reading/README.md
 [behaviour/effects]: docs/behaviour/effects/README.md

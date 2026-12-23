@@ -91,6 +91,7 @@ fn unfielded(message: &str, fields: &[(String, FieldValue<'_>)], given: &[String
     for word in rest
         .split_whitespace()
         .map(bare)
+        .map(without_location)
         .filter(|word| is_path(word))
     {
         if !named.contains(&word) {
@@ -178,6 +179,27 @@ fn bare(word: &str) -> &str {
     };
     word.trim_matches(|c: char| quote(c) || matches!(c, ',' | ';' | '!' | '?'))
         .trim_end_matches(['.', ':'])
+}
+
+/// Returns `word` without a line number, or a line and a column, at its
+/// end, such as `data/books.toml` for `data/books.toml:12` and
+/// `/srv/books.toml` for `/srv/books.toml:12:5`, so that the path test reads
+/// the file's extension and the finding names the path alone.
+fn without_location(word: &str) -> &str {
+    let mut word = word;
+    for _ in 0..2 {
+        match word.rsplit_once(':') {
+            Some((head, digits))
+                if !head.is_empty()
+                    && !digits.is_empty()
+                    && digits.bytes().all(|byte| byte.is_ascii_digit()) =>
+            {
+                word = head;
+            }
+            _ => break,
+        }
+    }
+    word
 }
 
 /// Reports whether `word` is a path: it starts with `/`, `./`, `../` or

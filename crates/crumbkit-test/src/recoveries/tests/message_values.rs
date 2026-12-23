@@ -253,6 +253,36 @@ fn a_file_and_line_with_both_fields_passes() {
 }
 
 #[test]
+fn a_relative_path_with_a_line_number_and_no_field_fails_naming_the_path_alone() {
+    let found = checked(
+        &["books", "show", "emma"],
+        "data/books.toml:12: bad line",
+        r#"{"id":"emma"}"#,
+        &[],
+    )
+    .unwrap();
+    assert!(
+        found.contains("holds the path `data/books.toml`"),
+        "{found}"
+    );
+}
+
+#[test]
+fn an_absolute_path_with_a_line_and_column_and_no_field_fails_naming_the_path_alone() {
+    let found = checked(
+        &["books", "show", "emma"],
+        "/srv/books.toml:12:5: bad line",
+        r#"{"id":"emma"}"#,
+        &[],
+    )
+    .unwrap();
+    assert!(
+        found.contains("holds the path `/srv/books.toml`"),
+        "{found}"
+    );
+}
+
+#[test]
 fn and_or_and_a_media_type_are_no_path() {
     assert_eq!(
         checked(
