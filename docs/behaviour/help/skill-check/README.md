@@ -131,8 +131,8 @@ and double quotes and backslashes join words, and an unquoted `|`, `&`,
 `;`, a `#` that starts a word, or a redirection such as `> out.txt` or
 `2>/dev/null` ends the command. A word that starts with `<` and a letter
 runs to the next `>`, so `<file name>` is one word, and so does a `<`
-after `=`, as in `--format=<FORMAT>`. A line of a fenced block whose quote
-is still open at its end is read with the following lines of the block,
+after `=`, as in `--format=<FORMAT>`. A command line of a fenced block
+whose quote is still open at its end is read with the following lines of the block,
 joined by newlines, until the quote closes, as a shell reads a quoted
 string across lines, and its row names the first line. A newline outside
 quotes ends the command. A quote that the block or the inline span never

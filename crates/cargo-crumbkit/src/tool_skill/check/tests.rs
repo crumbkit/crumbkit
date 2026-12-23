@@ -683,3 +683,38 @@ fn a_quoted_string_over_several_lines_of_a_fenced_block_is_read_as_one_command_l
         ]
     );
 }
+
+/// A skill file whose fenced block holds a line of prose with an apostrophe
+/// between two command lines of the tool.
+const APOSTROPHE: &str = "\
+```sh
+shelf books list --limit 5
+It's done.
+shelf books lsit
+```
+";
+
+#[test]
+fn a_line_that_is_no_command_line_and_holds_an_apostrophe_joins_no_later_line() {
+    let tree = Tree::read(DOCUMENT.as_bytes()).unwrap();
+
+    let file = PathBuf::from("skill/SKILL.md");
+    let checked = listing(
+        &file,
+        &[(file.clone(), APOSTROPHE.to_owned())],
+        &one(tree, "shelf"),
+        &Rules::default(),
+    );
+
+    assert_eq!(
+        checked.rows(),
+        [
+            row(
+                4,
+                "shelf books lsit",
+                Some("`lsit` is not a command of `shelf books`")
+            ),
+            row(2, "shelf books list --limit 5", None),
+        ]
+    );
+}

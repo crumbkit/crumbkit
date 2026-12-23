@@ -484,7 +484,9 @@ fn names(targets: &[Target]) -> String {
 /// A line of a fenced block whose quote is still open at its end is read
 /// with the following lines of the same block, joined by newlines, until
 /// the quote closes or the block ends, as a shell reads a quoted string
-/// across lines. Its row names its first line and that line's text.
+/// across lines. Its row names its first line and that line's text. Only
+/// a line whose first words name a target's command is joined, so prose or
+/// output with an apostrophe, such as `It's done.`, takes no later line.
 fn file_rows(
     file: &str,
     text: &str,
@@ -503,7 +505,10 @@ fn file_rows(
         let span = code.text.strip_prefix(PROMPT).unwrap_or(&code.text);
         let mut joined = span.to_owned();
         let mut split = words::split(&joined);
+        let mut plain = span.split_whitespace();
+        let names_target = target(plain.next(), plain.next()).is_some();
         while split == Err(words::UNCLOSED)
+            && names_target
             && code.block.is_some()
             && let Some(next) = codes.next_if(|next| next.block == code.block)
         {
@@ -530,8 +535,7 @@ fn file_rows(
                 }
             }
             Err(reason) => {
-                let mut plain = span.split_whitespace();
-                if target(plain.next(), plain.next()).is_none() {
+                if !names_target {
                     continue;
                 }
                 Some(reason.to_owned())
