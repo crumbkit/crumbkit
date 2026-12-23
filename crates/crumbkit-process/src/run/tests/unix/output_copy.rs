@@ -5,7 +5,7 @@ use std::time::Duration;
 
 use super::{after, run_sh};
 use crate::testing::sh;
-use crate::{Cancel, Capture, RunError, RunOptions, run};
+use crate::{Cancel, Capture, DRAIN_GRACE, RunError, RunOptions, run};
 
 /// The bytes that a copy function has seen.
 type Seen = Arc<Mutex<Vec<u8>>>;
@@ -88,4 +88,74 @@ fn a_copy_of_an_inherited_stream_leaves_the_stream_the_tools_own() {
         .stdout_copy(|_| panic!("the run gave a chunk of an inherited stream"));
 
     assert_eq!(super::inode_under(&options), super::own_inode());
+}
+
+/// Waits until `path` exists, for at most 30 seconds.
+fn wait_for(path: &std::path::Path) {
+    let until = after(30.0);
+    while !path.exists() && std::time::Instant::now() < until {
+        std::thread::sleep(Duration::from_millis(10));
+    }
+}
+
+#[test]
+fn a_copy_that_blocks_past_the_drain_grace_still_gets_the_end_of_the_output() {
+    let marker = std::env::temp_dir().join(format!("crumbkit-copy-blocks-{}", std::process::id()));
+    let (seen, collect) = collecting();
+    let blocked = std::sync::atomic::AtomicBool::new(false);
+    let copy = {
+        let marker = marker.clone();
+        move |chunk: &[u8]| {
+            // The first chunk blocks until the child has written the rest
+            // into the pipe and is about to exit, and then until the drain
+            // deadline has passed.
+            if !blocked.swap(true, std::sync::atomic::Ordering::Relaxed) {
+                wait_for(&marker);
+                std::thread::sleep(DRAIN_GRACE * 2);
+            }
+            collect(chunk);
+        }
+    };
+    let options = RunOptions::new().deadline(after(30.0)).stdout_copy(copy);
+    // After the first read of 8 KiB the rest fits a pipe of 16 KiB, so the
+    // child writes it all and exits while the copy blocks.
+    let script = format!(
+        "head -c 19999 /dev/zero; printf x; : > {}",
+        marker.display()
+    );
+
+    run_sh(&script, &options);
+
+    let seen = seen.lock().unwrap();
+    assert_eq!(seen.len(), 20_000);
+    assert_eq!(seen.last(), Some(&b'x'));
+    #[expect(
+        clippy::disallowed_methods,
+        reason = "the test removes the file that its child wrote"
+    )]
+    std::fs::remove_file(marker).unwrap();
+}
+
+#[test]
+fn a_process_that_left_the_group_and_never_stops_writing_does_not_hold_the_run() {
+    // perl leaves the group with setsid, prints its id on standard error,
+    // and writes to the inherited standard output until the pipe closes.
+    let script = "perl -MPOSIX -e 'POSIX::setsid(); $| = 1; print STDERR qq($$\\n); \
+                  print q(a) x 8192 while 1' & sleep 0.5";
+    let options = RunOptions::new()
+        .stdout_copy(|_| {})
+        .stderr(super::WHOLE)
+        .deadline(after(20.0));
+    let (sender, receiver) = std::sync::mpsc::channel();
+    std::thread::spawn(move || {
+        let _ = sender.send(run_sh(script, &options));
+    });
+
+    let finished = receiver
+        .recv_timeout(Duration::from_secs(30))
+        .expect("the run kept reading a writer that never stops");
+
+    // The process that left the group is not the run's to stop, so the test
+    // stops it.
+    crate::testing::kill(crate::testing::pid_in(finished.stderr().bytes()));
 }

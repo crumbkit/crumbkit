@@ -29,6 +29,11 @@ pub(crate) use std::os::windows::io::AsHandle as Pipe;
 /// A stop on Windows ends the job at once.
 pub(crate) const GRACEFUL: bool = false;
 
+/// A reader on Windows stops at the drain deadline without a sweep,
+/// because `ready` cannot tell whether a read would wait, and a read waits
+/// until the pipe holds bytes or closes.
+pub(crate) const SWEEPS: bool = false;
+
 /// How long a wait sleeps between checks on whether the child has exited.
 ///
 /// RUST-10: Windows waits by checking the child's state, because the safe
