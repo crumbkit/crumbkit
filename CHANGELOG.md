@@ -8,17 +8,6 @@ the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Breaking
 
-- crumbkit-usage: Each tool's own `<TOOL>_USAGE_LOG` variable, such as
-  `SHELF_USAGE_LOG`, now turns its usage log off, with the same values as
-  before. `CRUMBKIT_USAGE_LOG` is no longer read and has no alias
-  (ADR-0280).
-- crumbkit-usage: `parse` now reads the switch, so `start` installs the
-  observer and the signal thread even when the log is off (ADR-0280).
-- The `crumbkit` profile gains KIT-8: every binary that a repository
-  releases keeps a usage log. A binary meets it with
-  `let _log = crumbkit_usage::start();` as the first line of `main`.
-- A binary that cannot keep the log records an `[[exception]]` for KIT-8,
-  with its reason, in the repository's adoption map.
 - crumbkit-test: `check_schema_goldens` fails after the upgrade when a row
   has a field that is not a column, or a column that the row type leaves
   out when it is empty. The failure names each missing file (ADR-0281).
@@ -36,6 +25,46 @@ the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   output (ADR-0281).
 - crumbkit: `schemas::full_document_schema`, `Served::full_schema` and
   `LeafDocument::full_document_schema` return that schema (ADR-0281).
+
+## [0.6.16](https://github.com/crumbkit/crumbkit/compare/v0.6.15...v0.6.16) - 2026-12-23
+
+### Breaking
+
+- crumbkit-usage: Each tool's own `<TOOL>_USAGE_LOG` variable now turns
+  its usage log off, with the same values as before. `CRUMBKIT_USAGE_LOG`
+  turns off only the log of a tool named `crumbkit`, and other tools do
+  not read it as an alias (ADR-0280).
+- crumbkit-usage: The variable's name is the tool's name in capitals, with
+  each `-` written as `_`, followed by `_USAGE_LOG`, such as
+  `SHELF_USAGE_LOG` for `shelf` and `MY_TOOL_USAGE_LOG` for `my-tool`.
+- Upgrading: a person who set `CRUMBKIT_USAGE_LOG=off` gets each tool's
+  usage log back when the tool upgrades to this release. To keep a tool's
+  log off, set the tool's own variable, such as `SHELF_USAGE_LOG=off`,
+  before upgrading it.
+- cargo-crumbkit keeps `CRUMBKIT_USAGE_LOG` as its switch and has no usage
+  log of its own, because its `main` does not start one.
+- crumbkit-usage: A tool that sets `Help::root` gets its switch named
+  from the root's last word, such as `crumbkit`, and its log's folder from
+  clap's root command, such as `cargo`. `self_usage_leaf!` writes wrong
+  notes for that tool.
+- crumbkit-usage: `parse` now reads the switch, so `start` installs the
+  observer and the signal thread even when the log is off (ADR-0280).
+- A tool's author must change any documentation of the tool that names
+  `CRUMBKIT_USAGE_LOG` to name the tool's own variable.
+- A tool that clears the environment before it starts a child crumbkit
+  tool must now pass that child's own `<TOOL>_USAGE_LOG` variable to keep
+  the child's log off. Passing `CRUMBKIT_USAGE_LOG` no longer does.
+- The `crumbkit` profile gains KIT-8: every binary that a repository
+  releases keeps a usage log. A binary meets it with
+  `let _log = crumbkit_usage::start();` as the first line of `main`.
+- A binary whose own code ends it on a signal meets KIT-8 by starting the
+  log with `crumbkit_usage::start_under` instead of `start`, as KIT-USE-1
+  says.
+- A binary that cannot keep the log records an `[[exception]]` for KIT-8,
+  with its reason, in the repository's adoption map.
+
+### Added
+
 - The new `crumbkit-usage` profile holds KIT-USE-1, `main` starts the log
   before it parses, and KIT-USE-2, the tool mounts its four `self` usage
   commands.
