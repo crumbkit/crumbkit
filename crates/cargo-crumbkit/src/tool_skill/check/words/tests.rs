@@ -102,3 +102,15 @@ fn a_word_with_a_backslash_or_a_leading_sign_that_crumbkit_quotes_reads_back_as_
         );
     }
 }
+
+#[test]
+fn a_newline_outside_quotes_ends_the_command_and_one_inside_quotes_is_kept() {
+    assert_eq!(
+        words("shelf books add \"Jane\nAusten\" --json\nshelf books list"),
+        ["shelf", "books", "add", "Jane\nAusten", "--json"]
+    );
+    assert_eq!(
+        words("shelf books add 'a\nb'\n--json"),
+        ["shelf", "books", "add", "a\nb"]
+    );
+}

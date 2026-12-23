@@ -19,6 +19,7 @@ mod exits;
 mod goals;
 mod no_result;
 mod value_hint;
+mod value_optional;
 
 /// A row type for the leaf whose columns the export lists.
 #[derive(Serialize, JsonSchema)]
@@ -481,7 +482,7 @@ fn the_recovery_has_no_next_step_when_the_runtime_tree_hides_commands_list() {
 }
 
 #[test]
-fn the_row_schema_lists_every_field_that_a_row_serializes_and_requires_all_but_goals_and_prints_no_result()
+fn the_row_schema_lists_every_field_that_a_row_serializes_and_requires_all_but_goals_prints_no_result_and_value_optional()
  {
     let rows = listed(&["books"]);
     let schema = schemars::schema_for!(CommandRow);
@@ -496,10 +497,13 @@ fn the_row_schema_lists_every_field_that_a_row_serializes_and_requires_all_but_g
     assert_eq!(group_keys, keys(&schema["properties"]));
     assert_eq!(keys(leaf), required(schema));
     assert_fields_match(&group["goals"][0], &schema["properties"]["goals"]["items"]);
-    assert_fields_match(
-        &leaf["arguments"][0],
-        &schema["properties"]["arguments"]["items"],
-    );
+    // The tests in `value_optional` show an argument with `value_optional`.
+    let argument = &schema["properties"]["arguments"]["items"];
+    let mut argument_keys = keys(&leaf["arguments"][0]);
+    assert_eq!(argument_keys, required(argument));
+    argument_keys.push("value_optional");
+    argument_keys.sort_unstable();
+    assert_eq!(argument_keys, keys(&argument["properties"]));
     assert_fields_match(
         &leaf["examples"][0],
         &schema["properties"]["examples"]["items"],

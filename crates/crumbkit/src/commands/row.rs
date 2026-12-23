@@ -68,7 +68,7 @@ pub struct CommandRow {
 #[derive(Clone, Debug, PartialEq, Eq)]
 #[expect(
     clippy::struct_excessive_bools,
-    reason = "the four flags are the four booleans of the argument's row in `commands list`"
+    reason = "the five flags are the five booleans of the argument's row in `commands list`"
 )]
 struct Argument {
     // `CommandRow`'s `JsonSchema` impl in `schema.rs` describes each field.
@@ -85,6 +85,7 @@ struct Argument {
     global: bool,
     after_double_dash: bool,
     one_of: Vec<String>,
+    value_optional: bool,
 }
 
 /// One example of a command, from the tool record's leaf for the command.
@@ -325,6 +326,13 @@ impl Argument {
             global: arg.is_global_set(),
             after_double_dash: arg.is_last_set(),
             one_of: one_of(arg, command),
+            // A flag whose `num_args` allows no value may be written alone,
+            // as help shows `--stalled [<true|false>]`.
+            value_optional: takes_values
+                && (arg.get_long().is_some() || arg.get_short().is_some())
+                && arg
+                    .get_num_args()
+                    .is_some_and(|range| range.min_values() == 0),
         }
     }
 }
@@ -495,7 +503,7 @@ impl Serialize for CommandRow {
 
 impl Serialize for Argument {
     fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        let mut argument = serializer.serialize_struct("Argument", 13)?;
+        let mut argument = serializer.serialize_struct("Argument", 14)?;
         argument.serialize_field("name", &self.name)?;
         argument.serialize_field("short", &self.short)?;
         argument.serialize_field("value_names", &self.value_names)?;
@@ -509,6 +517,11 @@ impl Serialize for Argument {
         argument.serialize_field("global", &self.global)?;
         argument.serialize_field("after_double_dash", &self.after_double_dash)?;
         argument.serialize_field("one_of", &self.one_of)?;
+        if self.value_optional {
+            argument.serialize_field("value_optional", &true)?;
+        } else {
+            argument.skip_field("value_optional")?;
+        }
         argument.end()
     }
 }

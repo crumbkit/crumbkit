@@ -199,6 +199,10 @@
                 "items": {
                   "type": "string"
                 }
+              },
+              "value_optional": {
+                "description": "Whether a flag that takes a value may be written without one, as help shows `--stalled [<true|false>]`. The field is present, and true, only for such a flag.",
+                "const": true
               }
             },
             "required": [

@@ -12,6 +12,7 @@ fn flag(name: &str, value_names: &[&str]) -> Argument {
         many: false,
         possible_values: Vec::new(),
         global: false,
+        value_optional: false,
     }
 }
 
@@ -59,11 +60,20 @@ fn tree() -> Tree {
         short: Some("-n".to_owned()),
         ..flag("--limit", &["N"])
     };
+    let stalled = Argument {
+        short: Some("-s".to_owned()),
+        possible_values: vec!["true".to_owned(), "false".to_owned()],
+        value_optional: true,
+        ..flag("--stalled", &["true|false"])
+    };
     Tree::new(
         command("shelf", vec![json, fields]),
         vec![
             command("shelf books", vec![quiet]),
-            command("shelf books list", vec![limit, flag("--all", &[]), format]),
+            command(
+                "shelf books list",
+                vec![limit, flag("--all", &[]), format, stalled],
+            ),
             command(
                 "shelf books show",
                 vec![positional("ID", true), flag("--from", &["FILE"])],
@@ -339,4 +349,52 @@ fn a_word_with_a_dot_that_names_no_capability_fills_the_target() {
     ] {
         assert_eq!(dispatched(line), None, "{line}");
     }
+}
+
+#[test]
+fn a_flag_whose_value_is_optional_passes_without_a_value() {
+    for line in [
+        "shelf books list --stalled",
+        "shelf books list --stalled --all",
+        "shelf books list --stalled -n 5",
+        "shelf books list --stalled -- extra",
+        "shelf books list -s",
+        "shelf books list -s --all",
+        "shelf books list -qs",
+    ] {
+        assert_eq!(reason(line), None, "{line}");
+    }
+}
+
+#[test]
+fn a_flag_whose_value_is_optional_still_checks_a_value_it_is_given() {
+    for line in [
+        "shelf books list --stalled true",
+        "shelf books list --stalled=false",
+        "shelf books list -s false",
+        "shelf books list -sfalse",
+        "shelf books list --stalled <BOOL>",
+    ] {
+        assert_eq!(reason(line), None, "{line}");
+    }
+    assert_eq!(
+        reason("shelf books list --stalled maybe").as_deref(),
+        Some("`--stalled` takes one of true, false, not `maybe`")
+    );
+    assert_eq!(
+        reason("shelf books list -s maybe").as_deref(),
+        Some("`-s` takes one of true, false, not `maybe`")
+    );
+}
+
+#[test]
+fn a_flag_whose_value_is_required_still_fails_without_one() {
+    assert_eq!(
+        reason("shelf books list --limit").as_deref(),
+        Some("`--limit` needs a value")
+    );
+    assert_eq!(
+        reason("shelf books list --limit --stalled").as_deref(),
+        Some("`--limit` needs a value")
+    );
 }

@@ -1,5 +1,7 @@
 //! Checks the words of one command line against a tool's command tree.
 
+use std::iter::Peekable;
+
 use crate::tool_skill::tree::{Argument, Command, Tree};
 
 #[cfg(test)]
@@ -100,7 +102,8 @@ pub(crate) enum Pass {
 ///
 /// The words walk down the tree. A word that names a subcommand moves to it,
 /// a flag must be one that the current command or a command above it
-/// declares as global, a flag that takes a value must have one, a value must
+/// declares as global, a flag that takes a value must have one unless its
+/// row says the value is optional, a value must
 /// be one of the argument's possible values when it lists them, and every
 /// other word fills the next positional argument. A placeholder such as
 /// `NAME` or `<name>` counts as any value, and help notation such as
@@ -126,8 +129,11 @@ pub(crate) enum Pass {
 // not say which clap action or value count an argument has. So the check
 // misses the rules that clap applies across arguments, such as conflicts
 // and groups that need one member, and a flag repeated when clap allows it
-// once. It requires a value for a flag whose value is optional, such as
-// `--color[=WHEN]`, which clap accepts bare. It splits the value of every
+// once. A flag whose value is optional takes the next word as its value
+// when the word does not start with `-`, as clap does, so the check misses
+// a flag set with `require_equals`, which never takes the next word, and a
+// tool built with crumbkit before the row's `value_optional` field still
+// needs a value for such a flag. It splits the value of every
 // argument that accepts many at commas, which is crumbkit's convention but
 // wrong for an `ArgAction::Append` flag without a value delimiter, and it
 // takes one word per value name, so `--tags a b` for a flag with
@@ -142,7 +148,7 @@ pub(crate) fn verify(tree: &Tree, words: &[String], dispatch: &Dispatch) -> Resu
         globals: Vec::new(),
         positional: 0,
     };
-    let mut rest = words.iter().skip(1).map(String::as_str);
+    let mut rest = words.iter().skip(1).map(String::as_str).peekable();
     while let Some(word) = rest.next() {
         if word == "--" {
             return Ok(Pass::Matched);
@@ -162,6 +168,11 @@ pub(crate) fn verify(tree: &Tree, words: &[String], dispatch: &Dispatch) -> Resu
                 (0, None) => {}
                 (0, Some(_)) => return Err(format!("`{name}` takes no value")),
                 (_, Some(value)) => value_of(argument, name, value)?,
+                (_, None) if argument.value_optional => {
+                    if let Some(value) = optional_value(&mut rest) {
+                        value_of(argument, name, value)?;
+                    }
+                }
                 (count, None) => {
                     for _ in 0..count {
                         let value = next_value(&mut rest).ok_or_else(|| needs(name))?;
@@ -222,10 +233,10 @@ impl<'tree> Walk<'tree> {
     /// Checks `letters`, the letters of a word such as `-qn5` after its
     /// dash, as short flags. A flag that takes a value takes the rest of the
     /// word, or the next word when the rest is empty.
-    fn shorts<'w>(
+    fn shorts<'w, I: Iterator<Item = &'w str>>(
         &self,
         letters: &'w str,
-        rest: &mut impl Iterator<Item = &'w str>,
+        rest: &mut Peekable<I>,
     ) -> Result<(), String> {
         for (index, letter) in letters.char_indices() {
             let name = format!("-{letter}");
@@ -234,10 +245,15 @@ impl<'tree> Walk<'tree> {
                 continue;
             }
             let after = &letters[index + letter.len_utf8()..];
-            let value = if after.is_empty() {
-                next_value(rest).ok_or_else(|| needs(&name))?
-            } else {
+            let value = if !after.is_empty() {
                 after
+            } else if argument.value_optional {
+                match optional_value(rest) {
+                    Some(value) => value,
+                    None => return Ok(()),
+                }
+            } else {
+                next_value(rest).ok_or_else(|| needs(&name))?
             };
             return value_of(argument, &name, value);
         }
@@ -319,6 +335,14 @@ fn next_value<'w>(rest: &mut impl Iterator<Item = &'w str>) -> Option<&'w str> {
     rest.next()
         .and_then(notation)
         .filter(|word| *word != "--" && !word.starts_with("--"))
+}
+
+/// Returns the next word as the value of a flag whose value is optional, and
+/// takes it, when it does not start with `-`. clap reads a word that starts
+/// with `-` as the next flag or `--`, so the flag then has no value.
+fn optional_value<'w, I: Iterator<Item = &'w str>>(rest: &mut Peekable<I>) -> Option<&'w str> {
+    rest.next_if(|word| !word.starts_with('-'))
+        .and_then(notation)
 }
 
 /// Checks that `value` is one of the possible values of `argument`, called
