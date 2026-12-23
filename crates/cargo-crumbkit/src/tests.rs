@@ -194,6 +194,11 @@ fn every_declared_code_has_a_twin_that_the_tool_accepts() {
 }
 
 #[test]
+fn every_child_process_has_a_limit_or_says_why_it_has_none() {
+    crumbkit_test::check_process_starts(env!("CARGO_MANIFEST_DIR"));
+}
+
+#[test]
 fn every_opt_out_matches_the_opt_out_report() {
     crumbkit_test::check_opt_outs(
         &Cli::command(),

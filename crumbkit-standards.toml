@@ -25,7 +25,7 @@
 # before it, so the map trails the workspace by at most one release.
 
 schema = "crumbkit/adoption/v1"
-standards = { version = "0.6.19", commit = "3782b878127f9233b187ee40e0a506b6d0d46304" }
+standards = { version = "0.7.0", commit = "544f9a19ccf95c707507b8b7714921bfa1b2266f" }
 
 # cargo-crumbkit names crumbkit, crumbkit-durable, crumbkit-process,
 # crumbkit-skills and crumbkit-usage as dependencies. It also names
@@ -76,7 +76,7 @@ note = "cargo-crumbkit's Help gives every visible leaf an example, its effects a
 [[binding]]
 rule = "KIT-6"
 owners = ["crates/cargo-crumbkit/src/tests.rs", "crates/cargo-crumbkit/tests/examples.rs"]
-checks = ["check_names, check_grammar, check_effects, check_listings, check_filters, check_help, check_exit_codes, check_help_sizes, check_path_weights, check_help_goldens, check_document_ids, check_mounts, check_recoveries, check_twins and check_opt_outs in src/tests.rs, and check_examples and check_output_budget in tests/examples.rs; check_opt_outs pins the opt-outs and budgets in crates/cargo-crumbkit/tests/golden/opt-outs.txt"]
+checks = ["check_names, check_grammar, check_effects, check_listings, check_filters, check_help, check_exit_codes, check_help_sizes, check_path_weights, check_help_goldens, check_document_ids, check_mounts, check_recoveries, check_twins, check_opt_outs and check_process_starts in src/tests.rs, and check_examples and check_output_budget in tests/examples.rs; check_opt_outs pins the opt-outs and budgets in crates/cargo-crumbkit/tests/golden/opt-outs.txt"]
 note = "cargo-crumbkit calls each check by itself, because cargo passes the word `crumbkit` before every command. Each opt-out is an Allow with a reason in cli.rs's ALLOW, and each budget has a reason in src/tests.rs, such as the path budget of `skills print`, which prints the whole embedded skill. check_schema_goldens and check_command_reference are replaced, as the exception below says."
 
 [[binding]]
@@ -90,6 +90,12 @@ rule = "KIT-8"
 owners = ["crates/cargo-crumbkit/src/main.rs", "crates/cargo-crumbkit/src/lib.rs"]
 checks = ["none yet: the test that runs the built cargo-crumbkit once with XDG_STATE_HOME set to a temporary folder and reads one line of its usage log comes with the correction of the exception below"]
 note = "cargo-crumbkit is the one binary that crumbkit releases. Its main returns lib.rs's run, which parses without starting a usage log, so cargo-crumbkit does not meet KIT-8 yet, as the exception below says."
+
+[[binding]]
+rule = "KIT-9"
+owners = ["crates/cargo-crumbkit/src/bounded.rs", "crates/cargo-crumbkit/src/cargo.rs", "crates/cargo-crumbkit/src/tool.rs"]
+checks = ["every_child_process_has_a_limit_or_says_why_it_has_none in crates/cargo-crumbkit/src/tests.rs, which runs check_process_starts on cargo-crumbkit's src/"]
+note = "cargo-crumbkit starts each child, the `cargo build` of cargo.rs and each run of the tool in tool.rs, through bounded.rs, whose run builds its RunOptions with a deadline and calls crumbkit_process::run. cargo-crumbkit's src/ starts no child any other way, so it carries no `no limit:` or `own limit:` mark."
 
 [[binding]]
 rule = "KIT-DUR-1"
