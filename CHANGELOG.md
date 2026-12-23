@@ -8,6 +8,9 @@ the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- crumbkit: On Unix, `interrupt::install` leaves alone SIGINT or SIGTERM
+  when the tool started with it ignored, as a background job of a script
+  does. Such a tool used to end on a Ctrl-C meant for the foreground job.
 - crumbkit-process: With the `forward` feature, a child that another
   waiter reaped leaves the forwarder's list. A later SIGINT, SIGTERM or
   SIGHUP used to signal the process group that had its id.
