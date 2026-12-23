@@ -121,3 +121,78 @@ fn no_golden_file_or_generated_reference_of_an_example_tool_names_crumbkit() {
         naming.join("\n")
     );
 }
+
+/// Returns what a run printed on standard output and standard error.
+fn printed(output: &OutputAssert) -> String {
+    let output = output.get_output();
+    format!(
+        "{}{}",
+        String::from_utf8_lossy(&output.stdout),
+        String::from_utf8_lossy(&output.stderr)
+    )
+}
+
+#[test]
+fn no_help_page_command_list_or_schema_that_shelf_prints_names_crumbkit() {
+    let dir = tempfile::tempdir().unwrap();
+    let home = dir.path();
+    let mut runs: Vec<Vec<String>> = vec![
+        vec!["-h".into()],
+        vec!["--help".into()],
+        vec!["--version".into()],
+    ];
+    for words in [
+        &["commands", "list", "--all", "--json", "--full"][..],
+        &["commands", "list", "--all"],
+        &["schemas", "list", "--all", "--json", "--full"],
+        &["schemas", "list", "--all"],
+    ] {
+        runs.push(words.iter().map(|word| (*word).to_owned()).collect());
+    }
+    let commands =
+        document(&shelf(home, &["commands", "list", "--all", "--json"], &[]).success()).unwrap();
+    for row in commands["data"].as_array().unwrap() {
+        let path: Vec<String> = row["path"]
+            .as_str()
+            .unwrap()
+            .split(' ')
+            .skip(1)
+            .map(str::to_owned)
+            .collect();
+        for flag in ["-h", "--help"] {
+            let mut words = path.clone();
+            words.push(flag.to_owned());
+            runs.push(words);
+        }
+    }
+    let schemas =
+        document(&shelf(home, &["schemas", "list", "--all", "--json"], &[]).success()).unwrap();
+    for row in schemas["data"].as_array().unwrap() {
+        let id = row["id"].as_str().unwrap().to_owned();
+        runs.push(vec![
+            "schemas".into(),
+            "show".into(),
+            "--json".into(),
+            "--".into(),
+            id,
+        ]);
+    }
+    assert!(runs.len() > 40, "ran only {} command lines", runs.len());
+
+    let naming: Vec<String> = runs
+        .iter()
+        .filter(|words| {
+            let words: Vec<&str> = words.iter().map(String::as_str).collect();
+            printed(&shelf(home, &words, &[]).success())
+                .to_lowercase()
+                .contains("crumbkit")
+        })
+        .map(|words| words.join(" "))
+        .collect();
+    assert!(
+        naming.is_empty(),
+        "{} command lines print crumbkit:\n{}",
+        naming.len(),
+        naming.join("\n")
+    );
+}

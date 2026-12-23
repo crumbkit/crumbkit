@@ -11,7 +11,7 @@ shelf schemas             424         -       972         0     0
 shelf schemas list        502         2579    4053        0     0
 shelf schemas show        484         3426    4882        0     0
 shelf self                468         -       1016        0     0
-shelf self usage          723         -       1739        0     0
+shelf self usage          948         -       1964        0     0
 shelf self figures        390         -       1406        0     0
 shelf self figures list   977         -       2383        0     0
 shelf self runs           440         -       1456        0     0

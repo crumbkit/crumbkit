@@ -8,7 +8,7 @@ use std::time::Duration;
 use clap::Command;
 
 use super::typed;
-use super::{CHILD, SWITCH, is_child, log_lines, run_child, run_child_with};
+use super::{CHILD, is_child, log_lines, run_child, run_child_with};
 use crate::recorder::start;
 use crate::testing::TempDir;
 use crumbkit::{Spelling, ToolName};
@@ -325,7 +325,6 @@ fn run_with_sigint_ignored(name: &str, state: &TempDir) -> std::process::ExitSta
         .args(["-c", "trap '' INT; exec \"$0\" \"$@\""])
         .arg(std::env::current_exe().unwrap())
         .args(["--exact", name])
-        .env_remove(SWITCH)
         .env(CHILD, "1")
         .env("XDG_STATE_HOME", state.path());
     std::os::unix::process::CommandExt::process_group(&mut child, 0);

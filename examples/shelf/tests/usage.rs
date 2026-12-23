@@ -343,9 +343,9 @@ fn books_show_records_how_many_books_it_looked_up_and_how_many_were_missing() {
     assert_eq!(lines[1].get("facts"), None);
 }
 
-/// The variable that turns the usage log off in every crumbkit tool
-/// (ADR-0272).
-const SWITCH: &str = "CRUMBKIT_USAGE_LOG";
+/// The variable that turns shelf's usage log off, named after shelf as its
+/// other variables are (ADR-0280).
+const SWITCH: &str = "SHELF_USAGE_LOG";
 
 #[test]
 fn a_run_with_the_log_off_writes_nothing_and_creates_no_state_directory() {
@@ -454,4 +454,15 @@ fn a_run_with_the_log_on_still_writes_its_line() {
     shelf(home, &["books", "list"]).success();
 
     assert_eq!(lines(home).unwrap().len(), 1);
+}
+
+#[test]
+fn crumbkit_s_old_variable_and_another_tool_s_variable_leave_shelf_s_log_on() {
+    let dir = tempfile::tempdir().unwrap();
+    let home = dir.path();
+
+    shelf_with(home, &["books", "list"], &[("CRUMBKIT_USAGE_LOG", "off")]).success();
+    shelf_with(home, &["books", "list"], &[("READING_USAGE_LOG", "off")]).success();
+
+    assert_eq!(lines(home).unwrap().len(), 2);
 }

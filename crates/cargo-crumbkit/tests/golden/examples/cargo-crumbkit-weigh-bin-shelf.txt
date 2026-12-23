@@ -11,7 +11,7 @@ shelf schemas             424         -       972
 shelf schemas list        502         2579    4053
 shelf schemas show        484         3426    4882
 shelf self                468         -       1016
-shelf self usage          723         -       1739
+shelf self usage          948         -       1964
 shelf self figures        390         -       1406
 shelf self figures list   977         -       2383
 shelf self runs           440         -       1456

@@ -85,7 +85,7 @@
       "pattern": "^[A-Za-z0-9_./:{}-]{1,64}$"
     },
     "Name": {
-      "description": "A name from the tool's own vocabulary: a command path, a flag, a version\nor a failure code.\n\ncrumbkit reads every name from the tool's clap command tree or its codes,\nand never from a word that the caller typed: each constructor takes a\n`clap::Command`, a `clap::Arg` or a crumbkit `Code`.",
+      "description": "A name from the tool's own vocabulary: a command path, a flag, a version\nor a failure code.\n\nThe log reads every name from the tool's clap command tree or its codes,\nand never from a word that the caller typed: each constructor takes a\n`clap::Command`, a `clap::Arg` or a failure `Code`.",
       "type": "string"
     },
     "Program": {

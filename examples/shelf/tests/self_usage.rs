@@ -399,3 +399,17 @@ fn self_usage_without_findings_prints_its_summary_alone_and_the_note_that_the_lo
         "{stderr}"
     );
 }
+
+#[test]
+fn self_usage_help_names_shelf_s_log_file_and_the_variable_that_turns_it_off() {
+    let dir = tempfile::tempdir().unwrap();
+
+    for flag in ["-h", "--help"] {
+        let output = shelf(dir.path(), &["self", "usage", flag]).success();
+        let help = String::from_utf8_lossy(&output.get_output().stdout).into_owned();
+
+        assert!(help.contains("~/.local/state/shelf/usage.jsonl"), "{help}");
+        assert!(help.contains("SHELF_USAGE_LOG=off"), "{help}");
+        assert!(!help.to_lowercase().contains("crumbkit"), "{help}");
+    }
+}

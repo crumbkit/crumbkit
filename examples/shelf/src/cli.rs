@@ -18,8 +18,8 @@ use crumbkit::{Call, DryRun, NoInput, Page, Tool, ViewFlags, Yes};
 use crumbkit_aliases::{Aliases, AliasesList, Source};
 use crumbkit_skills::Skill;
 use crumbkit_usage::{
-    SELF_FIGURES_LIST, SELF_RUNS_EXPORT, SELF_RUNS_LIST, SELF_USAGE, SelfFigures, SelfRuns,
-    SelfRunsExport, SelfUsage,
+    SELF_FIGURES_LIST, SELF_RUNS_EXPORT, SELF_RUNS_LIST, SelfFigures, SelfRuns, SelfRunsExport,
+    SelfUsage,
 };
 use schemars::JsonSchema;
 use serde::Serialize;
@@ -164,13 +164,11 @@ pub const TOOL: Tool = Tool::new()
                     )])
                     .effects(Effects::read_only())
                     .document(SCHEMAS_SHOW),
-                Leaf::new(&["self", "usage"])
+                crumbkit_usage::self_usage_leaf!(&["self", "usage"], "shelf", "SHELF_USAGE_LOG")
                     .examples(&[
                         Example::new(&[], "Report the findings of the last 7 days"),
                         Example::new(&["--since", "1d"], "Report the findings of the last day"),
-                    ])
-                    .effects(Effects::read_only())
-                    .document(SELF_USAGE),
+                    ]),
                 Leaf::new(&["self", "figures", "list"])
                     .examples(&[
                         Example::new(

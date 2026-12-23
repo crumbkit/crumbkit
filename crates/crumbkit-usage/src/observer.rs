@@ -25,7 +25,7 @@ pub(super) fn held_terminal() -> bool {
 
 impl Observer for UsageLog {
     fn typed(&self, command: &Command, args: &[OsString], spelling: Spelling) {
-        recorder::report(|recorder| recorder.typed(command, args, spelling));
+        recorder::typed(command, args, spelling);
     }
 
     fn parsed(&self, command: &Command, matches: &ArgMatches) {

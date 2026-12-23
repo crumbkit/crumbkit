@@ -51,6 +51,7 @@ mod facts;
 mod fields;
 mod file;
 mod key;
+mod leaf;
 mod observer;
 mod platform;
 mod program;
@@ -79,6 +80,13 @@ pub use self::self_figures::{FiguresRow, SELF_FIGURES_LIST, SelfFigures, figures
 pub use self::self_runs::{RunRow, SELF_RUNS_LIST, SelfRuns, runs};
 pub use self::self_runs_export::{RunLine, SELF_RUNS_EXPORT, SelfRunsExport, export};
 pub use self::self_usage::{FindingRow, SELF_USAGE, SelfUsage, UsageSummary, findings};
+
+/// What [`self_usage_leaf!`] expands to calls, which is not public API.
+#[doc(hidden)]
+pub mod __private {
+    pub use super::leaf::self_usage_leaf;
+    pub use super::switch::is_usage_variable;
+}
 
 // The log's platform module has a Unix half and a Windows half, so the
 // crate builds on those two (ADR-0003).
