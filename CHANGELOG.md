@@ -6,6 +6,16 @@ the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Breaking
+
+- crumbkit-test: `conventions!` runs `check_process_starts`, which fails a
+  child process start whose `#[expect]` reason starts with neither
+  `no limit:` nor `own limit:`, and a `RunOptions` with no deadline and no
+  `// no limit:` comment above it.
+- crumbkit-test: The failure names the file and line, and the repair is one
+  line. The `crumbkit` profile gains the rule as KIT-9, and
+  docs/behaviour/checks/process-starts says what the check cannot see.
+
 ### Fixed
 
 - crumbkit-test: `check_help` fails an example whose view flags `parse`

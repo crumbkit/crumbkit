@@ -19,6 +19,7 @@ repository adopts the profiles.
 | KIT-6 | `testing` | The program's tests run every crumbkit-test check that applies to it, through `crumbkit_test::conventions!` or by calling each `check_*` function. Each opt-out is an `Allow` with a reason, and `check_opt_outs` pins the list in a golden file. | the crumbkit-test checks, and `check_opt_outs` |
 | KIT-7 | `dependencies` | The adoption map's `profiles` name every crumbkit crate that has a profile and that a package of the workspace names in its `[dependencies]` or `[build-dependencies]`, and no other crate. A crate that only another crate brings in, or that only `[dev-dependencies]` names, does not count. | in `cargo metadata --format-version 1 --no-deps`, each workspace package's `dependencies` entries whose `kind` is `null` or `"build"`, compared by name with the map's `profiles` |
 | KIT-8 | `interface` | Every binary that the repository releases keeps a crumbkit-usage log: its `main` starts the log, so each run appends one line to `usage.jsonl` in the tool's folder of the state directory. A binary that cannot keep the log records an exception in the adoption map with its reason. | a test that runs each released binary once with `XDG_STATE_HOME` set to a temporary folder and reads exactly one line from `<folder>/<tool>/usage.jsonl` |
+| KIT-9 | `concurrency` | Every child process that the program starts has a time limit, or the code says why it has none. A start outside `crumbkit_process::run` and `crumbkit_child::hand_over` carries an `#[expect]` or `#[allow]` whose reason starts with `no limit: <why>` or `own limit: <how>`. A function that builds `RunOptions::new()` or `RunOptions::default()` calls `.deadline(` in its body, or the comment directly above the statement starts with `// no limit: <why>`. | `check_process_starts`, which `conventions!` runs on the package's `src/`; it cannot see options passed between functions, a deadline on one branch only, a far-off deadline, another type's `deadline` method, or options built by a macro or under another name |
 
 ## Reasons
 
@@ -38,3 +39,7 @@ repository adopts the profiles.
   flightdeck read it. The rule sits in this profile because a tool without
   crumbkit-usage never adopts the crumbkit-usage profile under KIT-7, so a
   rule there could not reach the tools that lack the log.
+- KIT-9: clippy accepts any reason on the `#[expect]` of a process start,
+  so a build or a tool run shipped with no deadline and no output limit.
+  The mark makes each run without a limit a claim that review can read and
+  search for.

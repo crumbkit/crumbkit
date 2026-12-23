@@ -273,6 +273,9 @@ impl<'a> Suite<'a> {
             Check::Twins => {
                 crate::check_twins(command, tool, required(self.twins.as_ref(), check, "twins"));
             }
+            // cargo runs an integration test in its package's root, so `.`
+            // names the package whose `src/` the check reads.
+            Check::ProcessStarts => crate::check_process_starts("."),
         }
     }
 
