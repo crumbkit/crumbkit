@@ -6,6 +6,13 @@ the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Breaking
+
+- crumbkit-test: `check_recoveries` fails a failure with a declared code
+  whose hint, `after` repair or `none` reason writes the tool's own command,
+  such as "run `shelf books list`". A typed `Recovery::Run` replaces it, or
+  an opt-out from `recoveries/prose-command`.
+
 ### Fixed
 
 - crumbkit: On Unix, `interrupt::install` leaves alone SIGINT or SIGTERM

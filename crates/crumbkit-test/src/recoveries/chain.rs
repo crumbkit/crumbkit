@@ -7,6 +7,7 @@ use crate::{ReadFailure, RecoveryStep};
 use clap::Command;
 use crumbkit::{Spelling, Tool};
 
+use super::prose::Invocation;
 use super::words::split;
 use super::{Failing, Recoveries};
 use crate::allow::{self, Allowances, Rule};
@@ -43,7 +44,8 @@ pub(super) struct Walk<'a> {
     /// crumbkit's usage code, as the tool spells it.
     pub(super) usage: String,
     /// The opt-outs of `recoveries/follow`, `recoveries/same-code`,
-    /// `recoveries/field-value` and `recoveries/next-step`.
+    /// `recoveries/field-value`, `recoveries/next-step` and
+    /// `recoveries/prose-command`.
     pub(super) allowances: Allowances<'a>,
     /// The problems found, one line each.
     pub(super) problems: Vec<String>,
@@ -57,6 +59,9 @@ pub(super) struct Walk<'a> {
     pub(super) reader: Option<Reader<'a>>,
     /// The tool record, whose exits give the exit code of a failed run.
     pub(super) tool: &'a Tool,
+    /// The words that run the tool, which `recoveries/prose-command`
+    /// looks for in a failure's advice.
+    pub(super) invocation: Invocation<'a>,
     /// The problem that stopped the walk: a failed run whose failure the
     /// tool's reader does not read, so no later run can be
     /// followed.
@@ -201,6 +206,7 @@ impl Walk<'_> {
                         chain.ran.truncate(mark);
                         if !warned {
                             self.next_step(&chain, "the start", &path, failure);
+                            self.prose(&chain.start, "the start", &path, failure);
                         }
                         self.branch(&mut chain, None, "the start", &path, failure, 0);
                     }
@@ -332,6 +338,7 @@ impl Walk<'_> {
                         chain.ran.truncate(mark);
                         if !warned {
                             self.next_step(chain, &label, &path, failure);
+                            self.prose(&chain.start, &label, &path, failure);
                         }
                         let ran = Parent {
                             ran_all: values.map(<[String]>::len),

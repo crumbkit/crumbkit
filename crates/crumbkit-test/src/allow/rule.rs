@@ -125,6 +125,13 @@ pub enum Rule {
     /// the reason shows in the report of
     /// [`check_opt_outs`](crate::check_opt_outs).
     NextStep,
+    /// [`check_recoveries`](crate::check_recoveries): a failure with one of
+    /// the tool's declared codes writes one of the tool's own commands as
+    /// text in a hint, the repair of an `after` step or the reason of a
+    /// `none` step, where a typed step would let an agent run it. Its id is
+    /// `recoveries/prose-command`, and its opt-out names the command whose
+    /// failure printed the text.
+    ProseCommand,
     /// [`check_twins`](crate::check_twins): a declared code that a command
     /// line provokes has no twin, because no single word of the line causes
     /// it. Its id is `twins/no-twin`, and its opt-out, made with
@@ -165,6 +172,7 @@ impl Rule {
             Self::SameCode => "recoveries/same-code",
             Self::FieldValue => "recoveries/field-value",
             Self::NextStep => "recoveries/next-step",
+            Self::ProseCommand => "recoveries/prose-command",
             Self::NoTwin => "twins/no-twin",
         }
     }
@@ -262,6 +270,9 @@ impl Rule {
             ],
             Self::NextStep => &[
                 "An agent that reads the failure has no command, retry or advice to act on, so it must stop or guess.",
+            ],
+            Self::ProseCommand => &[
+                "An agent must read the command out of the advice to run it, and no test shows that the command still runs.",
             ],
             Self::NoTwin => &[
                 "No test shows which word of the command line causes the failure, so a test of the refusal can pass while the command fails for another reason.",
