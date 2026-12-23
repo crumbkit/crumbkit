@@ -254,6 +254,10 @@ pub(crate) fn stopped(timeout: Duration) -> String {
 /// until `timeout` ends. A process that the run started and that still
 /// holds standard output or standard error open then makes the run a
 /// problem, so the check does not wait for that process to end.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "crumbkit-test's run helper starts the binary under test with the caller's timeout and kills it when that ends; it reads the whole output, because a test compares it whole"
+)]
 pub(crate) fn run(
     binary: &str,
     env: &[(&str, &str)],
@@ -332,6 +336,10 @@ trait Reap {
     fn wait(&mut self) -> io::Result<ExitStatus>;
 }
 
+#[expect(
+    clippy::disallowed_types,
+    reason = "the run helper's wait polls, kills and reaps the child itself, under the caller's timeout"
+)]
 impl Reap for Child {
     fn try_wait(&mut self) -> io::Result<Option<ExitStatus>> {
         Child::try_wait(self)

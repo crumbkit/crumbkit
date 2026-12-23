@@ -88,6 +88,10 @@ const TEXT_ONLY: &str = "this command hands the terminal to another program";
 
 /// Runs `child` as [`hand_over`] describes, with its refusals and failures
 /// printed to `sink`.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "this is crumbkit-child's hand-over, which KIT-PROC-1 names for a child that takes the terminal: the person at the terminal ends it, so it gets no deadline, and its output goes to the terminal, so there is none to limit"
+)]
 fn hand_over_to<O: Write, W: Write>(
     sink: &mut Sink<O, W>,
     mut output: Run,

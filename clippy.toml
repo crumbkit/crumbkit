@@ -42,4 +42,19 @@ disallowed-methods = [
     { path = "std::fs::File::try_lock", reason = "lock through crumbkit_durable::PathLock" },
     { path = "std::fs::File::lock_shared", reason = "lock through crumbkit_durable::PathLock" },
     { path = "std::fs::File::try_lock_shared", reason = "lock through crumbkit_durable::PathLock" },
+    # KIT-PROC-1: crumbkit_process::run starts every child, with a deadline,
+    # an output limit and a process group. crumbkit-process and crumbkit-child
+    # implement the rule, and each start outside them says with #[expect]
+    # why it needs no limit or which change gives it one.
+    { path = "std::process::Command::spawn", reason = "run the child through crumbkit_process::run" },
+    { path = "std::process::Command::status", reason = "run the child through crumbkit_process::run" },
+    { path = "std::process::Command::output", reason = "run the child through crumbkit_process::run" },
+    { path = "tokio::process::Command::spawn", reason = "run the child through crumbkit_process::run", allow-invalid = true },
+    { path = "tokio::process::Command::status", reason = "run the child through crumbkit_process::run", allow-invalid = true },
+    { path = "tokio::process::Command::output", reason = "run the child through crumbkit_process::run", allow-invalid = true },
+]
+
+disallowed-types = [
+    # KIT-PROC-1
+    { path = "std::process::Child", reason = "let crumbkit_process::run hold the child, which owns its deadline and reaping" },
 ]

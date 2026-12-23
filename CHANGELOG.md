@@ -42,6 +42,21 @@ the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `tool-skill check --bin` now fails a missing dotted word such as
   `lint.gone`, which used to pass (ADR-0279).
 
+### Fixed
+
+- cargo-crumbkit: `weigh`, `docs` and `tool-skill` stop the `cargo build`
+  that they start when it runs longer than 60 minutes or prints more than
+  256 MiB of build messages, and fail with
+  `crumbkit::tool::build_timed_out` or `crumbkit::tool::build_output_limit`.
+  They stop a run of the tool's binary that takes longer than 60 seconds or
+  prints more than 16 MiB on standard output, and fail with
+  `crumbkit::tool::run_timed_out` or `crumbkit::tool::run_output_limit`.
+  Each message names the command and the limit. A build or a run that never
+  ended used to hold cargo crumbkit until someone stopped it.
+- cargo-crumbkit: Ctrl-C, SIGTERM or SIGHUP now also stops the build and
+  the tool's run, each in a process group of its own, through
+  crumbkit-process's signal forwarder.
+
 ## [0.6.15](https://github.com/crumbkit/crumbkit/compare/v0.6.14...v0.6.15) - 2026-12-22
 
 ### Added

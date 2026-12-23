@@ -35,7 +35,7 @@ fn is_child() -> bool {
 fn run_child(name: &str) -> Output {
     #[expect(
         clippy::disallowed_methods,
-        reason = "a signal test runs this test binary again as the child that receives the signal"
+        reason = "a signal test runs this test binary again as the child that receives the signal; the run has no deadline of its own (KIT-PROC-1)"
     )]
     let mut child = Command::new(std::env::current_exe().unwrap());
     child

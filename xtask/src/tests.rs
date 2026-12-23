@@ -115,7 +115,7 @@ fn a_node_link_to_a_tracked_json_or_toml_file_is_not_broken() {
 #[cfg(unix)]
 #[expect(
     clippy::disallowed_methods,
-    reason = "the tests run the script with sh, as CI's results job does"
+    reason = "the tests run the script with sh, as CI's results job does; each run ends by itself and has no deadline of its own (KIT-PROC-1)"
 )]
 mod compliance_results {
     use std::process::Command;

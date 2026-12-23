@@ -7,7 +7,7 @@
 #![expect(
     clippy::unwrap_used,
     clippy::disallowed_methods,
-    reason = "The tests spawn the built binary and seed its log, and a failing helper should stop the test"
+    reason = "The tests spawn the built binary and seed its log, and a failing helper should stop the test; each run of the binary ends by itself and has no deadline of its own (KIT-PROC-1)"
 )]
 
 use std::fs;

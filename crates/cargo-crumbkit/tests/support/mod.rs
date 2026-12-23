@@ -50,6 +50,10 @@ pub(crate) fn run(args: &[&str]) -> Result<Output, String> {
 
 /// Runs the built binary as [`run`] does, with the environment variables
 /// `vars` set.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "a test runs the built binary and reads its whole output; the run still has no deadline of its own, so a hung binary holds the test until CI's job ends"
+)]
 pub(crate) fn run_with(args: &[&str], vars: &[(&str, &str)]) -> Result<Output, String> {
     let (mut command, _home) = command(args)?;
     command

@@ -24,7 +24,7 @@ fn docs_writes_the_reference_that_shelf_checks_in_and_names_the_file() {
     let file = dir.path().join("reference").join("commands.md");
     #[expect(
         clippy::disallowed_methods,
-        reason = "the test runs the built binary as cargo runs a subcommand"
+        reason = "the test runs the built binary as cargo runs a subcommand; the run ends by itself and still has no deadline of its own (KIT-PROC-1)"
     )]
     let output = Command::new(env!("CARGO_BIN_EXE_cargo-crumbkit"))
         .args(["crumbkit", "docs", "--bin", "shelf", "--out"])
@@ -60,7 +60,7 @@ fn docs_writes_a_bare_output_file_name_in_the_current_directory() {
     let dir = tempfile::tempdir_in(env!("CARGO_TARGET_TMPDIR")).unwrap();
     #[expect(
         clippy::disallowed_methods,
-        reason = "the test runs the built binary as cargo runs a subcommand"
+        reason = "the test runs the built binary as cargo runs a subcommand; the run ends by itself and still has no deadline of its own (KIT-PROC-1)"
     )]
     let output = Command::new(env!("CARGO_BIN_EXE_cargo-crumbkit"))
         .args(["crumbkit", "docs", "--bin", "shelf", "--out", "commands.md"])

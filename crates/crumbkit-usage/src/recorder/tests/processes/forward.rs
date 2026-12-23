@@ -44,6 +44,10 @@ fn sh(script: &str) -> Process {
 }
 
 /// Reports whether the process `pid` is gone within [`REAP`].
+#[expect(
+    clippy::disallowed_methods,
+    reason = "each pass runs `kill -0` once, which ends at once, and the loop stops at its REAP deadline"
+)]
 fn gone(pid: i32) -> bool {
     let deadline = Instant::now() + REAP;
     loop {

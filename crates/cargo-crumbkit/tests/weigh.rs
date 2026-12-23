@@ -17,7 +17,7 @@ const TARGET_DIR: &str = concat!(env!("CARGO_TARGET_TMPDIR"), "/weigh");
 fn a_failed_build_shows_cargo_s_own_error_on_standard_error() {
     #[expect(
         clippy::disallowed_methods,
-        reason = "the test runs the built binary as cargo runs a subcommand"
+        reason = "the test runs the built binary as cargo runs a subcommand; the run ends by itself and still has no deadline of its own (KIT-PROC-1)"
     )]
     let output = Command::new(env!("CARGO_BIN_EXE_cargo-crumbkit"))
         .args(["crumbkit", "weigh", "--bin", "no-such-binary"])
@@ -51,7 +51,7 @@ fn log_joins_the_figures_of_a_usage_log_to_each_command_and_leaves_the_log_uncha
     let before = fs::read(FIXTURE).unwrap();
     #[expect(
         clippy::disallowed_methods,
-        reason = "the test runs the built binary as cargo runs a subcommand"
+        reason = "the test runs the built binary as cargo runs a subcommand; the run ends by itself and still has no deadline of its own (KIT-PROC-1)"
     )]
     let output = Command::new(env!("CARGO_BIN_EXE_cargo-crumbkit"))
         .args(["crumbkit", "weigh", "--bin", "shelf", "--json"])
