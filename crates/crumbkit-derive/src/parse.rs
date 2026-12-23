@@ -98,8 +98,10 @@ pub(crate) enum CodeKey {
 
 /// How a variant states its recovery.
 pub(crate) enum RecoveryKey {
-    /// `recovery = EXPR`, an expression of type `Recovery`.
-    Expr(Expr),
+    /// `recovery = EXPR`, an expression of type `Recovery`. It is boxed,
+    /// because an `Expr` is many times larger than a `LitStr`, more so when
+    /// another crate turns on proc-macro2's `span-locations`.
+    Expr(Box<Expr>),
     /// `hint = "text"`, the text of a `Recovery::Hint`.
     Hint(LitStr),
     /// `no_next_step = "reason"`, the reason of a `Recovery::None`.
@@ -447,7 +449,7 @@ impl Keys {
             ));
         }
         let recovery = match (self.recovery, self.hint, self.no_next_step) {
-            (Some(expr), None, None) => RecoveryKey::Expr(expr),
+            (Some(expr), None, None) => RecoveryKey::Expr(Box::new(expr)),
             (None, Some(hint), None) => RecoveryKey::Hint(hint),
             (None, None, Some(reason)) => RecoveryKey::NoNextStep(reason),
             (None, None, None) => {
