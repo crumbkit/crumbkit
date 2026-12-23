@@ -6,7 +6,7 @@ use std::fmt;
 use std::io;
 use std::path::PathBuf;
 
-use crumbkit::{Code, Failure, Recovery, Then};
+use crumbkit::{Code, Failure, Program, Recovery, Then};
 use crumbkit_markdown::RenderError;
 
 #[cfg(test)]
@@ -84,8 +84,13 @@ const SKILL_WRITE_FAILED: Code<'static> = Code::from_spelling("crumbkit::skill::
 /// be read.
 const USAGE_UNREADABLE: Code<'static> = Code::from_spelling("crumbkit::usage::unreadable");
 
+/// The program that builds the tool's binary, which the next step of a
+/// failed build runs to show cargo's own output.
+const CARGO: Program = Program::new("cargo");
+
 /// A failure to build a tool's binary or to run it for its command tree,
-/// which `weigh` and `docs` share. Each failure's next step is advice,
+/// which `weigh` and `docs` share. A failed build's next step runs cargo
+/// again to show its own output. Each other failure's next step is advice,
 /// because each one needs a change outside cargo crumbkit: to cargo, to
 /// the workspace or to the tool.
 #[derive(Debug, Failure)]
@@ -104,7 +109,7 @@ pub(crate) enum ToolError {
     /// `cargo build` exits with a failure.
     #[failure(
         code = BUILD_FAILED,
-        hint = "run `cargo build --workspace --bin {bin}` to see cargo's errors",
+        recovery = Recovery::program(CARGO, ["build", "--workspace", "--bin", bin.as_str()]),
     )]
     BuildFailed {
         /// The name of the binary that cargo crumbkit builds.
@@ -166,7 +171,10 @@ pub(crate) enum ToolError {
     /// cargo's build messages name no executable for the binary.
     #[failure(
         code = NO_BINARY,
-        hint = "run `cargo build --workspace --bin {bin} --message-format json` to see the artifacts that cargo built",
+        recovery = Recovery::program(
+            CARGO,
+            ["build", "--workspace", "--bin", bin.as_str(), "--message-format", "json"],
+        ),
     )]
     NoBinary {
         /// The name of the binary that cargo crumbkit builds.

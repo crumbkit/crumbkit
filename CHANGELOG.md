@@ -38,6 +38,9 @@ the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - cargo-crumbkit: `tool-skill check` accepts a flag whose value is optional
   when a line writes it alone, and reads a quoted string over several lines
   of a fenced block as one command line.
+- cargo-crumbkit: a failed build's next step is a typed `cargo build` program
+  step, and the tool's command lines that failures print quote each word that
+  a shell would split, such as a `--log` path with a space.
 
 ## [0.7.1](https://github.com/crumbkit/crumbkit/compare/v0.7.0...v0.7.1) - 2026-12-23
 
