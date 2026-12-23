@@ -137,7 +137,7 @@ fn check_ci_time(out: &mut impl Write) -> io::Result<bool> {
 /// uses `updated_at`, which for a completed run is the time it finished.
 #[expect(
     clippy::disallowed_methods,
-    reason = "xtask runs `gh api` for the person at the repository, who sees it run and can stop it, and reads one page of run times"
+    reason = "KIT-PROC-1: xtask runs `gh api` with no deadline or output limit of its own; a person at the terminal can stop it, and in CI only the nightly job's timeout-minutes ends it"
 )]
 fn run_seconds() -> io::Result<Vec<u64>> {
     let endpoint = format!(
@@ -185,7 +185,7 @@ fn run_seconds() -> io::Result<Vec<u64>> {
 /// whether every median passes.
 #[expect(
     clippy::disallowed_methods,
-    reason = "xtask runs cargo to build shelf for the person at the repository, who sees the build and can stop it"
+    reason = "KIT-PROC-1: xtask runs cargo to build shelf with no deadline of its own; a person at the terminal can stop it, and in CI only the bench job's timeout-minutes ends it"
 )]
 fn check_run_time(out: &mut impl Write) -> io::Result<bool> {
     #[expect(
@@ -391,7 +391,7 @@ fn clones(root: &Path, standards: &Path) -> io::Result<PathBuf> {
 /// the index that it prints.
 #[expect(
     clippy::disallowed_methods,
-    reason = "xtask runs the standards-map script for the person at the repository, who sees it run and can stop it"
+    reason = "KIT-PROC-1: xtask runs trew's write-index with no deadline or output limit of its own; a person at the terminal can stop it, and in CI only the standards-map job's timeout-minutes ends it"
 )]
 fn write_index(trew: &Path, clones: &Path, groups: &str, release: &Adopted) -> io::Result<String> {
     let script = trew.join("scripts/write-index");
@@ -425,7 +425,7 @@ fn write_index(trew: &Path, clones: &Path, groups: &str, release: &Adopted) -> i
 /// time covers starting the process, its run and reading its output.
 #[expect(
     clippy::disallowed_methods,
-    reason = "xtask times one run of shelf for the person at the repository, and a deadline would cut short the time that it measures"
+    reason = "KIT-PROC-1: xtask times one run of shelf with no deadline or output limit of its own; a person at the terminal can stop it, and in CI only the bench job's timeout-minutes ends it"
 )]
 fn time_run(shelf: &Path, args: &[&str], home: &Path) -> io::Result<Duration> {
     #[expect(
@@ -464,7 +464,7 @@ fn time_run(shelf: &Path, args: &[&str], home: &Path) -> io::Result<Duration> {
 /// node record may link to any file in the repository.
 #[expect(
     clippy::disallowed_methods,
-    reason = "xtask lists the repository's files with git, which ends by itself, for the person at the repository"
+    reason = "KIT-PROC-1: xtask lists the repository's files with git, which reads only the local repository and ends by itself, with no deadline of its own; in CI only the crumbkit job's timeout-minutes ends it"
 )]
 fn read_files() -> io::Result<Vec<File>> {
     #[expect(
@@ -575,7 +575,7 @@ fn git(args: &[&str]) -> io::Result<String> {
 /// output, or an error with git's standard error when git fails.
 #[expect(
     clippy::disallowed_methods,
-    reason = "xtask runs git for the person at the repository, who sees it run and can stop it"
+    reason = "KIT-PROC-1: xtask runs git on local repositories only, so each run ends by itself, with no deadline or output limit of its own; in CI only the timeout-minutes of the crumbkit or standards-map job ends it"
 )]
 fn git_in(dir: &Path, args: &[&str]) -> io::Result<String> {
     #[expect(
