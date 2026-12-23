@@ -10,7 +10,7 @@ use crumbkit::Spelling;
 
 #[cfg(unix)]
 use super::find;
-use super::{Listed, Tool, Used, listed, used};
+use super::{Listed, Tool, Used, listed, quoted_line, used};
 
 /// The start of a `crumbkit/commands-list/v1` document of two commands, with
 /// fields that `weigh` does not read.
@@ -391,7 +391,7 @@ fn a_tool_that_never_exits_is_stopped_at_the_deadline_and_fails_with_run_timed_o
     assert!(started.elapsed() < std::time::Duration::from_secs(20));
     assert_eq!(
         error.to_string(),
-        "`sh -c exec /bin/sleep 30` ran longer than 0.2 seconds, so cargo crumbkit stopped it"
+        "`sh -c 'exec /bin/sleep 30'` ran longer than 0.2 seconds, so cargo crumbkit stopped it"
     );
 }
 
@@ -417,5 +417,41 @@ fn a_tool_that_prints_past_the_limit_is_stopped_and_fails_with_run_output_limit(
             "printed more than 1000 bytes to standard output, so cargo crumbkit stopped it"
         ),
         "{error}"
+    );
+}
+
+#[test]
+fn a_command_line_quotes_each_word_that_a_shell_would_split_and_leaves_plain_words_as_they_are() {
+    assert_eq!(
+        quoted_line([
+            "shelf",
+            "self",
+            "figures",
+            "list",
+            "--log",
+            "/work/usage log.jsonl"
+        ]),
+        "shelf self figures list --log '/work/usage log.jsonl'"
+    );
+    assert_eq!(quoted_line(["shelf", "books", "-h"]), "shelf books -h");
+    assert_eq!(
+        quoted_line(["shelf", "commands", "list", "--all", "--json", "--full"]),
+        "shelf commands list --all --json --full"
+    );
+}
+
+// The test runs a program that Windows lacks.
+#[cfg(unix)]
+#[test]
+fn a_log_path_with_a_space_is_quoted_in_the_line_that_no_usage_figures_names() {
+    let tool = Tool::new(Path::new("/bin/sh"), &std::env::temp_dir()).unwrap();
+
+    let error = tool
+        .figures(Path::new("/work/usage log.jsonl"), None)
+        .unwrap_err();
+
+    assert_eq!(
+        error.to_string(),
+        "`sh self figures list --all --json --log '/work/usage log.jsonl'` prints no self-figures-list/v1 document, so the usage figures cannot be read"
     );
 }

@@ -209,14 +209,12 @@ impl Tool {
     /// the tool's root, such as `shelf commands list`, or `cargo crumbkit
     /// commands list` for a cargo subcommand.
     fn line(&self, args: &[&str]) -> String {
+        let name = self.name();
         let root = match self.subcommand() {
-            Some(subcommand) => format!("cargo {subcommand}"),
-            None => self.name(),
+            Some(subcommand) => vec!["cargo".to_owned(), subcommand],
+            None => vec![name],
         };
-        std::iter::once(root.as_str())
-            .chain(args.iter().copied())
-            .collect::<Vec<_>>()
-            .join(" ")
+        quoted_line(root.iter().map(String::as_str).chain(args.iter().copied()))
     }
 
     /// Returns `args`, the words after the tool's root command, with the
@@ -308,7 +306,7 @@ impl Tool {
         let output = self.run(&args)?;
         if !output.success() {
             return Err(WeighError::HelpFailed {
-                line: format!("{path} {flag}"),
+                line: quoted_line(path.split(' ').chain([flag])),
                 status: output.status(),
             });
         }
@@ -337,10 +335,8 @@ impl Tool {
             command.env(variable, self.xdg.path().join(name));
         }
         let line = || {
-            std::iter::once(self.name())
-                .chain(args.iter().cloned())
-                .collect::<Vec<_>>()
-                .join(" ")
+            let name = self.name();
+            quoted_line(std::iter::once(name.as_str()).chain(args.iter().map(String::as_str)))
         };
         match bounded::run(command, Capture::tail(TOOL_STDERR_LIMIT), self.bounds) {
             Ok(Ended::Exited(exited)) => Ok(exited),
@@ -358,6 +354,18 @@ impl Tool {
             }),
         }
     }
+}
+
+/// Returns `words` as one command line, with each word that a POSIX shell
+/// would split or expand quoted as crumbkit quotes a step's words, such as
+/// `shelf self figures list --log '/work/usage log.jsonl'`. A word that
+/// needs no quotes is written as it is.
+pub(crate) fn quoted_line<'w>(words: impl IntoIterator<Item = &'w str>) -> String {
+    words
+        .into_iter()
+        .map(crumbkit::help::quote)
+        .collect::<Vec<_>>()
+        .join(" ")
 }
 
 /// Returns the path of the installed tool called `name`: the first

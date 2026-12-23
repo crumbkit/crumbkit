@@ -3,7 +3,7 @@
 use std::io;
 use std::path::PathBuf;
 
-use crumbkit::{Failure as _, Recovery};
+use crumbkit::{Failure as _, Program, Recovery};
 
 use crumbkit_markdown::render;
 
@@ -32,21 +32,6 @@ fn every_failure_of_building_and_running_the_tool_names_what_failed_and_hints_at
             },
             "cargo cannot start as `cargo`",
             "run cargo crumbkit through cargo, which sets CARGO to its own path",
-        ),
-        (
-            ToolError::BuildFailed {
-                bin: "shelf".to_owned(),
-                status: "exit status: 101".to_owned(),
-            },
-            "`cargo build --workspace --bin shelf` exited with exit status: 101",
-            "run `cargo build --workspace --bin shelf` to see cargo's errors",
-        ),
-        (
-            ToolError::NoBinary {
-                bin: "shelf".to_owned(),
-            },
-            "cargo built no executable for the binary shelf",
-            "run `cargo build --workspace --bin shelf --message-format json` to see the artifacts that cargo built",
         ),
         (
             ToolError::NoTempDir { error: not_found() },
@@ -80,6 +65,65 @@ fn every_failure_of_building_and_running_the_tool_names_what_failed_and_hints_at
     for (error, message, hint) in cases {
         assert_eq!(rendered(&error), (message.to_owned(), hint.to_owned()));
     }
+}
+
+/// The program that builds the tool's binary.
+const CARGO: Program = Program::new("cargo");
+
+#[test]
+fn a_failed_build_offers_cargo_build_of_the_binary_as_a_program_step_and_keeps_how_cargo_exited() {
+    let error = ToolError::BuildFailed {
+        bin: "shelf".to_owned(),
+        status: "exit status: 101".to_owned(),
+    };
+
+    assert_eq!(
+        error.recovery(),
+        Recovery::program(CARGO, ["build", "--workspace", "--bin", "shelf"])
+    );
+    assert_eq!(
+        error.to_string(),
+        "`cargo build --workspace --bin shelf` exited with exit status: 101"
+    );
+}
+
+#[test]
+fn a_build_without_the_binary_offers_cargo_build_with_json_messages_as_a_program_step() {
+    let error = ToolError::NoBinary {
+        bin: "shelf".to_owned(),
+    };
+
+    assert_eq!(
+        error.recovery(),
+        Recovery::program(
+            CARGO,
+            [
+                "build",
+                "--workspace",
+                "--bin",
+                "shelf",
+                "--message-format",
+                "json"
+            ]
+        )
+    );
+    assert_eq!(
+        error.to_string(),
+        "cargo built no executable for the binary shelf"
+    );
+}
+
+#[test]
+fn a_binary_name_with_a_space_is_one_argument_of_the_program_step() {
+    let error = ToolError::BuildFailed {
+        bin: "my tool".to_owned(),
+        status: "exit status: 101".to_owned(),
+    };
+
+    assert_eq!(
+        error.recovery(),
+        Recovery::program(CARGO, ["build", "--workspace", "--bin", "my tool"])
+    );
 }
 
 #[test]
@@ -232,7 +276,7 @@ fn a_failure_to_build_or_run_the_tool_keeps_its_code_and_message_in_weigh_docs_a
         assert_eq!(code, tool().code());
         assert_eq!(message, "cargo built no executable for the binary shelf");
     }
-    assert_eq!(rendered(&weigh), rendered(&tool()));
-    assert_eq!(rendered(&docs), rendered(&tool()));
-    assert_eq!(rendered(&skill), rendered(&tool()));
+    assert_eq!(weigh.recovery(), tool().recovery());
+    assert_eq!(docs.recovery(), tool().recovery());
+    assert_eq!(skill.recovery(), tool().recovery());
 }
