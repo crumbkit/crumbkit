@@ -186,9 +186,9 @@ A grace too long for the clock waits for the child's exit without a limit.
 Once the child has exited, the run kills what is left of its group, reaps
 the child, waits until the group is empty for at most `REAP_GRACE`, one
 second, after the exit, and reads the pipes for at most `DRAIN_GRACE`, one
-second, more.
-A descendant outside the group that holds a pipe therefore holds the run
-for at most one second after the reap, and keeps running.
+second, more, then on Unix up to 1 MiB without waiting.
+A descendant outside the group holding a pipe therefore holds the run
+for at most one second more, and keeps running.
 
 `RunOptions::report_survivors` makes the run check, before that kill, whether
 any other process in the group still runs, and `ChildFinished::survivors` gives
@@ -199,7 +199,7 @@ every process in `/proc`. It reports on Linux and macOS alone, and never for
 
 On Unix, for a child that the tool may signal, a run takes at most the
 time to its deadline, plus the graces of its escalation, plus the reap
-grace, plus the drain grace, plus the time that a hook around the start takes, plus the time that a copy
+grace, plus the drain grace, plus the time a start hook runs or a copy
 function blocks. A child that refuses the tool's signals, such as a setuid program,
 holds the run until it exits. On Windows a reader blocks until its pipe
 closes, so a process outside the job that holds a pipe, as a grandchild of

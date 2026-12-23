@@ -9,7 +9,7 @@ repository.workspace = true
 readme = "README.md"
 keywords = ["cli", "clap", "agents", "help", "cargo-subcommand"]
 categories = ["command-line-utilities", "development-tools::cargo-plugins"]
-include = ["src/**/*.rs", "schemas/*.json", "skill/*", "README.md", "LICENSE-APACHE", "LICENSE-MIT"]
+include = ["src/**/*.rs", "schemas/*.json", "schemas/full/*.json", "skill/*", "README.md", "LICENSE-APACHE", "LICENSE-MIT"]
 
 [dependencies]
 # cargo-crumbkit is a crumbkit tool: it parses with `crumbkit::parse`,

@@ -9,7 +9,7 @@ repository.workspace = true
 readme = "README.md"
 keywords = ["cli", "clap", "agents", "skills"]
 categories = ["command-line-interface"]
-include = ["src/**/*.rs", "schemas/*.json", "README.md", "LICENSE-APACHE", "LICENSE-MIT"]
+include = ["src/**/*.rs", "schemas/*.json", "schemas/full/*.json", "README.md", "LICENSE-APACHE", "LICENSE-MIT"]
 
 [dependencies]
 # `install` and `check` return crumbkit's `Listing` of rows, and `print`

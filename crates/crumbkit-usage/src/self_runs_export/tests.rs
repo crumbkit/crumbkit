@@ -272,3 +272,14 @@ fn the_checked_in_schema_matches_the_export_document_schema() {
         "schemas/self-runs-export-v1.json differs from the generated schema; replace the file with the generated schema"
     );
 }
+
+#[test]
+fn an_export_line_with_every_field_has_the_schema_of_the_compact_line() {
+    let line: crumbkit::Document<RunLine> =
+        crumbkit::Document::new("crumbkit", "self-runs-export", 1, super::DESCRIPTION);
+
+    assert_eq!(
+        crumbkit::schemas::full_document_schema(line),
+        crumbkit::schemas::document_schema(line)
+    );
+}

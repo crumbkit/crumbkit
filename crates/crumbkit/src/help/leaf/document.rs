@@ -80,6 +80,9 @@ pub struct LeafDocument {
     /// Builds the JSON Schema of the whole document from its id and
     /// description. A stream's schema describes one line.
     pub(crate) envelope: fn(Document<()>) -> Schema,
+    /// Builds the JSON Schema of the document that `--json --full` prints,
+    /// as `envelope` builds the schema of `--json`.
+    pub(crate) full: fn(Document<()>) -> Schema,
     /// The shape of the document's result, or a stream when
     /// [`Leaf::stream`](super::Leaf::stream) set the document.
     kind: Kind,
@@ -104,6 +107,7 @@ impl LeafDocument {
             children: untyped_children(<T::Row as Row>::CHILDREN),
             schema: schema::<T::Row>,
             envelope: crate::schemas::envelope::<T>,
+            full: crate::schemas::uncut::<T>,
             kind: Kind::Document(T::SHAPE),
             whole: <T::Row as Row>::WHOLE,
         }
@@ -125,6 +129,7 @@ impl LeafDocument {
             children: untyped_children(R::CHILDREN),
             schema: schema::<R>,
             envelope: crate::schemas::envelope::<R>,
+            full: crate::schemas::uncut::<R>,
             kind: Kind::Stream,
             whole: R::WHOLE,
         }
@@ -290,6 +295,14 @@ impl LeafDocument {
     #[must_use]
     pub fn document_schema(&self) -> Schema {
         (self.envelope)(self.document)
+    }
+
+    /// Returns the JSON Schema of the document that `--json --full` prints,
+    /// as [`schemas::full_document_schema`](crate::schemas::full_document_schema)
+    /// builds it. It builds the schema on each call.
+    #[must_use]
+    pub fn full_document_schema(&self) -> Schema {
+        (self.full)(self.document)
     }
 
     /// Reports whether the row type has any field, as [`Row`] describes the

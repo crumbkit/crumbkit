@@ -26,6 +26,10 @@ pub struct Served {
     /// failure document's schema, a file format's schema, or the schema of
     /// the first leaf in declared order that declares the document.
     schema: fn(Document<()>) -> Schema,
+    /// Builds the JSON Schema of the document that `--json --full` prints,
+    /// from the leaf that `schema` comes from, or `None` for the failure
+    /// document and a file format, which have one form.
+    full: Option<fn(Document<()>) -> Schema>,
     /// The tool whose name the ids in the document's schema take in place
     /// of `crumbkit` (ADR-0079).
     tool: ToolName,
@@ -86,7 +90,28 @@ impl Served {
     /// each call.
     #[must_use]
     pub fn schema(&self) -> Schema {
-        let mut schema = (self.schema)(self.tool.document(self.document));
+        self.build(self.schema)
+    }
+
+    /// Returns the 2020-12 JSON Schema of the document that `--json --full`
+    /// prints, as
+    /// [`schemas::full_document_schema`](crate::schemas::full_document_schema)
+    /// describes it, with the ids that [`Served::schema`] names.
+    ///
+    /// It returns `None` when [`Served::schema`] already describes that
+    /// document: for the failure document, a file format, a document whose
+    /// `--json` prints every field, and a row type that the two schemas
+    /// describe alike (ADR-0281). It builds both schemas on each call.
+    #[must_use]
+    pub fn full_schema(&self) -> Option<Schema> {
+        let full = self.build(self.full?);
+        (full != self.schema()).then_some(full)
+    }
+
+    /// Returns the schema that `schema` builds for the document, with the
+    /// tool's name in place of `crumbkit` in each id that it names.
+    fn build(&self, schema: fn(Document<()>) -> Schema) -> Schema {
+        let mut schema = schema(self.tool.document(self.document));
         if self.tool != ToolName::CRUMBKIT
             && let Some(value) = schema.as_object_mut()
         {
@@ -127,6 +152,7 @@ pub fn documents(command: &Command, tool: &Tool) -> Vec<Served> {
         commands: Vec::new(),
         stream: false,
         schema: |_| failure::document_schema(),
+        full: None,
         tool: tool_name,
     }];
     for leaf in tool.get_help().get_leaves() {
@@ -154,6 +180,7 @@ pub fn documents(command: &Command, tool: &Tool) -> Vec<Served> {
                 commands: vec![line],
                 stream: declared.is_stream(),
                 schema,
+                full: Some(declared.full),
                 tool: tool_name,
             }),
         }
@@ -168,6 +195,7 @@ pub fn documents(command: &Command, tool: &Tool) -> Vec<Served> {
                 commands: Vec::new(),
                 stream: false,
                 schema: format.schema_fn(),
+                full: None,
                 tool: tool_name,
             }),
     );

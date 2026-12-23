@@ -175,3 +175,18 @@ fn the_figures_keep_only_the_runs_of_the_named_contexts() {
     assert_eq!(rows[0]["command"], "books list");
     assert_eq!(rows[0]["runs"], 1);
 }
+
+#[test]
+fn the_checked_in_full_schema_matches_the_usage_figures_document_with_every_field() {
+    let generated = crumbkit::schemas::full_document_schema(super::SELF_FIGURES_LIST);
+    let generated = serde_json::to_string_pretty(&generated).unwrap() + "\n";
+    let checked_in = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/schemas/full/self-figures-list-v1.json"
+    ));
+
+    assert_eq!(
+        checked_in, generated,
+        "schemas/full/self-figures-list-v1.json differs from the generated schema; replace the file with the generated schema"
+    );
+}

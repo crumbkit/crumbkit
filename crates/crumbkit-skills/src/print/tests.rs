@@ -76,3 +76,11 @@ fn print_of_a_second_skill_names_it_under_skill_and_the_tool_under_tool() {
     assert_eq!(json["skill"], "shelf-lending");
     assert_eq!(json["tool"], "shelf");
 }
+
+#[test]
+fn the_print_document_with_every_field_has_the_schema_of_the_compact_document() {
+    assert_eq!(
+        crumbkit::schemas::full_document_schema(SKILLS_PRINT),
+        crumbkit::schemas::document_schema(SKILLS_PRINT)
+    );
+}

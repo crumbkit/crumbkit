@@ -340,3 +340,18 @@ fn a_named_dir_that_does_not_exist_is_missing_once_for_each_skill() {
     assert_eq!(rows[0].skill, "shelf");
     assert_eq!(rows[1].skill, "shelf-lending");
 }
+
+#[test]
+fn the_checked_in_full_schema_matches_the_check_document_with_every_field() {
+    let generated = crumbkit::schemas::full_document_schema(SKILLS_CHECK);
+    let generated = serde_json::to_string_pretty(&generated).unwrap() + "\n";
+    let checked_in = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/schemas/full/skills-check-v1.json"
+    ));
+
+    assert_eq!(
+        checked_in, generated,
+        "schemas/full/skills-check-v1.json differs from the generated schema; replace the file with the generated schema"
+    );
+}
