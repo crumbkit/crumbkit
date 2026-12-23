@@ -36,6 +36,10 @@ Examples:
   shelf self usage --since 1d
           Report the findings of the last day
 
+Notes:
+  The usage log is usage.jsonl in shelf's folder of the state directory, such as ~/.local/state/shelf/usage.jsonl
+  SHELF_USAGE_LOG=off turns shelf's usage log off, and so does any value other than 1, on, true or yes
+
 Columns:
   finding     What the pattern is.
   runs        The runs that show the pattern.

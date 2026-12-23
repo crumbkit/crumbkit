@@ -1,7 +1,7 @@
 # ADR-0272. CRUMBKIT_USAGE_LOG turns the usage log off in every tool
 
 - Date: 2026-12-19
-- Status: accepted
+- Status: superseded by ADR-0280
 - Supersedes: ADR-0029 and ADR-0079, which it amends
 
 ## Context

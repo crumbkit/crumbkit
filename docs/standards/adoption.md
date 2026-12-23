@@ -12,8 +12,9 @@ describes. This page states only where crumbkit's map differs.
 
 The profiles are [`crumbkit`](../../profiles/crumbkit.md),
 [`crumbkit-durable`](../../profiles/crumbkit-durable.md),
-[`crumbkit-process`](../../profiles/crumbkit-process.md) and
-[`crumbkit-skills`](../../profiles/crumbkit-skills.md). Each opens with
+[`crumbkit-process`](../../profiles/crumbkit-process.md),
+[`crumbkit-skills`](../../profiles/crumbkit-skills.md) and
+[`crumbkit-usage`](../../profiles/crumbkit-usage.md). Each opens with
 the dependency that makes a repository adopt it. The other crates have no
 profile, because none has a rule to state yet.
 

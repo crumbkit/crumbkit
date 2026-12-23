@@ -18,6 +18,7 @@ repository adopts the profiles.
 | KIT-5 | `interface` | The program's `Help` gives every visible `Leaf` an example, its effects and its document. Every command that changes something declares its effects and takes `--dry-run` and `--yes` where crumbkit puts them. | `check_help`, `check_effects`, `check_examples` |
 | KIT-6 | `testing` | The program's tests run every crumbkit-test check that applies to it, through `crumbkit_test::conventions!` or by calling each `check_*` function. Each opt-out is an `Allow` with a reason, and `check_opt_outs` pins the list in a golden file. | the crumbkit-test checks, and `check_opt_outs` |
 | KIT-7 | `dependencies` | The adoption map's `profiles` name every crumbkit crate that has a profile and that a package of the workspace names in its `[dependencies]` or `[build-dependencies]`, and no other crate. A crate that only another crate brings in, or that only `[dev-dependencies]` names, does not count. | in `cargo metadata --format-version 1 --no-deps`, each workspace package's `dependencies` entries whose `kind` is `null` or `"build"`, compared by name with the map's `profiles` |
+| KIT-8 | `interface` | Every binary that the repository releases keeps a crumbkit-usage log: its `main` starts the log, so each run appends one line to `usage.jsonl` in the tool's folder of the state directory. A binary that cannot keep the log records an exception in the adoption map with its reason. | a test that runs each released binary once with `XDG_STATE_HOME` set to a temporary folder and reads exactly one line from `<folder>/<tool>/usage.jsonl` |
 
 ## Reasons
 
@@ -32,3 +33,8 @@ repository adopts the profiles.
   check, so opt-outs disappear with the commands they covered.
 - KIT-7: A repository takes a crate's rules when it takes the crate, so a
   map that misses a crate also misses its rules.
+- KIT-8: The usage log is how a tool's author and agents learn which
+  commands fail and which flags nobody uses, and cargo crumbkit and
+  flightdeck read it. The rule sits in this profile because a tool without
+  crumbkit-usage never adopts the crumbkit-usage profile under KIT-7, so a
+  rule there could not reach the tools that lack the log.

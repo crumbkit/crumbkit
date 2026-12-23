@@ -6,14 +6,36 @@ the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Breaking
+
+- crumbkit-usage: Each tool's own `<TOOL>_USAGE_LOG` variable, such as
+  `SHELF_USAGE_LOG`, now turns its usage log off, with the same values as
+  before. `CRUMBKIT_USAGE_LOG` is no longer read and has no alias
+  (ADR-0280).
+- crumbkit-usage: `parse` now reads the switch, so `start` installs the
+  observer and the signal thread even when the log is off (ADR-0280).
+- The `crumbkit` profile gains KIT-8: every binary that a repository
+  releases keeps a usage log. A binary meets it with
+  `let _log = crumbkit_usage::start();` as the first line of `main`.
+- A binary that cannot keep the log records an `[[exception]]` for KIT-8,
+  with its reason, in the repository's adoption map.
+
 ### Added
 
+- The new `crumbkit-usage` profile holds KIT-USE-1, `main` starts the log
+  before it parses, and KIT-USE-2, the tool mounts its four `self` usage
+  commands.
+- crumbkit-usage: `self_usage_leaf!` gives `self usage` help notes that
+  name the log's file and the tool's variable, and fails the build when
+  the variable does not match the tool's name (ADR-0280).
 - cargo-crumbkit: `tool-skill check --installed <NAME>` checks skills
   against installed tools on `PATH`, with `--short-form` and
   `--skip-group` for dispatched plugin commands (ADR-0279).
 
 ### Changed
 
+- crumbkit, crumbkit-usage: Three schema descriptions that a tool prints
+  no longer name the library.
 - cargo-crumbkit: `tool-skill check` follows links to folders and skips
   names that start with `.` (ADR-0279).
 - cargo-crumbkit: Under a command whose subcommands have dotted names,
@@ -66,7 +88,7 @@ the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - crumbkit-usage: Setting `CRUMBKIT_USAGE_LOG` to `off`, `0` or any value
   other than `1`, `on`, `true` or `yes` turns the usage log off in every
   tool. The run then writes no line and creates no file or directory
-  (ADR-0272).
+  (superseded by ADR-0280).
 
 ## [0.6.11](https://github.com/crumbkit/crumbkit/compare/v0.6.10...v0.6.11) - 2026-12-19
 

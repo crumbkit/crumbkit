@@ -197,9 +197,14 @@ impl Drop for Log {
 /// drops the line without a word, and recording never changes the tool's
 /// output or exit code (ADR-0029).
 ///
-/// Setting `CRUMBKIT_USAGE_LOG` to a value other than `1`, `on`, `true` or
-/// `yes`, such as `off`, turns the log off, and `start` then returns a guard
-/// that writes nothing.
+/// Setting the tool's own `<TOOL>_USAGE_LOG` variable, such as
+/// `SHELF_USAGE_LOG`, to a value other than `1`, `on`, `true` or `yes`, such
+/// as `off`, turns the log off. The variable is named after the tool, so
+/// `parse` reads it when it gives the recorder the tool's name, and the run
+/// then drops its recorder: it writes no line, creates no directory and
+/// gives its children no trace variables. The observer and the signal
+/// thread start before the variable is read and stay for the rest of the
+/// run, and a signal then ends the run without a line (ADR-0280).
 pub fn start() -> Log {
     let log = begin();
     if log.active && !crumbkit::events::handles_interrupt() {
@@ -258,12 +263,8 @@ fn write_interrupted() {
 }
 
 /// The body that [`start`] and [`start_under`] share: it notes the time and
-/// installs the observer and the recorder. A run whose `CRUMBKIT_USAGE_LOG`
-/// turns the log off installs neither and reads no other variable.
+/// installs the observer and the recorder.
 fn begin() -> Log {
-    if switch::off() {
-        return Log { active: false };
-    }
     let started = Instant::now();
     let first = !OBSERVING.swap(true, Ordering::SeqCst);
     let active = first
@@ -271,6 +272,29 @@ fn begin() -> Log {
         && context::read()
             .is_some_and(|context| install(&RECORDER, Recorder::new(started, context)));
     Log { active }
+}
+
+/// Gives the process's recorder the tool's root `command`, the command line
+/// `args` and the tool's `spelling`, as [`Recorder::typed`] describes. The
+/// first report, which carries the tool's name, reads the tool's
+/// `<TOOL>_USAGE_LOG` variable, and when it turns the log off, the run drops
+/// its recorder and reads no other variable (ADR-0280).
+pub(super) fn typed(command: &Command, args: &[OsString], spelling: Spelling) {
+    drop_when_off(&RECORDER, spelling.tool(), switch::off);
+    report(|recorder| recorder.typed(command, args, spelling));
+}
+
+/// Drops the recorder in `slot` when it has not heard the tool's name yet
+/// and `off` says that the log of `tool` is off. The run's line then counts
+/// as written, so no thread writes one.
+fn drop_when_off(slot: &Mutex<State>, tool: ToolName, off: impl FnOnce(ToolName) -> bool) {
+    if let Some(mut state) = lock(slot)
+        && let State::Recording(recorder) = &*state
+        && recorder.tool.is_none()
+        && off(tool)
+    {
+        *state = State::Written;
+    }
 }
 
 /// Applies `change` to the process's recorder, and does nothing without

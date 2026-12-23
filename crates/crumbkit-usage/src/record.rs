@@ -201,9 +201,9 @@ fn label<S: Serializer>(context: &Option<Label>, serializer: S) -> Result<S::Ok,
 /// A name from the tool's own vocabulary: a command path, a flag, a version
 /// or a failure code.
 ///
-/// crumbkit reads every name from the tool's clap command tree or its codes,
+/// The log reads every name from the tool's clap command tree or its codes,
 /// and never from a word that the caller typed: each constructor takes a
-/// `clap::Command`, a `clap::Arg` or a crumbkit `Code`.
+/// `clap::Command`, a `clap::Arg` or a failure `Code`.
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, JsonSchema)]
 #[serde(transparent)]
 pub(super) struct Name(String);

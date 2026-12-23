@@ -239,7 +239,7 @@ impl JsonSchema for CommandRow {
                     "type": ["string", "null"],
                 },
                 "children_help": {
-                    "description": "The description of the child lines that help prints after `Children: `, which is the row type's own text or crumbkit's sentence that names the children field, or null when `children` is null.",
+                    "description": "The description of the child lines that help prints after `Children: `, which is the row type's own text or the library's sentence that names the children field, or null when `children` is null.",
                     "type": ["string", "null"],
                 },
                 "exits": {
@@ -250,7 +250,7 @@ impl JsonSchema for CommandRow {
                 "effects": effects::schema(),
                 "writes": effects::writes_schema(),
                 "built_in": {
-                    "description": "true for a command that crumbkit or one of its add-on crates provides, because the tool record's leaf for the command declares a document that crumbkit marks as its own, such as `commands list` or `self usage`, and for a group whose visible commands below it number at least one and are all built in. false for every other command, such as the tool's own command under its `self` group.",
+                    "description": "true for a command that the tool's command-line library or one of its add-on crates provides, because the tool record's leaf for the command declares a document that the library marks as its own, such as `commands list` or `self usage`, and for a group whose visible commands below it number at least one and are all built in. false for every other command, such as the tool's own command under its `self` group.",
                     "type": "boolean",
                 },
                 "goals": {

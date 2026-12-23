@@ -48,8 +48,7 @@ tool with crumbkit-process's `forward` feature calls
 `usage.jsonl` in the tool's directory under the XDG state directory, such
 as `~/.local/state/shelf/usage.jsonl`. The guard's type is [`Log`].
 
-Setting `CRUMBKIT_USAGE_LOG=off` makes `start` return a guard that writes
-nothing.
+The tool's own variable, such as `SHELF_USAGE_LOG=off`, turns its log off.
 
 A tool records value-free facts of its own, such as the requests it sent
 to a server and the time it waited for them, with an [`Extension`] type and
@@ -57,8 +56,9 @@ to a server and the time it waited for them, with an [`Extension`] type and
 and a [`Label`] is one value from the tool's own fixed vocabulary, such
 as the route template `/books/{id}`. [`lock_waited`] and [`context`] set the two core fields.
 
-A tool adds `self usage` with [`SelfUsage`] and [`findings`],
-`self figures list` with [`SelfFigures`] and [`figures`], and
+A tool adds `self usage` with [`SelfUsage`], [`findings`] and
+[`self_usage_leaf!`] for its help, `self figures list` with
+[`SelfFigures`] and [`figures`], and
 `self runs list` with [`SelfRuns`] and [`runs`]. It passes the result to
 crumbkit's `finish` with the document [`SELF_USAGE`],
 [`SELF_FIGURES_LIST`] or [`SELF_RUNS_LIST`]. Their rows are

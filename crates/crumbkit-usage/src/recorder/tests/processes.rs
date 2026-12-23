@@ -6,16 +6,19 @@ use std::fs;
 use clap::Command;
 use serde_json::Value;
 
-use crate::recorder::{OBSERVING, RECORDER, State, listens, lock, start, start_under};
+use crate::recorder::{
+    OBSERVING, RECORDER, State, child_env, ids, listens, lock, start, start_under,
+    write_interrupted,
+};
 use crate::testing::TempDir;
 use crumbkit::events::Observing;
 use crumbkit::tool::{Exit, Failures};
-use crumbkit::{Code, Document, Run, Sink, Spelling, Stream, Tool, ViewFlags, stream_to};
+use crumbkit::{Code, Document, Run, Sink, Spelling, Stream, Tool, ToolName, ViewFlags, stream_to};
 
 /// Tells the usage log that the tool `command` received `args`, as
 /// crumbkit's `parse` does, so the line has a tool name.
 fn typed(command: &Command, args: &[std::ffi::OsString], spelling: Spelling) {
-    super::super::report(|recorder| recorder.typed(command, args, spelling));
+    super::super::typed(command, args, spelling);
 }
 
 // Each platform raises its own signals and runs its children through its
@@ -47,10 +50,6 @@ fn bare_output() -> Run {
 /// The variable that tells a signal test's child process to run.
 const CHILD: &str = "CRUMBKIT_USAGE_SIGNAL_CHILD";
 
-/// The variable that turns the usage log off, which a child runs without
-/// unless its test sets it (ADR-0272).
-const SWITCH: &str = "CRUMBKIT_USAGE_LOG";
-
 /// Runs the test named `test` of this test binary as a child process with
 /// [`CHILD`] set and the state directory `state`, and returns how it ended.
 /// On Unix the child runs in a process group of its own, so a signal that
@@ -63,7 +62,6 @@ fn run_child(test: &str, state: &TempDir) -> std::process::ExitStatus {
     let mut child = std::process::Command::new(std::env::current_exe().unwrap());
     child
         .args(["--exact", test, "--nocapture"])
-        .env_remove(SWITCH)
         .env(CHILD, "1")
         .env("XDG_STATE_HOME", state.path());
     #[cfg(unix)]
@@ -81,7 +79,6 @@ fn run_child_with(test: &str, state: &TempDir, env: &[(&str, &str)]) -> std::pro
     let mut child = std::process::Command::new(std::env::current_exe().unwrap());
     child
         .args(["--exact", test, "--nocapture", "--test-threads", "1"])
-        .env_remove(SWITCH)
         .env(CHILD, "1")
         .env("XDG_STATE_HOME", state.path())
         .envs(env.iter().copied());
@@ -108,13 +105,13 @@ fn is_child() -> bool {
 }
 
 #[test]
-fn a_log_turned_off_installs_no_observer_and_starts_no_thread() {
+fn a_log_that_the_tool_s_own_variable_turns_off_drops_its_recorder_at_parse() {
     let state = TempDir::new("switched-off");
 
     let output = run_child_with(
         "recorder::tests::processes::the_switched_off_test_s_child_starts_the_log",
         &state,
-        &[(SWITCH, "off")],
+        &[("SWITCHED_USAGE_LOG", "off")],
     );
 
     assert!(output.status.success(), "{output:?}");
@@ -129,22 +126,69 @@ fn a_log_turned_off_installs_no_observer_and_starts_no_thread() {
 }
 
 /// Runs only as the child of the switched-off test, which sets [`CHILD`]
-/// and turns the log off. It starts the log, checks that no observer,
-/// recorder or signal thread was installed, and ends the run.
+/// and turns the log of the tool `switched` off. It starts the log, which
+/// installs the observer and the signal thread before the switch is read,
+/// tells it the tool's name, checks that the recorder is gone, so the run
+/// gives no trace ids and no child variables, and checks that a signal
+/// after that writes no line (ADR-0280).
 #[test]
 fn the_switched_off_test_s_child_starts_the_log() {
     if !is_child() {
         return;
     }
     let log = start();
+    assert!(OBSERVING.load(std::sync::atomic::Ordering::SeqCst));
+    #[cfg(unix)]
+    assert!(listens());
     let command = Command::new("switched");
-    typed(&command, &["switched".into()], Spelling::COLONS);
+    typed(
+        &command,
+        &["switched".into()],
+        Spelling::COLONS.for_tool(ToolName::new("switched")),
+    );
 
-    assert!(!OBSERVING.load(std::sync::atomic::Ordering::SeqCst));
-    assert!(matches!(lock(&RECORDER).as_deref(), Some(State::Idle)));
-    assert!(!listens());
+    assert!(matches!(lock(&RECORDER).as_deref(), Some(State::Written)));
+    assert!(ids().is_none());
+    assert_eq!(child_env(), Vec::<(&str, String)>::new());
+    // The signal thread writes the line through this function, and with the
+    // recorder gone it has nothing to write.
+    write_interrupted();
+    assert!(matches!(lock(&RECORDER).as_deref(), Some(State::Written)));
     drop(log);
     println!("CHILD RAN");
+}
+
+#[test]
+fn another_tool_s_variable_and_crumbkit_s_old_variable_leave_the_log_on() {
+    let state = TempDir::new("switched-on");
+
+    let output = run_child_with(
+        "recorder::tests::processes::the_switched_on_test_s_child_starts_the_log",
+        &state,
+        &[("OTHER_USAGE_LOG", "off"), ("CRUMBKIT_USAGE_LOG", "off")],
+    );
+
+    assert!(output.status.success(), "{output:?}");
+    assert_eq!(log_lines(&state, "switched").len(), 1);
+}
+
+/// Runs only as the child of the switched-on test, which sets [`CHILD`]
+/// and turns off the log of another tool. It starts the log of the tool
+/// `switched`, tells it the tool's name and ends the run, which writes the
+/// line.
+#[test]
+fn the_switched_on_test_s_child_starts_the_log() {
+    if !is_child() {
+        return;
+    }
+    let log = start();
+    let command = Command::new("switched");
+    typed(
+        &command,
+        &["switched".into()],
+        Spelling::COLONS.for_tool(ToolName::new("switched")),
+    );
+    drop(log);
 }
 
 #[test]
