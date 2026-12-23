@@ -33,10 +33,11 @@ const FIRST_PROFILES_RELEASE: (u64, u64, u64) = (0, 6, 5);
 
 /// Each profile of crumbkit's standard with the prefix of its rule ids. The
 /// `crumbkit` profile's ids are `KIT-<number>`, so it comes last.
-const PROFILES: [(&str, &str); 4] = [
+const PROFILES: [(&str, &str); 5] = [
     ("crumbkit-durable", "KIT-DUR-"),
     ("crumbkit-process", "KIT-PROC-"),
     ("crumbkit-skills", "KIT-SKILL-"),
+    ("crumbkit-usage", "KIT-USE-"),
     ("crumbkit", "KIT-"),
 ];
 
