@@ -24,7 +24,7 @@ States:
 | running, overdue | cancel or over limit | stopping | outcome `Stopped(..)` |
 | stopping | child exits | exited | |
 | exited | group killed, child reaped | reaped | the group empties within `REAP_GRACE` |
-| reaped | pipes drained | returned | within `DRAIN_GRACE`; `was_overdue` says whether `report` ran |
+| reaped | pipes drained | returned | within `DRAIN_GRACE`, then on Unix what each pipe already holds, up to 1 MiB; `was_overdue` says whether `report` ran |
 
 Crash points:
 

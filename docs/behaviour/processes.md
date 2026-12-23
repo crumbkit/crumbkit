@@ -186,9 +186,13 @@ A grace too long for the clock waits for the child's exit without a limit.
 Once the child has exited, the run kills what is left of its group, reaps
 the child, waits until the group is empty for at most `REAP_GRACE`, one
 second, after the exit, and reads the pipes for at most `DRAIN_GRACE`, one
-second, more.
+second, more. On Unix each reader then takes what its pipe already holds,
+without waiting, up to 1 MiB, so a copy function that blocked past the
+drain grace still sees the end of the output. On Windows the reader stops
+at the drain deadline.
 A descendant outside the group that holds a pipe therefore holds the run
-for at most one second after the reap, and keeps running.
+for at most one second after the reap, and keeps running. One that never
+stops writing adds at most 1 MiB to what the run reads.
 
 `RunOptions::report_survivors` makes the run check, before that kill, whether
 any other process in the group still runs, and `ChildFinished::survivors` gives
