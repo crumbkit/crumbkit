@@ -28,7 +28,7 @@ jobs="lane crumbkit features profiles macos"
 # and output-limit tests. KIT-3's review of each new code's area
 # happens in the pull request that lists the area in cargo-crumbkit's
 # src/tests.rs, whose test fails until each area is listed.
-lane_rules="KIT-1 KIT-2 KIT-3 KIT-4 KIT-5 KIT-6 KIT-7 KIT-DUR-1 KIT-DUR-2 KIT-PROC-1 KIT-SKILL-1"
+lane_rules="KIT-1 KIT-2 KIT-3 KIT-4 KIT-5 KIT-6 KIT-7 KIT-9 KIT-DUR-1 KIT-DUR-2 KIT-PROC-1 KIT-SKILL-1"
 # The rules that crumbkit-standards.toml binds and excepts because
 # cargo-crumbkit does not meet them yet, in the order printed. No job checks
 # them, so each fails whatever the jobs' results, with a fixed output that

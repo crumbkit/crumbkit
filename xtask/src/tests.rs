@@ -161,7 +161,7 @@ mod compliance_results {
     /// The rules of crumbkit's standard that the `lane` job checks, in the
     /// order the script prints them. The shared lane's clippy and tests run
     /// every check that `crumbkit-standards.toml` binds to each of them.
-    const LANE_RULES: [&str; 11] = [
+    const LANE_RULES: [&str; 12] = [
         "KIT-1",
         "KIT-2",
         "KIT-3",
@@ -169,6 +169,7 @@ mod compliance_results {
         "KIT-5",
         "KIT-6",
         "KIT-7",
+        "KIT-9",
         "KIT-DUR-1",
         "KIT-DUR-2",
         "KIT-PROC-1",
