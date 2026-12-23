@@ -34,7 +34,9 @@ pub enum ViewFlag {
 
 impl ViewFlag {
     /// Every view flag, in the order in which crumbkit checks them.
-    pub(crate) const ALL: [Self; 3] = [Self::Fields, Self::Long, Self::Full];
+    /// crumbkit-test's `check_help` reads it.
+    #[doc(hidden)]
+    pub const ALL: [Self; 3] = [Self::Fields, Self::Long, Self::Full];
 
     /// Returns the flag as a caller types it, such as `--long`.
     #[must_use]
@@ -48,7 +50,10 @@ impl ViewFlag {
 
     /// Returns the clap id of the flag's argument in
     /// [`ViewFlags`](crate::ViewFlags), such as `crumbkit_long`.
-    pub(crate) const fn id(self) -> &'static str {
+    /// crumbkit-test's `check_help` reads it.
+    #[doc(hidden)]
+    #[must_use]
+    pub const fn id(self) -> &'static str {
         match self {
             Self::Fields => ViewFlags::FIELDS_ID,
             Self::Long => ViewFlags::LONG_ID,

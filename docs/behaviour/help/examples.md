@@ -62,15 +62,14 @@ Why: ADR-0024.
 ## Checks of leaves
 
 crumbkit-test's [`check_help`](../../../crates/crumbkit-test/src/help.rs)
-checks the leaves. It parses each example with clap and refuses an example
-that asks for `--help` or `--version`. It requires an example for every
+checks the leaves. It parses each example with clap and refuses one with
+`--help`, `--version` or view flags that `parse` refuses. It requires an example for every
 visible command without subcommands, a description for every column, a
 compact column on a leaf whose rows are not a headed batch, a `Row::LINE`
 that is one non-empty line and belongs to a leaf that is not headed, a
 `Row::CHILDREN` that names a documented field outside the columns on a leaf
 that is not headed, and a document or `Leaf::prints_no_result` on a leaf
-whose effects change something and whose command takes a global `--json`,
-`--fields`, `--long` or `--full`. It fails a leaf that declares both. A row type that sets
+whose effects change something and whose command takes a global view flag. It fails a leaf that declares both. A row type that sets
 `Row::WHOLE` may name no column only when it declares a `Row::LINE` and its
 schema has no fields
 ([rows printed whole](../output/shapes/README.md#rows-printed-whole)). Its rustdoc

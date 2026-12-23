@@ -270,7 +270,7 @@ fn check_help_fails_a_guide_command_that_types_a_view_flag_its_leaf_does_not_off
     assert_eq!(
         view_problems(&["books", "list", "--long"]).unwrap(),
         format!(
-            "{HEAD}the guide `g` step 1: the command `shelf books list --long` types --long, which the command does not offer, so crumbkit refuses it"
+            "{HEAD}the guide `g` step 1: the command `shelf books list --long` is refused by crumbkit: --long adds the long columns of a table, and this command prints prose"
         )
     );
 }

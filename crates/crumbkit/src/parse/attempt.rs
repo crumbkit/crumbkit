@@ -5,15 +5,14 @@
 
 use std::ffi::OsString;
 
-use clap::parser::ValueSource;
 use clap::{ArgMatches, Command, FromArgMatches};
 
 use super::pick;
-use crate::help::{Leaf, LeafDocument, ViewFlag, view};
+use crate::Tool;
+use crate::help::Leaf;
 use crate::output::{dry_run, fields};
 use crate::refusal::Refusal;
 use crate::view::View;
-use crate::{Tool, ViewFlags};
 
 /// What one parse of the command line found.
 pub(super) struct Attempt<C> {
@@ -76,54 +75,26 @@ pub(super) fn deepest<'a>(
 /// Returns the view that the typed view flags select, or the refusal of
 /// the view flags that the caller typed.
 ///
-/// It first refuses the view flags that the leaf of `tool` at `path` does
-/// not accept, as [`view::typed_refusal`] decides, the check that `finish`
-/// and `stream` also run, so a command line that parse admits is never
-/// refused after the handler ran. `finish` and `stream` print the note for
-/// a flag that adds nothing to the JSON (ADR-0149). `path` names the
-/// deepest command that the caller typed, and `level` holds its matches.
-/// It then refuses two typed flags
-/// that cannot work together, on every command, as [`View::try_from`]
-/// describes (ADR-0093). On a leaf
+/// It first refuses the view flags that [`View::typed`] refuses: a flag
+/// that the leaf of `tool` at `path` does not accept, the check that
+/// `finish` and `stream` also run, so a command line that parse admits is
+/// never refused after the handler ran, and then two typed flags that
+/// cannot work together. `finish` and `stream` print the note for a flag
+/// that adds nothing to the JSON (ADR-0149). `path` names the deepest
+/// command that the caller typed, and `level` holds its matches. On a leaf
 /// with a document, it last refuses a `--fields` name that the row type of
 /// the document lacks, as [`unknown_field`] describes.
-///
-/// clap copies the value of a global flag to every command on the path, so
-/// the deepest command's matches hold a view flag that the caller typed
-/// before the command path too. The view flags' ids start with
-/// `crumbkit_`, so a tool's own argument never shares an id with one of
-/// them and is never refused.
 pub(super) fn refusal(
     level: &ArgMatches,
     path: &[&str],
     tool: &Tool,
 ) -> Result<View, Box<Refusal>> {
-    // `value_source` needs an id that the matches know, and the matches of
-    // a tool without the view flags know none of their ids, so the id is
-    // checked with `try_contains_id` first.
-    let typed = |id: &str| {
-        matches!(level.try_contains_id(id), Ok(true))
-            && level.value_source(id) == Some(ValueSource::CommandLine)
-    };
     let leaf = tool
         .get_help()
         .get_leaves()
         .iter()
         .find(|leaf| leaf.path() == path);
-    let json = typed(ViewFlags::JSON_ID);
-    let flags = leaf.and_then(|leaf| {
-        let printed = leaf.get_document().map(LeafDocument::printed);
-        view::typed_refusal(
-            printed.as_ref(),
-            |flag| leaf.unoffered(flag),
-            |flag: ViewFlag| typed(flag.id()),
-            json,
-        )
-    });
-    if let Some(refusal) = flags {
-        return Err(Box::new(refusal));
-    }
-    let view = View::try_from(ViewFlags::read(level)).map_err(Box::new)?;
+    let view = View::typed(level, leaf)?;
     if let Some(leaf) = leaf
         && let Some(refusal) = unknown_field(&view, leaf)
     {

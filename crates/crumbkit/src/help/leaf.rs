@@ -1,12 +1,15 @@
 //! Leaves, which give a command without subcommands examples in its help
 //! and let its `--help` describe each output column.
 
+use clap::ArgMatches;
 use clap::builder::StyledStr;
 use clap::builder::styling::Style;
 
 use super::view::{self, Unoffered, ViewFlag};
 use super::{Effects, write_line};
 use crate::pick::Choices;
+use crate::refusal::Refusal;
+use crate::view::View;
 use crate::{Call, Document, Row, Rows, Stream};
 
 mod children;
@@ -274,6 +277,37 @@ impl Leaf {
             None if self.no_result => Some(Unoffered::NoResult),
             None => None,
         }
+    }
+
+    /// Returns the first refusal of the view flags that the caller typed on
+    /// the leaf's command, or `None` when the command accepts them, as
+    /// [`view::typed_refusal`] decides with the leaf's document and
+    /// [`Leaf::unoffered`]. `typed` says whether the caller typed a flag,
+    /// and `json` whether the caller passed `--json`. `parse` refuses a
+    /// command line with it, so the two always agree.
+    pub(crate) fn view_refusal(
+        &self,
+        typed: impl Fn(ViewFlag) -> bool,
+        json: bool,
+    ) -> Option<Refusal> {
+        let printed = self.document.as_ref().map(LeafDocument::printed);
+        view::typed_refusal(printed.as_ref(), |flag| self.unoffered(flag), typed, json)
+    }
+
+    /// Returns the message of the refusal that `parse` gives for the view
+    /// flags that the caller typed on the leaf's command, or `None` when
+    /// `parse` accepts them. `matches` holds the matches of the leaf's
+    /// command, at the end of the path of subcommands. It reads the flags
+    /// as `parse` does, with [`View::typed`], so a tool that declares only
+    /// some of the view flags gets the same verdict as well. crumbkit-test's
+    /// `check_help` reads it, so that it judges an example's view flags by
+    /// the rules that `parse` uses.
+    #[doc(hidden)]
+    #[must_use]
+    pub fn view_refusal_message(&self, matches: &ArgMatches) -> Option<String> {
+        View::typed(matches, Some(self))
+            .err()
+            .map(|refusal| refusal.to_string())
     }
 
     /// Returns the document and row-type facts that [`Leaf::document`] or
