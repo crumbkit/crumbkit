@@ -625,3 +625,18 @@ fn the_exclude_program_help_that_every_adopting_tool_prints_names_no_tool() {
     assert!(help.contains("--exclude-program"), "{help}");
     assert_eq!(named_tool(&help), None, "{help}");
 }
+
+#[test]
+fn the_checked_in_full_schema_matches_the_usage_report_document_with_every_field() {
+    let generated = crumbkit::schemas::full_document_schema(super::SELF_USAGE);
+    let generated = serde_json::to_string_pretty(&generated).unwrap() + "\n";
+    let checked_in = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/schemas/full/self-usage-v1.json"
+    ));
+
+    assert_eq!(
+        checked_in, generated,
+        "schemas/full/self-usage-v1.json differs from the generated schema; replace the file with the generated schema"
+    );
+}

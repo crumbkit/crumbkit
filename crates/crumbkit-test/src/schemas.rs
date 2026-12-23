@@ -5,6 +5,7 @@ use std::path::Path;
 
 use clap::Command;
 use crumbkit::Tool;
+use serde::Serialize;
 use snapbox::Assert;
 use snapbox::assert::{Action, DEFAULT_ACTION_ENV};
 
@@ -30,8 +31,13 @@ mod tests;
 /// document's shape in review, where ADR-0007 decides whether the change
 /// needs a new version.
 ///
-/// `dir` holds only schema golden files, because the check counts every
-/// `.json` file in it that no document produces as stale. A relative `dir`,
+/// A document whose `Served::full_schema` is not `None` has a second golden
+/// file of the same name in the folder `full` inside `dir`, such as
+/// `full/shelf-books-list-v1.json`, which holds that schema (ADR-0281).
+///
+/// `dir` and its `full` folder hold only schema golden files, because the
+/// check counts every `.json` file in them that no document produces as
+/// stale. A relative `dir`,
 /// such as `tests/golden/schemas`, names a directory in the package that
 /// runs the test.
 ///
@@ -40,7 +46,8 @@ mod tests;
 /// it writes each missing file, rewrites each file whose content differs
 /// and deletes each stale file. It finds two leaves that declare one id
 /// with different schemas, naming both command lines, because
-/// `schemas show` serves only the schema of the first. It finds two ids
+/// `schemas show` serves only the schema of the first. It also finds two
+/// leaves whose schemas differ only in the full form. It finds two ids
 /// whose golden files have one name, such as `shelf/books-list/v1` and
 /// `shelf-books/list/v1`, which a component with dashes allows, naming
 /// both ids, and compares or writes only the first of the two. It finds a
@@ -48,11 +55,12 @@ mod tests;
 /// earlier file format, because `schemas show` serves only the first.
 /// Without `SNAPSHOTS=overwrite`, it also finds:
 ///
-/// - a document without a golden file;
+/// - a document without a golden file, or without the one in `full`;
 /// - a schema that differs from its golden file, with snapbox's report of
 ///   both texts;
-/// - a stale golden file: a `.json` file in `dir` that no document
-///   produces, such as the schema of a removed command's document.
+/// - a stale golden file: a `.json` file in `dir` or its `full` folder that
+///   no document produces, such as the schema of a removed command's
+///   document.
 ///
 /// ```no_run
 /// use clap::Command;
@@ -83,6 +91,10 @@ pub fn check_schema_goldens(command: &Command, tool: &Tool, dir: impl AsRef<Path
     check(command, tool, dir.as_ref(), &assert);
 }
 
+/// The folder inside the directory of the check that holds the golden files
+/// of the full forms.
+const FULL_DIR: &str = "full";
+
 /// Runs [`check_schema_goldens`] with `assert`, whose action decides
 /// whether the check compares or overwrites, so a test chooses the action
 /// without setting `SNAPSHOTS`.
@@ -92,6 +104,9 @@ fn check(command: &Command, tool: &Tool, dir: &Path, assert: &Assert) {
     find_conflicts(command, tool, &mut problems);
     // Each golden file name with the id of the document that has it.
     let mut names: Vec<(String, String)> = Vec::new();
+    // Each golden file name that the `full` folder holds.
+    let mut full_names: Vec<String> = Vec::new();
+    let full_dir = dir.join(FULL_DIR);
     for served in crumbkit::schemas::documents(command, tool) {
         let document = served.document();
         if document.component() == "crumbkit" {
@@ -118,20 +133,39 @@ fn check(command: &Command, tool: &Tool, dir: &Path, assert: &Assert) {
             }
             continue;
         }
-        // Serializing a `Schema`, which holds a `serde_json::Value`, cannot
-        // fail, and an empty text would show as a differing file.
-        let text = serde_json::to_string_pretty(&served.schema()).unwrap_or_default() + "\n";
+        let text = golden_text(&served.schema());
         compare(assert, &id, "schema", text, &dir.join(&name), &mut problems);
+        if let Some(full) = served.full_schema() {
+            let (text, file) = (golden_text(&full), full_dir.join(&name));
+            compare(assert, &id, "full schema", text, &file, &mut problems);
+            full_names.push(name.clone());
+        }
         names.push((name, id));
     }
     let names: Vec<String> = names.into_iter().map(|(name, _)| name).collect();
     remove_stale(dir, &names, "json", overwrite, "document", &mut problems);
+    remove_stale(
+        &full_dir,
+        &full_names,
+        "json",
+        overwrite,
+        "full schema",
+        &mut problems,
+    );
     tree::report("golden schema rules", &problems);
 }
 
+/// Returns the text of the golden file that holds `schema`.
+///
+/// Serializing a `Schema`, which holds a `serde_json::Value`, cannot fail,
+/// and an empty text would show as a differing file.
+fn golden_text(schema: &impl Serialize) -> String {
+    serde_json::to_string_pretty(schema).unwrap_or_default() + "\n"
+}
+
 /// Adds a problem to `problems` for each pair of leaves of `tool` that
-/// declare one document id with different schemas, naming both command
-/// lines below `command`.
+/// declare one document id with different schemas, or with schemas that
+/// differ only in the full form, naming both command lines below `command`.
 fn find_conflicts(command: &Command, tool: &Tool, problems: &mut Vec<String>) {
     let leaves: Vec<_> = tool
         .get_help()
@@ -142,12 +176,20 @@ fn find_conflicts(command: &Command, tool: &Tool, problems: &mut Vec<String>) {
         .collect();
     for (index, (first, first_document, id)) in leaves.iter().enumerate() {
         for (second, second_document, other) in &leaves[index + 1..] {
-            if id != other || first_document.document_schema() == second_document.document_schema()
-            {
+            if id != other {
                 continue;
             }
+            let differ = if first_document.document_schema() != second_document.document_schema() {
+                "different schemas"
+            } else if first_document.full_document_schema()
+                != second_document.full_document_schema()
+            {
+                "different schemas with `--json --full`"
+            } else {
+                continue;
+            };
             problems.push(format!(
-                "{id}: `{}` and `{}` print the document with different schemas, so one of them needs a document of its own",
+                "{id}: `{}` and `{}` print the document with {differ}, so one of them needs a document of its own",
                 command_line(command, first.path()),
                 command_line(command, second.path())
             ));

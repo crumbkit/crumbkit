@@ -9,7 +9,7 @@ repository.workspace = true
 readme = "README.md"
 keywords = ["cli", "clap", "usage", "log"]
 categories = ["command-line-interface"]
-include = ["src/**/*.rs", "schemas/*.json", "README.md", "LICENSE-APACHE", "LICENSE-MIT"]
+include = ["src/**/*.rs", "schemas/*.json", "schemas/full/*.json", "README.md", "LICENSE-APACHE", "LICENSE-MIT"]
 
 [dependencies]
 # crumbkit tells the log what each run did through its run observer

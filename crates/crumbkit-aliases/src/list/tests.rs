@@ -522,3 +522,11 @@ fn a_tool_with_two_aliases_files_names_each_on_its_own_line() {
         format!("Aliases file: {FILE}\nAliases file: /srv/shelf/aliases.toml\n")
     );
 }
+
+#[test]
+fn the_aliases_document_with_every_field_has_the_schema_of_the_compact_document() {
+    assert_eq!(
+        crumbkit::schemas::full_document_schema(ALIASES_LIST),
+        crumbkit::schemas::document_schema(ALIASES_LIST)
+    );
+}

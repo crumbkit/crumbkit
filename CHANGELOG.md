@@ -6,6 +6,26 @@ the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Breaking
+
+- crumbkit-test: `check_schema_goldens` fails after the upgrade when a row
+  has a field that is not a column, or a column that the row type leaves
+  out when it is empty. The failure names each missing file (ADR-0281).
+- crumbkit-test: To fix that failure, run `SNAPSHOTS=overwrite cargo test`
+  and commit the new files. They are in the `full` folder inside the tool's
+  schema golden directory, such as `tests/golden/schemas/full/`.
+- crumbkit-test: That upgrade changes no existing golden file and no
+  document that the tool's own commands print (ADR-0281).
+
+### Added
+
+- crumbkit: `schemas show --json --full` prints `full_schema`, the schema of
+  a command's `--json --full` output, which requires every field that the
+  output always holds. It is null when `schema` already describes that
+  output (ADR-0281).
+- crumbkit: `schemas::full_document_schema`, `Served::full_schema` and
+  `LeafDocument::full_document_schema` return that schema (ADR-0281).
+
 ## [0.6.16](https://github.com/crumbkit/crumbkit/compare/v0.6.15...v0.6.16) - 2026-12-23
 
 ### Breaking

@@ -138,3 +138,18 @@ fn with_log_weigh_reads_the_usage_log_that_log_names() {
         Path::new("copy.jsonl")
     );
 }
+
+#[test]
+fn the_checked_in_full_schema_matches_the_weigh_document_with_every_field() {
+    let generated = crumbkit::schemas::full_document_schema(WEIGH);
+    let generated = serde_json::to_string_pretty(&generated).unwrap() + "\n";
+    let checked_in = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/schemas/full/weigh-v1.json"
+    ));
+
+    assert_eq!(
+        checked_in, generated,
+        "schemas/full/weigh-v1.json differs from the generated schema; replace the file with the generated schema"
+    );
+}

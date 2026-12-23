@@ -1,7 +1,7 @@
 # ADR-0110. Schemas describe what the tool prints
 
 - Date: 2026-10-20
-- Status: accepted, amended by ADR-0113
+- Status: accepted, amended by ADR-0113 and ADR-0281
 - Supersedes: ADR-0007, which it amends
 
 ## Context

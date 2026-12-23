@@ -252,6 +252,6 @@ These are places where crumbkit offers nothing. They are candidates for
 An author does not choose these directly: `Rows`, `Shape`, `AsFailure`,
 `CallError`, `CallTarget`, `CallArg`, `RecoveryStep`, `ToolName`, `Printed`,
 `Silent`, `ViewFlag`, `Items`, `CommandRow`, `SchemaRow`, `SchemaShowRow`,
-`Served`, `schemas::documents`, `schemas::document_schema`, the
-`crumbkit::codes` constants, and the `#[doc(hidden)]` items `output_weight`,
-`path_totals` and `UnreadableGolden`.
+`Served`, `schemas::documents`, `schemas::document_schema`,
+`schemas::full_document_schema`, the `crumbkit::codes` constants, and the
+`#[doc(hidden)]` items `output_weight`, `path_totals` and `UnreadableGolden`.

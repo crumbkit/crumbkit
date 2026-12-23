@@ -2,7 +2,7 @@ use clap::Command;
 
 use super::shell::{Env, Shell};
 use super::{COMPLETION_CHECK, COMPLETION_INSTALL, COMPLETION_PRINT, print_in};
-use crate::schemas::document_schema;
+use crate::schemas::{document_schema, full_document_schema};
 
 fn shelf() -> Command {
     Command::new("shelf").subcommand(Command::new("books"))
@@ -75,4 +75,20 @@ fn the_checked_in_schemas_match_the_schemas_of_the_three_documents() {
             "schemas/{name} differs from the generated schema; replace the file with the generated schema"
         );
     }
+}
+
+#[test]
+fn the_three_documents_have_one_schema_with_and_without_every_field() {
+    assert_eq!(
+        full_document_schema(COMPLETION_INSTALL),
+        document_schema(COMPLETION_INSTALL)
+    );
+    assert_eq!(
+        full_document_schema(COMPLETION_CHECK),
+        document_schema(COMPLETION_CHECK)
+    );
+    assert_eq!(
+        full_document_schema(COMPLETION_PRINT),
+        document_schema(COMPLETION_PRINT)
+    );
 }

@@ -63,7 +63,7 @@ note = "Each failure of weigh, docs and tool-skill derives crumbkit's Failure in
 rule = "KIT-4"
 owners = ["crates/cargo-crumbkit/schemas"]
 checks = ["the checked-in schema tests in crates/cargo-crumbkit/src/weigh/tests.rs, src/docs/tests.rs, src/tool_skill/check/tests.rs and src/tool_skill/draft/tests.rs"]
-note = "The schema of each of cargo-crumbkit's four documents, weigh, docs, tool-skill-check and tool-skill-draft, is pinned in crates/cargo-crumbkit/schemas, and a unit test compares each file with the schema the code generates. check_schema_goldens skips every document in the crumbkit component, which all four use, so it would pin none of them. The skills documents are crumbkit-skills', which pins them in its own schemas folder."
+note = "The schema of each of cargo-crumbkit's four documents, weigh, docs, tool-skill-check and tool-skill-draft, is pinned in crates/cargo-crumbkit/schemas, with weigh's full schema in its full folder, and a unit test compares each file with the schema the code generates. check_schema_goldens skips every document in the crumbkit component, which all four use, so it would pin none of them. The skills documents are crumbkit-skills', which pins them in its own schemas folder."
 
 [[binding]]
 rule = "KIT-5"
