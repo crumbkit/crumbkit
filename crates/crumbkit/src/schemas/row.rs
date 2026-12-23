@@ -105,19 +105,23 @@ impl JsonSchema for SchemaRow {
 ///
 /// The text table prints the schema as one line of compact JSON, which a
 /// table at a terminal never cuts, and `--json` prints it as an object, which `jq '.data[0].schema'` extracts.
+/// `--json --full` adds `full_schema`, the schema of the document that
+/// `--json --full` of the document's own command prints (ADR-0281).
 #[derive(Clone, Debug, PartialEq)]
 pub struct SchemaShowRow {
     // The `JsonSchema` impl below describes each field.
     id: String,
     schema: Value,
+    full_schema: Option<Value>,
 }
 
 impl SchemaShowRow {
-    /// Returns the row of `served`, whose schema it builds.
+    /// Returns the row of `served`, whose schemas it builds.
     pub(super) fn new(served: &Served) -> Self {
         Self {
             id: served.id(),
             schema: served.schema().to_value(),
+            full_schema: served.full_schema().map(Schema::to_value),
         }
     }
 }
@@ -131,9 +135,10 @@ impl Row for SchemaShowRow {
 
 impl Serialize for SchemaShowRow {
     fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        let mut row = serializer.serialize_struct("SchemaShowRow", 2)?;
+        let mut row = serializer.serialize_struct("SchemaShowRow", 3)?;
         row.serialize_field("id", &self.id)?;
         row.serialize_field("schema", &self.schema)?;
+        row.serialize_field("full_schema", &self.full_schema)?;
         row.end()
     }
 }
@@ -160,8 +165,12 @@ impl JsonSchema for SchemaShowRow {
                     "description": "The document's 2020-12 JSON Schema.",
                     "type": ["object", "boolean"],
                 },
+                "full_schema": {
+                    "description": "The 2020-12 JSON Schema of the document that --json --full prints, which requires every field that the document always holds. It is null when schema already describes that document.",
+                    "type": ["object", "boolean", "null"],
+                },
             },
-            "required": ["id", "schema"],
+            "required": ["id", "schema", "full_schema"],
         })
     }
 }

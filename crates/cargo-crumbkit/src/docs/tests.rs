@@ -57,3 +57,11 @@ fn the_checked_in_schema_matches_the_docs_document_schema() {
         "schemas/docs-v1.json differs from the generated schema; replace the file with the generated schema"
     );
 }
+
+#[test]
+fn the_docs_document_with_every_field_has_the_schema_of_the_compact_document() {
+    assert_eq!(
+        crumbkit::schemas::full_document_schema(DOCS),
+        crumbkit::schemas::document_schema(DOCS)
+    );
+}

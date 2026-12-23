@@ -630,3 +630,11 @@ fn an_entry_whose_name_starts_with_a_dot_is_skipped() {
 
     assert_eq!(read_paths(skills), [skills.join("pr/SKILL.md")]);
 }
+
+#[test]
+fn the_skill_check_document_with_every_field_has_the_schema_of_the_compact_document() {
+    assert_eq!(
+        crumbkit::schemas::full_document_schema(TOOL_SKILL_CHECK),
+        crumbkit::schemas::document_schema(TOOL_SKILL_CHECK)
+    );
+}

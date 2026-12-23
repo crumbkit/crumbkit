@@ -15,6 +15,8 @@ use super::check;
 use crate::temp::TempDir;
 use crate::testing::panic_message;
 
+mod full;
+
 /// A row of the test tool.
 #[derive(Serialize, JsonSchema)]
 struct Book {

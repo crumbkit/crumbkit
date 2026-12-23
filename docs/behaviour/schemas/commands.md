@@ -84,6 +84,14 @@ the failure document's schema without its `schema` property. For a file
 format, `schemas show` serves the schema of the file's type with the id as
 its title.
 
+With `--json --full`, each row also holds `full_schema`, the
+[full schema](README.md#versions) of the document that the command prints
+with `--json --full`. A program that runs a command with those flags reads
+its types from this field. It is null when `schema` already describes that
+document, and always for the failure document and a file format.
+`--fields full_schema` selects it alone. The output with `--full` is about
+twice as long.
+
 `schemas show` takes 1 to 100 ids, as every `show` command does, and returns
 a `Batch`. An id that names no document adds a failure with the code
 `<tool>::schemas::not_found`. Its message names the tool by the command line
@@ -105,7 +113,7 @@ otherwise names `cargo crumbkit schemas show <ID>...`.
 crumbkit fixes the code `<tool>::schemas::not_found`, as it fixes the
 codes of [`commands list`](../help/commands-list.md).
 
-Why: ADR-0035, ADR-0016, ADR-0007, ADR-0076.
+Why: ADR-0035, ADR-0016, ADR-0007, ADR-0076, ADR-0281.
 
 ## Schema golden files
 
@@ -114,12 +122,14 @@ crumbkit-test's
 compares the schema of each document that `schemas show` serves with a golden
 file named after its id, such as `shelf-books-list-v1.json`, so a change to a
 document's shape shows in review, where the [version rule](README.md#versions)
-decides whether it needs a new id.
+decides whether it needs a new id. A document with a full schema has a
+second golden file of the same name in the `full` folder of that directory.
 
 - It skips the documents of the component `crumbkit`, whose schemas
   crumbkit's own tests pin.
 - It fails on two leaves that declare one id with different schemas, because
-  `schemas show` serves only the first.
+  `schemas show` serves only the first. Schemas that differ only in the full
+  schema count as different.
 - It fails on two ids whose golden files have one name, such as
   `shelf/books-list/v1` and `shelf-books/list/v1`, which a component with
   dashes allows, so the tool renames one of the ids.

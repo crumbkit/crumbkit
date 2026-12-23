@@ -66,6 +66,39 @@ pub fn document_schema<T: Rows>(document: Document<T>) -> Schema {
     envelope::<T>(document.untyped())
 }
 
+/// Returns the 2020-12 JSON Schema of the document that
+/// [`finish`](crate::finish) prints for `document` with `--json --full`.
+///
+/// It is the schema of [`document_schema`] with the row as its type
+/// declares it (ADR-0281). The row requires every field that the type
+/// always serialises, also a field outside [`Row::COLUMNS`]. A column that
+/// the type skips when it is empty is optional and gains no null, and a
+/// variant of an enum row gains no property for a column that it lacks.
+/// The `title` and the `schema` constant hold the same id, because the
+/// printed document carries that id with and without `--full`. The compact
+/// document of `--json` need not match this schema.
+///
+/// It equals [`document_schema`] when `--json` prints every field, and
+/// when every field of the row type is a column that it always serialises.
+///
+/// ```
+/// # #[derive(serde::Serialize, schemars::JsonSchema)]
+/// # struct Book { id: u32, isbn: String }
+/// # impl crumbkit::Row for Book { const COLUMNS: &'static [&'static str] = &["id"]; }
+/// use crumbkit::{Document, Listing};
+///
+/// const BOOKS_LIST: Document<Listing<Book>> =
+///     Document::new("shelf", "books-list", 1, "One page of the books.");
+///
+/// let full = crumbkit::schemas::full_document_schema(BOOKS_LIST);
+/// let required = &full.get("$defs").unwrap()["Book"]["required"];
+/// assert_eq!(required, &serde_json::json!(["id", "isbn"]));
+/// ```
+#[must_use]
+pub fn full_document_schema<T: Rows>(document: Document<T>) -> Schema {
+    uncut::<T>(document.untyped())
+}
+
 /// Returns the 2020-12 JSON Schema of one line of the stream that
 /// [`stream`](crate::stream) prints for `document` with `--json`.
 ///
@@ -83,13 +116,35 @@ pub(crate) fn stream_schema<R: Row>(document: Document<crate::Stream<R>>) -> Sch
 }
 
 /// Returns the schema that [`document_schema`] describes for the document
-/// `document` of the result type `T`. A help leaf keeps a pointer to it,
-/// because the leaf holds its document without the result type.
+/// `document` of the result type `T`: the schema of [`uncut`] with its row
+/// cut to the columns. A help leaf keeps a pointer to it, because the leaf
+/// holds its document without the result type.
+pub(crate) fn envelope<T: Rows>(document: Document<()>) -> Schema {
+    let mut schema = uncut::<T>(document);
+    // Without `--full`, the JSON of a document with the envelope holds only
+    // the row's columns and its children field, unless it is a headed
+    // batch, a prose result or bytes, or its row type prints whole
+    // (ADR-0110, ADR-0120).
+    let by_columns = document.get_envelope().wraps()
+        && !document.is_headed()
+        && !T::Row::WHOLE
+        && !matches!(T::SHAPE, Shape::Prose | Shape::Bytes);
+    if by_columns {
+        let mut columns = T::Row::COLUMNS.to_vec();
+        columns.extend(T::Row::CHILDREN.map(crate::Children::get_field));
+        super::columns::require_columns(&mut schema, T::SHAPE != Shape::Row, &columns);
+    }
+    schema
+}
+
+/// Returns the schema that [`full_document_schema`] describes for the
+/// document `document` of the result type `T`, with the row as its type
+/// declares it. A help leaf keeps a pointer to it beside [`envelope`].
 ///
 /// A document without crumbkit's envelope has the schema of its `data` at
 /// the top, with the document's `title` and `description`, because
 /// `finish` prints the result alone (ADR-0007).
-pub(crate) fn envelope<T: Rows>(document: Document<()>) -> Schema {
+pub(crate) fn uncut<T: Rows>(document: Document<()>) -> Schema {
     let settings = super::settings();
     let meta_schema = settings.meta_schema.clone();
     let mut generator = settings.into_generator();
@@ -170,19 +225,7 @@ pub(crate) fn envelope<T: Rows>(document: Document<()>) -> Schema {
         "properties": properties,
         "required": required,
     });
-    let mut schema = top(document, body, meta_schema.as_deref(), &mut generator);
-    // Without `--full`, the JSON of a document with the envelope holds only
-    // the row's columns and its children field, unless it is a headed
-    // batch, a prose result or bytes, or its row type prints whole
-    // (ADR-0110, ADR-0120).
-    let by_columns =
-        !document.is_headed() && !T::Row::WHOLE && !matches!(T::SHAPE, Shape::Prose | Shape::Bytes);
-    if by_columns {
-        let mut columns = T::Row::COLUMNS.to_vec();
-        columns.extend(T::Row::CHILDREN.map(crate::Children::get_field));
-        super::columns::require_columns(&mut schema, T::SHAPE != Shape::Row, &columns);
-    }
-    schema
+    top(document, body, meta_schema.as_deref(), &mut generator)
 }
 
 /// Returns the schema of `cut`, which a listing's or a list's document holds

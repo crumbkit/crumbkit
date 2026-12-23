@@ -271,3 +271,18 @@ fn self_runs_list_takes_a_repeatable_context_flag() {
     assert_eq!(tool.args.context.labels, ["member", "project", "x"]);
     assert!(Cli::try_parse_from(["tool", "--context", "has space"]).is_err());
 }
+
+#[test]
+fn the_checked_in_full_schema_matches_the_runs_document_with_every_field() {
+    let generated = crumbkit::schemas::full_document_schema(super::SELF_RUNS_LIST);
+    let generated = serde_json::to_string_pretty(&generated).unwrap() + "\n";
+    let checked_in = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/schemas/full/self-runs-list-v1.json"
+    ));
+
+    assert_eq!(
+        checked_in, generated,
+        "schemas/full/self-runs-list-v1.json differs from the generated schema; replace the file with the generated schema"
+    );
+}

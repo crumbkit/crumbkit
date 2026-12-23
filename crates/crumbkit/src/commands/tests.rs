@@ -570,3 +570,18 @@ fn the_schema_describes_path_with_the_text_of_its_help() {
         path.get_help().unwrap().to_string()
     );
 }
+
+#[test]
+fn the_checked_in_full_schema_matches_the_commands_document_with_every_field() {
+    let generated = crate::schemas::full_document_schema(COMMANDS_LIST);
+    let generated = serde_json::to_string_pretty(&generated).unwrap() + "\n";
+    let checked_in = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/schemas/full/commands-list-v1.json"
+    ));
+
+    assert_eq!(
+        checked_in, generated,
+        "schemas/full/commands-list-v1.json differs from the generated schema; replace the file with the generated schema"
+    );
+}

@@ -561,3 +561,18 @@ fn a_plain_install_finishes_the_copy_that_an_interrupted_install_left() {
     assert_eq!(installed(&agents), WITH_FILES.installed());
     assert_eq!(read(&agents, "report.json"), "{}\n");
 }
+
+#[test]
+fn the_checked_in_full_schema_matches_the_install_document_with_every_field() {
+    let generated = crumbkit::schemas::full_document_schema(SKILLS_INSTALL);
+    let generated = serde_json::to_string_pretty(&generated).unwrap() + "\n";
+    let checked_in = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/schemas/full/skills-install-v1.json"
+    ));
+
+    assert_eq!(
+        checked_in, generated,
+        "schemas/full/skills-install-v1.json differs from the generated schema; replace the file with the generated schema"
+    );
+}
