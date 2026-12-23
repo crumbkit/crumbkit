@@ -19,6 +19,7 @@ use crate::runs::{Dir, Location};
 use crate::tree;
 
 mod chain;
+mod prose;
 mod runtime;
 pub(crate) mod unprovoked;
 mod words;
@@ -407,6 +408,16 @@ impl<'a> Recoveries<'a> {
 ///   `Recovery::None` with a reason, unless an opt-out from
 ///   [`Rule::NextStep`] covers the command that failed. A failure from a
 ///   run that writes a `warning: <tool> left out` line is not also reported here;
+/// - a failure with one of the tool's declared codes whose `hint` text,
+///   `after` repair or `none` reason, in its recovery or an alternative,
+///   writes the tool's name and then the name or an alias of a visible
+///   subcommand of its root, such as "give an id that `shelf books list`
+///   prints", unless an opt-out from [`Rule::ProseCommand`] covers the
+///   command that failed. The tool's name has the words of its help root,
+///   such as `cargo crumbkit`. Backticks, quotes and punctuation around a
+///   word do not count, so "run shelf again" is no finding. A typed step,
+///   `Recovery::Run(Call)` or `Recovery::after(repair, Then::Run(call))`,
+///   lets an agent run the command and the check test it;
 /// - a placeholder that a field of the failure fills, which the report
 ///   also shows under the step, unless an opt-out from
 ///   [`Rule::FieldValue`] covers the command whose failure printed the
@@ -433,8 +444,8 @@ impl<'a> Recoveries<'a> {
 /// - a golden file that differs, or is missing without
 ///   `SNAPSHOTS=overwrite`;
 /// - an opt-out from [`Rule::Recoveries`], [`Rule::SameCode`],
-///   [`Rule::FieldValue`] or [`Rule::NextStep`] that names no command or
-///   excuses no problem.
+///   [`Rule::FieldValue`], [`Rule::NextStep`] or [`Rule::ProseCommand`]
+///   that names no command or excuses no problem.
 ///
 /// An opt-out from [`Rule::Recoveries`] skips each start below its command.
 ///
@@ -493,6 +504,7 @@ fn check(command: &Command, tool: &Tool, recoveries: &Recoveries<'_>, dir: &str,
         Rule::SameCode,
         Rule::FieldValue,
         Rule::NextStep,
+        Rule::ProseCommand,
     ];
     let allowances = Allowances::new(recoveries.examples.opt_outs(), &rules);
     let mut walk = chain::Walk {
@@ -510,6 +522,7 @@ fn check(command: &Command, tool: &Tool, recoveries: &Recoveries<'_>, dir: &str,
         skipped: 0,
         reader,
         tool,
+        invocation: prose::Invocation::new(command, tool.get_help().get_root()),
         stopped: None,
     };
     for start in recoveries.starts {

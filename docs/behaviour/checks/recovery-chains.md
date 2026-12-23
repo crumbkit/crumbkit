@@ -48,6 +48,15 @@ reason counts as no next step. An opt-out from `Rule::NextStep`, id
 `recoveries/next-step`, that names the failing command declares the
 exception that the [failure model](../failures/README.md) allows.
 
+A failure with a declared code fails the check when a hint, the repair of an
+`after` step or a `none` reason writes the tool's name and then a visible
+subcommand or its alias, such as "run `shelf books list`", because nothing
+tests a command written as text. Backticks, quotes
+and punctuation around a word do not count, so "run shelf again" passes.
+`Recovery::Run(Call)` or `Recovery::after(repair, Then::Run(call))` replaces
+the text, or an opt-out from `Rule::ProseCommand`, id
+`recoveries/prose-command`, names the failing command.
+
 A failure from a run that writes crumbkit's warning about a recovery that
 does not render is not reported again as a dead end. A code that the tool
 does not declare and crumbkit does not own ends its chain, and the report
@@ -58,14 +67,10 @@ these codes, so the check follows a code in the tool's component that the
 tool does not declare only when it is one of these codes spelled with the
 tool's name. Any other undeclared code in the tool's component fails the
 check, such as `shelf::books::lost` beside `shelf::books::not_found`, or
-`shelf::cache::stale` and `shelf::cli::bogus`. A test of crumbkit-test
-compares its list of the add-on crates' codes with the codes that
-crumbkit-child declares.
+`shelf::cache::stale` and `shelf::cli::bogus`.
 
-The check finds the component of a printed code from the text before a code's
-area. For each component of a declared code, it takes the component followed by
-`::`, such as `shelf::`. A printed code that begins with that text, and has more
-text after it, is in that component.
+A printed code is in a declared code's component when it begins with that
+component and `::`, such as `shelf::`, and has more text after it.
 
 Every declared code is provoked by a chain or listed in `Unprovoked`; see
 [Code coverage](coverage/README.md).
@@ -75,7 +80,7 @@ Why: ADR-0053, ADR-0001, ADR-0079, ADR-0177.
 ## Runs of a chain
 
 The runs of one chain share fresh XDG directories, so a step sees what the
-earlier runs wrote, such as a confirmation that a remove needs. Each start
+earlier runs wrote. Each start
 and step runs in the working directory, standard input and XDG fixture that
 [End-to-end checks](end-to-end.md#isolation-of-each-run) describes.
 
@@ -94,8 +99,6 @@ value of three sources:
 1. the chain's own `Failing::values`;
 2. a field of the failure that offers the step;
 3. the shared `Recoveries::values`.
-
-Each chain can therefore fill `<path>` with the path its own failure named.
 
 - A table value matches the placeholder's name exactly, case included,
   because a tool may write its placeholders in either case.
@@ -143,8 +146,7 @@ Why: ADR-0053, ADR-0046.
 The check reads a step's words with its own `split`, which reads single and
 double quotes as a POSIX shell does and refuses a `$` or a backtick between
 double quotes. A tool therefore need not re-quote its hints with
-`help::quote`. `split` is private to crumbkit-test, because only the check
-reads a recovery's words, and crumbkit offers only `help::quote`.
+`help::quote`.
 
 Why: ADR-0053.
 
