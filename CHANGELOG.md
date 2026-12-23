@@ -6,6 +6,8 @@ the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.7.1](https://github.com/crumbkit/crumbkit/compare/v0.7.0...v0.7.1) - 2026-12-23
+
 ## [0.7.0](https://github.com/crumbkit/crumbkit/compare/v0.6.19...v0.7.0) - 2026-12-23
 
 ### Breaking
