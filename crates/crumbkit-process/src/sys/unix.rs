@@ -42,6 +42,10 @@ const EMPTY_CHECK: Duration = Duration::from_millis(1);
 /// before the next one.
 pub(crate) const GRACEFUL: bool = true;
 
+/// A reader on Unix sweeps its pipe at the drain deadline, because `ready`
+/// with no wait tells whether a read would wait.
+pub(crate) const SWEEPS: bool = true;
+
 /// A started child, the id that names it and the group that it leads, and
 /// its scope.
 #[derive(Debug)]

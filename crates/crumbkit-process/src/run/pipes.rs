@@ -26,6 +26,18 @@ const CHECK: Duration = Duration::from_millis(100);
 /// The size of each read from a pipe.
 const CHUNK: usize = 8 * 1024;
 
+/// The most that a reader takes from its pipe, without waiting, once the
+/// drain deadline has passed.
+///
+/// RUST-10: the sweep keeps the end of the output of a child whose last
+/// writes sat in the pipe while a copy function blocked the reader past the
+/// deadline. A pipe holds 64 KiB by default, so the cap covers every byte
+/// of such a pipe. A pipe that a process raised above 1 MiB, with `fcntl`
+/// on Linux, is not swept in full and loses the rest; a larger cap fixes
+/// that. The cap also bounds what a process outside the group that never
+/// stops writing can add to the run.
+const SWEEP: usize = 1024 * 1024;
+
 /// The time at which the run's readers and writer stop waiting on their
 /// pipes, which the run sets once it has reaped the child.
 #[derive(Debug, Default)]
@@ -75,7 +87,11 @@ pub(super) struct Kept {
 /// Reads `pipe` until it ends or the waits of `ends` end, keeps its bytes
 /// with `keeper`, and calls `over` when the keeper asks to stop the child.
 /// It keeps reading after that, so the child never waits on a full pipe
-/// while it is stopped.
+/// while it is stopped. When the waits end before the pipe does, the reader
+/// on Unix then takes what the pipe already holds, without waiting, up to
+/// [`SWEEP`] bytes, and treats those bytes as it treats every other read.
+/// On Windows it stops at once, because a read there waits until the pipe
+/// holds bytes or closes.
 ///
 /// The chunk buffer that each read fills is cleared after the keeper and
 /// the copy function have seen its bytes, and again when the reader ends,
@@ -108,36 +124,100 @@ fn read_through<P>(
 where
     P: Read + Pipe,
 {
-    let mut first = None;
-    let mut copy = copy;
-    let mut panicked = false;
+    let mut taker = Taker {
+        keeper: &mut keeper,
+        copy,
+        over,
+        first: None,
+        panicked: false,
+    };
+    let mut open = true;
     while ends.ready(&pipe, false)? {
-        let read = match pipe.read(chunk) {
-            Ok(0) => break,
-            Ok(read) => read,
-            Err(error) if error.kind() == io::ErrorKind::Interrupted => continue,
-            Err(error) => return Err(error),
-        };
-        first.get_or_insert_with(Instant::now);
-        if let Some(out) = copy
-            && catch_unwind(AssertUnwindSafe(|| out.send(&chunk[..read]))).is_err()
-        {
-            copy = None;
-            panicked = true;
-        }
-        let stop = keeper.add(&chunk[..read]);
-        chunk[..read].zeroize();
-        if stop {
-            over();
+        match read_once(&mut pipe, chunk)? {
+            Some(0) => {
+                open = false;
+                break;
+            }
+            Some(read) => taker.take(&mut chunk[..read]),
+            None => {}
         }
     }
-    if panicked {
+    if open && sys::SWEEPS {
+        sweep(&mut pipe, chunk, &mut taker)?;
+    }
+    if taker.panicked {
         return Err(io::Error::other("the copy function panicked"));
     }
+    let first = taker.first;
     Ok(Kept {
         captured: keeper.finish(),
         first,
     })
+}
+
+/// Takes what `pipe` already holds, without waiting, until it ends, holds
+/// nothing, or [`SWEEP`] bytes have been taken.
+fn sweep<P>(
+    pipe: &mut P,
+    chunk: &mut [u8; CHUNK],
+    taker: &mut Taker<'_, impl Fn()>,
+) -> io::Result<()>
+where
+    P: Read + Pipe,
+{
+    let mut left = SWEEP;
+    while left > 0 && sys::ready(&*pipe, false, Duration::ZERO)? {
+        let want = left.min(CHUNK);
+        match read_once(pipe, &mut chunk[..want])? {
+            Some(0) => break,
+            Some(read) => {
+                left -= read;
+                taker.take(&mut chunk[..read]);
+            }
+            None => {}
+        }
+    }
+    Ok(())
+}
+
+/// Reads once from `pipe` into `chunk`, and returns the count of bytes
+/// read, or `None` when a signal interrupted the read.
+fn read_once(pipe: &mut impl Read, chunk: &mut [u8]) -> io::Result<Option<usize>> {
+    match pipe.read(chunk) {
+        Ok(read) => Ok(Some(read)),
+        Err(error) if error.kind() == io::ErrorKind::Interrupted => Ok(None),
+        Err(error) => Err(error),
+    }
+}
+
+/// What a reader does with each chunk that it reads: it notes when the
+/// first byte arrived, gives the chunk to the copy function until that
+/// panics, keeps it with the keeper, clears it, and calls `over` when the
+/// keeper asks to stop the child.
+struct Taker<'a, F> {
+    keeper: &'a mut Keeper,
+    copy: Option<&'a OutputCopy>,
+    over: F,
+    first: Option<Instant>,
+    panicked: bool,
+}
+
+impl<F: Fn()> Taker<'_, F> {
+    /// Takes `bytes`, which a read has just filled, and clears them.
+    fn take(&mut self, bytes: &mut [u8]) {
+        self.first.get_or_insert_with(Instant::now);
+        if let Some(out) = self.copy
+            && catch_unwind(AssertUnwindSafe(|| out.send(bytes))).is_err()
+        {
+            self.copy = None;
+            self.panicked = true;
+        }
+        let stop = self.keeper.add(bytes);
+        bytes.zeroize();
+        if stop {
+            (self.over)();
+        }
+    }
 }
 
 /// Writes `bytes` to `pipe` and closes it. It stops early, without a

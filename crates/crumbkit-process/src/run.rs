@@ -33,7 +33,9 @@ pub use self::spawn::{Spawn, Spawned};
 
 /// How long a run keeps reading the child's pipes after it reaps the
 /// child. A descendant outside the child's scope that holds a pipe open
-/// holds the run no longer than this.
+/// holds the run no longer than this. On Unix each reader then takes what
+/// its pipe already holds, without waiting, up to 1 MiB, so a copy function
+/// that blocked past this grace still sees the end of the output.
 pub const DRAIN_GRACE: Duration = Duration::from_secs(1);
 
 /// How long after the child exits a run on Unix waits for the child's group
@@ -320,8 +322,9 @@ impl RunOptions {
 /// [`Escalation`]. Once the child has exited, the run kills what is left of
 /// its group, reaps it, waits on Unix until the group is empty for at most
 /// [`REAP_GRACE`] after the exit, and reads its pipes for at most
-/// [`DRAIN_GRACE`] more. A run whose deadline passes after the child exited gives the
-/// child's own exit.
+/// [`DRAIN_GRACE`] more. On Unix each reader then takes what its pipe
+/// already holds, without waiting, up to 1 MiB. A run whose deadline passes
+/// after the child exited gives the child's own exit.
 ///
 /// On Unix, for a child that the tool may signal, a run takes at most the
 /// time to its deadline, plus the graces of its escalation, plus
