@@ -389,11 +389,13 @@ dependencies = [
  "crumbkit-durable",
  "crumbkit-markdown",
  "jsonschema",
+ "proc-macro2",
  "proptest",
  "schemars",
  "serde",
  "serde_json",
  "snapbox",
+ "syn 3.0.10",
 ]
 
 [[package]]

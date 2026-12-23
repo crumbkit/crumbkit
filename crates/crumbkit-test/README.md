@@ -89,11 +89,11 @@ These checks read the tool record, failure codes or crumbkit's output:
   printed in a tool's own shape.
 - JSON documents: [`check_schema_goldens`], [`check_document_ids`] and
   [`check_mounts`].
-- Printed command lines: [`check_shell_words`] reads them back through
-  four shells.
-- Opt-outs: [`check_opt_outs`] pins the opt-outs and budgets that a tool
-  passes to the other checks, with their reasons and costs, in golden
-  files.
+- Printed command lines: [`check_shell_words`].
+- Opt-outs: [`check_opt_outs`] pins a tool's opt-outs and budgets, with
+  their reasons and costs, in golden files.
+- Child processes: [`check_process_starts`] reads the package's source
+  (KIT-9).
 - Readers of another tool's documents: the off-by-default `contracts`
   feature checks a reader's fixtures against the producer's pinned schemas
   and probes the reader for absent or null fields read as zero.
@@ -142,6 +142,7 @@ option.
 [`Recoveries`]: src/recoveries.rs
 [`check_twin`]: src/twins.rs
 [`check_twins`]: src/twins.rs
+[`check_process_starts`]: src/process_starts.rs
 [`Twins`]: src/twins.rs
 [`RuntimeFailing`]: src/recoveries/runtime.rs
 [`check_schema_goldens`]: src/schemas.rs

@@ -256,7 +256,7 @@ pub(crate) fn stopped(timeout: Duration) -> String {
 /// problem, so the check does not wait for that process to end.
 #[expect(
     clippy::disallowed_methods,
-    reason = "crumbkit-test's run helper starts the binary under test with the caller's timeout and kills it when that ends; it reads the whole output, because a test compares it whole"
+    reason = "own limit: crumbkit-test's run helper kills the binary under test when the caller's timeout ends; it reads the whole output until then, because a test compares it whole (KIT-9)"
 )]
 pub(crate) fn run(
     binary: &str,
@@ -338,7 +338,7 @@ trait Reap {
 
 #[expect(
     clippy::disallowed_types,
-    reason = "the run helper's wait polls, kills and reaps the child itself, under the caller's timeout"
+    reason = "own limit: the run helper's wait polls, kills and reaps the child itself, under the caller's timeout (KIT-9)"
 )]
 impl Reap for Child {
     fn try_wait(&mut self) -> io::Result<Option<ExitStatus>> {

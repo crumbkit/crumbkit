@@ -42,6 +42,7 @@
 //! [`Recoveries`]: crate::Recoveries
 //! [`check_twin`]: crate::check_twin
 //! [`check_twins`]: crate::check_twins
+//! [`check_process_starts`]: crate::check_process_starts
 //! [`check_shell_words`]: crate::check_shell_words
 //! [`Twins`]: crate::Twins
 //! [ADR-0025]: https://github.com/crumbkit/crumbkit/blob/main/docs/decisions/api/help/checks/0025-help-checks.md
@@ -72,6 +73,7 @@ mod names;
 mod opt_outs;
 mod output_budget;
 mod pages;
+mod process_starts;
 mod recoveries;
 mod reference;
 mod runs;
@@ -109,6 +111,7 @@ pub use crate::names::check_names;
 pub use crate::opt_outs::check_opt_outs;
 pub use crate::output_budget::check_output_budget;
 pub use crate::pages::Pages;
+pub use crate::process_starts::check_process_starts;
 pub use crate::recoveries::{
     Failing, Recoveries, RuntimeFailing, RuntimePlace, Unprovoked, check_recoveries,
 };

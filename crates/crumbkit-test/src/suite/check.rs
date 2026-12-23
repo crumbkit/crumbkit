@@ -98,4 +98,7 @@ checks! { $
     Recoveries => every_recovery_leads_to_a_command_that_runs,
     /// [`check_twins`](crate::check_twins).
     Twins => every_declared_code_has_a_twin_that_the_tool_accepts,
+    /// [`check_process_starts`](crate::check_process_starts), on the package
+    /// where cargo runs the test.
+    ProcessStarts => every_child_process_has_a_limit_or_says_why_it_has_none,
 }
