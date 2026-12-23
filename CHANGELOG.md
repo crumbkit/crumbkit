@@ -6,6 +6,8 @@ the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.6.17](https://github.com/crumbkit/crumbkit/compare/v0.6.16...v0.6.17) - 2026-12-23
+
 ### Breaking
 
 - crumbkit-test: `check_schema_goldens` fails after the upgrade when a row
@@ -32,6 +34,9 @@ the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   rule, so it fails `--fields` without `--json` on a headed document, and
   two flags that cannot work together, such as `--fields` with `--long`.
   Both used to pass.
+- crumbkit-process: On Unix, a copy function that blocks past the drain
+  grace no longer loses the end of the output. At the drain deadline each
+  reader takes what its pipe already holds, without waiting, up to 1 MiB.
 
 ## [0.6.16](https://github.com/crumbkit/crumbkit/compare/v0.6.15...v0.6.16) - 2026-12-23
 

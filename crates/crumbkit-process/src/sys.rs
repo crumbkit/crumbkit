@@ -9,7 +9,8 @@
 //! - `Waiter` blocks until the child exits, from a thread of its own, and
 //!   leaves the child unreaped.
 //! - `GRACEFUL` tells whether a stop can send a signal and wait before it
-//!   kills.
+//!   kills, and `SWEEPS` whether a reader can take what its pipe holds
+//!   without waiting once the drain deadline has passed.
 //! - On Unix, `signal_scope` and `has_exited` serve the `forward` feature,
 //!   which signals and checks a listed child by its id.
 //! - `status_of` maps an exit status to a [`Status`](crate::Status).
@@ -23,8 +24,8 @@ mod unix;
 mod windows;
 
 #[cfg(unix)]
-pub(crate) use self::unix::{Child, GRACEFUL, Pipe, Waiter, ready, status_of, unblock};
+pub(crate) use self::unix::{Child, GRACEFUL, Pipe, SWEEPS, Waiter, ready, status_of, unblock};
 #[cfg(all(unix, feature = "forward"))]
 pub(crate) use self::unix::{has_exited, signal_scope};
 #[cfg(windows)]
-pub(crate) use self::windows::{Child, GRACEFUL, Pipe, Waiter, ready, status_of, unblock};
+pub(crate) use self::windows::{Child, GRACEFUL, Pipe, SWEEPS, Waiter, ready, status_of, unblock};
