@@ -20,9 +20,11 @@ the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - A binary that cannot keep the log records an `[[exception]]` for KIT-8,
   with its reason, in the repository's adoption map.
 - crumbkit-test: `check_schema_goldens` fails after the upgrade when a row
-  has a field outside its columns or a skipped column. It names each missing
-  file, `SNAPSHOTS=overwrite` writes it under `full/`, and the tool commits
-  it (ADR-0281).
+  has a field that is not a column, or a column that the row type leaves
+  out when it is empty. The failure names each missing file (ADR-0281).
+- crumbkit-test: To fix that failure, run `SNAPSHOTS=overwrite cargo test`
+  and commit the new files. They are in the `full` folder inside the tool's
+  schema golden directory, such as `tests/golden/schemas/full/`.
 - crumbkit-test: That upgrade changes no existing golden file and no
   document that the tool's own commands print (ADR-0281).
 
