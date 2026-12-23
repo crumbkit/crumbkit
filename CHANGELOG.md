@@ -15,6 +15,10 @@ the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - crumbkit-test: The failure names the file and line, and the repair is one
   line. The `crumbkit` profile gains the rule as KIT-9, and
   docs/behaviour/checks/process-starts says what the check cannot see.
+- crumbkit-test: `check_recoveries` fails a failure with a declared code
+  whose hint, `after` repair or `none` reason writes the tool's own command,
+  such as "run `shelf books list`". A typed `Recovery::Run` replaces it, or
+  an opt-out from `recoveries/prose-command`.
 
 ## [0.6.19](https://github.com/crumbkit/crumbkit/compare/v0.6.18...v0.6.19) - 2026-12-23
 
