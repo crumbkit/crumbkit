@@ -418,6 +418,7 @@ pub(crate) enum BooksError {
         code = UNREADABLE_IDS_FILE,
         hint = "pass --from a file that exists and that shelf can read",
         alternative = Recovery::Run(show_call()),
+        field(file = name.as_str()),
     )]
     UnreadableIdsFile {
         /// The path of the file as the caller gave it.
@@ -431,6 +432,7 @@ pub(crate) enum BooksError {
         code = BAD_IDS_FILE,
         recovery = Recovery::after("make each line of the ids file one book id", Then::Retry),
         alternative = Recovery::Run(show_call()),
+        field(file = file.name()),
         diagnostic,
     )]
     BadIdsFile {
@@ -448,6 +450,7 @@ pub(crate) enum BooksError {
         code = TOO_MANY_IDS,
         hint = "the ids file holds at most {MOST_IDS} ids, as the command line does",
         alternative = Recovery::Run(show_call()),
+        field(file = file.name()),
         diagnostic,
     )]
     TooManyIds {
@@ -462,6 +465,7 @@ pub(crate) enum BooksError {
         code = EMPTY_IDS_FILE,
         hint = "the ids file needs at least one book id",
         alternative = Recovery::Run(show_call()),
+        field(file = name.as_str()),
     )]
     EmptyIdsFile {
         /// The path of the file as the caller gave it.
@@ -473,6 +477,7 @@ pub(crate) enum BooksError {
         code = REMOVED_FILE,
         hint = "make {name} a readable file that holds one book id per line",
         alternative = Recovery::program(RM, [name.as_str()]),
+        field(file = name.as_str()),
     )]
     RemovedFile {
         /// The path of the file.

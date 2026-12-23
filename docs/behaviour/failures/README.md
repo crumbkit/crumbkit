@@ -201,7 +201,7 @@ recovery. `check_recoveries` does not follow the recovery of a code from a
 component that no declared code has, such as a plugin's, and counts such codes
 in its report. It reports a code from a declared component that is not declared.
 It finds a printed code's component from the text before the area, as [recovery
-chains](../checks/recovery-chains.md) describes. A run-time code cannot be
+chains](../checks/recovery-chains/README.md) describes. A run-time code cannot be
 listed by an [exit](exit-codes.md), so its failure exits with 1 unless its
 segments equal those of a listed code.
 

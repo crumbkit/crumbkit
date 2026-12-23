@@ -13,7 +13,7 @@ use crate::runs;
 
 /// The failure that one run printed, as crumbkit-test reads it back from
 /// the run's output: the code, the steps, the recovery first and then each
-/// alternative, and the fields.
+/// alternative, the fields and the message.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ReadFailure {
     /// The code as the run printed it, such as `shelf::books::not_found`.
@@ -22,6 +22,8 @@ pub struct ReadFailure {
     steps: Vec<RecoveryStep>,
     /// Each field of the failure as a name and its value.
     fields: Vec<(String, FieldValue<'static>)>,
+    /// The message for people, or `None` when the reader passed none.
+    message: Option<String>,
 }
 
 impl ReadFailure {
@@ -33,6 +35,7 @@ impl ReadFailure {
             code,
             steps,
             fields: Vec::new(),
+            message: None,
         }
     }
 
@@ -49,6 +52,24 @@ impl ReadFailure {
     pub fn with_fields(mut self, fields: Vec<(String, FieldValue<'static>)>) -> Self {
         self.fields = fields;
         self
+    }
+
+    /// Returns the failure with `message`, the text for people that the
+    /// run printed, such as `the catalogue has no book 7`.
+    /// [`check_recoveries`](crate::check_recoveries) looks in it for a value
+    /// that the caller gave, or a path, that no field carries, and fails a
+    /// failure with one of the tool's declared codes that has no message.
+    /// A failure has no message until this method gives it one.
+    #[must_use]
+    pub fn with_message(mut self, message: impl Into<String>) -> Self {
+        self.message = Some(message.into());
+        self
+    }
+
+    /// Returns the message, or `None` when the failure has none.
+    #[must_use]
+    pub fn message(&self) -> Option<&str> {
+        self.message.as_deref()
     }
 
     /// Returns the code as the run printed it.
@@ -202,7 +223,8 @@ fn is_failure_document(tool: ToolName, document: &Value) -> bool {
 }
 
 /// Returns the failure of the failure document `document`: its code, its
-/// steps, the recovery first and then each alternative, and its fields. It
+/// steps, the recovery first and then each alternative, its fields and its
+/// message, when it has one. It
 /// returns `None` when the document has no code or no recovery.
 fn read_document(document: &Value) -> Option<ReadFailure> {
     let code = document.get("code")?.as_str()?.to_owned();
@@ -215,7 +237,11 @@ fn read_document(document: &Value) -> Option<ReadFailure> {
         .map(read_step)
         .collect();
     let fields = fields(document);
-    Some(ReadFailure::new(code, steps).with_fields(fields))
+    let failure = ReadFailure::new(code, steps).with_fields(fields);
+    Some(match document.get("message").and_then(Value::as_str) {
+        Some(message) => failure.with_message(message),
+        None => failure,
+    })
 }
 
 /// Returns the step of the failure document that `step` holds, or

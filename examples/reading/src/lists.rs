@@ -14,7 +14,7 @@ use std::time::SystemTime;
 
 use clap::Subcommand as _;
 use crumbkit::pick::Choice;
-use crumbkit::{Call, Code, Document, Error, Failure, Listing, Page, Recovery, Row};
+use crumbkit::{Call, Code, Document, Error, Failure, Field, Listing, Page, Recovery, Row};
 use etcetera::BaseStrategy as _;
 use schemars::JsonSchema;
 use serde::Serialize;
@@ -427,6 +427,9 @@ impl std::error::Error for EntriesError {
     }
 }
 
+/// Every failure carries the list's `name` as a field, an export that
+/// cannot open its file also its `path`, and a position past the end the
+/// list's entry `count`, so a caller reads them without parsing the message.
 /// A missing list's next step is `reading commands list`, which lists the
 /// command of each list. An unreadable list's next step is advice about its
 /// file, and an export that cannot open its file names the file's path. A
@@ -453,6 +456,22 @@ impl Failure for EntriesError {
                 path.display()
             )),
             Self::OutOfRange { name, .. } => Recovery::Run(every_entry(name)),
+        }
+    }
+
+    fn fields(&self) -> Vec<Field<'_>> {
+        match self {
+            Self::NotFound { name } | Self::Unreadable { name, .. } => {
+                vec![Field::new("name", name.as_str())]
+            }
+            Self::CannotOpen { name, path, .. } => vec![
+                Field::new("name", name.as_str()),
+                Field::new("path", path.display().to_string()),
+            ],
+            Self::OutOfRange { name, count } => vec![
+                Field::new("name", name.as_str()),
+                Field::new("count", *count),
+            ],
         }
     }
 

@@ -21,7 +21,7 @@ impl FailureReader for ErrReader {
 }
 
 #[test]
-fn crumbkit_s_document_gives_each_failure_with_its_code_steps_and_every_field_value() {
+fn crumbkit_s_document_gives_each_failure_with_its_code_steps_message_and_every_field_value() {
     let stdout = br#"{"schema":"crumbkit/failure/v1","code":"a","message":"m","fields":{"path":"/a","id":7,"kept":true,"tags":["x"],"found":null,"lines":{"a":1}},"recovery":{"kind":"run","call":"tool books list"},"alternatives":[{"kind":"retry"}]}"#;
 
     let read = read_failures(ToolName::CRUMBKIT, None, stdout, b"");
@@ -45,7 +45,8 @@ fn crumbkit_s_document_gives_each_failure_with_its_code_steps_and_every_field_va
             ),
             ("path".to_owned(), FieldValue::from("/a".to_owned())),
             ("tags".to_owned(), FieldValue::list(["x".to_owned()])),
-        ])]
+        ])
+        .with_message("m")]
     );
 }
 

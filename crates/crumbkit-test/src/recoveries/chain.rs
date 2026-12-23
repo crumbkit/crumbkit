@@ -44,8 +44,8 @@ pub(super) struct Walk<'a> {
     /// crumbkit's usage code, as the tool spells it.
     pub(super) usage: String,
     /// The opt-outs of `recoveries/follow`, `recoveries/same-code`,
-    /// `recoveries/field-value`, `recoveries/next-step` and
-    /// `recoveries/prose-command`.
+    /// `recoveries/field-value`, `recoveries/next-step`,
+    /// `recoveries/prose-command` and `recoveries/message-value`.
     pub(super) allowances: Allowances<'a>,
     /// The problems found, one line each.
     pub(super) problems: Vec<String>,
@@ -206,7 +206,7 @@ impl Walk<'_> {
                         chain.ran.truncate(mark);
                         if !warned {
                             self.next_step(&chain, "the start", &path, failure);
-                            self.prose(&chain.start, "the start", &path, failure);
+                            self.read_text(&chain.start, "the start", &path, &words, failure);
                         }
                         self.branch(&mut chain, None, "the start", &path, failure, 0);
                     }
@@ -224,6 +224,22 @@ impl Walk<'_> {
             None => {}
         }
         self.report.push('\n');
+    }
+
+    /// Reads the text of `failure`, which the run `label` of the command
+    /// line `words` at `path` printed for the chain `start`: its advice
+    /// for `recoveries/prose-command` and its message for
+    /// `recoveries/message-value`.
+    fn read_text(
+        &mut self,
+        start: &str,
+        label: &str,
+        path: &str,
+        words: &[String],
+        failure: &ReadFailure,
+    ) {
+        self.prose(start, label, path, failure);
+        self.message_values(start, label, path, words, failure);
     }
 
     /// Writes the `program` step with the command line `run` to the report,
@@ -338,7 +354,7 @@ impl Walk<'_> {
                         chain.ran.truncate(mark);
                         if !warned {
                             self.next_step(chain, &label, &path, failure);
-                            self.prose(&chain.start, &label, &path, failure);
+                            self.read_text(&chain.start, &label, &path, &words, failure);
                         }
                         let ran = Parent {
                             ran_all: values.map(<[String]>::len),

@@ -25,7 +25,7 @@ as `--password-auth`, so a terminal call can hold both. A flag added with
 `Recovery::None` with a reason is the exception for a failure that no step
 can repair. A tool declares each such failure with one of its declared codes
 through an opt-out from `check_recoveries`'s `Rule::NextStep`
-([recovery chains](../../checks/recovery-chains.md)).
+([recovery chains](../../checks/recovery-chains/README.md)).
 
 A failure may offer alternative repairs through `Failure::alternatives`, such
 as setting a token variable beside logging in. An alternative that offers no
@@ -55,7 +55,7 @@ separator, U+2028 or U+2029, makes the recovery print as `None`
 with the reason that the suggested command is not available, and a debug
 build warns. crumbkit does not check that the program exists or accepts the
 arguments, and `check_recoveries` reports the step without running it
-([recovery chains](../../checks/recovery-chains.md)).
+([recovery chains](../../checks/recovery-chains/README.md)).
 
 `Recovery::Retry` promises that the next run starts clean: the command removes
 or reuses what a failed run left, such as a partial file or a stale lock. When
@@ -75,7 +75,7 @@ in `then` that does not render makes the whole recovery print as `None` with
 crumbkit's reason, and a debug build warns. A `Then::Terminal` call with a
 placeholder prints the same way. A derived failure writes it as
 ``recovery = Recovery::after(format!(..), Then::Retry)``. `check_recoveries`
-follows the step after the repair ([recovery chains](../../checks/recovery-chains.md)).
+follows the step after the repair ([recovery chains](../../checks/recovery-chains/README.md)).
 With a `retry`, the check writes `after a repair, retry` and ends the branch.
 With a call, it runs the call as it runs a `run` step and writes `after a
 repair, run <call>`. The parser refusing the call is a problem. The call

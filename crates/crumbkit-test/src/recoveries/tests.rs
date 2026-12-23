@@ -27,6 +27,7 @@ mod chains;
 mod env;
 mod exits;
 mod fresh;
+mod message_values;
 mod next_step;
 mod program;
 mod prose;
