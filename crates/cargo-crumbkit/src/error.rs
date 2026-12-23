@@ -6,7 +6,7 @@ use std::fmt;
 use std::io;
 use std::path::PathBuf;
 
-use crumbkit::{Code, Failure};
+use crumbkit::{Code, Failure, Recovery, Then};
 use crumbkit_markdown::RenderError;
 
 #[cfg(test)]
@@ -17,6 +17,19 @@ const CARGO_UNAVAILABLE: Code<'static> = Code::from_spelling("crumbkit::tool::ca
 
 /// The code of a failure whose `cargo build` exits with a failure.
 const BUILD_FAILED: Code<'static> = Code::from_spelling("crumbkit::tool::build_failed");
+
+/// The code of a failure whose `cargo build` runs past its deadline.
+const BUILD_TIMED_OUT: Code<'static> = Code::from_spelling("crumbkit::tool::build_timed_out");
+
+/// The code of a failure whose `cargo build` prints more build messages
+/// than its limit.
+const BUILD_OUTPUT_LIMIT: Code<'static> = Code::from_spelling("crumbkit::tool::build_output_limit");
+
+/// The code of a failure whose run of the tool passes its deadline.
+const RUN_TIMED_OUT: Code<'static> = Code::from_spelling("crumbkit::tool::run_timed_out");
+
+/// The code of a failure whose run of the tool prints more than its limit.
+const RUN_OUTPUT_LIMIT: Code<'static> = Code::from_spelling("crumbkit::tool::run_output_limit");
 
 /// The code of a failure whose build names no executable for the binary.
 const NO_BINARY: Code<'static> = Code::from_spelling("crumbkit::tool::no_binary");
@@ -99,6 +112,57 @@ pub(crate) enum ToolError {
         /// How cargo exited, such as `exit status: 101`.
         status: String,
     },
+    /// `cargo build` ran past its deadline and was stopped.
+    #[failure(
+        code = BUILD_TIMED_OUT,
+        recovery = Recovery::after(
+            "check that no other cargo process holds the build directory's lock, and let one build of the binary finish",
+            Then::Retry,
+        ),
+    )]
+    BuildTimedOut {
+        /// The name of the binary that cargo crumbkit builds.
+        bin: String,
+        /// The deadline in seconds, such as `3600`.
+        seconds: String,
+    },
+    /// `cargo build` printed more build messages than its limit and was
+    /// stopped.
+    #[failure(
+        code = BUILD_OUTPUT_LIMIT,
+        no_next_step = "cargo crumbkit's limit on build messages is fixed, and only a change to cargo crumbkit raises it",
+    )]
+    BuildOutputLimit {
+        /// The name of the binary that cargo crumbkit builds.
+        bin: String,
+        /// The limit in bytes.
+        limit: usize,
+    },
+    /// A run of the tool passed its deadline and was stopped.
+    #[failure(
+        code = RUN_TIMED_OUT,
+        recovery = Recovery::after(
+            "make the tool answer this command without waiting for input, the network or a lock",
+            Then::Retry,
+        ),
+    )]
+    RunTimedOut {
+        /// The command line that cargo crumbkit ran, such as `shelf -h`.
+        line: String,
+        /// The deadline in seconds, such as `60`.
+        seconds: String,
+    },
+    /// A run of the tool printed more than its limit and was stopped.
+    #[failure(
+        code = RUN_OUTPUT_LIMIT,
+        recovery = Recovery::after("make the tool print less for this command", Then::Retry),
+    )]
+    RunOutputLimit {
+        /// The command line that cargo crumbkit ran, such as `shelf -h`.
+        line: String,
+        /// The limit in bytes.
+        limit: usize,
+    },
     /// cargo's build messages name no executable for the binary.
     #[failure(
         code = NO_BINARY,
@@ -163,6 +227,22 @@ impl fmt::Display for ToolError {
                     "`cargo build --workspace --bin {bin}` exited with {status}"
                 )
             }
+            Self::BuildTimedOut { bin, seconds } => write!(
+                f,
+                "`cargo build --workspace --bin {bin}` ran longer than {seconds} seconds, so cargo crumbkit stopped it"
+            ),
+            Self::BuildOutputLimit { bin, limit } => write!(
+                f,
+                "`cargo build --workspace --bin {bin}` printed more than {limit} bytes of build messages, so cargo crumbkit stopped it"
+            ),
+            Self::RunTimedOut { line, seconds } => write!(
+                f,
+                "`{line}` ran longer than {seconds} seconds, so cargo crumbkit stopped it"
+            ),
+            Self::RunOutputLimit { line, limit } => write!(
+                f,
+                "`{line}` printed more than {limit} bytes to standard output, so cargo crumbkit stopped it"
+            ),
             Self::NoBinary { bin } => write!(f, "cargo built no executable for the binary {bin}"),
             Self::NoTempDir { .. } => {
                 f.write_str("the temporary XDG directories for the tool's runs cannot be created")
@@ -188,6 +268,10 @@ impl std::error::Error for ToolError {
             | Self::NoTempDir { error }
             | Self::ToolUnavailable { error, .. } => Some(error),
             Self::BuildFailed { .. }
+            | Self::BuildTimedOut { .. }
+            | Self::BuildOutputLimit { .. }
+            | Self::RunTimedOut { .. }
+            | Self::RunOutputLimit { .. }
             | Self::NoBinary { .. }
             | Self::NoCommandsList { .. }
             | Self::NotInstalled { .. } => None,

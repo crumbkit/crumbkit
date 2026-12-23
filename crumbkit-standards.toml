@@ -2,8 +2,9 @@
 # The profiles describe a program built on crumbkit, and in this workspace
 # that program is cargo-crumbkit, the one binary crumbkit publishes. The
 # library crates are what the profiles are written about, and the examples,
-# benches and xtask are not installed, so the map leaves them out, as the
-# KIT-7 exception below says.
+# benches and xtask are not installed, so the map leaves them out. Every
+# profiled crate that they name, cargo-crumbkit names too, so KIT-7 needs no
+# exception.
 #
 # `standards` names the release whose profiles the map adopts and that
 # release's tag commit, which is also the commit of the committed index,
@@ -26,10 +27,11 @@
 schema = "crumbkit/adoption/v1"
 standards = { version = "0.6.17", commit = "d315ebc5d47eac841cf827c58ae503764b9c4d93" }
 
-# cargo-crumbkit names crumbkit, crumbkit-durable, crumbkit-skills and
-# crumbkit-usage as dependencies. It also names crumbkit-test, which the
-# crumbkit profile covers, and crumbkit-markdown, which has no profile.
-profiles = ["crumbkit", "crumbkit-durable", "crumbkit-skills", "crumbkit-usage"]
+# cargo-crumbkit names crumbkit, crumbkit-durable, crumbkit-process,
+# crumbkit-skills and crumbkit-usage as dependencies. It also names
+# crumbkit-test, which the crumbkit profile covers, and crumbkit-markdown,
+# which has no profile.
+profiles = ["crumbkit", "crumbkit-durable", "crumbkit-process", "crumbkit-skills", "crumbkit-usage"]
 
 # One binding for each rule of the adopted profiles, so `trew report` lists
 # each rule with where cargo-crumbkit meets it. The paths are from the
@@ -80,8 +82,8 @@ note = "cargo-crumbkit calls each check by itself, because cargo passes the word
 [[binding]]
 rule = "KIT-7"
 owners = ["crumbkit-standards.toml", "crates/cargo-crumbkit/Cargo.toml"]
-checks = ["crates/cargo-crumbkit/tests/standards.rs compares `profiles` with the crumbkit crates with a profile that `cargo metadata --format-version 1 --no-deps` lists as cargo-crumbkit's normal or build dependencies, requires a binding for each rule of the adopted profiles, and requires the exception below to name each profiled crate that only the rest of the workspace names"]
-note = "profiles names crumbkit, crumbkit-durable and crumbkit-skills, the crumbkit crates with a profile that cargo-crumbkit's package names."
+checks = ["crates/cargo-crumbkit/tests/standards.rs compares `profiles` with the crumbkit crates with a profile that `cargo metadata --format-version 1 --no-deps` lists as cargo-crumbkit's normal or build dependencies, requires a binding for each rule of the adopted profiles, and requires a KIT-7 exception, naming each such crate, only when the rest of the workspace names a profiled crate that cargo-crumbkit does not"]
+note = "profiles names crumbkit, crumbkit-durable, crumbkit-process, crumbkit-skills and crumbkit-usage, the crumbkit crates with a profile that cargo-crumbkit's package names."
 
 [[binding]]
 rule = "KIT-8"
@@ -100,6 +102,15 @@ rule = "KIT-DUR-2"
 owners = ["clippy.toml"]
 checks = ["the KIT-DUR-2 entries of clippy.toml: std::fs::File::lock, try_lock, lock_shared and try_lock_shared"]
 note = "cargo-crumbkit takes no file lock, and clippy.toml refuses one outside crumbkit_durable::PathLock."
+
+[[binding]]
+rule = "KIT-PROC-1"
+owners = ["clippy.toml", "crates/cargo-crumbkit/src/bounded.rs", "crates/cargo-crumbkit/src/cargo.rs", "crates/cargo-crumbkit/src/tool.rs"]
+checks = [
+  "the KIT-PROC-1 entries of clippy.toml: std::process::Command::spawn, status and output, their tokio counterparts, and std::process::Child",
+  "the deadline and output-limit tests in crates/cargo-crumbkit/src/cargo/tests.rs and src/tool/tests.rs",
+]
+note = "cargo.rs builds the `cargo build` command and tool.rs the command of each run of the tool, and bounded.rs runs each through crumbkit_process::run with a deadline and a limit on standard output, in a process group of its own. lib.rs installs crumbkit-process's signal forwarder, so Ctrl-C reaches those groups. Each other start in the workspace carries an #[expect] whose reason says why it needs no limit or that it still lacks one."
 
 [[binding]]
 rule = "KIT-SKILL-1"
@@ -132,13 +143,6 @@ paths = ["crates/cargo-crumbkit/src/tests.rs", "crates/cargo-crumbkit/tests/refe
 owner = "the owner"
 reason = "cargo-crumbkit replaces check_schema_goldens with one unit test per schema file, because that check skips documents in the crumbkit component, and check_command_reference with tests/reference.rs, because that check runs the binary without the `crumbkit` word."
 correction = "check_schema_goldens pins documents in the crumbkit component, and check_command_reference runs a cargo subcommand with its word"
-
-[[exception]]
-rule = "KIT-7"
-paths = ["Cargo.toml", "crates/crumbkit-client/Cargo.toml"]
-owner = "the owner"
-reason = "KIT-7 counts every package of the workspace, and the map counts only cargo-crumbkit. The library crates are the subject of the profiles: crumbkit-client names crumbkit-process, the crate that KIT-PROC-1 routes every child through, so the literal rule would adopt crumbkit-process for the crates that implement it. The examples shelf, reading, tutorial and units, the benches and xtask are not installed."
-correction = "crumbkit's adoption.md says how a repository that publishes crumbkit's own crates scopes KIT-7 to its programs, or the map grows to every package of the workspace"
 
 [[exception]]
 rule = "KIT-8"

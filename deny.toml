@@ -74,7 +74,7 @@ deny = [
 # the second copy adds almost no compile time. The skip lasts until those
 # crates move to windows-sys 0.101.
 skip = [
-    { crate = "syn@2.0.119", reason = "derive_more, which gungraun uses, still depends on syn 2" },
+    { crate = "syn@2.0.119", reason = "derive_more, which gungraun uses, and windows-implement, which process-wrap reaches on Windows, still depend on syn 2" },
     { crate = "windows-link@0.2.1", reason = "windows-sys 0.61, which rustix and tempfile use on Windows, still depends on windows-link 0.2, while process-wrap 11.1 uses windows-link 0.101" },
 ]
 

@@ -144,6 +144,7 @@ dependencies = [
  "crumbkit",
  "crumbkit-durable",
  "crumbkit-markdown",
+ "crumbkit-process",
  "crumbkit-skills",
  "crumbkit-test",
  "crumbkit-usage",

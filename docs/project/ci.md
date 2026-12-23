@@ -59,7 +59,7 @@ workflow, so the newest report on `main` is never older than a day.
   `standards.toml`, one case per job: `success` passes the case, `failure`
   fails it, and `cancelled` or `skipped` leaves it not run. The same file
   gives the `lane` job's result to KIT-1, KIT-2, KIT-3, KIT-4, KIT-5,
-  KIT-6, KIT-7, KIT-DUR-1, KIT-DUR-2 and KIT-SKILL-1, because the lane's
+  KIT-6, KIT-7, KIT-DUR-1, KIT-DUR-2, KIT-PROC-1 and KIT-SKILL-1, because the lane's
   clippy and workspace tests run every check that `crumbkit-standards.toml`
   binds to them. KIT-3's binding also names a review of each new code's
   area. That review happens in the pull request that adds the area to
