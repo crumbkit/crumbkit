@@ -145,6 +145,8 @@ fn every_command_line_of_cargo_crumbkit_s_own_skill_passes_tool_skill_check() {
 }
 
 /// Writes `text` to the file at `path`, for a fixture that the test owns.
+/// Only the Unix tests write fixtures.
+#[cfg(unix)]
 fn write(path: impl AsRef<Path>, text: impl AsRef<[u8]>) -> std::io::Result<()> {
     #[expect(
         clippy::disallowed_methods,
@@ -154,7 +156,8 @@ fn write(path: impl AsRef<Path>, text: impl AsRef<[u8]>) -> std::io::Result<()> 
 }
 
 /// Creates the folder at `path` and its parents, for a fixture that the
-/// test owns.
+/// test owns. Only the Unix tests make fixture folders.
+#[cfg(unix)]
 fn make_dir(path: impl AsRef<Path>) -> std::io::Result<()> {
     #[expect(
         clippy::disallowed_methods,
@@ -217,6 +220,7 @@ fn an_installed_tool_is_checked_without_a_build() {
 
 /// The skill file of the proof case, whose fenced line names `command`
 /// after a global option with a placeholder value.
+#[cfg(unix)]
 fn proof_skill(command: &str) -> String {
     format!(
         "# Pull requests\n\nOpen one as below.\n\n```sh\nshelf --fields <FIELD> books {command}\n```\n"
@@ -313,11 +317,13 @@ fn installed_needs_a_skill_path_and_refuses_bin() {
 
 /// A `fake/commands-list/v1` document of one command, which the fake
 /// installed tool prints.
+#[cfg(unix)]
 const FAKE_DOCUMENT: &str =
     r#"{"schema":"fake/commands-list/v1","data":[{"path":"fake","arguments":[]}]}"#;
 
 /// The variables that `/bin/sh` sets for itself, which the fake tool's
 /// `env` sees although cargo crumbkit never passed them.
+#[cfg(unix)]
 const SHELL_SET: [&str; 4] = ["PWD", "SHLVL", "OLDPWD", "_"];
 
 #[cfg(unix)]

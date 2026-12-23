@@ -8,7 +8,9 @@ use std::path::Path;
 
 use crumbkit::Spelling;
 
-use super::{Listed, Tool, Used, find, listed, used};
+#[cfg(unix)]
+use super::find;
+use super::{Listed, Tool, Used, listed, used};
 
 /// The start of a `crumbkit/commands-list/v1` document of two commands, with
 /// fields that `weigh` does not read.
@@ -264,6 +266,7 @@ fn each_run_happens_in_the_current_folder_so_a_tool_reads_the_folder_it_was_chec
 }
 
 /// Writes `text` to the file at `path`, for a fixture that the test owns.
+#[cfg(unix)]
 fn write(path: impl AsRef<Path>, text: impl AsRef<[u8]>) {
     #[expect(
         clippy::disallowed_methods,
@@ -274,6 +277,7 @@ fn write(path: impl AsRef<Path>, text: impl AsRef<[u8]>) {
 
 /// Creates the folder at `path` and its parents, for a fixture that the
 /// test owns.
+#[cfg(unix)]
 fn make_dir(path: impl AsRef<Path>) {
     #[expect(
         clippy::disallowed_methods,
@@ -283,6 +287,7 @@ fn make_dir(path: impl AsRef<Path>) {
 }
 
 /// Returns the canonical path of the test's current folder.
+#[cfg(unix)]
 fn current_dir() -> std::path::PathBuf {
     #[expect(
         clippy::disallowed_methods,
