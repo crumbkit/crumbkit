@@ -1,0 +1,303 @@
+{
+  "schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "title": "shelf/books-list/v1",
+    "type": "object",
+    "description": "The books.",
+    "properties": {
+      "schema": {
+        "type": "string",
+        "const": "shelf/books-list/v1"
+      },
+      "data": {
+        "type": "array",
+        "items": {
+          "$ref": "#/$defs/Book"
+        }
+      },
+      "total": {
+        "type": "integer",
+        "format": "uint64",
+        "minimum": 0
+      },
+      "next": {
+        "type": [
+          "string",
+          "null"
+        ]
+      }
+    },
+    "required": [
+      "schema",
+      "data",
+      "total"
+    ],
+    "$defs": {
+      "Book": {
+        "type": "object",
+        "description": "One book.",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^b-[0-9]+$",
+            "minLength": 3,
+            "maxLength": 20
+          },
+          "title": {
+            "type": "string",
+            "description": "The title."
+          },
+          "pages": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 5000
+          },
+          "price": {
+            "type": "number"
+          },
+          "state": {
+            "$ref": "#/$defs/State"
+          },
+          "added": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 8,
+            "minItems": 0,
+            "uniqueItems": true
+          },
+          "loan": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/Loan"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "place": {
+            "$ref": "#/$defs/Place"
+          },
+          "counts": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "minProperties": 1
+          },
+          "shown": {
+            "type": "boolean",
+            "default": true
+          },
+          "size": {
+            "type": "array",
+            "prefixItems": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "integer"
+              }
+            ],
+            "minItems": 2,
+            "maxItems": 2
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "state",
+          "place"
+        ]
+      },
+      "State": {
+        "type": "string",
+        "enum": [
+          "in",
+          "out",
+          "lost"
+        ]
+      },
+      "Loan": {
+        "type": "object",
+        "properties": {
+          "to": {
+            "type": "string"
+          },
+          "until": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "to"
+        ]
+      },
+      "Place": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "const": "shelf"
+              },
+              "row": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "kind",
+              "row"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "const": "box"
+              },
+              "label": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind",
+              "label"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "cases": [
+    {"name": "optional-field-top", "passes": true, "edit": [{"op": "add", "path": "/properties/note", "value": {"type": "string"}}]},
+    {"name": "optional-field-row", "passes": true, "edit": [{"op": "add", "path": "/$defs/Book/properties/note", "value": {"type": ["string", "null"]}}]},
+    {"name": "optional-field-with-new-def", "passes": true, "edit": [{"op": "add", "path": "/$defs/Book/properties/shop", "value": {"$ref": "#/$defs/Shop"}}, {"op": "add", "path": "/$defs/Shop", "value": {"type": "object", "properties": {"name": {"type": "string"}}, "required": ["name"]}}]},
+    {"name": "optional-field-in-tagged-arm", "passes": true, "edit": [{"op": "add", "path": "/$defs/Place/oneOf/0/properties/side", "value": {"type": "string"}}]},
+    {"name": "optional-field-in-anyof-ref", "passes": true, "edit": [{"op": "add", "path": "/$defs/Loan/properties/note", "value": {"type": "string"}}]},
+    {"name": "first-field-of-empty-object", "passes": true, "before": [{"op": "add", "path": "/$defs/Book/properties/meta", "value": {"type": "object"}}], "edit": [{"op": "add", "path": "/$defs/Book/properties/meta/properties", "value": {"a": {"type": "string"}}}]},
+    {"name": "optional-field-in-closed-object", "passes": false, "before": [{"op": "add", "path": "/$defs/Book/additionalProperties", "value": false}], "edit": [{"op": "add", "path": "/$defs/Book/properties/note", "value": {"type": "string"}}]},
+    {"name": "optional-field-in-unevaluated-closed", "passes": false, "before": [{"op": "add", "path": "/$defs/Book/unevaluatedProperties", "value": false}], "edit": [{"op": "add", "path": "/$defs/Book/properties/note", "value": {"type": "string"}}]},
+    {"name": "optional-field-in-closed-arm", "passes": false, "before": [{"op": "add", "path": "/$defs/Place/unevaluatedProperties", "value": false}], "edit": [{"op": "add", "path": "/$defs/Place/oneOf/0/properties/side", "value": {"type": "string"}}]},
+    {"name": "optional-field-in-typed-map", "passes": false, "before": [{"op": "add", "path": "/$defs/Book/properties/counts/properties", "value": {"all": {"type": "integer"}}}], "edit": [{"op": "add", "path": "/$defs/Book/properties/counts/properties/name", "value": {"type": "string"}}]},
+    {"name": "required-field-row", "passes": false, "edit": [{"op": "add", "path": "/$defs/Book/properties/note", "value": {"type": "string"}}, {"op": "replace", "path": "/$defs/Book/required", "value": ["id", "title", "state", "place", "note"]}]},
+    {"name": "required-field-top", "passes": false, "edit": [{"op": "add", "path": "/properties/pages", "value": {"type": "integer"}}, {"op": "replace", "path": "/required", "value": ["schema", "data", "total", "pages"]}]},
+    {"name": "required-field-in-tagged-arm", "passes": false, "edit": [{"op": "add", "path": "/$defs/Place/oneOf/1/properties/lid", "value": {"type": "boolean"}}, {"op": "replace", "path": "/$defs/Place/oneOf/1/required", "value": ["kind", "label", "lid"]}]},
+    {"name": "optional-field-removed", "passes": false, "edit": [{"op": "remove", "path": "/$defs/Book/properties/price"}]},
+    {"name": "required-field-removed", "passes": false, "edit": [{"op": "remove", "path": "/$defs/Book/properties/title"}, {"op": "replace", "path": "/$defs/Book/required", "value": ["id", "state", "place"]}]},
+    {"name": "field-removed-in-tagged-arm", "passes": false, "edit": [{"op": "remove", "path": "/$defs/Place/oneOf/0/properties/row"}, {"op": "replace", "path": "/$defs/Place/oneOf/0/required", "value": ["kind"]}]},
+    {"name": "optional-field-renamed", "passes": false, "edit": [{"op": "remove", "path": "/$defs/Book/properties/price"}, {"op": "add", "path": "/$defs/Book/properties/cost", "value": {"type": "number"}}]},
+    {"name": "required-field-renamed", "passes": false, "edit": [{"op": "remove", "path": "/$defs/Book/properties/title"}, {"op": "add", "path": "/$defs/Book/properties/name", "value": {"type": "string", "description": "The title."}}, {"op": "replace", "path": "/$defs/Book/required", "value": ["id", "name", "state", "place"]}]},
+    {"name": "string-to-integer", "passes": false, "edit": [{"op": "replace", "path": "/$defs/Book/properties/title/type", "value": "integer"}, {"op": "remove", "path": "/$defs/Book/properties/title/description"}]},
+    {"name": "scalar-to-array", "passes": false, "edit": [{"op": "replace", "path": "/$defs/Book/properties/title/type", "value": "array"}, {"op": "remove", "path": "/$defs/Book/properties/title/description"}, {"op": "add", "path": "/$defs/Book/properties/title/items", "value": {"type": "string"}}]},
+    {"name": "array-items-retyped", "passes": false, "edit": [{"op": "replace", "path": "/$defs/Book/properties/tags/items/type", "value": "integer"}]},
+    {"name": "tuple-item-retyped", "passes": false, "edit": [{"op": "replace", "path": "/$defs/Book/properties/size/prefixItems/1/type", "value": "string"}]},
+    {"name": "map-value-retyped", "passes": false, "edit": [{"op": "replace", "path": "/$defs/Book/properties/counts/additionalProperties/type", "value": "string"}]},
+    {"name": "field-in-tagged-arm-retyped", "passes": false, "edit": [{"op": "replace", "path": "/$defs/Place/oneOf/0/properties/row/type", "value": "string"}]},
+    {"name": "ref-retargeted", "passes": false, "edit": [{"op": "replace", "path": "/$defs/Book/properties/place/$ref", "value": "#/$defs/Loan"}]},
+    {"name": "number-to-integer", "passes": false, "edit": [{"op": "replace", "path": "/$defs/Book/properties/price/type", "value": "integer"}]},
+    {"name": "integer-to-number", "passes": false, "edit": [{"op": "replace", "path": "/$defs/Book/properties/pages/type", "value": "number"}]},
+    {"name": "type-list-narrowed", "passes": false, "before": [{"op": "add", "path": "/$defs/Book/properties/code", "value": {"type": ["string", "integer"]}}], "edit": [{"op": "replace", "path": "/$defs/Book/properties/code/type", "value": ["string"]}]},
+    {"name": "type-list-widened", "passes": false, "edit": [{"op": "replace", "path": "/$defs/Book/properties/title/type", "value": ["string", "integer"]}]},
+    {"name": "type-dropped", "passes": false, "edit": [{"op": "remove", "path": "/$defs/Book/properties/title/type"}]},
+    {"name": "type-dropped-to-true", "passes": false, "edit": [{"op": "replace", "path": "/$defs/Book/properties/price", "value": true}]},
+    {"name": "ref-to-any", "passes": false, "edit": [{"op": "remove", "path": "/$defs/Book/properties/place/$ref"}]},
+    {"name": "enum-value-removed", "passes": false, "edit": [{"op": "replace", "path": "/$defs/State/enum", "value": ["in", "out"]}]},
+    {"name": "enum-value-added", "passes": false, "edit": [{"op": "replace", "path": "/$defs/State/enum", "value": ["in", "out", "lost", "sold"]}]},
+    {"name": "enum-dropped", "passes": false, "edit": [{"op": "remove", "path": "/$defs/State/enum"}]},
+    {"name": "documented-enum-value-removed", "passes": false, "before": [{"op": "remove", "path": "/$defs/State/type"}, {"op": "remove", "path": "/$defs/State/enum"}, {"op": "add", "path": "/$defs/State/oneOf", "value": [{"type": "string", "const": "in", "description": "in"}, {"type": "string", "const": "out", "description": "out"}, {"type": "string", "const": "lost", "description": "lost"}]}], "edit": [{"op": "replace", "path": "/$defs/State/oneOf", "value": [{"type": "string", "const": "in", "description": "in"}, {"type": "string", "const": "out", "description": "out"}]}]},
+    {"name": "documented-enum-value-added", "passes": false, "before": [{"op": "remove", "path": "/$defs/State/type"}, {"op": "remove", "path": "/$defs/State/enum"}, {"op": "add", "path": "/$defs/State/oneOf", "value": [{"type": "string", "const": "in", "description": "in"}, {"type": "string", "const": "out", "description": "out"}, {"type": "string", "const": "lost", "description": "lost"}]}], "edit": [{"op": "replace", "path": "/$defs/State/oneOf", "value": [{"type": "string", "const": "in", "description": "in"}, {"type": "string", "const": "out", "description": "out"}, {"type": "string", "const": "lost", "description": "lost"}, {"type": "string", "const": "sold"}]}]},
+    {"name": "documented-enum-value-renamed", "passes": false, "before": [{"op": "remove", "path": "/$defs/State/type"}, {"op": "remove", "path": "/$defs/State/enum"}, {"op": "add", "path": "/$defs/State/oneOf", "value": [{"type": "string", "const": "in", "description": "in"}, {"type": "string", "const": "out", "description": "out"}, {"type": "string", "const": "lost", "description": "lost"}]}], "edit": [{"op": "replace", "path": "/$defs/State/oneOf/0/const", "value": "here"}]},
+    {"name": "const-changed", "passes": false, "edit": [{"op": "replace", "path": "/properties/schema/const", "value": "shelf/books-list/v2"}]},
+    {"name": "const-removed", "passes": false, "edit": [{"op": "remove", "path": "/properties/schema/const"}]},
+    {"name": "const-added", "passes": false, "edit": [{"op": "add", "path": "/$defs/Book/properties/title/const", "value": "a"}]},
+    {"name": "tag-const-changed", "passes": false, "edit": [{"op": "replace", "path": "/$defs/Place/oneOf/0/properties/kind/const", "value": "rack"}]},
+    {"name": "minimum-changed-tighter", "passes": false, "edit": [{"op": "replace", "path": "/$defs/Book/properties/pages/minimum", "value": 1}]},
+    {"name": "minimum-changed-looser", "passes": false, "edit": [{"op": "replace", "path": "/$defs/Book/properties/pages/minimum", "value": -1}]},
+    {"name": "minimum-removed", "passes": false, "edit": [{"op": "remove", "path": "/$defs/Book/properties/pages/minimum"}]},
+    {"name": "maximum-changed-tighter", "passes": false, "edit": [{"op": "replace", "path": "/$defs/Book/properties/pages/maximum", "value": 100}]},
+    {"name": "maximum-changed-looser", "passes": false, "edit": [{"op": "replace", "path": "/$defs/Book/properties/pages/maximum", "value": 9000}]},
+    {"name": "maximum-removed", "passes": false, "edit": [{"op": "remove", "path": "/$defs/Book/properties/pages/maximum"}]},
+    {"name": "minlength-changed-tighter", "passes": false, "edit": [{"op": "replace", "path": "/$defs/Book/properties/id/minLength", "value": 5}]},
+    {"name": "minlength-changed-looser", "passes": false, "edit": [{"op": "replace", "path": "/$defs/Book/properties/id/minLength", "value": 1}]},
+    {"name": "minlength-removed", "passes": false, "edit": [{"op": "remove", "path": "/$defs/Book/properties/id/minLength"}]},
+    {"name": "maxlength-changed-tighter", "passes": false, "edit": [{"op": "replace", "path": "/$defs/Book/properties/id/maxLength", "value": 10}]},
+    {"name": "maxlength-changed-looser", "passes": false, "edit": [{"op": "replace", "path": "/$defs/Book/properties/id/maxLength", "value": 40}]},
+    {"name": "maxlength-removed", "passes": false, "edit": [{"op": "remove", "path": "/$defs/Book/properties/id/maxLength"}]},
+    {"name": "pattern-changed-tighter", "passes": false, "edit": [{"op": "replace", "path": "/$defs/Book/properties/id/pattern", "value": "^b-1$"}]},
+    {"name": "pattern-changed-looser", "passes": false, "edit": [{"op": "replace", "path": "/$defs/Book/properties/id/pattern", "value": "^b"}]},
+    {"name": "pattern-removed", "passes": false, "edit": [{"op": "remove", "path": "/$defs/Book/properties/id/pattern"}]},
+    {"name": "format-changed-tighter", "passes": false, "edit": [{"op": "replace", "path": "/$defs/Book/properties/added/format", "value": "date"}]},
+    {"name": "format-changed-looser", "passes": false, "edit": [{"op": "replace", "path": "/$defs/Book/properties/added/format", "value": "time"}]},
+    {"name": "format-removed", "passes": false, "edit": [{"op": "remove", "path": "/$defs/Book/properties/added/format"}]},
+    {"name": "maxitems-changed-tighter", "passes": false, "edit": [{"op": "replace", "path": "/$defs/Book/properties/tags/maxItems", "value": 2}]},
+    {"name": "maxitems-changed-looser", "passes": false, "edit": [{"op": "replace", "path": "/$defs/Book/properties/tags/maxItems", "value": 20}]},
+    {"name": "maxitems-removed", "passes": false, "edit": [{"op": "remove", "path": "/$defs/Book/properties/tags/maxItems"}]},
+    {"name": "minitems-changed-tighter", "passes": false, "edit": [{"op": "replace", "path": "/$defs/Book/properties/tags/minItems", "value": 1}]},
+    {"name": "minitems-removed", "passes": false, "edit": [{"op": "remove", "path": "/$defs/Book/properties/tags/minItems"}]},
+    {"name": "uniqueitems-changed-looser", "passes": false, "edit": [{"op": "replace", "path": "/$defs/Book/properties/tags/uniqueItems", "value": false}]},
+    {"name": "uniqueitems-removed", "passes": false, "edit": [{"op": "remove", "path": "/$defs/Book/properties/tags/uniqueItems"}]},
+    {"name": "minproperties-changed-tighter", "passes": false, "edit": [{"op": "replace", "path": "/$defs/Book/properties/counts/minProperties", "value": 3}]},
+    {"name": "minproperties-changed-looser", "passes": false, "edit": [{"op": "replace", "path": "/$defs/Book/properties/counts/minProperties", "value": 0}]},
+    {"name": "minproperties-removed", "passes": false, "edit": [{"op": "remove", "path": "/$defs/Book/properties/counts/minProperties"}]},
+    {"name": "minimum-added", "passes": false, "edit": [{"op": "add", "path": "/$defs/Book/properties/price/minimum", "value": 0}]},
+    {"name": "exclusiveMinimum-added", "passes": false, "edit": [{"op": "add", "path": "/$defs/Book/properties/price/exclusiveMinimum", "value": 0}]},
+    {"name": "maxLength-added", "passes": false, "edit": [{"op": "add", "path": "/$defs/Book/properties/title/maxLength", "value": 80}]},
+    {"name": "pattern-added", "passes": false, "edit": [{"op": "add", "path": "/$defs/Book/properties/title/pattern", "value": "^a"}]},
+    {"name": "format-added", "passes": false, "edit": [{"op": "add", "path": "/$defs/Book/properties/title/format", "value": "uri"}]},
+    {"name": "multipleOf-added", "passes": false, "edit": [{"op": "add", "path": "/$defs/Book/properties/price/multipleOf", "value": 5}]},
+    {"name": "maxProperties-added", "passes": false, "edit": [{"op": "add", "path": "/$defs/Book/properties/counts/maxProperties", "value": 4}]},
+    {"name": "contains-added", "passes": false, "edit": [{"op": "add", "path": "/$defs/Book/properties/tags/contains", "value": {"const": "x"}}]},
+    {"name": "propertyNames-added", "passes": false, "edit": [{"op": "add", "path": "/$defs/Book/properties/counts/propertyNames", "value": {"pattern": "^a"}}]},
+    {"name": "dependentRequired-added", "passes": false, "edit": [{"op": "add", "path": "/$defs/Book/properties/loan/dependentRequired", "value": {"a": ["b"]}}]},
+    {"name": "not-added", "passes": false, "edit": [{"op": "add", "path": "/$defs/Book/properties/title/not", "value": {"const": ""}}]},
+    {"name": "format-width-changed", "passes": false, "edit": [{"op": "replace", "path": "/properties/total/format", "value": "uint32"}]},
+    {"name": "tuple-shortened", "passes": false, "edit": [{"op": "replace", "path": "/$defs/Book/properties/size/prefixItems", "value": [{"type": "integer"}]}]},
+    {"name": "required-to-optional", "passes": false, "edit": [{"op": "replace", "path": "/$defs/Book/required", "value": ["id", "state", "place"]}]},
+    {"name": "optional-to-required", "passes": false, "edit": [{"op": "replace", "path": "/$defs/Book/required", "value": ["id", "title", "state", "place", "pages"]}]},
+    {"name": "required-list-dropped", "passes": false, "edit": [{"op": "remove", "path": "/$defs/Loan/required"}]},
+    {"name": "required-to-optional-in-arm", "passes": false, "edit": [{"op": "replace", "path": "/$defs/Place/oneOf/0/required", "value": ["kind"]}]},
+    {"name": "null-added-to-type", "passes": false, "edit": [{"op": "replace", "path": "/$defs/Book/properties/title/type", "value": ["string", "null"]}]},
+    {"name": "null-removed-from-type", "passes": false, "edit": [{"op": "replace", "path": "/properties/next/type", "value": "string"}]},
+    {"name": "null-arm-added", "passes": false, "edit": [{"op": "remove", "path": "/$defs/Book/properties/place/$ref"}, {"op": "add", "path": "/$defs/Book/properties/place/anyOf", "value": [{"$ref": "#/$defs/Place"}, {"type": "null"}]}]},
+    {"name": "null-arm-removed", "passes": false, "edit": [{"op": "remove", "path": "/$defs/Book/properties/loan/anyOf"}, {"op": "add", "path": "/$defs/Book/properties/loan/$ref", "value": "#/$defs/Loan"}]},
+    {"name": "oneof-arm-added", "passes": false, "edit": [{"op": "replace", "path": "/$defs/Place/oneOf", "value": [{"type": "object", "properties": {"kind": {"type": "string", "const": "shelf"}, "row": {"type": "integer"}}, "required": ["kind", "row"]}, {"type": "object", "properties": {"kind": {"type": "string", "const": "box"}, "label": {"type": "string"}}, "required": ["kind", "label"]}, {"type": "object", "properties": {"kind": {"type": "string", "const": "van"}}, "required": ["kind"]}]}]},
+    {"name": "oneof-arm-removed", "passes": false, "edit": [{"op": "replace", "path": "/$defs/Place/oneOf", "value": [{"type": "object", "properties": {"kind": {"type": "string", "const": "shelf"}, "row": {"type": "integer"}}, "required": ["kind", "row"]}]}]},
+    {"name": "anyof-arm-added", "passes": false, "edit": [{"op": "replace", "path": "/$defs/Book/properties/loan/anyOf", "value": [{"$ref": "#/$defs/Loan"}, {"type": "null"}, {"type": "string"}]}]},
+    {"name": "oneof-to-anyof", "passes": false, "edit": [{"op": "remove", "path": "/$defs/Place/oneOf"}, {"op": "add", "path": "/$defs/Place/anyOf", "value": [{"type": "object", "properties": {"kind": {"type": "string", "const": "shelf"}, "row": {"type": "integer"}}, "required": ["kind", "row"]}, {"type": "object", "properties": {"kind": {"type": "string", "const": "box"}, "label": {"type": "string"}}, "required": ["kind", "label"]}]}]},
+    {"name": "allof-arm-added", "passes": false, "edit": [{"op": "add", "path": "/$defs/Book/properties/title/allOf", "value": [{"minLength": 1}]}]},
+    {"name": "object-closed", "passes": false, "edit": [{"op": "add", "path": "/$defs/Book/additionalProperties", "value": false}]},
+    {"name": "object-opened", "passes": false, "before": [{"op": "add", "path": "/$defs/Book/additionalProperties", "value": false}], "edit": [{"op": "remove", "path": "/$defs/Book/additionalProperties"}]},
+    {"name": "object-closed-unevaluated", "passes": false, "edit": [{"op": "add", "path": "/$defs/Book/unevaluatedProperties", "value": false}]},
+    {"name": "def-renamed", "passes": true, "edit": [{"op": "replace", "path": "/properties/data/items/$ref", "value": "#/$defs/Item"}, {"op": "remove", "path": "/$defs/Book"}, {"op": "add", "path": "/$defs/Item", "value": {"type": "object", "description": "One book.", "properties": {"id": {"type": "string", "pattern": "^b-[0-9]+$", "minLength": 3, "maxLength": 20}, "title": {"type": "string", "description": "The title."}, "pages": {"type": "integer", "minimum": 0, "maximum": 5000}, "price": {"type": "number"}, "state": {"$ref": "#/$defs/State"}, "added": {"type": "string", "format": "date-time"}, "tags": {"type": "array", "items": {"type": "string"}, "maxItems": 8, "minItems": 0, "uniqueItems": true}, "loan": {"anyOf": [{"$ref": "#/$defs/Loan"}, {"type": "null"}]}, "place": {"$ref": "#/$defs/Place"}, "counts": {"type": "object", "additionalProperties": {"type": "integer"}, "minProperties": 1}, "shown": {"type": "boolean", "default": true}, "size": {"type": "array", "prefixItems": [{"type": "integer"}, {"type": "integer"}], "minItems": 2, "maxItems": 2}}, "required": ["id", "title", "state", "place"]}}]},
+    {"name": "def-renamed-and-field-removed", "passes": false, "edit": [{"op": "replace", "path": "/properties/data/items/$ref", "value": "#/$defs/Item"}, {"op": "remove", "path": "/$defs/Book"}, {"op": "add", "path": "/$defs/Item", "value": {"type": "object", "description": "One book.", "properties": {"id": {"type": "string", "pattern": "^b-[0-9]+$", "minLength": 3, "maxLength": 20}, "title": {"type": "string", "description": "The title."}, "pages": {"type": "integer", "minimum": 0, "maximum": 5000}, "state": {"$ref": "#/$defs/State"}, "added": {"type": "string", "format": "date-time"}, "tags": {"type": "array", "items": {"type": "string"}, "maxItems": 8, "minItems": 0, "uniqueItems": true}, "loan": {"anyOf": [{"$ref": "#/$defs/Loan"}, {"type": "null"}]}, "place": {"$ref": "#/$defs/Place"}, "counts": {"type": "object", "additionalProperties": {"type": "integer"}, "minProperties": 1}, "shown": {"type": "boolean", "default": true}, "size": {"type": "array", "prefixItems": [{"type": "integer"}, {"type": "integer"}], "minItems": 2, "maxItems": 2}}, "required": ["id", "title", "state", "place"]}}]},
+    {"name": "unused-def-added", "passes": true, "edit": [{"op": "add", "path": "/$defs/Other", "value": {"type": "string"}}]},
+    {"name": "unused-def-removed", "passes": true, "before": [{"op": "add", "path": "/$defs/Other", "value": {"type": "string"}}], "edit": [{"op": "remove", "path": "/$defs/Other"}]},
+    {"name": "recursive-optional-field-added", "passes": true, "before": [{"op": "add", "path": "/$defs/Book/properties/parts", "value": {"type": "array", "items": {"$ref": "#/$defs/Book"}}}], "edit": [{"op": "add", "path": "/$defs/Book/properties/note", "value": {"type": "string"}}]},
+    {"name": "recursive-field-removed", "passes": false, "before": [{"op": "add", "path": "/$defs/Book/properties/parts", "value": {"type": "array", "items": {"$ref": "#/$defs/Book"}}}], "edit": [{"op": "remove", "path": "/$defs/Book/properties/price"}]},
+    {"name": "def-under-not-changed", "passes": false, "before": [{"op": "add", "path": "/$defs/Book/properties/word", "value": {"not": {"$ref": "#/$defs/State"}}}], "edit": [{"op": "replace", "path": "/$defs/State/enum", "value": ["in"]}]},
+    {"name": "required-reordered", "passes": true, "edit": [{"op": "replace", "path": "/$defs/Book/required", "value": ["place", "state", "title", "id"]}]},
+    {"name": "enum-reordered", "passes": true, "edit": [{"op": "replace", "path": "/$defs/State/enum", "value": ["lost", "out", "in"]}]},
+    {"name": "type-list-reordered", "passes": true, "edit": [{"op": "replace", "path": "/properties/next/type", "value": ["null", "string"]}]},
+    {"name": "oneof-reordered", "passes": true, "edit": [{"op": "replace", "path": "/$defs/Place/oneOf", "value": [{"type": "object", "properties": {"kind": {"type": "string", "const": "box"}, "label": {"type": "string"}}, "required": ["kind", "label"]}, {"type": "object", "properties": {"kind": {"type": "string", "const": "shelf"}, "row": {"type": "integer"}}, "required": ["kind", "row"]}]}]},
+    {"name": "description-only", "passes": true, "edit": [{"op": "replace", "path": "/description", "value": "All books."}, {"op": "replace", "path": "/$defs/Book/description", "value": "A book."}, {"op": "replace", "path": "/$defs/Book/properties/title/description", "value": "Its title."}, {"op": "add", "path": "/$defs/Book/properties/pages/description", "value": "New."}]},
+    {"name": "title-word-only", "passes": true, "edit": [{"op": "add", "path": "/$defs/Book/title", "value": "A book"}]},
+    {"name": "examples-only", "passes": true, "edit": [{"op": "add", "path": "/$defs/Book/properties/title/examples", "value": ["Emma"]}]},
+    {"name": "default-changed", "passes": false, "edit": [{"op": "replace", "path": "/$defs/Book/properties/shown/default", "value": false}]},
+    {"name": "property-named-title-removed", "passes": false, "before": [{"op": "add", "path": "/$defs/Loan/properties/title", "value": {"type": "string"}}], "edit": [{"op": "remove", "path": "/$defs/Loan/properties/title"}]},
+    {"name": "field-named-like-escape", "passes": false, "before": [{"op": "add", "path": "/$defs/Book/properties/a~1b", "value": {"type": "string"}}], "edit": [{"op": "remove", "path": "/$defs/Book/properties/a~1b"}]},
+    {"name": "full-required-field-added", "passes": true, "full": true, "edit": [{"op": "add", "path": "/$defs/Book/properties/note", "value": {"type": "string"}}, {"op": "replace", "path": "/$defs/Book/required", "value": ["id", "title", "state", "place", "note"]}]},
+    {"name": "full-optional-field-added", "passes": true, "full": true, "edit": [{"op": "add", "path": "/$defs/Book/properties/note", "value": {"type": "string"}}]},
+    {"name": "full-required-to-optional", "passes": false, "full": true, "edit": [{"op": "replace", "path": "/$defs/Book/required", "value": ["id", "state", "place"]}]},
+    {"name": "full-required-field-removed", "passes": false, "full": true, "edit": [{"op": "remove", "path": "/$defs/Book/properties/title"}, {"op": "replace", "path": "/$defs/Book/required", "value": ["id", "state", "place"]}]},
+    {"name": "full-optional-to-required", "passes": false, "full": true, "edit": [{"op": "replace", "path": "/$defs/Book/required", "value": ["id", "title", "state", "place", "pages"]}]},
+    {"name": "full-required-field-in-closed", "passes": false, "full": true, "before": [{"op": "add", "path": "/$defs/Book/additionalProperties", "value": false}], "edit": [{"op": "add", "path": "/$defs/Book/properties/note", "value": {"type": "string"}}, {"op": "replace", "path": "/$defs/Book/required", "value": ["id", "title", "state", "place", "note"]}]}
+  ]
+}

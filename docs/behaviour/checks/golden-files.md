@@ -44,6 +44,7 @@ the test, in the directories it passes to each check. shelf keeps these:
 | `tests/golden/examples/*.stderr` | `check_examples` | The standard error of an example that writes there. |
 | `tests/golden/examples/*.stdin` | `check_examples` | The standard input of an example, which a person writes and no check rewrites. |
 | `tests/golden/schemas/*.json` | `check_schema_goldens` | Each document's JSON Schema, and [full schemas](../schemas/README.md#versions) in `full/`. |
+| `tests/released/*.json` | `check_released_shapes` | The JSON Schema that the last release published for each document, and full schemas in `full/`. Only `RELEASED_SHAPES=freeze` writes them. |
 | `tests/golden/opt-outs.txt`, `opt-outs.json` | `check_opt_outs` | The report of opt-outs, budgets and declarations. |
 | `tests/golden/recoveries.txt` | `check_recoveries` | The recovery chains, codes and outcomes. |
 | `docs/commands.md` | `check_command_reference` | The Markdown command reference. |
@@ -53,5 +54,7 @@ directory, so each of those directories holds only that check's files.
 `check_opt_outs` and `check_recoveries` leave other files alone, so their
 files can sit in a directory of other golden files.
 [Help checks](../help/checks.md) describes the help golden files.
+`SNAPSHOTS=overwrite` leaves `tests/released/` alone, because those files
+record a [release](../schemas/commands.md#released-shapes).
 
-Why: ADR-0004, ADR-0005, ADR-0025.
+Why: ADR-0004, ADR-0005, ADR-0025, ADR-0283.

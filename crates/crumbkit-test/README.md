@@ -73,7 +73,7 @@ with a reason.
 These checks read the tool record, failure codes or crumbkit's output:
 
 - Effects: [`check_effects`].
-- The tool record: [`check_help`], and [`check_exit_codes`].
+- The tool record: [`check_help`] and [`check_exit_codes`].
 - Help pages: the checks above with [`Pages::rendered`] or
   [`Pages::binary`], and [`PathBudgets`] with the example golden files.
 - Example output: [`check_examples`] with [`Examples`], and
@@ -87,8 +87,8 @@ These checks read the tool record, failure codes or crumbkit's output:
   that no test can provoke. [`RuntimeFailing`] and [`RuntimePlace`] build
   command lines read at run time, and a [`FailureReader`] reads failures
   printed in a tool's own shape.
-- JSON documents: [`check_schema_goldens`], [`check_document_ids`] and
-  [`check_mounts`].
+- JSON documents: [`check_schema_goldens`], [`check_released_shapes`],
+  [`check_document_ids`] and [`check_mounts`].
 - Printed command lines: [`check_shell_words`].
 - Opt-outs: [`check_opt_outs`] pins a tool's opt-outs and budgets, with
   their reasons and costs, in golden files.
@@ -98,7 +98,7 @@ These checks read the tool record, failure codes or crumbkit's output:
   feature checks a reader's fixtures against the producer's pinned schemas
   and probes the reader for absent or null fields read as zero.
 
-The [checks docs] describe the checks, the [opt-outs docs] describe
+The [checks docs] describe checks, the [opt-outs docs] describe
 opt-outs, the [schema commands docs] describe the document checks, and the
 [golden files docs] describe how golden files work. [ADR-0025] records why
 these checks exist.
@@ -146,6 +146,7 @@ option.
 [`Twins`]: src/twins.rs
 [`RuntimeFailing`]: src/recoveries/runtime.rs
 [`check_schema_goldens`]: src/schemas.rs
+[`check_released_shapes`]: src/released.rs
 [`check_shell_words`]: src/shells.rs
 [`check_document_ids`]: src/documents.rs
 [`check_mounts`]: src/documents.rs

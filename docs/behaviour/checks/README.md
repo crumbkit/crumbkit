@@ -62,6 +62,7 @@ no arguments on a command that the tool gives to `Command::defer`.
 | [`check_document_ids`](../../../crates/crumbkit-test/src/documents.rs) | Every leaf's document has crumbkit's envelope. |
 | [`check_mounts`](../../../crates/crumbkit-test/src/documents.rs) | Each of crumbkit's own commands that a tool mounts sits at its fixed path, and takes the flags of each [query](../schemas/commands.md#mounting-the-commands) that a program which reads the tool runs. |
 | [`check_schema_goldens`](../../../crates/crumbkit-test/src/schemas.rs) | The JSON Schema of each document the tool prints matches its golden file. |
+| [`check_released_shapes`](../../../crates/crumbkit-test/src/released.rs) | Each document keeps the shape that the last release published under its id, except for a new optional field and the breaks that `tests/released-breaks.json` lists ([released shapes](../schemas/commands.md#released-shapes)). |
 | [`check_opt_outs`](../../../crates/crumbkit-test/src/opt_outs.rs) | The report of the tool's opt-outs, budgets and declarations matches `opt-outs.txt` and `opt-outs.json`. |
 
 The help page checks, `check_help_sizes`, `check_help_goldens` and

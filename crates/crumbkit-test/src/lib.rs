@@ -30,6 +30,7 @@
 //! [`PathBudgets`]: crate::PathBudgets
 //! [`check_help_goldens`]: crate::check_help_goldens
 //! [`check_schema_goldens`]: crate::check_schema_goldens
+//! [`check_released_shapes`]: crate::check_released_shapes
 //! [`check_document_ids`]: crate::check_document_ids
 //! [`check_mounts`]: crate::check_mounts
 //! [`check_examples`]: crate::check_examples
@@ -76,6 +77,7 @@ mod pages;
 mod process_starts;
 mod recoveries;
 mod reference;
+mod released;
 mod runs;
 mod schemas;
 // The shell check runs sh, bash, zsh and fish, which Windows does not have.
@@ -116,6 +118,7 @@ pub use crate::recoveries::{
     Failing, Recoveries, RuntimeFailing, RuntimePlace, Unprovoked, check_recoveries,
 };
 pub use crate::reference::check_command_reference;
+pub use crate::released::check_released_shapes;
 pub use crate::schemas::check_schema_goldens;
 #[cfg(unix)]
 pub use crate::shells::{EVERY_SHELL_VARIABLE, check_shell_words};

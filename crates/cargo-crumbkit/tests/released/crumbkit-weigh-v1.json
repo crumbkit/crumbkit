@@ -1,0 +1,122 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "crumbkit/weigh/v1",
+  "description": "The bytes that an agent reads on each path through a tool's help.",
+  "type": "object",
+  "properties": {
+    "cut": {
+      "description": "Present when the output budget cut the result short, so data holds only its first rows.",
+      "type": "object",
+      "properties": {
+        "budget": {
+          "description": "The most bytes that the run printed on standard output.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "code": {
+          "description": "The over-budget code.",
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "code",
+        "budget"
+      ]
+    },
+    "data": {
+      "description": "The rows, in order.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Weight"
+      }
+    },
+    "dry_run": {
+      "description": "Present, and true, when the run was a dry run that changed nothing.",
+      "const": true
+    },
+    "schema": {
+      "description": "The id of this document.",
+      "const": "crumbkit/weigh/v1"
+    }
+  },
+  "required": [
+    "schema",
+    "data"
+  ],
+  "$defs": {
+    "Weight": {
+      "description": "What one visible command of a tool costs an agent to read, in bytes.",
+      "type": "object",
+      "properties": {
+        "help_before": {
+          "description": "With --usage, the help pages that each run's session read since its previous run that printed no help page, summed over the command's runs, and null without it.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint64",
+          "minimum": 0
+        },
+        "long_help": {
+          "description": "The bytes of the command's `--help` page.",
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "output": {
+          "description": "The bytes of the largest golden file of the command's examples, or null when no example has a golden file.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint64",
+          "minimum": 0
+        },
+        "p95_output": {
+          "description": "With --usage, the 95th percentile of the bytes that the command's runs wrote to standard output, and null without it or when no run printed a result.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint64",
+          "minimum": 0
+        },
+        "path": {
+          "description": "The command line that runs the command, such as `shelf books list`.",
+          "type": "string"
+        },
+        "path_total": {
+          "description": "The bytes that an agent reads to find and run the command: each `-h` page from the root down to the command, and the command's output.",
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "runs": {
+          "description": "With --usage, the runs of the command in the usage log that printed no help page, and null without it.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint64",
+          "minimum": 0
+        },
+        "short_help": {
+          "description": "The bytes of the command's `-h` page.",
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "path",
+        "short_help",
+        "output",
+        "path_total",
+        "runs",
+        "help_before",
+        "p95_output"
+      ]
+    }
+  }
+}
