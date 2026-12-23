@@ -65,6 +65,10 @@ workflow, so the newest report on `main` is never older than a day.
   area. That review happens in the pull request that adds the area to
   `AREAS` in cargo-crumbkit's `src/tests.rs`, whose test fails while a
   code's area has no entry there.
+  The file fails KIT-8, KIT-USE-1 and KIT-USE-2 whatever the jobs' results,
+  because cargo-crumbkit does not meet them yet and the map records an
+  exception for each. A rule leaves that list in the change that deletes its
+  exception.
   The xtask tests run the script.
 - `compliance` calls trew's `compliance.yml` at the commit of its tag v0.6.0
   with that results file, and uploads the report. It runs only when

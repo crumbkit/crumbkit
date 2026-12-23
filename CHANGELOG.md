@@ -6,6 +6,19 @@ the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+
+- cargo-crumbkit: A `cargo build` that runs longer than 60 minutes or
+  prints more than 256 MiB fails with `crumbkit::tool::build_timed_out` or
+  `build_output_limit`. It used to hold cargo crumbkit until someone
+  stopped it.
+- cargo-crumbkit: A run of the tool's binary that takes longer than 60
+  seconds or prints more than 16 MiB fails with
+  `crumbkit::tool::run_timed_out` or `run_output_limit`.
+- cargo-crumbkit: Ctrl-C now also stops the build and the tool's run.
+
+## [0.6.17](https://github.com/crumbkit/crumbkit/compare/v0.6.16...v0.6.17) - 2026-12-23
+
 ### Breaking
 
 - crumbkit-test: `check_schema_goldens` fails after the upgrade when a row
@@ -28,14 +41,9 @@ the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
-- cargo-crumbkit: A `cargo build` that runs longer than 60 minutes or
-  prints more than 256 MiB fails with `crumbkit::tool::build_timed_out` or
-  `build_output_limit`. It used to hold cargo crumbkit until someone
-  stopped it.
-- cargo-crumbkit: A run of the tool's binary that takes longer than 60
-  seconds or prints more than 16 MiB fails with
-  `crumbkit::tool::run_timed_out` or `run_output_limit`.
-- cargo-crumbkit: Ctrl-C now also stops the build and the tool's run.
+- crumbkit-process: On Unix, a copy function that blocks past the drain
+  grace no longer loses the end of the output. At the drain deadline each
+  reader takes what its pipe already holds, without waiting, up to 1 MiB.
 
 ## [0.6.16](https://github.com/crumbkit/crumbkit/compare/v0.6.15...v0.6.16) - 2026-12-23
 
@@ -95,12 +103,6 @@ the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - cargo-crumbkit: Under a command whose subcommands have dotted names,
   `tool-skill check --bin` now fails a missing dotted word such as
   `lint.gone`, which used to pass (ADR-0279).
-
-### Fixed
-
-- crumbkit-process: On Unix, a copy function that blocks past the drain
-  grace no longer loses the end of the output. At the drain deadline each
-  reader takes what its pipe already holds, without waiting, up to 1 MiB.
 
 ## [0.6.15](https://github.com/crumbkit/crumbkit/compare/v0.6.14...v0.6.15) - 2026-12-22
 

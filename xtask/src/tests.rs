@@ -228,10 +228,30 @@ mod compliance_results {
         rules
     }
 
-    /// The results file of `lane_rules` followed by the `gates` entries.
+    /// The rules that `crumbkit-standards.toml` binds and excepts because
+    /// cargo-crumbkit does not meet them yet, so no job checks them, in the
+    /// order the script prints them.
+    const UNMET_RULES: [&str; 3] = ["KIT-8", "KIT-USE-1", "KIT-USE-2"];
+
+    /// The entries of `UNMET_RULES`, which fail whatever the jobs' results.
+    fn unmet_rules_fail() -> Vec<String> {
+        UNMET_RULES
+            .iter()
+            .map(|rule| {
+                format!(
+                    r#"{{"id": "crumbkit/{rule}", "result": "fail", "output": "cargo-crumbkit does not meet this rule yet; the exception in crumbkit-standards.toml says why and what ends it"}}"#
+                )
+            })
+            .collect()
+    }
+
+    /// The results file of `lane_rules`, then the entries of `UNMET_RULES`,
+    /// then the `gates` entries.
     fn document_with(lane_rules: &[String], gates: &[&str]) -> String {
+        let unmet = unmet_rules_fail();
         let entries: Vec<&str> = lane_rules
             .iter()
+            .chain(&unmet)
             .map(String::as_str)
             .chain(gates.iter().copied())
             .collect();
@@ -346,6 +366,18 @@ mod compliance_results {
             .map(str::to_owned)
             .collect();
         assert_eq!(judged, expected);
+    }
+
+    /// A rule that cargo-crumbkit does not meet fails even when every job
+    /// passed, so the compliance page shows it failing and not current.
+    #[test]
+    fn a_rule_that_the_map_excepts_with_no_check_fails_when_every_job_passed() {
+        let run = results(&EVERY_JOB_PASSED);
+
+        assert_eq!(run.code, Some(0), "stderr: {}", run.stderr);
+        for entry in unmet_rules_fail() {
+            assert!(run.stdout.contains(&entry), "{} lacks {entry}", run.stdout);
+        }
     }
 
     #[test]
