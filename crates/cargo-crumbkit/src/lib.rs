@@ -16,6 +16,7 @@
 //! [ADR-0199]: https://github.com/crumbkit/crumbkit/blob/main/docs/decisions/api/help/skill/0199-skill-files.md
 #![doc = include_str!("../README.md")]
 
+mod bounded;
 mod cargo;
 mod cli;
 mod docs;
@@ -49,6 +50,13 @@ mod tests;
 /// `Next:` lines and recoveries print starts with `cargo crumbkit`.
 #[must_use = "the exit code reports how the command ended, so return it from main"]
 pub fn run() -> ExitCode {
+    // cargo crumbkit starts `cargo build` and the tool under test each in a
+    // process group of its own (crate::bounded), which the terminal's
+    // Ctrl-C does not reach, so the forwarder passes SIGINT, SIGTERM and
+    // SIGHUP on to them. When it cannot start, each child still ends at its
+    // deadline.
+    #[cfg(unix)]
+    let _ = crumbkit_process::forward::install();
     let (cli, mut output) = match crumbkit::parse::<Cli>(&TOOL) {
         Ok(parsed) => parsed,
         Err(stop) => return stop.exit_code(),

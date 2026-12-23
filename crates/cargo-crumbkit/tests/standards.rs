@@ -642,3 +642,51 @@ fn every_index_reads_its_groups_from_one_commit_of_crumbkit_standards() {
     );
     assert_eq!(string(&repo, "commit"), string(&repo, "groups_commit"));
 }
+
+/// Returns the path and text of each Rust file under `dir` that is not a
+/// test: a file named `tests.rs` and a folder named `tests` are left out.
+fn production_sources(dir: &Path) -> Vec<(PathBuf, String)> {
+    let mut found = Vec::new();
+    #[expect(
+        clippy::disallowed_methods,
+        reason = "the test reads cargo-crumbkit's own sources"
+    )]
+    for entry in std::fs::read_dir(dir).expect("the folder lists") {
+        let path = entry.expect("an entry").path();
+        let name = path
+            .file_name()
+            .and_then(|name| name.to_str())
+            .unwrap_or("");
+        if path.is_dir() {
+            if name != "tests" {
+                found.extend(production_sources(&path));
+            }
+        } else if name.ends_with(".rs") && name != "tests.rs" {
+            #[expect(
+                clippy::disallowed_methods,
+                reason = "the test reads cargo-crumbkit's own sources"
+            )]
+            let text = std::fs::read_to_string(&path).expect("the source reads");
+            found.push((path, text));
+        }
+    }
+    found
+}
+
+#[test]
+fn cargo_crumbkit_starts_every_child_through_crumbkit_process() {
+    let src = Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
+    let refused: Vec<String> = production_sources(&src)
+        .into_iter()
+        .flat_map(|(path, text)| {
+            [".spawn()", ".output()", "process::Child"]
+                .into_iter()
+                .filter(move |call| text.contains(call))
+                .map(move |call| format!("{} holds {call}", path.display()))
+        })
+        .collect();
+    assert!(
+        refused.is_empty(),
+        "KIT-PROC-1: cargo-crumbkit runs each child through crumbkit_process::run (src/bounded.rs): {refused:?}"
+    );
+}

@@ -4,12 +4,15 @@
 use std::ffi::OsStr;
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Output, Stdio};
+use std::process::Command;
+use std::time::Duration;
 
 use crumbkit::Document;
+use crumbkit_process::Capture;
 use serde::Deserialize;
 use tempfile::TempDir;
 
+use crate::bounded::{self, Bounds, Ended, Exited};
 use crate::error::{ToolError, WeighError};
 
 #[cfg(test)]
@@ -23,6 +26,26 @@ const XDG: [(&str, &str); 4] = [
     ("XDG_STATE_HOME", "state"),
     ("XDG_CACHE_HOME", "cache"),
 ];
+
+/// The most bytes that one run of the tool may print to standard output.
+/// The largest output that cargo crumbkit reads is the tool's
+/// `commands list --all --json --full` document, which stays below a
+/// megabyte for every crumbkit tool. A run that prints more is stopped and
+/// fails with [`ToolError::RunOutputLimit`], so a help page is never
+/// weighed from cut output.
+const TOOL_OUTPUT_LIMIT: usize = 16 * 1024 * 1024;
+
+/// The most bytes of the tool's standard error that a run keeps. cargo
+/// crumbkit reads none of it, and the limit keeps a noisy tool from filling
+/// memory; older bytes are dropped.
+const TOOL_STDERR_LIMIT: usize = 64 * 1024;
+
+/// How long one run of the tool may take. Every command that cargo
+/// crumbkit runs prints a help page or a document without waiting for
+/// input, so the deadline only catches a tool that hangs, and leaves room
+/// for a first run on a loaded machine. A run that takes longer is stopped
+/// and fails with [`ToolError::RunTimedOut`].
+const TOOL_DEADLINE: Duration = Duration::from_secs(60);
 
 /// The words after the binary that list every visible command with its
 /// examples as JSON.
@@ -105,6 +128,8 @@ pub(crate) struct Tool {
     /// The temporary directory that holds the XDG directories, which every
     /// run of one `weigh` shares, and which is deleted when the value drops.
     xdg: TempDir,
+    /// The deadline and output limit of each run.
+    bounds: Bounds,
 }
 
 impl Tool {
@@ -117,6 +142,16 @@ impl Tool {
     /// Returns [`ToolError::NoTempDir`] when the XDG directories cannot be
     /// created.
     pub(crate) fn new(binary: &Path, temp: &Path) -> Result<Self, ToolError> {
+        Self::within(binary, temp, Bounds::new(TOOL_OUTPUT_LIMIT, TOOL_DEADLINE))
+    }
+
+    /// Returns the tool as [`Tool::new`] does, whose runs stop at `bounds`.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`ToolError::NoTempDir`] when the XDG directories cannot be
+    /// created.
+    pub(crate) fn within(binary: &Path, temp: &Path, bounds: Bounds) -> Result<Self, ToolError> {
         let xdg = TempDir::new_in(temp).map_err(|error| ToolError::NoTempDir { error })?;
         for (_, name) in XDG {
             #[expect(
@@ -129,6 +164,7 @@ impl Tool {
         Ok(Self {
             binary: binary.to_path_buf(),
             xdg,
+            bounds,
         })
     }
 
@@ -156,7 +192,7 @@ impl Tool {
     /// such as for a tool that does not mount `commands list`.
     pub(crate) fn document(&self) -> Result<Vec<u8>, ToolError> {
         let output = self.run(&self.after_subcommand(&COMMANDS_LIST_ARGS))?;
-        if output.status.success() {
+        if output.success() {
             Ok(output.stdout)
         } else {
             Err(self.no_commands_list())
@@ -237,7 +273,7 @@ impl Tool {
             args.extend(["--since", since]);
         }
         let output = self.run(&self.after_subcommand(&args))?;
-        let figures = if output.status.success() {
+        let figures = if output.success() {
             used(&output.stdout)
         } else {
             None
@@ -270,10 +306,10 @@ impl Tool {
         let mut args: Vec<String> = path.split(' ').skip(1).map(str::to_owned).collect();
         args.push(flag.to_owned());
         let output = self.run(&args)?;
-        if !output.status.success() {
+        if !output.success() {
             return Err(WeighError::HelpFailed {
                 line: format!("{path} {flag}"),
-                status: output.status.to_string(),
+                status: output.status(),
             });
         }
         // A `usize` always fits in a `u64` on the 32-bit and 64-bit
@@ -282,23 +318,45 @@ impl Tool {
     }
 
     /// Runs the binary with `args`, a cleared environment and the XDG
-    /// directories, with no standard input, and returns its output.
-    fn run(&self, args: &[String]) -> Result<Output, ToolError> {
+    /// directories, with no standard input, within the tool's deadline and
+    /// output limit, and returns how it exited and what it printed.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`ToolError::ToolUnavailable`] when the binary cannot start,
+    /// [`ToolError::RunTimedOut`] when the run passes its deadline, and
+    /// [`ToolError::RunOutputLimit`] when it prints more than its limit.
+    fn run(&self, args: &[String]) -> Result<Exited, ToolError> {
         #[expect(
             clippy::disallowed_methods,
-            reason = "this module owns the runs of the tool's binary"
+            reason = "this module owns the runs of the tool's binary, which crate::bounded runs with a deadline and an output limit"
         )]
         let mut command = Command::new(&self.binary);
-        command.args(args).env_clear().stdin(Stdio::null());
+        command.args(args).env_clear();
         for (variable, name) in XDG {
             command.env(variable, self.xdg.path().join(name));
         }
-        command
-            .output()
-            .map_err(|error| ToolError::ToolUnavailable {
+        let line = || {
+            std::iter::once(self.name())
+                .chain(args.iter().cloned())
+                .collect::<Vec<_>>()
+                .join(" ")
+        };
+        match bounded::run(command, Capture::tail(TOOL_STDERR_LIMIT), self.bounds) {
+            Ok(Ended::Exited(exited)) => Ok(exited),
+            Ok(Ended::TimedOut) => Err(ToolError::RunTimedOut {
+                line: line(),
+                seconds: bounded::seconds(self.bounds.deadline()),
+            }),
+            Ok(Ended::OverLimit) => Err(ToolError::RunOutputLimit {
+                line: line(),
+                limit: self.bounds.output_limit(),
+            }),
+            Err(error) => Err(ToolError::ToolUnavailable {
                 binary: self.binary.clone(),
-                error,
-            })
+                error: bounded::io_error(error),
+            }),
+        }
     }
 }
 

@@ -47,6 +47,11 @@ crumbkit-usage = { workspace = true }
 # print cargo crumbkit's own agent skill, which embeds the audit of a tool
 # for crumbkit, as every crumbkit tool installs its skill (ADR-0192).
 crumbkit-skills = { workspace = true }
+# cargo crumbkit runs `cargo build` and the tool under test through
+# crumbkit-process with a deadline and a limit on standard output, each in a
+# process group of its own, and the `forward` feature passes the terminal's
+# Ctrl-C on to those groups (crate::bounded).
+crumbkit-process = { workspace = true, features = ["forward"] }
 # `docs` and `tool-skill draft` replace their output file through
 # crumbkit-durable's `write_atomically`.
 crumbkit-durable = { workspace = true }
