@@ -44,6 +44,10 @@ fn exit_tool(code: ExitCode) -> ! {
 
 /// Runs the test named `test` of this test binary as the tool, in a new
 /// process group, and returns how it ended.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "a signal test runs this test binary again as the tool, which ends when the test's signal reaches it; the run still has no deadline of its own if the signal never arrives"
+)]
 fn run_tool(test: &str) -> ExitStatus {
     let mut tool = command(std::env::current_exe().unwrap().to_str().unwrap());
     tool.args(["--exact", test, "--nocapture"])

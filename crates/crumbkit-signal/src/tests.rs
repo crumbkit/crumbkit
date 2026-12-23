@@ -19,6 +19,10 @@ fn is_child() -> bool {
 
 /// Runs the test named `test` of this test binary as a child, after `sh`
 /// sets SIGHUP's disposition with `trap`, and returns how it ended.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "a signal test runs this test binary again under sh as the child, which ends by the test's signal; the run still has no deadline of its own"
+)]
 fn run_child(test: &str, trap: &str) -> ExitStatus {
     #[expect(
         clippy::disallowed_methods,

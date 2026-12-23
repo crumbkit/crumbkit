@@ -135,6 +135,10 @@ fn check_ci_time(out: &mut impl Write) -> io::Result<bool> {
 /// its built-in jq filter prints one number of seconds per run, so xtask
 /// parses no JSON or dates. A run object has no completion time, so the filter
 /// uses `updated_at`, which for a completed run is the time it finished.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "xtask runs `gh api` for the person at the repository, who sees it run and can stop it, and reads one page of run times"
+)]
 fn run_seconds() -> io::Result<Vec<u64>> {
     let endpoint = format!(
         "repos/{{owner}}/{{repo}}/actions/workflows/{}/runs?event=pull_request&status=success&per_page={}",
@@ -179,6 +183,10 @@ fn run_seconds() -> io::Result<Vec<u64>> {
 /// Builds shelf in release mode, times its runs of each command in
 /// [`run_time::COMMANDS`] and writes one line per command to `out`. Returns
 /// whether every median passes.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "xtask runs cargo to build shelf for the person at the repository, who sees the build and can stop it"
+)]
 fn check_run_time(out: &mut impl Write) -> io::Result<bool> {
     #[expect(
         clippy::disallowed_methods,
@@ -381,6 +389,10 @@ fn clones(root: &Path, standards: &Path) -> io::Result<PathBuf> {
 /// Runs trew's scripts/write-index over the clones in `clones` with the
 /// crumbkit/standards commit `groups` and the release `release`, and returns
 /// the index that it prints.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "xtask runs the standards-map script for the person at the repository, who sees it run and can stop it"
+)]
 fn write_index(trew: &Path, clones: &Path, groups: &str, release: &Adopted) -> io::Result<String> {
     let script = trew.join("scripts/write-index");
     #[expect(
@@ -411,6 +423,10 @@ fn write_index(trew: &Path, clones: &Path, groups: &str, release: &Adopted) -> i
 /// Runs `shelf` with `args` once, with an environment that holds only `HOME`
 /// and the XDG base directories under `home`, and returns its wall time. The
 /// time covers starting the process, its run and reading its output.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "xtask times one run of shelf for the person at the repository, and a deadline would cut short the time that it measures"
+)]
 fn time_run(shelf: &Path, args: &[&str], home: &Path) -> io::Result<Duration> {
     #[expect(
         clippy::disallowed_methods,
@@ -446,6 +462,10 @@ fn time_run(shelf: &Path, args: &[&str], home: &Path) -> io::Result<Duration> {
 /// that git does not ignore, and reads every one of them. The citation check
 /// reads every text file, and the listing check needs every path, so that a
 /// node record may link to any file in the repository.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "xtask lists the repository's files with git, which ends by itself, for the person at the repository"
+)]
 fn read_files() -> io::Result<Vec<File>> {
     #[expect(
         clippy::disallowed_methods,
@@ -553,6 +573,10 @@ fn git(args: &[&str]) -> io::Result<String> {
 
 /// Runs git with `args` in the folder `dir` and returns its standard
 /// output, or an error with git's standard error when git fails.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "xtask runs git for the person at the repository, who sees it run and can stop it"
+)]
 fn git_in(dir: &Path, args: &[&str]) -> io::Result<String> {
     #[expect(
         clippy::disallowed_methods,

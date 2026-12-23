@@ -206,7 +206,7 @@ fn every_stop_says_that_a_person_must_write_the_pull_request() {
 #[cfg(unix)]
 #[expect(
     clippy::disallowed_methods,
-    reason = "the tests build a temporary repository with git and write its files"
+    reason = "the tests build a temporary repository with git and write its files; each git run ends by itself and has no deadline of its own (KIT-PROC-1)"
 )]
 mod run {
     use std::path::{Path, PathBuf};

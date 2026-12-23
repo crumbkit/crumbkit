@@ -41,7 +41,7 @@ fn check(args: &[&str]) -> std::io::Result<Output> {
 fn check_path(skill: &str, args: &[&str]) -> std::io::Result<Output> {
     #[expect(
         clippy::disallowed_methods,
-        reason = "the test runs the built binary as cargo runs a subcommand"
+        reason = "the test runs the built binary as cargo runs a subcommand; the run ends by itself and still has no deadline of its own (KIT-PROC-1)"
     )]
     Command::new(env!("CARGO_BIN_EXE_cargo-crumbkit"))
         .args([
@@ -126,7 +126,7 @@ fn a_skill_folder_prints_the_failures_of_every_markdown_file_in_it_and_exits_1()
 fn every_command_line_of_cargo_crumbkit_s_own_skill_passes_tool_skill_check() {
     #[expect(
         clippy::disallowed_methods,
-        reason = "the test runs the built binary as cargo runs a subcommand"
+        reason = "the test runs the built binary as cargo runs a subcommand; the run ends by itself and still has no deadline of its own (KIT-PROC-1)"
     )]
     let output = Command::new(env!("CARGO_BIN_EXE_cargo-crumbkit"))
         .args(["crumbkit", "tool-skill", "check", "--bin", "cargo-crumbkit"])
@@ -180,7 +180,7 @@ fn built_shelf_folder() -> std::io::Result<PathBuf> {
 fn installed(args: &[&str], path: &OsStr, folder: &Path) -> std::io::Result<Output> {
     #[expect(
         clippy::disallowed_methods,
-        reason = "the test runs the built binary as cargo runs a subcommand"
+        reason = "the test runs the built binary as cargo runs a subcommand; the run ends by itself and still has no deadline of its own (KIT-PROC-1)"
     )]
     Command::new(env!("CARGO_BIN_EXE_cargo-crumbkit"))
         .args(["crumbkit", "tool-skill", "check"])
@@ -349,7 +349,7 @@ fn an_installed_tool_runs_once_in_the_current_folder_with_a_cleared_environment_
 
     #[expect(
         clippy::disallowed_methods,
-        reason = "the test runs the built binary as cargo runs a subcommand"
+        reason = "the test runs the built binary as cargo runs a subcommand; the run ends by itself and still has no deadline of its own (KIT-PROC-1)"
     )]
     let output = Command::new(env!("CARGO_BIN_EXE_cargo-crumbkit"))
         .args(["crumbkit", "tool-skill", "check", "--installed", "fake"])

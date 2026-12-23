@@ -53,7 +53,7 @@ pub(crate) fn program() -> OsString {
 pub(crate) fn build(cargo: &OsStr, bin: &str) -> Result<Built, ToolError> {
     #[expect(
         clippy::disallowed_methods,
-        reason = "this module owns weigh's cargo process"
+        reason = "this module owns weigh's cargo process; KIT-PROC-1: the build still has no deadline or output limit, and cargo-crumbkit's next change starts it through crumbkit_process::run with both"
     )]
     let output = Command::new(cargo)
         .args([

@@ -223,7 +223,7 @@ fn a_fifo_that_no_program_reads_is_refused_without_waiting() {
     let path = dir.path().join("state.lock");
     #[expect(
         clippy::disallowed_methods,
-        reason = "the test makes a FIFO with mkfifo, because rustix has no mkfifo on macOS"
+        reason = "the test makes a FIFO with mkfifo, because rustix has no mkfifo on macOS, and mkfifo ends at once (KIT-PROC-1)"
     )]
     let made = std::process::Command::new("mkfifo").arg(&path).status();
     assert!(made.unwrap().success());

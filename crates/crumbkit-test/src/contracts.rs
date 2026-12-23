@@ -137,7 +137,7 @@ impl Pinned {
 fn output(binary: &str, args: &[&str]) -> Result<Vec<u8>, String> {
     #[expect(
         clippy::disallowed_methods,
-        reason = "the contracts check owns the runs of the producer that refresh its pinned schemas"
+        reason = "the contracts check owns the runs of the producer that refresh its pinned schemas; a person runs the refresh and sees it, and the run still has no deadline of its own (KIT-PROC-1)"
     )]
     let ran = Command::new(binary)
         .args(args)

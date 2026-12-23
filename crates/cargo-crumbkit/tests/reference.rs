@@ -84,6 +84,10 @@ fn the_checked_in_command_reference_matches_the_help_of_the_built_binary() {
 /// exited while a process that it started still held its standard output or
 /// standard error open when `timeout` ended. Each problem starts with
 /// `line`.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "the reference test runs the built binary under the timeout it is given and kills it when that ends, and the binary prints a page of reference text"
+)]
 fn run(line: &str, mut command: Command, timeout: Duration) -> Result<Ran, String> {
     let mut child = command
         .stdin(Stdio::null())

@@ -283,6 +283,10 @@ impl Tool {
 
     /// Runs the binary with `args`, a cleared environment and the XDG
     /// directories, with no standard input, and returns its output.
+    #[expect(
+        clippy::disallowed_methods,
+        reason = "KIT-PROC-1: the run of the tool's binary still has no deadline or output limit; cargo-crumbkit's next change starts it through crumbkit_process::run with both"
+    )]
     fn run(&self, args: &[String]) -> Result<Output, ToolError> {
         #[expect(
             clippy::disallowed_methods,

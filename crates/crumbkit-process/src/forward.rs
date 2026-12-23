@@ -44,6 +44,10 @@
 //! ```
 
 use std::io;
+#[expect(
+    clippy::disallowed_types,
+    reason = "crumbkit-process implements KIT-PROC-1, and its forwarder lists each child that sys::Child::spawn starts"
+)]
 use std::process::Child;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, MutexGuard, OnceLock, PoisonError};
@@ -211,6 +215,10 @@ fn signal_each(listed: &[(Pid, Scope)], signal: Raw) {
 
 /// Starts a child in `scope` with `spawn` while it holds the registry's
 /// lock, and lists the child when it starts.
+#[expect(
+    clippy::disallowed_types,
+    reason = "crumbkit-process implements KIT-PROC-1: this starts the child that sys::Child owns and reaps, and lists it for the forwarder"
+)]
 pub(crate) fn listed(scope: Scope, spawn: impl FnOnce() -> io::Result<Child>) -> io::Result<Child> {
     let mut listed = listed_children();
     let child = spawn()?;

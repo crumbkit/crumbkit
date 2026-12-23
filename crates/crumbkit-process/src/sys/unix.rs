@@ -46,6 +46,10 @@ pub(crate) const GRACEFUL: bool = true;
 /// its scope.
 #[derive(Debug)]
 pub(crate) struct Child {
+    #[expect(
+        clippy::disallowed_types,
+        reason = "crumbkit-process implements KIT-PROC-1, and this is the standard library's child that its Child owns and reaps"
+    )]
     process: std::process::Child,
     pid: Pid,
     scope: Scope,
@@ -59,6 +63,10 @@ impl Child {
     ///
     /// A child in the group or session scope is listed for the `forward`
     /// feature while the registry's lock is held around the start.
+    #[expect(
+        clippy::disallowed_methods,
+        reason = "crumbkit-process implements KIT-PROC-1: crumbkit_process::run starts every child here, in its scope, and then holds it to its deadline and output limits"
+    )]
     pub(crate) fn spawn(mut command: Command, scope: Scope) -> io::Result<Self> {
         let child = match scope {
             Scope::Group => {
@@ -420,6 +428,10 @@ pub(crate) fn has_exited(pid: Pid) -> io::Result<bool> {
 /// Starts a child with `spawn` and lists it for the forwarder of the
 /// `forward` feature, which is off, so it only starts the child.
 #[cfg(not(feature = "forward"))]
+#[expect(
+    clippy::disallowed_types,
+    reason = "crumbkit-process implements KIT-PROC-1: this starts the child that sys::Child owns and reaps, when no forwarder lists it"
+)]
 fn listed(
     _scope: Scope,
     spawn: impl FnOnce() -> io::Result<std::process::Child>,
