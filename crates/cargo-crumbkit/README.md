@@ -34,11 +34,6 @@ log. It reads each example's output weight from the golden files that
 crumbkit-test's `check_examples` writes, in the directory that `--goldens`
 names, or in `tests/golden/examples` in the binary's package.
 
-Every command that builds the binary stops the build when it runs longer than
-60 minutes or prints more than 256 MiB of build messages, and stops a run of
-the binary that takes longer than 60 seconds or prints more than 16 MiB on
-standard output. The error names the command and the limit it passed.
-
 `--usage` adds each command's runs, the help pages that callers read before
 it and the 95th percentile of its real output, from the tool's own usage
 log. `--log <FILE>` reads another copy of a log, and `--since <DURATION>`
