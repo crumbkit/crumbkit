@@ -26,10 +26,9 @@ cargo subcommand. `weigh` reads the command tree from
 `commands list` fails with `crumbkit::tool::no_commands_list`, whose hint
 says how to mount it ([commands list](commands-list.md)). The failures of
 building and running the binary have `crumbkit::tool::*` codes, which
-`cargo crumbkit docs` shares ([reference](reference.md)). A build that runs
-past 60 minutes or prints over 256 MiB, and a run of the binary that runs past
-60 seconds or prints over 16 MiB to standard output, is stopped; its
-message names the command and the limit.
+`cargo crumbkit docs` shares ([reference](reference.md)). Each is stopped
+past its limit: a build at 60 minutes or 256 MiB of messages on standard
+output, a run at 60 seconds or 16 MiB of standard output.
 
 `weigh` runs `<binary> <path> -h` and `<binary> <path> --help` for each
 visible command and counts the bytes on standard output. Each run has a
@@ -40,7 +39,8 @@ aliases or writes to their usage log.
 cargo-crumbkit's tests that run `weigh` give its cargo a target directory
 under `CARGO_TARGET_TMPDIR`, because `weigh` builds with one package's
 features and would replace a binary that other tests run, which Windows
-refuses. The example test builds shelf there before.
+refuses. The example test builds shelf there before the examples run, so
+no example waits for a build.
 
 Why: ADR-0033, ADR-0005.
 

@@ -53,8 +53,11 @@ pub fn run() -> ExitCode {
     // cargo crumbkit starts `cargo build` and the tool under test each in a
     // process group of its own (crate::bounded), which the terminal's
     // Ctrl-C does not reach, so the forwarder passes SIGINT, SIGTERM and
-    // SIGHUP on to them. When it cannot start, each child still ends at its
-    // deadline.
+    // SIGHUP on to them. Each child's deadline lives in this process. When
+    // the forwarder cannot start, a Ctrl-C ends cargo crumbkit and leaves
+    // its children running, and when cargo crumbkit dies by a signal the
+    // forwarder does not pass on, such as SIGQUIT or SIGKILL, its children
+    // keep running too, with nothing to end them.
     #[cfg(unix)]
     let _ = crumbkit_process::forward::install();
     let (cli, mut output) = match crumbkit::parse::<Cli>(&TOOL) {
