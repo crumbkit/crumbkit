@@ -163,9 +163,18 @@ impl Child {
     ///
     /// A child in the group or session scope leaves the `forward` feature's
     /// list under the registry's lock before the reap, so the forwarder
-    /// never signals a reaped id.
+    /// never signals a reaped id. It also leaves the list when the first
+    /// wait finds that it is no longer this process's child, because nothing
+    /// reaps it after that and its id may name another group. A wait that
+    /// fails otherwise leaves it listed, because the child is still unreaped
+    /// and the drop still kills and reaps it.
     pub(crate) fn reap(&mut self) -> io::Result<ExitStatus> {
-        self.waiter().wait()?;
+        if let Err(error) = self.waiter().wait() {
+            if Self::is_gone(&error) {
+                unlisted(self.pid, || ());
+            }
+            return Err(error);
+        }
         if self.scope == Scope::Child {
             return self.process.wait();
         }
