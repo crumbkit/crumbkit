@@ -9,7 +9,7 @@ use clap::parser::ValueSource;
 use clap::{ArgMatches, Command, FromArgMatches};
 
 use super::pick;
-use crate::help::{Leaf, LeafDocument, ViewFlag, view};
+use crate::help::{Leaf, ViewFlag};
 use crate::output::{dry_run, fields};
 use crate::refusal::Refusal;
 use crate::view::View;
@@ -77,7 +77,7 @@ pub(super) fn deepest<'a>(
 /// the view flags that the caller typed.
 ///
 /// It first refuses the view flags that the leaf of `tool` at `path` does
-/// not accept, as [`view::typed_refusal`] decides, the check that `finish`
+/// not accept, as [`Leaf::view_refusal`] decides, the check that `finish`
 /// and `stream` also run, so a command line that parse admits is never
 /// refused after the handler ran. `finish` and `stream` print the note for
 /// a flag that adds nothing to the JSON (ADR-0149). `path` names the
@@ -111,15 +111,7 @@ pub(super) fn refusal(
         .iter()
         .find(|leaf| leaf.path() == path);
     let json = typed(ViewFlags::JSON_ID);
-    let flags = leaf.and_then(|leaf| {
-        let printed = leaf.get_document().map(LeafDocument::printed);
-        view::typed_refusal(
-            printed.as_ref(),
-            |flag| leaf.unoffered(flag),
-            |flag: ViewFlag| typed(flag.id()),
-            json,
-        )
-    });
+    let flags = leaf.and_then(|leaf| leaf.view_refusal(|flag: ViewFlag| typed(flag.id()), json));
     if let Some(refusal) = flags {
         return Err(Box::new(refusal));
     }

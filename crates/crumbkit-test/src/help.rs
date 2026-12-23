@@ -2,7 +2,7 @@
 //! topics in step with its command tree.
 
 use clap::parser::ValueSource;
-use clap::{ArgMatches, Command};
+use clap::{ArgMatches, Command, FromArgMatches as _};
 use crumbkit::help::{Column, Leaf, LeafDocument, ViewFlag, quote};
 use crumbkit::{Shape, Tool, ViewFlags};
 
@@ -49,10 +49,14 @@ mod tests;
 ///   example shows a real run. The check parses every example, including
 ///   one that needs a precondition that a test run may not provide
 ///   (`Example::needs`);
-/// - an example that types `--fields`, `--long` or `--full` when the leaf
-///   does not offer that flag (`Leaf::offers`), because crumbkit refuses
-///   the run, or when the flag adds nothing to the JSON, offered or not,
-///   because crumbkit prints a note that says so;
+/// - an example whose view flags `parse` refuses, by the rule that
+///   `parse` applies (`Leaf::view_refusal_message`): a flag that the leaf
+///   does not offer (`Leaf::offers`), `--fields` without `--json` on a
+///   headed document, or two flags that cannot work together, such as
+///   `--fields` with `--long`. The problem quotes crumbkit's refusal. An
+///   example also fails when it types `--long` or `--full` where the flag
+///   adds nothing to the JSON, offered or not, because crumbkit prints a
+///   note that says so;
 /// - a visible command without subcommands, the root included when it has
 ///   none, that no leaf with at least one example names, because its help
 ///   then shows no example, unless an opt-out from [`Rule::HelpExamples`]
@@ -557,10 +561,16 @@ fn check_mark(
     }
 }
 
-/// Adds a problem to `problems` for each flag that `flagged_view_flags`
-/// returns for `matches`, the matches of the command line `line` of `leaf`.
-/// A problem starts with `prefix` and names the line as a `noun`, such as
-/// `example` or `command`.
+/// Adds a problem to `problems` when `parse` refuses the view flags that
+/// the command line `line` of `leaf` types, and one for each typed view
+/// flag that adds nothing to the leaf's JSON, as `LeafDocument::adds_nothing`
+/// decides (ADR-0149). `matches` holds the matches of `line`. crumbkit
+/// refuses the first kind and prints a note for the second, so an example
+/// should type neither. A problem starts with `prefix` and names the line
+/// as a `noun`, such as `example` or `command`.
+///
+/// The refusal comes from `Leaf::view_refusal_message`, the rule that
+/// `parse` applies, so this check and `parse` judge every line alike.
 pub(crate) fn push_view_flag_problems(
     prefix: &str,
     noun: &str,
@@ -569,31 +579,53 @@ pub(crate) fn push_view_flag_problems(
     matches: &ArgMatches,
     problems: &mut Vec<String>,
 ) {
-    for (flag, adds_nothing) in flagged_view_flags(leaf, matches) {
-        let flag = flag.name();
-        let outcome = if adds_nothing {
-            "adds nothing to the command's JSON, so crumbkit prints a note that says so"
-        } else {
-            "the command does not offer, so crumbkit refuses it"
-        };
+    let (level, typed) = typed_view_flags(matches);
+    let json = typed(ViewFlags::JSON_ID);
+    // A tool that takes only some of the view flags, such as `--json`
+    // alone, cannot build `ViewFlags` from its matches, which panics, and
+    // it cannot type two flags that do not work together, so the check
+    // builds them only when the matches know all four ids.
+    let has_flags = [
+        ViewFlags::JSON_ID,
+        ViewFlags::FIELDS_ID,
+        ViewFlags::LONG_ID,
+        ViewFlags::FULL_ID,
+    ]
+    .into_iter()
+    .all(|id| level.try_contains_id(id).is_ok());
+    let flags = has_flags
+        .then(|| ViewFlags::from_arg_matches(level).ok())
+        .flatten();
+    let refusal = leaf.view_refusal_message(flags, |flag| typed(flag.id()), json);
+    if let Some(refusal) = refusal {
         problems.push(format!(
-            "{prefix}: the {noun} `{line}` types {flag}, which {outcome}"
+            "{prefix}: the {noun} `{line}` is refused by crumbkit: {refusal}"
+        ));
+    }
+    let adds_nothing = ViewFlag::ALL.into_iter().filter(|flag| {
+        typed(flag.id())
+            && leaf
+                .get_document()
+                .is_some_and(|document| document.adds_nothing(*flag, json))
+    });
+    for flag in adds_nothing {
+        problems.push(format!(
+            "{prefix}: the {noun} `{line}` types {}, which adds nothing to the command's JSON, so crumbkit prints a note that says so",
+            flag.name()
         ));
     }
 }
 
-/// Returns each view flag that the caller typed in `matches`, the matches
-/// of one example of `leaf`, and that the leaf does not offer or that adds
-/// nothing to the leaf's JSON, as `LeafDocument::adds_nothing` decides (ADR-0149),
-/// with whether it adds nothing. crumbkit refuses the first kind and
-/// prints a note for the second, so an example should type neither.
+/// Returns the matches of the leaf's command in `matches`, the matches of
+/// one command line, and whether the caller typed the argument with a
+/// given id there.
 ///
 /// The flag's value sits in the matches of the leaf's command, at the end
-/// of the path of subcommands, also when the example types it before that
-/// path. crumbkit's `ViewFlags` gives each view flag an id that starts
+/// of the path of subcommands, also when the command line types it before
+/// that path. crumbkit's `ViewFlags` gives each view flag an id that starts
 /// with `crumbkit_`, such as `ViewFlags::JSON_ID`, so a tool's own argument
 /// never counts as a view flag.
-fn flagged_view_flags(leaf: &Leaf, matches: &ArgMatches) -> Vec<(ViewFlag, bool)> {
+fn typed_view_flags(matches: &ArgMatches) -> (&ArgMatches, impl Fn(&str) -> bool + '_) {
     let mut level = matches;
     while let Some((_, next)) = level.subcommand() {
         level = next;
@@ -601,26 +633,11 @@ fn flagged_view_flags(leaf: &Leaf, matches: &ArgMatches) -> Vec<(ViewFlag, bool)
     // The matches of a tool without the view flags do not know their ids,
     // and `value_source` panics on an id that the matches do not know, so
     // `try_contains_id` checks first that the leaf's matches accept it.
-    let typed = |id: &str| {
+    let typed = move |id: &str| {
         matches!(level.try_contains_id(id), Ok(true))
             && level.value_source(id) == Some(ValueSource::CommandLine)
     };
-    let json = typed(ViewFlags::JSON_ID);
-    [
-        (ViewFlag::Fields, ViewFlags::FIELDS_ID),
-        (ViewFlag::Long, ViewFlags::LONG_ID),
-        (ViewFlag::Full, ViewFlags::FULL_ID),
-    ]
-    .into_iter()
-    .filter_map(|(flag, id)| typed(id).then_some(flag))
-    .map(|flag| {
-        let adds_nothing = leaf
-            .get_document()
-            .is_some_and(|document| document.adds_nothing(flag, json));
-        (flag, adds_nothing)
-    })
-    .filter(|(flag, adds_nothing)| *adds_nothing || !leaf.offers(*flag))
-    .collect()
+    (level, typed)
 }
 
 /// Returns the command line of an example as help prints it: `text`, the

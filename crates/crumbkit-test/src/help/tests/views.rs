@@ -3,7 +3,7 @@
 //! declares so that `parse` can refuse a flag before the handler runs.
 
 use clap::{Arg, ArgAction, Args as _};
-use crumbkit::help::{Effects, Example, Help};
+use crumbkit::help::{Effects, Example, Help, Leaf};
 use crumbkit::{Batch, Document, Prose, Tool, ViewFlags};
 
 use super::{check_help, leaf, panic_message, shelf};
@@ -26,7 +26,7 @@ fn check_tool_fails_on_an_example_that_types_a_view_flag_its_leaf_does_not_offer
     assert_eq!(
         panic_message(|| check_help(&ViewFlags::augment_args(shelf()), &TOOL, &[])).unwrap(),
         "the command tree breaks crumbkit's help rules:\n\
-         shelf books list: the example `shelf books list --long` types --long, which the command does not offer, so crumbkit refuses it"
+         shelf books list: the example `shelf books list --long` is refused by crumbkit: --long adds the long columns of a table, and this command prints prose"
     );
 }
 
@@ -85,7 +85,7 @@ fn check_tool_reports_an_unoffered_flag_below_a_command_that_declares_its_own_js
     assert_eq!(
         panic_message(|| check_help(&tool, &TOOL, &[])).unwrap(),
         "the command tree breaks crumbkit's help rules:\n\
-         shelf books list: the example `shelf books list --full` types --full, which the command does not offer, so crumbkit refuses it"
+         shelf books list: the example `shelf books list --full` is refused by crumbkit: --full prints every field of every row, and this command prints prose"
     );
 }
 
@@ -482,4 +482,133 @@ fn check_tool_fails_on_a_leaf_whose_whole_row_type_has_fields_and_no_columns() {
         "the command tree breaks crumbkit's help rules:\n\
          shelf books list: the row type has fields and no COLUMNS, so its text prints each row's own line where a table could show its fields; name the fields that identify a row in `Row::COLUMNS`"
     );
+}
+
+#[test]
+fn check_help_fails_an_example_that_types_fields_without_json_on_a_headed_leaf() {
+    const TOOL: Tool = Tool::new().help(
+        Help::new().leaves(&[
+            leaf(&["books", "list"])
+                .examples(&[Example::new(&["--fields", "title"], "List the titles")])
+                .document(BARE_FILES.headed()),
+            leaf(&["books", "show"]),
+            leaf(&["authors", "list"]),
+        ]),
+    );
+
+    assert_eq!(
+        panic_message(|| check_help(&ViewFlags::augment_args(shelf()), &TOOL, &[])).unwrap(),
+        "the command tree breaks crumbkit's help rules:\n\
+         shelf books list: the example `shelf books list --fields title` is refused by crumbkit: --fields selects the fields of JSON rows, and this command's text prints each answer's bytes"
+    );
+}
+
+#[test]
+fn check_help_passes_an_example_that_types_fields_with_json_on_a_headed_leaf() {
+    const TOOL: Tool = Tool::new().help(
+        Help::new().leaves(&[
+            leaf(&["books", "list"])
+                .examples(&[Example::new(
+                    &["--json", "--fields", "title"],
+                    "Print the titles",
+                )])
+                .document(BARE_FILES.headed()),
+            leaf(&["books", "show"]),
+            leaf(&["authors", "list"]),
+        ]),
+    );
+
+    check_help(&ViewFlags::augment_args(shelf()), &TOOL, &[]);
+}
+
+/// A book with a long column, whose rows are not whole.
+#[derive(serde::Serialize, schemars::JsonSchema)]
+struct NotedBook {
+    /// The book's title.
+    title: String,
+    /// The book's notes.
+    notes: String,
+}
+
+impl crumbkit::Row for NotedBook {
+    const COLUMNS: &'static [&'static str] = &["title"];
+    const LONG_COLUMNS: &'static [&'static str] = &["notes"];
+}
+
+/// Returns the leaf of `shelf books list` with one example that types
+/// `words`, built with `document`.
+fn list_leaf(words: &[&'static str], document: impl Fn(Leaf) -> Leaf) -> Leaf {
+    let words: &'static [&'static str] = Box::leak(words.to_vec().into_boxed_slice());
+    let examples: &'static [Example] =
+        Box::leak(vec![Example::new(words, "List the books")].into_boxed_slice());
+    document(Leaf::new(&["books", "list"]).examples(examples))
+}
+
+/// A kind of leaf in the agreement test: its name and how to declare its
+/// document.
+type Kind = (&'static str, fn(Leaf) -> Leaf);
+
+#[test]
+fn check_help_refuses_an_example_exactly_when_parse_refuses_its_view_flags() {
+    let kinds: [Kind; 5] = [
+        ("no document", |leaf| leaf),
+        ("prose", |leaf| leaf.document(COUNT)),
+        ("rows", |leaf| {
+            leaf.document(Document::<Vec<NotedBook>>::new(
+                "shelf",
+                "books",
+                1,
+                "The books.",
+            ))
+        }),
+        ("whole rows", |leaf| {
+            leaf.document(Document::<Vec<TitledBook>>::new(
+                "shelf",
+                "whole-books",
+                1,
+                "The books.",
+            ))
+        }),
+        ("headed", |leaf| leaf.document(BARE_FILES.headed())),
+    ];
+    let flags: [&[&'static str]; 3] = [&["--fields", "title"], &["--long"], &["--full"]];
+    let mut disagreements = Vec::new();
+    for (kind, document) in kinds {
+        for chosen in 0..(1u8 << 4) {
+            let mut words: Vec<&'static str> = Vec::new();
+            for (bit, flag) in flags.iter().enumerate() {
+                if chosen & (1 << bit) != 0 {
+                    words.extend_from_slice(flag);
+                }
+            }
+            if chosen & (1 << 3) != 0 {
+                words.push("--json");
+            }
+            let list = list_leaf(&words, document);
+            let leaves: &'static [Leaf] = Box::leak(
+                vec![list, leaf(&["books", "show"]), leaf(&["authors", "list"])].into_boxed_slice(),
+            );
+            let tool = Tool::new().help(Help::new().leaves(leaves));
+            let command = ViewFlags::augment_args(shelf());
+            let checked = panic_message(|| check_help(&command, &tool, &[]))
+                .is_some_and(|message| message.contains("is refused by crumbkit"));
+            let mut out = Vec::new();
+            let mut sink = crumbkit::Sink::new(&mut out, Vec::new());
+            let line = ["shelf", "books", "list"]
+                .into_iter()
+                .chain(words.iter().copied());
+            let parsed = crumbkit::try_parse_to::<()>(&mut sink, command, &tool, line)
+                .map_err(|unparsed| unparsed.print_to(&mut sink));
+            let refused = parsed.err().is_some_and(|code| {
+                std::process::ExitCode::from(code) != std::process::ExitCode::SUCCESS
+            });
+            if checked != refused {
+                disagreements.push(format!(
+                    "{kind} {}: check_help refuses {checked}, parse refuses {refused}",
+                    words.join(" ")
+                ));
+            }
+        }
+    }
+    assert!(disagreements.is_empty(), "{}", disagreements.join("\n"));
 }
