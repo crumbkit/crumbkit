@@ -361,3 +361,56 @@ fn a_name_that_is_not_on_path_fails_naming_it() {
         "no program called `no-such-tool-of-crumbkit` is on PATH"
     );
 }
+
+/// Returns a tool whose binary is `/bin/sh`, whose runs stop at `bounds`.
+#[cfg(unix)]
+fn shell_within(bounds: crate::bounded::Bounds) -> Tool {
+    Tool::within(Path::new("/bin/sh"), &std::env::temp_dir(), bounds).unwrap()
+}
+
+// The test runs a program that Windows lacks.
+#[cfg(unix)]
+#[test]
+fn a_tool_that_never_exits_is_stopped_at_the_deadline_and_fails_with_run_timed_out() {
+    let tool = shell_within(crate::bounded::Bounds::new(
+        1024,
+        std::time::Duration::from_millis(200),
+    ));
+    let started = std::time::Instant::now();
+
+    let error = tool
+        .run(&["-c".to_owned(), "exec /bin/sleep 30".to_owned()])
+        .unwrap_err();
+
+    assert_eq!(code(&error), "crumbkit::tool::run_timed_out");
+    assert!(started.elapsed() < std::time::Duration::from_secs(20));
+    assert_eq!(
+        error.to_string(),
+        "`sh -c exec /bin/sleep 30` ran longer than 0.2 seconds, so cargo crumbkit stopped it"
+    );
+}
+
+// The test runs a program that Windows lacks.
+#[cfg(unix)]
+#[test]
+fn a_tool_that_prints_past_the_limit_is_stopped_and_fails_with_run_output_limit() {
+    let tool = shell_within(crate::bounded::Bounds::new(
+        1000,
+        std::time::Duration::from_secs(30),
+    ));
+
+    let error = tool
+        .run(&[
+            "-c".to_owned(),
+            "while :; do echo aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa; done".to_owned(),
+        ])
+        .unwrap_err();
+
+    assert_eq!(code(&error), "crumbkit::tool::run_output_limit");
+    assert!(
+        error.to_string().ends_with(
+            "printed more than 1000 bytes to standard output, so cargo crumbkit stopped it"
+        ),
+        "{error}"
+    );
+}

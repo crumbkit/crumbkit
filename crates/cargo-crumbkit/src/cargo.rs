@@ -4,14 +4,31 @@
 
 use std::ffi::{OsStr, OsString};
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
+use std::process::Command;
+use std::time::Duration;
+
+use crumbkit_process::Capture;
 
 use serde_json::Value;
 
+use crate::bounded::{self, Bounds, Ended};
 use crate::error::ToolError;
 
 #[cfg(test)]
 mod tests;
+
+/// The most bytes of build messages that `cargo build` may print to standard
+/// output. cargo prints one JSON message of about a kilobyte for each
+/// compiled crate, so a workspace of many thousand crates stays far below
+/// it. A build that prints more is stopped and fails with
+/// [`ToolError::BuildOutputLimit`].
+const BUILD_OUTPUT_LIMIT: usize = 256 * 1024 * 1024;
+
+/// How long `cargo build` may run. It catches a build that hangs, such as
+/// one that waits for another cargo's lock on the build directory, and a
+/// cold build of a large workspace stays below it. A build that runs longer
+/// is stopped and fails with [`ToolError::BuildTimedOut`].
+const BUILD_DEADLINE: Duration = Duration::from_secs(60 * 60);
 
 /// The binary that `cargo build` built: its executable and the directory of
 /// its package's manifest.
@@ -48,36 +65,59 @@ pub(crate) fn program() -> OsString {
 /// # Errors
 ///
 /// Returns [`ToolError::CargoUnavailable`] when `cargo` cannot start,
-/// [`ToolError::BuildFailed`] when it exits with a failure, and
-/// [`ToolError::NoBinary`] when its messages name no executable for `bin`.
+/// [`ToolError::BuildFailed`] when it exits with a failure,
+/// [`ToolError::BuildTimedOut`] when it runs past [`BUILD_DEADLINE`],
+/// [`ToolError::BuildOutputLimit`] when it prints more than
+/// [`BUILD_OUTPUT_LIMIT`] bytes of messages, and [`ToolError::NoBinary`]
+/// when its messages name no executable for `bin`.
 pub(crate) fn build(cargo: &OsStr, bin: &str) -> Result<Built, ToolError> {
+    build_within(cargo, bin, Bounds::new(BUILD_OUTPUT_LIMIT, BUILD_DEADLINE))
+}
+
+/// Builds `bin` as [`build`] does, with the deadline and output limit of
+/// `bounds`.
+fn build_within(cargo: &OsStr, bin: &str, bounds: Bounds) -> Result<Built, ToolError> {
     #[expect(
         clippy::disallowed_methods,
-        reason = "this module owns weigh's cargo process; KIT-PROC-1: the build still has no deadline or output limit, and cargo-crumbkit's next change starts it through crumbkit_process::run with both"
+        reason = "this module owns weigh's cargo process, which crate::bounded runs with a deadline and an output limit"
     )]
-    let output = Command::new(cargo)
-        .args([
-            "build",
-            "--workspace",
-            "--bin",
-            bin,
-            "--message-format",
-            "json",
-        ])
-        .stdin(Stdio::null())
-        .stderr(Stdio::inherit())
-        .output()
-        .map_err(|error| ToolError::CargoUnavailable {
+    let mut command = Command::new(cargo);
+    command.args([
+        "build",
+        "--workspace",
+        "--bin",
+        bin,
+        "--message-format",
+        "json",
+    ]);
+    let ended = bounded::run(command, Capture::inherit(), bounds).map_err(|error| {
+        ToolError::CargoUnavailable {
             cargo: cargo.to_string_lossy().into_owned(),
-            error,
-        })?;
-    if !output.status.success() {
+            error: bounded::io_error(error),
+        }
+    })?;
+    let exited = match ended {
+        Ended::Exited(exited) => exited,
+        Ended::TimedOut => {
+            return Err(ToolError::BuildTimedOut {
+                bin: bin.to_owned(),
+                seconds: bounded::seconds(bounds.deadline()),
+            });
+        }
+        Ended::OverLimit => {
+            return Err(ToolError::BuildOutputLimit {
+                bin: bin.to_owned(),
+                limit: bounds.output_limit(),
+            });
+        }
+    };
+    if !exited.success() {
         return Err(ToolError::BuildFailed {
             bin: bin.to_owned(),
-            status: output.status.to_string(),
+            status: exited.status(),
         });
     }
-    built(&output.stdout, bin).ok_or_else(|| ToolError::NoBinary {
+    built(&exited.stdout, bin).ok_or_else(|| ToolError::NoBinary {
         bin: bin.to_owned(),
     })
 }

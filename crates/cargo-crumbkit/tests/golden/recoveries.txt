@@ -2,6 +2,10 @@ codes that no start provokes:
   crumbkit::tool::*: Each code needs cargo crumbkit to build or run the tool that --bin or --installed names, and these unit tests have no built cargo-crumbkit to run.
     crumbkit::tool::cargo_unavailable
     crumbkit::tool::build_failed
+    crumbkit::tool::build_timed_out
+    crumbkit::tool::build_output_limit
+    crumbkit::tool::run_timed_out
+    crumbkit::tool::run_output_limit
     crumbkit::tool::no_binary
     crumbkit::tool::no_temp_dir
     crumbkit::tool::tool_unavailable

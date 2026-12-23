@@ -9,8 +9,10 @@ allow-dbg-in-tests = true
 # clippy's multiple_crate_versions lint reads every target's dependencies, so
 # it sees the two windows-link versions that a Windows build uses: 0.2 through
 # windows-sys 0.61 and 0.101 through process-wrap 11.1. deny.toml skips the
-# same duplicate and gives the reason.
-allowed-duplicate-crates = ["windows-link"]
+# same duplicate and gives the reason. It also sees syn 2, which process-wrap
+# reaches on Windows through windows-implement, beside the syn 3 that clap's
+# derive uses; cargo-crumbkit depends on both, and deny.toml skips syn 2 too.
+allowed-duplicate-crates = ["windows-link", "syn"]
 
 # Each effect belongs to one module. That module suppresses this lint with
 # #[expect] and a reason, and the rest of the code stays free of the effect.
