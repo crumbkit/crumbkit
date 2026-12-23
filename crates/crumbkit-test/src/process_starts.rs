@@ -4,10 +4,12 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
+use syn::ext::IdentExt as _;
 use syn::spanned::Spanned as _;
 use syn::visit::{self, Visit};
 use syn::{
-    Attribute, Expr, ExprCall, ExprMethodCall, ImplItem, Item, Lit, Local, Meta, Stmt, TraitItem,
+    Attribute, Expr, ExprCall, ExprMethodCall, ImplItem, Item, ItemMod, Lit, Local, Meta, Stmt,
+    TraitItem,
 };
 
 use crate::tree;
@@ -25,6 +27,10 @@ const COMMENT_MARK: &str = "// no limit:";
 /// The methods of `std::process::Command` that start a child.
 const STARTS: [&str; 3] = ["spawn", "status", "output"];
 
+/// The most module files that one attribute's walk follows into, one inside
+/// another, which stops a walk whose modules name each other.
+const MAX_MODULE_DEPTH: usize = 32;
+
 /// Checks the Rust files under the package's `src/` folder against KIT-9.
 ///
 /// A program starts a child through `crumbkit_process::run` or
@@ -35,7 +41,11 @@ const STARTS: [&str; 3] = ["spawn", "status", "output"];
 /// and output limit. The check reads each such attribute, a file's inner
 /// attributes included, that covers a call of `spawn`, `status` or `output`
 /// with no arguments, or that lists `disallowed_types` and covers the name
-/// `Child`.
+/// `Child`. An attribute on an outline `mod name;`, or an inner attribute of
+/// a crate root such as `lib.rs` or `main.rs`, also covers the files that
+/// those modules bring in, as it does for clippy. A module whose file the
+/// check cannot find or parse, or that names its file with `#[path]`, counts
+/// as a start, so its attribute needs a mark.
 ///
 /// A function or method that builds `RunOptions::new()` or
 /// `RunOptions::default()` also calls `.deadline(` in its body, closures
@@ -61,10 +71,17 @@ const STARTS: [&str; 3] = ["spawn", "status", "output"];
 /// breaks the rule by file and line. The message's first line is
 /// `the command tree breaks crumbkit's process start rules:`.
 pub fn check_process_starts(package: impl AsRef<Path>) {
-    let src = package.as_ref().join("src");
+    tree::report(
+        "process start rules",
+        &package_problems(&package.as_ref().join("src")),
+    );
+}
+
+/// Returns the problems of the Rust files under the package's `src` folder.
+fn package_problems(src: &Path) -> Vec<String> {
     let mut problems = Vec::new();
     let mut files = Vec::new();
-    collect(&src, &mut files, &mut problems);
+    collect(src, &mut files, &mut problems);
     files.sort();
     for file in files {
         match fs::read_to_string(&file) {
@@ -72,7 +89,7 @@ pub fn check_process_starts(package: impl AsRef<Path>) {
             Err(error) => problems.push(format!("{}: cannot be read: {error}", file.display())),
         }
     }
-    tree::report("process start rules", &problems);
+    problems
 }
 
 /// Adds each Rust file under `dir` that is not test code to `files`.
@@ -107,6 +124,7 @@ fn check_source(file: &str, source: &str) -> Vec<String> {
     let mut checker = Checker {
         file,
         lines: source.lines().collect(),
+        dir: module_dir(Path::new(file)),
         problems: Vec::new(),
     };
     checker.attributes(&parsed.attrs, |finder| visit::visit_file(finder, &parsed));
@@ -120,6 +138,9 @@ struct Checker<'a> {
     file: &'a str,
     /// The file's lines, which hold the comments that syn drops.
     lines: Vec<&'a str>,
+    /// The folder that holds the files of the outline modules declared
+    /// where the walk is.
+    dir: PathBuf,
     /// What the walk found.
     problems: Vec<String>,
 }
@@ -132,7 +153,7 @@ impl Checker<'_> {
             let Some(excuse) = Excuse::read(attr) else {
                 continue;
             };
-            let mut finder = Finder::default();
+            let mut finder = Finder::new(self.dir.clone(), 0);
             walk(&mut finder);
             let starts = (excuse.methods && finder.start) || (excuse.types && finder.child);
             if starts && !marked(excuse.reason.as_deref()) {
@@ -197,7 +218,15 @@ impl<'ast> Visit<'ast> for Checker<'_> {
         if let Item::Fn(function) = item {
             self.body(|body| body.visit_block(&function.block));
         }
-        visit::visit_item(self, item);
+        if let Item::Mod(module) = item
+            && module.content.is_some()
+        {
+            self.dir.push(module.ident.unraw().to_string());
+            visit::visit_item(self, item);
+            self.dir.pop();
+        } else {
+            visit::visit_item(self, item);
+        }
     }
 
     fn visit_impl_item(&mut self, item: &'ast ImplItem) {
@@ -318,17 +347,83 @@ fn marked(reason: Option<&str>) -> bool {
     })
 }
 
-/// Finds a child start in the code that an attribute covers.
-#[derive(Default)]
+/// Finds a child start in the code that an attribute covers, the files of
+/// its outline modules included.
 struct Finder {
     /// Whether a call of `spawn`, `status` or `output` with no arguments
     /// appears.
     start: bool,
     /// Whether the name `Child` appears.
     child: bool,
+    /// The folder that holds the files of the outline modules declared
+    /// where the walk is.
+    dir: PathBuf,
+    /// How many module files the walk is inside.
+    depth: usize,
+}
+
+impl Finder {
+    /// Returns a finder that has found nothing, which reads outline modules
+    /// from `dir`.
+    fn new(dir: PathBuf, depth: usize) -> Self {
+        Self {
+            start: false,
+            child: false,
+            dir,
+            depth,
+        }
+    }
+
+    /// Walks the file of the outline module `module`, as rustc finds it.
+    ///
+    /// This follows only the default layout, `name.rs` or `name/mod.rs`
+    /// beside the declaring module. It does not resolve `#[path]`, whose
+    /// base depends on whether an inline module surrounds it, so a module
+    /// with `#[path]`, a file that is missing or does not parse, and a walk
+    /// past `MAX_MODULE_DEPTH` count as a start and a `Child`, and the
+    /// attribute that covers them needs a mark. Resolving `#[path]` would
+    /// need the declaring file's own folder beside `dir`.
+    fn outline(&mut self, module: &ItemMod) {
+        let name = module.ident.unraw().to_string();
+        let has_path = module.attrs.iter().any(|attr| attr.path().is_ident("path"));
+        let parsed = (!has_path && self.depth < MAX_MODULE_DEPTH)
+            .then(|| {
+                [
+                    self.dir.join(format!("{name}.rs")),
+                    self.dir.join(&name).join("mod.rs"),
+                ]
+                .iter()
+                .find_map(|file| fs::read_to_string(file).ok())
+            })
+            .flatten()
+            .and_then(|source| syn::parse_file(&source).ok());
+        let Some(parsed) = parsed else {
+            self.start = true;
+            self.child = true;
+            return;
+        };
+        let mut inner = Self::new(self.dir.join(&name), self.depth + 1);
+        visit::visit_file(&mut inner, &parsed);
+        self.start |= inner.start;
+        self.child |= inner.child;
+    }
 }
 
 impl<'ast> Visit<'ast> for Finder {
+    /// Skips a test module, and reads an outline module's file.
+    fn visit_item_mod(&mut self, module: &'ast ItemMod) {
+        if is_test(&module.attrs) {
+            return;
+        }
+        if module.content.is_some() {
+            self.dir.push(module.ident.unraw().to_string());
+            visit::visit_item_mod(self, module);
+            self.dir.pop();
+        } else {
+            self.outline(module);
+        }
+    }
+
     fn visit_expr_method_call(&mut self, call: &'ast ExprMethodCall) {
         if call.args.is_empty() && STARTS.iter().any(|start| call.method == start) {
             self.start = true;
@@ -394,6 +489,27 @@ impl<'ast> Visit<'ast> for Body {
     /// A function inside the body is a body of its own, which the checker
     /// reads apart.
     fn visit_item(&mut self, _item: &'ast Item) {}
+}
+
+/// Returns the folder that holds the files of the outline modules that the
+/// file `file` declares at its top level.
+///
+/// A crate root, such as `src/lib.rs`, `src/main.rs` or a file directly in
+/// `src/bin/`, and a `mod.rs` keep them beside themselves; any other file
+/// `name.rs` keeps them in the folder `name`.
+fn module_dir(file: &Path) -> PathBuf {
+    let parent = file.parent().unwrap_or_else(|| Path::new(""));
+    let name = file.file_name().and_then(|name| name.to_str());
+    let in_bin = parent.file_name().is_some_and(|folder| folder == "bin")
+        && parent
+            .parent()
+            .and_then(Path::file_name)
+            .is_some_and(|folder| folder == "src");
+    let root = in_bin || matches!(name, Some("lib.rs" | "main.rs" | "mod.rs"));
+    match file.file_stem() {
+        Some(stem) if !root => parent.join(stem),
+        _ => parent.to_path_buf(),
+    }
 }
 
 /// Returns true when `attrs` mark test code.

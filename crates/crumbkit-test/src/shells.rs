@@ -176,7 +176,7 @@ impl Reader {
     )]
     #[expect(
         clippy::disallowed_methods,
-        reason = "no limit: the check reads a command line back through a real shell, which runs one short script that the check wrote and exits; the test runner stops a shell that hangs (KIT-9)"
+        reason = "no limit: the check reads a command line back through a real shell, which runs one short script that the check wrote and exits; nothing here stops a shell that hangs, so the test then waits until a person or a CI job's time limit stops it (KIT-9)"
     )]
     fn run(&self, script: &str) -> Option<Output> {
         #[expect(

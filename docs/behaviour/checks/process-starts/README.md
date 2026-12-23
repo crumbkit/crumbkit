@@ -22,8 +22,14 @@ starts with neither mark:
   as a wait that kills the child.
 
 A file's inner attribute, `#![expect(...)]`, covers the whole file and is
-read too. A long-lived child is a legitimate answer, and the failure text
-says so.
+read too. As for clippy, an attribute on an outline module, such as
+`#[expect(...)] mod git;`, and an inner attribute of a crate root such as
+`lib.rs` or `main.rs` also cover the files that those modules bring in, so a
+start in `git.rs` needs a mark on the attribute in the declaring file. The
+check finds a module's file at `name.rs` or `name/mod.rs`. A module that names
+its file with `#[path]`, or whose file it cannot find or parse, counts as a
+start, so its attribute needs a mark. A long-lived child is a legitimate
+answer, and the failure text says so.
 
 ## `RunOptions` with no deadline
 

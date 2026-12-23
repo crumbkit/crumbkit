@@ -1,4 +1,5 @@
-use super::check_source;
+use super::{check_source, package_problems};
+use crate::temp::TempDir;
 
 /// Returns the problems of `source`, as the file `src/main.rs`.
 fn problems(source: &str) -> Vec<String> {
@@ -219,6 +220,174 @@ fn outer(command: Command) {
     let found = problems(source);
     assert_eq!(found.len(), 1, "{found:?}");
     assert!(found[0].starts_with("src/main.rs:4: "), "{found:?}");
+}
+
+/// Writes each `(path, source)` of `files` below a new `src` folder, and
+/// returns the problems of the package, with the temporary folder that holds
+/// it.
+fn package(label: &str, files: &[(&str, &str)]) -> (TempDir, Vec<String>) {
+    let root = TempDir::new(label).unwrap();
+    for (path, source) in files {
+        let path = format!("src/{path}");
+        if let Some((folder, _)) = path.rsplit_once('/') {
+            root.create_dir(folder).unwrap();
+        }
+        root.write(&path, source);
+    }
+    let found = package_problems(&root.path().join("src"));
+    (root, found)
+}
+
+/// A start in its own file, which an attribute in another file covers.
+const GIT: &str = r#"
+pub fn status() {
+    let status = Command::new("git").status();
+}
+"#;
+
+#[test]
+fn an_unmarked_attribute_on_an_outline_module_fails_for_a_start_in_its_file() {
+    let (_root, found) = package(
+        "outline-module",
+        &[
+            (
+                "main.rs",
+                r#"
+#[expect(clippy::disallowed_methods, reason = "git owns its runs")]
+mod git;
+"#,
+            ),
+            ("git.rs", GIT),
+        ],
+    );
+
+    assert_eq!(found.len(), 1, "{found:?}");
+    assert!(found[0].contains("src/main.rs:2: "), "{found:?}");
+}
+
+#[test]
+fn an_unmarked_crate_root_attribute_fails_for_a_start_in_another_file() {
+    let (_root, found) = package(
+        "crate-root",
+        &[
+            (
+                "lib.rs",
+                r#"
+#![allow(clippy::disallowed_methods, reason = "the tool runs git")]
+
+mod git;
+"#,
+            ),
+            ("git/mod.rs", GIT),
+        ],
+    );
+
+    assert_eq!(found.len(), 1, "{found:?}");
+    assert!(found[0].contains("src/lib.rs:2: "), "{found:?}");
+}
+
+#[test]
+fn an_outline_module_attribute_reaches_a_start_in_a_nested_module() {
+    let (_root, found) = package(
+        "nested-module",
+        &[
+            (
+                "main.rs",
+                r#"
+#[expect(clippy::disallowed_methods, reason = "the store runs git")]
+mod store;
+"#,
+            ),
+            ("store.rs", "mod git;\n"),
+            ("store/git.rs", GIT),
+        ],
+    );
+
+    assert_eq!(found.len(), 1, "{found:?}");
+    assert!(found[0].contains("src/main.rs:2: "), "{found:?}");
+}
+
+#[test]
+fn a_marked_attribute_on_an_outline_module_or_the_crate_root_passes() {
+    let (_root, found) = package(
+        "marked-outline",
+        &[
+            (
+                "lib.rs",
+                r#"
+#![expect(clippy::disallowed_methods, reason = "own limit: git runs under a minute's deadline")]
+
+#[expect(clippy::disallowed_methods, reason = "no limit: the service runs until the tool ends")]
+mod git;
+"#,
+            ),
+            ("git.rs", GIT),
+        ],
+    );
+
+    assert_eq!(found, Vec::<String>::new());
+}
+
+#[test]
+fn an_outline_module_attribute_for_another_effect_is_ignored() {
+    let (_root, found) = package(
+        "other-effect",
+        &[
+            (
+                "main.rs",
+                r#"
+#[expect(clippy::disallowed_methods, reason = "the module reads the environment")]
+mod home;
+"#,
+            ),
+            (
+                "home.rs",
+                r#"
+pub fn home() -> Option<OsString> {
+    std::env::var_os("HOME")
+}
+"#,
+            ),
+        ],
+    );
+
+    assert_eq!(found, Vec::<String>::new());
+}
+
+#[test]
+fn an_outline_module_whose_file_is_missing_counts_as_a_start() {
+    let (_root, found) = package(
+        "missing-module",
+        &[(
+            "main.rs",
+            r#"
+#[expect(clippy::disallowed_methods, reason = "git owns its runs")]
+mod git;
+"#,
+        )],
+    );
+
+    assert_eq!(found.len(), 1, "{found:?}");
+}
+
+#[test]
+fn an_outline_module_with_a_path_attribute_counts_as_a_start() {
+    let (_root, found) = package(
+        "path-module",
+        &[
+            (
+                "main.rs",
+                r#"
+#[expect(clippy::disallowed_methods, reason = "the module reads the environment")]
+#[path = "home.rs"]
+mod place;
+"#,
+            ),
+            ("home.rs", "pub fn home() {}\n"),
+        ],
+    );
+
+    assert_eq!(found.len(), 1, "{found:?}");
 }
 
 #[test]
