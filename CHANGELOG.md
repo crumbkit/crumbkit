@@ -8,6 +8,15 @@ the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Breaking
 
+- crumbkit-test: `conventions!` runs `check_released_shapes`, which fails a
+  JSON document that differs from its last released schema in more than a
+  new optional field, or that has no frozen copy under `tests/released/`.
+- crumbkit-test: To upgrade, copy `tests/golden/schemas/` at the last release
+  tag into `tests/released/`, and list newer ids under `unreleased` in
+  `tests/released-breaks.json`. An intended break takes a dated entry there.
+- crumbkit-test: `RELEASED_SHAPES=freeze cargo test released` writes the
+  frozen copies before a release. The `crumbkit` profile's KIT-4 now asks for
+  this check, and docs/behaviour/schemas/commands says what it compares.
 - crumbkit-test: `check_recoveries` fails a declared code's failure whose
   message holds a caller's value or a path that no field carries, or that
   has no message. A `FailureReader` passes it with the new

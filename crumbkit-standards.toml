@@ -63,9 +63,12 @@ note = "Each failure of weigh, docs and tool-skill derives crumbkit's Failure in
 
 [[binding]]
 rule = "KIT-4"
-owners = ["crates/cargo-crumbkit/schemas"]
-checks = ["the checked-in schema tests in crates/cargo-crumbkit/src/weigh/tests.rs, src/docs/tests.rs, src/tool_skill/check/tests.rs and src/tool_skill/draft/tests.rs"]
-note = "The schema of each of cargo-crumbkit's four documents, weigh, docs, tool-skill-check and tool-skill-draft, is pinned in crates/cargo-crumbkit/schemas, with weigh's full schema in its full folder, and a unit test compares each file with the schema the code generates. check_schema_goldens skips every document in the crumbkit component, which all four use, so it would pin none of them. The skills documents are crumbkit-skills', which pins them in its own schemas folder."
+owners = ["crates/cargo-crumbkit/schemas", "crates/cargo-crumbkit/tests/released"]
+checks = [
+  "the checked-in schema tests in crates/cargo-crumbkit/src/weigh/tests.rs, src/docs/tests.rs, src/tool_skill/check/tests.rs and src/tool_skill/draft/tests.rs",
+  "check_released_shapes in crates/cargo-crumbkit/src/tests.rs, and the `shapes` job in .github/workflows/release.yml, which stops a release whose frozen copies are out of date",
+]
+note = "The schema of each of cargo-crumbkit's four documents, weigh, docs, tool-skill-check and tool-skill-draft, is pinned in crates/cargo-crumbkit/schemas, with weigh's full schema in its full folder, and a unit test compares each file with the schema the code generates. check_schema_goldens skips every document in the crumbkit component, which all four use, so it would pin none of them. The skills documents are crumbkit-skills', which pins them in its own schemas folder. crates/cargo-crumbkit/tests/released holds the schema that the last release published for each document that cargo-crumbkit serves, crumbkit's own among them, and check_released_shapes compares each with the schema the code generates. It compares a document in the crumbkit component only where a frozen copy exists, so a new document gets its copy when tests/released-breaks.json lists its id under `unreleased` before the freeze."
 
 [[binding]]
 rule = "KIT-5"
@@ -76,7 +79,7 @@ note = "cargo-crumbkit's Help gives every visible leaf an example, its effects a
 [[binding]]
 rule = "KIT-6"
 owners = ["crates/cargo-crumbkit/src/tests.rs", "crates/cargo-crumbkit/tests/examples.rs"]
-checks = ["check_names, check_grammar, check_effects, check_listings, check_filters, check_help, check_exit_codes, check_help_sizes, check_path_weights, check_help_goldens, check_document_ids, check_mounts, check_recoveries, check_twins, check_opt_outs and check_process_starts in src/tests.rs, and check_examples and check_output_budget in tests/examples.rs; check_opt_outs pins the opt-outs and budgets in crates/cargo-crumbkit/tests/golden/opt-outs.txt"]
+checks = ["check_names, check_grammar, check_effects, check_listings, check_filters, check_help, check_exit_codes, check_help_sizes, check_path_weights, check_help_goldens, check_document_ids, check_released_shapes, check_mounts, check_recoveries, check_twins, check_opt_outs and check_process_starts in src/tests.rs, and check_examples and check_output_budget in tests/examples.rs; check_opt_outs pins the opt-outs and budgets in crates/cargo-crumbkit/tests/golden/opt-outs.txt"]
 note = "cargo-crumbkit calls each check by itself, because cargo passes the word `crumbkit` before every command. Each opt-out is an Allow with a reason in cli.rs's ALLOW, and each budget has a reason in src/tests.rs, such as the path budget of `skills print`, which prints the whole embedded skill. check_schema_goldens and check_command_reference are replaced, as the exception below says."
 
 [[binding]]

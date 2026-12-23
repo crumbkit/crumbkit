@@ -21,3 +21,4 @@ checks that pin each schema.
 - [ADR-0202. The mount check parses a reader's queries](0202-the-mount-check-parses-a-reader-s-queries.md)
 - [ADR-0281. The full form has its own schema](0281-the-full-form-has-its-own-schema.md)
 - [ADR-0282. `commands list` marks a flag whose value is optional](0282-commands-list-marks-a-flag-whose-value-is-optional.md)
+- [ADR-0283. A document keeps its released shape](0283-a-document-keeps-its-released-shape.md)

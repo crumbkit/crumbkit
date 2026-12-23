@@ -175,6 +175,16 @@ fn every_document_is_named_after_the_path_of_the_command_that_prints_it() {
 }
 
 #[test]
+fn every_released_document_keeps_its_shape() {
+    crumbkit_test::check_released_shapes(
+        &Cli::command(),
+        &TOOL,
+        "tests/released",
+        "tests/released-breaks.json",
+    );
+}
+
+#[test]
 fn every_crumbkit_command_sits_at_its_fixed_path() {
     crumbkit_test::check_mounts(&Cli::command(), &TOOL);
 }

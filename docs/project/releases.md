@@ -27,6 +27,20 @@ contents and pull requests.
 
 Why: ADR-0012, ADR-0011, ADR-0013.
 
+## Frozen schemas
+
+Before the release pull request merges, a person runs
+`RELEASED_SHAPES=freeze cargo test --workspace released` and merges the files
+it changes to `main`. The freeze writes the schemas that the release
+publishes into each package's `tests/released/`, which
+[`check_released_shapes`](../behaviour/schemas/commands.md#released-shapes)
+compares later schemas with. The `shapes` job of `release.yml` repeats the
+freeze when the workspace's version has no tag, and stops the release when
+that changes a file. Merging the freeze then lets the next push to `main`
+publish the release.
+
+Why: ADR-0283.
+
 ## Publishing
 
 release-plz publishes through crates.io trusted publishing. crates.io

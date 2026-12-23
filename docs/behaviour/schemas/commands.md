@@ -142,3 +142,46 @@ paths, which `check_mounts` checks
 ([declarations](../adoption/declarations.md#the-declarations-section)).
 
 Why: ADR-0035, ADR-0056.
+
+## Released shapes
+
+`SNAPSHOTS=overwrite` rewrites a schema golden file whatever changed, so the
+golden files alone do not stop a change that breaks a reader. crumbkit-test's
+[`check_released_shapes`](../../../crates/crumbkit-test/src/released.rs)
+compares the schema of each document with a frozen copy of the schema that
+the last release published under the same id. `conventions!` runs it with the
+copies in `tests/released/` and the ignore file `tests/released-breaks.json`.
+
+- A new optional field passes. Any other change fails, such as a field that
+  is removed, renamed, retyped or no longer required, and a changed enum or
+  limit.
+- A document whose root object refuses unknown fields takes no new field at
+  any depth, and a nested object that refuses them takes none itself.
+- Titles, descriptions, examples, the names of definitions and the order of
+  lists that are sets are no part of the shape.
+- In the full schema a new field may be required.
+- A document with no frozen copy fails until `unreleased` in the ignore file
+  lists its id. crumbkit's own documents, such as `shelf/failure/v1`, are
+  compared only where a copy exists.
+- The copy of a document that the tool stops printing stays, so a later
+  document cannot take its id with another shape.
+
+The failure names each place that changed and offers three repairs: restore
+the released shape, publish the new one under the next version, or agree to
+the break. It prints the entry that agrees to the break, and a person adds
+its date and reason. An entry holds `add`, `remove` and `replace` operations
+of a JSON Patch on the frozen copy, so it admits those edits and nothing
+else. An entry whose edit does not apply, or that the check passes without,
+fails.
+
+`RELEASED_SHAPES=freeze cargo test released` writes the frozen copies in the
+last commit before a release. It writes nothing while the check finds a
+problem, and it empties `breaks` and `unreleased`.
+
+A tool adopts the check by restoring `tests/golden/schemas/` from its last
+release tag into `tests/released/` and listing newer ids under `unreleased`.
+A tool with no release lists every id. The comparison treats a keyword that
+it does not know as opaque, so a change that admits the same values in other
+words also fails, and a person lists it.
+
+Why: ADR-0283, ADR-0281.

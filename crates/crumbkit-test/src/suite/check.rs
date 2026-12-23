@@ -82,6 +82,10 @@ checks! { $
     HelpGoldens => every_help_page_matches_its_golden_file,
     /// [`check_schema_goldens`](crate::check_schema_goldens).
     SchemaGoldens => every_document_schema_matches_its_golden_file,
+    /// [`check_released_shapes`](crate::check_released_shapes), with the frozen
+    /// copies in `tests/released` and the ignore file
+    /// `tests/released-breaks.json`.
+    ReleasedShapes => every_released_document_keeps_its_shape,
     /// [`check_document_ids`](crate::check_document_ids).
     DocumentIds => every_document_is_named_after_the_path_of_the_command_that_prints_it,
     /// [`check_mounts`](crate::check_mounts).

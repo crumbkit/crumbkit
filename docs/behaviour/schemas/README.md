@@ -133,7 +133,9 @@ Why: ADR-0007, ADR-0035, ADR-0056.
 
 Removing, renaming or retyping a field, making it optional, or adding an enum
 value needs a new `/vN` id. Readers ignore unknown fields, so a new optional
-field keeps the `v1` id. This rule applies to every document from 0.1.0 on,
+field keeps the `v1` id. A document whose readers refuse unknown fields, such
+as a settings file whose type has `deny_unknown_fields`, does not change at
+all under its id. This rule applies to every document from 0.1.0 on,
 so a breaking change to a published schema always gets a new id.
 
 Every JSON document type has a 2020-12 `JsonSchema`, and
@@ -171,7 +173,8 @@ all columns that it always prints.
 
 The version rule covers both schemas. A new field that is always printed and
 is no column is optional in the document's schema and required in the full
-schema, and it keeps the id. A check that compares a schema with a released
-one must accept a new required field in the full schema.
+schema, and it keeps the id.
+[`check_released_shapes`](commands.md#released-shapes) holds a tool to the
+version rule.
 
-Why: ADR-0007, ADR-0110, ADR-0113, ADR-0132, ADR-0281.
+Why: ADR-0007, ADR-0110, ADR-0113, ADR-0132, ADR-0281, ADR-0283.

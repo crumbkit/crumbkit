@@ -21,6 +21,12 @@ pub use self::check::Check;
 /// `cargo crumbkit docs` writes it.
 const REFERENCE: &str = "docs/commands.md";
 
+/// The directory of a tool's frozen copies of its released schemas.
+const RELEASED: &str = "tests/released";
+
+/// The file that lists the agreed breaks of a tool's released schemas.
+const RELEASED_BREAKS: &str = "tests/released-breaks.json";
+
 /// The inputs of every convention check, which
 /// [`conventions!`](crate::conventions) expands into one test for each
 /// [`Check`].
@@ -246,6 +252,9 @@ impl<'a> Suite<'a> {
             }
             Check::SchemaGoldens => {
                 crate::check_schema_goldens(command, tool, goldens.join("schemas"));
+            }
+            Check::ReleasedShapes => {
+                crate::check_released_shapes(command, tool, RELEASED, RELEASED_BREAKS);
             }
             Check::DocumentIds => crate::check_document_ids(command, tool, self.allow),
             Check::Mounts => crate::check_mounts(command, tool),

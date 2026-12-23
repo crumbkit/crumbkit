@@ -185,6 +185,7 @@ runs. `check_recoveries` finds that case when a test provokes the failure.
 | `check_path_weights`, `PathBudgets` | No limit on a help path | No test calls it | as `convention-suite` | 0.1 | `convention-suite` |
 | `check_help_goldens`, `Pages` | Help snapshots by hand | `insta` over help | `insta::` | 0.1 | `twins-examples` |
 | `check_schema_goldens` | Schemas checked in by hand | No test calls it | as `convention-suite` | 0.1 | `convention-suite` |
+| `check_released_shapes` | A test that compares schemas with a release's | No test calls it, or no `tests/released/` | as `convention-suite` | after 0.7.1 | `convention-suite` |
 | `check_document_ids`, `check_mounts` | Review of document names, and a test that runs each query of `crumbkit::queries` against the binary | No test calls it, or the root arguments lack `NoInput` or `ViewFlags` | as `convention-suite` | 0.1, the query rule after 0.4.0 | `convention-suite` |
 | `check_opt_outs`, `Allow`, `Rule` | Lint suppressions with no reason | No test calls it | as `convention-suite` | 0.1 | `convention-suite` |
 | `check_examples`, `Examples`, `example_golden_name`, `FailureReader` | `assert_cmd` tests of each example | Examples that no test runs | `assert_cmd` | 0.1 | `twins-examples` |

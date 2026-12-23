@@ -28,7 +28,8 @@ mod tests;
 /// schemas. The golden file of a document is named after its id, such as
 /// `shelf-books-list-v1.json` for `shelf/books-list/v1`, and holds the
 /// schema as pretty-printed JSON. A changed golden file shows a change to a
-/// document's shape in review, where ADR-0007 decides whether the change
+/// document's shape in review.
+/// [`check_released_shapes`](crate::check_released_shapes) fails a change that
 /// needs a new version.
 ///
 /// A document whose `Served::full_schema` is not `None` has a second golden
@@ -93,12 +94,12 @@ pub fn check_schema_goldens(command: &Command, tool: &Tool, dir: impl AsRef<Path
 
 /// The folder inside the directory of the check that holds the golden files
 /// of the full forms.
-const FULL_DIR: &str = "full";
+pub(crate) const FULL_DIR: &str = "full";
 
 /// Runs [`check_schema_goldens`] with `assert`, whose action decides
 /// whether the check compares or overwrites, so a test chooses the action
 /// without setting `SNAPSHOTS`.
-fn check(command: &Command, tool: &Tool, dir: &Path, assert: &Assert) {
+pub(crate) fn check(command: &Command, tool: &Tool, dir: &Path, assert: &Assert) {
     let overwrite = assert.selected_action() == Action::Overwrite;
     let mut problems = Vec::new();
     find_conflicts(command, tool, &mut problems);
@@ -159,7 +160,7 @@ fn check(command: &Command, tool: &Tool, dir: &Path, assert: &Assert) {
 ///
 /// Serializing a `Schema`, which holds a `serde_json::Value`, cannot fail,
 /// and an empty text would show as a differing file.
-fn golden_text(schema: &impl Serialize) -> String {
+pub(crate) fn golden_text(schema: &impl Serialize) -> String {
     serde_json::to_string_pretty(schema).unwrap_or_default() + "\n"
 }
 

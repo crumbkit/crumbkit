@@ -26,10 +26,34 @@ env:
   RELEASE_PLZ_SHA256: f4b0cc404cd9a58cd1b33f49e439bba65186773f63e323ea47f3ea57e557a3d3
 
 jobs:
+  # This job stops a release whose frozen copies of the released schemas are
+  # out of date (docs/project/releases.md). It repeats the freeze that a
+  # person ran before merging the release pull request, and fails when that
+  # changes a file or finds a break that no entry lists. It does nothing when
+  # the workspace's version has its tag, because then no release is due. It
+  # is a job of its own, so the tests never run beside publish's permissions.
+  shapes:
+    if: github.repository == 'crumbkit/crumbkit' && vars.RELEASE_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read # actions/checkout reads the repository.
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The history holds the release tags.
+          fetch-depth: 0
+          persist-credentials: false
+      # The image includes rustup, which installs the toolchain that
+      # rust-toolchain.toml pins.
+      - run: rustup toolchain install
+      - name: frozen copies of the released schemas
+        run: .github/scripts/released-shapes.sh
   # This job publishes the versions that the merged release pull request set,
   # tags the release and creates its GitHub release. It has no concurrency
   # group, because a newer push to main would cancel a publish halfway.
   publish:
+    needs: shapes
     if: github.repository == 'crumbkit/crumbkit' && vars.RELEASE_ENABLED == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
