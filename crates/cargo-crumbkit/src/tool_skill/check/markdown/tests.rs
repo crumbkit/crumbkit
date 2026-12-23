@@ -6,7 +6,7 @@ use super::{Code, code};
 fn found(text: &str) -> Vec<(usize, String)> {
     code(text)
         .into_iter()
-        .map(|Code { line, text }| (line, text))
+        .map(|Code { line, text, .. }| (line, text))
         .collect()
 }
 
@@ -61,5 +61,20 @@ fn a_block_that_is_never_closed_runs_to_the_end_of_the_file() {
     assert_eq!(
         found("```\nshelf books list\n"),
         [(2, "shelf books list".to_owned())]
+    );
+}
+
+#[test]
+fn each_line_of_a_fenced_block_names_its_block_and_an_inline_span_names_none() {
+    let text = "Run `shelf`.\n\n```sh\nshelf books\nshelf books list\n```\n\n~~~\nshelf\n~~~\n";
+
+    let blocks: Vec<(usize, Option<usize>)> = code(text)
+        .into_iter()
+        .map(|code| (code.line, code.block))
+        .collect();
+
+    assert_eq!(
+        blocks,
+        [(1, None), (4, Some(0)), (5, Some(0)), (9, Some(1))]
     );
 }

@@ -638,3 +638,48 @@ fn the_skill_check_document_with_every_field_has_the_schema_of_the_compact_docum
         crumbkit::schemas::document_schema(TOOL_SKILL_CHECK)
     );
 }
+
+/// A skill file whose fenced blocks hold a double-quoted string over two
+/// lines and a single quote that the block never closes.
+const QUOTED: &str = "\
+```sh
+shelf books list --limit \"5
+\" --json
+shelf books lsit
+```
+
+```sh
+shelf books list --limit '5
+shelf books list
+```
+";
+
+#[test]
+fn a_quoted_string_over_several_lines_of_a_fenced_block_is_read_as_one_command_line() {
+    let tree = Tree::read(DOCUMENT.as_bytes()).unwrap();
+
+    let file = PathBuf::from("skill/SKILL.md");
+    let checked = listing(
+        &file,
+        &[(file.clone(), QUOTED.to_owned())],
+        &one(tree, "shelf"),
+        &Rules::default(),
+    );
+
+    assert_eq!(
+        checked.rows(),
+        [
+            row(
+                4,
+                "shelf books lsit",
+                Some("`lsit` is not a command of `shelf books`")
+            ),
+            row(
+                8,
+                "shelf books list --limit '5",
+                Some("the command line has an unclosed quote")
+            ),
+            row(2, "shelf books list --limit \"5", None),
+        ]
+    );
+}

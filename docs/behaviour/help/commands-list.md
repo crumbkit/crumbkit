@@ -48,13 +48,14 @@ Every row has every field except `goals` and `prints_no_result`, with
 row the same way.
 
 - An entry of `arguments` has [`after_double_dash`](after-double-dash/README.md),
-  `true` for `last`.
+  `true` for `last`, and [`value_optional`](value-optional/README.md) for
+  an optional value.
 - Each entry of `arguments` has `value_hint`, the kebab-case name of the
   clap `ValueHint` of the argument, such as `file-path`, `dir-path` or
   `any-path`, and `null` when clap reports none. clap reports `any-path` for
   an argument that parses to a `PathBuf`, so such an argument has a hint
   without any attribute, and `#[arg(value_hint = ValueHint::FilePath)]`
-  narrows it. A program can use the hint to offer a file picker.
+  narrows it. A file picker can use it.
 - `effects` holds the leaf's effects, or `null` when it declares none
   ([effects](../effects/README.md#declaring-effects)).
 - `writes` holds the write guards, or `null` for a read-only command or one

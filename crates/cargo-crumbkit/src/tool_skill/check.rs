@@ -480,6 +480,11 @@ fn names(targets: &[Target]) -> String {
 
 /// Returns one line for each command line of `targets` in `text`, the
 /// skill file at `file`, in line order.
+///
+/// A line of a fenced block whose quote is still open at its end is read
+/// with the following lines of the same block, joined by newlines, until
+/// the quote closes or the block ends, as a shell reads a quoted string
+/// across lines. Its row names its first line and that line's text.
 fn file_rows(
     file: &str,
     text: &str,
@@ -492,40 +497,57 @@ fn file_rows(
             .iter()
             .find(|target| first.is_some_and(|first| target.reads(first, second)))
     };
-    markdown::code(text)
-        .into_iter()
-        .filter_map(|code| {
-            let span = code.text.strip_prefix(PROMPT).unwrap_or(&code.text);
-            let reason = match words::split(span) {
-                Ok(words) => {
-                    let target = target(
-                        words.first().map(String::as_str),
-                        words.get(1).map(String::as_str),
-                    )?;
-                    let words = expand(&target.tree, words, &rules.short_forms);
-                    match verify::verify(&target.tree, &words, dispatch) {
-                        Ok(Pass::Matched) => None,
-                        Ok(Pass::Skipped) => return Some(Found::Skipped),
-                        Err(reason) => Some(reason),
+    let mut found = Vec::new();
+    let mut codes = markdown::code(text).into_iter().peekable();
+    while let Some(code) = codes.next() {
+        let span = code.text.strip_prefix(PROMPT).unwrap_or(&code.text);
+        let mut joined = span.to_owned();
+        let mut split = words::split(&joined);
+        while split == Err(words::UNCLOSED)
+            && code.block.is_some()
+            && let Some(next) = codes.next_if(|next| next.block == code.block)
+        {
+            joined.push('\n');
+            joined.push_str(&next.text);
+            split = words::split(&joined);
+        }
+        let reason = match split {
+            Ok(words) => {
+                let Some(target) = target(
+                    words.first().map(String::as_str),
+                    words.get(1).map(String::as_str),
+                ) else {
+                    continue;
+                };
+                let words = expand(&target.tree, words, &rules.short_forms);
+                match verify::verify(&target.tree, &words, dispatch) {
+                    Ok(Pass::Matched) => None,
+                    Ok(Pass::Skipped) => {
+                        found.push(Found::Skipped);
+                        continue;
                     }
+                    Err(reason) => Some(reason),
                 }
-                Err(reason) => {
-                    let mut plain = span.split_whitespace();
-                    target(plain.next(), plain.next())?;
-                    Some(reason.to_owned())
+            }
+            Err(reason) => {
+                let mut plain = span.split_whitespace();
+                if target(plain.next(), plain.next()).is_none() {
+                    continue;
                 }
-            };
-            Some(Found::Checked(Checked {
-                file: file.to_owned(),
-                // A `usize` always fits in a `u64` on the 32-bit and 64-bit
-                // platforms that Rust supports, so the conversion never
-                // saturates.
-                line: u64::try_from(code.line).unwrap_or(u64::MAX),
-                span: span.to_owned(),
-                reason,
-            }))
-        })
-        .collect()
+                Some(reason.to_owned())
+            }
+        };
+        found.push(Found::Checked(Checked {
+            file: file.to_owned(),
+            // A `usize` always fits in a `u64` on the 32-bit and 64-bit
+            // platforms that Rust supports, so the conversion never
+            // saturates.
+            line: u64::try_from(code.line).unwrap_or(u64::MAX),
+            span: span.to_owned(),
+            reason,
+        }));
+    }
+    found
 }
 
 /// Returns `words`, a command line of `tree`'s tool, with a short form of

@@ -12,6 +12,9 @@ pub(crate) struct Code {
     /// The code, without its backticks and without the spaces around a
     /// line of a fenced block.
     pub(crate) text: String,
+    /// The number of the fenced code block that holds the line, counted
+    /// from 0 in the file, or `None` for an inline code span.
+    pub(crate) block: Option<usize>,
 }
 
 /// An open fenced code block: the character of its fence, a backtick or a
@@ -37,15 +40,18 @@ pub(crate) type Fence = (char, usize);
 pub(crate) fn code(text: &str) -> Vec<Code> {
     let mut found = Vec::new();
     let mut fence: Option<Fence> = None;
+    let mut blocks = 0;
     for (index, line) in text.lines().enumerate() {
         let number = index + 1;
         if let Some(open) = fence {
             if closes(line, open) {
                 fence = None;
+                blocks += 1;
             } else if !line.trim().is_empty() {
                 found.push(Code {
                     line: number,
                     text: line.trim().to_owned(),
+                    block: Some(blocks),
                 });
             }
             continue;
@@ -54,11 +60,11 @@ pub(crate) fn code(text: &str) -> Vec<Code> {
             fence = Some(open);
             continue;
         }
-        found.extend(
-            spans(line)
-                .into_iter()
-                .map(|text| Code { line: number, text }),
-        );
+        found.extend(spans(line).into_iter().map(|text| Code {
+            line: number,
+            text,
+            block: None,
+        }));
     }
     found
 }

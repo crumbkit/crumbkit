@@ -63,6 +63,11 @@ pub(crate) struct Argument {
     pub(crate) possible_values: Vec<String>,
     /// Whether the argument applies to every command below its own.
     pub(crate) global: bool,
+    /// Whether the flag may be written without its value, which a row
+    /// gives only for such a flag and a tool built with crumbkit before
+    /// the field never gives.
+    #[serde(default)]
+    pub(crate) value_optional: bool,
 }
 
 /// The `<tool>/commands-list/v1` document, with only the fields that the

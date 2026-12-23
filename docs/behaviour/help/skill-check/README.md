@@ -131,8 +131,12 @@ and double quotes and backslashes join words, and an unquoted `|`, `&`,
 `;`, a `#` that starts a word, or a redirection such as `> out.txt` or
 `2>/dev/null` ends the command. A word that starts with `<` and a letter
 runs to the next `>`, so `<file name>` is one word, and so does a `<`
-after `=`, as in `--format=<FORMAT>`. An unclosed quote
-fails the command line.
+after `=`, as in `--format=<FORMAT>`. A line of a fenced block whose quote
+is still open at its end is read with the following lines of the block,
+joined by newlines, until the quote closes, as a shell reads a quoted
+string across lines, and its row names the first line. A newline outside
+quotes ends the command. A quote that the block or the inline span never
+closes fails the command line.
 
 The reader skips indented code blocks and code spans that run over a line
 break.
@@ -148,6 +152,10 @@ The words walk down the tree from the root:
   `-qn 5`, and a value may follow `=`, as in `--limit=5`.
 - A flag that takes a value must get one. The next word is its value
   unless it is `--` or another long flag.
+- A flag whose argument has `value_optional` in `commands list`, which
+  help shows as `--stalled [<true|false>]`, may stand alone. It takes the
+  next word as its value only when that word does not start with `-`, as
+  clap does.
 - A value must be one of the argument's possible values when the argument
   lists them. For an argument that takes many values, each part between
   commas must be one.
@@ -168,10 +176,11 @@ Placeholders and help notation follow these rules:
 A missing required argument passes, because a skill names a command in
 prose without its arguments. The check also accepts a line that clap would
 refuse for a rule across arguments, such as two conflicting flags, or for
-a flag given twice. It refuses a command alias, a bare flag whose value is
-optional, and several words after a flag that takes many values, because
-`commands list` does not say which commands have aliases or how many values
-an argument takes.
+a flag given twice. It refuses a command alias and several words after a
+flag that takes many values, because `commands list` does not say which
+commands have aliases or how many values an argument takes. It also
+refuses a bare flag whose value is optional when the tool was built with a
+crumbkit older than the `value_optional` field.
 
 ## Output
 

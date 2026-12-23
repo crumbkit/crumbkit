@@ -13,6 +13,18 @@ the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   has no message. A `FailureReader` passes it with the new
   `ReadFailure::with_message`, or an opt-out names the command.
 
+### Added
+
+- crumbkit: an argument entry of `commands list` has `value_optional: true`
+  for a flag that may be written without its value, such as
+  `--stalled [<true|false>]`.
+
+### Fixed
+
+- cargo-crumbkit: `tool-skill check` accepts a flag whose value is optional
+  when a line writes it alone, and reads a quoted string over several lines
+  of a fenced block as one command line.
+
 ## [0.7.1](https://github.com/crumbkit/crumbkit/compare/v0.7.0...v0.7.1) - 2026-12-23
 
 ### Changed

@@ -5,7 +5,7 @@
 mod tests;
 
 /// The reason that a command line with an unclosed quote cannot be split.
-const UNCLOSED: &str = "the command line has an unclosed quote";
+pub(crate) const UNCLOSED: &str = "the command line has an unclosed quote";
 
 /// Returns the words of the first simple command in `line`, such as
 /// `["shelf", "books", "show", "Jane Austen"]` for `shelf books show 'Jane
@@ -14,8 +14,8 @@ const UNCLOSED: &str = "the command line has an unclosed quote";
 /// Spaces and tabs separate words. Single quotes keep every character,
 /// double quotes keep every character except that a backslash escapes `"`,
 /// `\`, `$` and a backtick, and a backslash outside quotes keeps the next
-/// character. An unquoted `|`, `&` or `;` ends the command, and so does a `#`
-/// that starts a word. A word that starts with `<` and a letter runs to the
+/// character. An unquoted `|`, `&`, `;` or newline ends the command, and so
+/// does a `#` that starts a word. A word that starts with `<` and a letter runs to the
 /// next `>`, so a placeholder such as `<file name>` stays one word, and so
 /// does one after `=`, as in `--format=<FORMAT>`. Any other
 /// unquoted `<` or `>` starts a redirection and ends the command, and a word
@@ -25,8 +25,10 @@ const UNCLOSED: &str = "the command line has an unclosed quote";
 // RUST-10: this reads the quoting and operators that skill files use in
 // command examples. It does not expand variables, globs or command
 // substitutions such as `$(...)`, which stay in a word as written, and it
-// reads only the first command of a line. A line that continues onto the
-// next with a trailing backslash is read as two lines. A maintained
+// reads only the first command of a line. A caller that joins the lines of
+// a quoted string, as the check does for a fenced block, passes them with
+// a newline between them. A line that continues onto the next with a
+// trailing backslash is read as two lines. A maintained
 // shell-words crate would add a dependency for the same quoting, and still
 // not end at operators or keep placeholders whole.
 pub(crate) fn split(line: &str) -> Result<Vec<String>, &'static str> {
@@ -70,7 +72,7 @@ pub(crate) fn split(line: &str) -> Result<Vec<String>, &'static str> {
                     text.push(c);
                 }
             }
-            '|' | '&' | ';' => break,
+            '|' | '&' | ';' | '\n' => break,
             '#' if word.is_none() => break,
             '<' if word.as_deref().is_none_or(|text| text.ends_with('='))
                 && chars.peek().is_some_and(char::is_ascii_alphabetic) =>
