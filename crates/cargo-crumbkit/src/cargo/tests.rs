@@ -5,7 +5,9 @@ use std::path::PathBuf;
 
 use crumbkit::{Failure as _, Spelling};
 
-use super::{Built, build, build_within, built};
+#[cfg(unix)]
+use super::build_within;
+use super::{Built, build, built};
 
 /// cargo's messages for a build of shelf: a library artifact, the binary's
 /// artifact and the closing message.
