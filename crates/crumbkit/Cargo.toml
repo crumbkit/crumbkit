@@ -74,6 +74,10 @@ signal-hook = { workspace = true, features = ["iterator"], optional = true }
 # `unsafe` or a new crate, so a table there prints unfitted.
 [target.'cfg(unix)'.dependencies]
 rustix = { workspace = true, features = ["std", "termios"] }
+# crumbkit-signal tells the `interrupt` feature whether the tool started
+# with SIGINT or SIGTERM ignored, so the owner leaves that signal alone
+# (ADR-0273). It depends on no other crumbkit crate.
+crumbkit-signal = { workspace = true, optional = true }
 
 [features]
 # `miette` is off by default, so the default build has no miette code and no
@@ -92,7 +96,7 @@ complete = ["dep:clap_complete", "dep:crumbkit-durable"]
 # `interrupt` is off by default, so the default build installs no signal
 # handler and has no signal-hook (ADR-0003, ADR-0240). It adds the
 # `interrupt` module.
-interrupt = ["dep:signal-hook"]
+interrupt = ["dep:signal-hook", "dep:crumbkit-signal"]
 # `derive` is off by default, so a tool that writes its `Failure` and `Row`
 # impls by hand does not build crumbkit-derive. The feature adds no syn
 # build, because clap_derive, which crumbkit always enables, already builds

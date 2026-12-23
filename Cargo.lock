@@ -260,6 +260,7 @@ dependencies = [
  "clap_complete",
  "crumbkit-derive",
  "crumbkit-durable",
+ "crumbkit-signal",
  "crumbkit-test",
  "is-ai-agent",
  "jiff",

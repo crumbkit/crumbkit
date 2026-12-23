@@ -8,6 +8,9 @@ the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- crumbkit: On Unix, `interrupt::install` leaves alone SIGINT or SIGTERM
+  when the tool started with it ignored, as a background job of a script
+  does. Such a tool used to end on a Ctrl-C meant for the foreground job.
 - crumbkit-test: `check_help` fails an example whose view flags `parse`
   refuses, such as `--fields` with `--long`, also on a tool that declares
   only some view flags. Such examples used to pass.
