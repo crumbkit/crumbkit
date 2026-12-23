@@ -6,6 +6,8 @@ the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.6.19](https://github.com/crumbkit/crumbkit/compare/v0.6.18...v0.6.19) - 2026-12-23
+
 ### Fixed
 
 - crumbkit: On Unix, `interrupt::install` leaves alone SIGINT or SIGTERM
