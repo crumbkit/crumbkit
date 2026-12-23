@@ -9,9 +9,9 @@ use std::time::{Duration, Instant};
 
 use rustix::process::Pid;
 
-use super::{clean_up, handed_over, install};
+use super::{clean_up, handed_over, install, listed_children};
 use crate::testing::{gone, kill, sh};
-use crate::{RunOptions, run};
+use crate::{RunOptions, Scope, run, sys};
 
 /// The variable that tells the test's process to act as the tool.
 const TOOL: &str = "CRUMBKIT_PROCESS_FORWARD_TOOL";
@@ -236,6 +236,29 @@ fn a_tool_started_with_sighup_at_its_default_action_stops_its_child_group_and_en
         stopped,
         [true, true],
         "the child group outlived the tool, so the forwarder never took SIGHUP"
+    );
+}
+
+#[test]
+fn the_reap_of_a_child_scope_child_reaped_elsewhere_takes_no_lock() {
+    let mut child = sys::Child::spawn(sh("exit 0"), Scope::Child).unwrap();
+    let pid = Pid::from_raw(child.id().try_into().unwrap()).unwrap();
+    rustix::process::waitpid(Some(pid), rustix::process::WaitOptions::empty()).unwrap();
+    // The forwarder holds this lock from a signal until the tool ends, and
+    // runs the clean-ups while it holds it.
+    let held = listed_children();
+    let (done, reaped) = std::sync::mpsc::channel();
+
+    let _reaper = std::thread::spawn(move || {
+        let _ = done.send(child.reap().is_err());
+    });
+
+    let returned = reaped.recv_timeout(Duration::from_secs(2));
+    drop(held);
+    assert_eq!(
+        returned,
+        Ok(true),
+        "the reap waited for the forwarder's lock, so a clean-up that runs it would never end"
     );
 }
 

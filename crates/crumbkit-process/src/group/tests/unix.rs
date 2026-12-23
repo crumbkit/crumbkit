@@ -224,3 +224,20 @@ fn a_group_whose_child_was_reaped_elsewhere_sends_no_signal_from_a_signal_or_the
         "a signal or the drop killed the background sleep {sleeper}"
     );
 }
+
+#[cfg(feature = "forward")]
+#[test]
+fn a_group_whose_child_was_reaped_elsewhere_leaves_the_forwarders_list() {
+    let mut group = start("exit 0", Scope::Group);
+    let pid = Pid::from_raw(group.id().try_into().unwrap()).unwrap();
+    assert!(crate::forward::is_listed(pid));
+    reap_outside(&group);
+
+    group.reap().unwrap_err();
+    drop(group);
+
+    assert!(
+        !crate::forward::is_listed(pid),
+        "the forwarder would still signal the group with id {pid:?}"
+    );
+}
