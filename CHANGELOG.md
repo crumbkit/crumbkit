@@ -6,6 +6,8 @@ the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.6.16](https://github.com/crumbkit/crumbkit/compare/v0.6.15...v0.6.16) - 2026-12-23
+
 ### Breaking
 
 - crumbkit-usage: Each tool's own `<TOOL>_USAGE_LOG` variable now turns
