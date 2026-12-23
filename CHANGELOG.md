@@ -14,9 +14,14 @@ the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - crumbkit-test: To upgrade, copy `tests/golden/schemas/` at the last release
   tag into `tests/released/`, and list newer ids under `unreleased` in
   `tests/released-breaks.json`. An intended break takes a dated entry there.
-- crumbkit-test: `RELEASED_SHAPES=freeze cargo test released` writes the
-  frozen copies before a release. The `crumbkit` profile's KIT-4 now asks for
-  this check, and docs/behaviour/schemas/commands says what it compares.
+- crumbkit-test: Add `RELEASED_SHAPES=freeze cargo test released` to your
+  tool's release steps, and commit the files that it changes under `tests/`
+  before each release. It writes the frozen copies that the check compares
+  later schemas with.
+- crumbkit-test: To opt a tool out of the check, call `Suite::skip` with
+  `Check::ReleasedShapes` and the reason.
+- crumbkit-test: The `crumbkit` profile's KIT-4 now asks for the check, and
+  docs/behaviour/schemas/commands says what it compares.
 - crumbkit-test: `check_recoveries` fails a declared code's failure whose
   message holds a caller's value or a path that no field carries, or that
   has no message. A `FailureReader` passes it with the new
