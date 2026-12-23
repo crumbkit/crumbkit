@@ -1,6 +1,13 @@
 use super::{check_source, package_problems};
 use crate::temp::TempDir;
 
+/// Returns `rest` after the package's `src` folder and the path
+/// separator of the system, such as `src/main.rs:2: ` on Unix and
+/// `src\main.rs:2: ` on Windows, as a problem of a package's file names it.
+fn in_src(rest: &str) -> String {
+    format!("src{}{rest}", std::path::MAIN_SEPARATOR)
+}
+
 /// Returns the problems of `source`, as the file `src/main.rs`.
 fn problems(source: &str) -> Vec<String> {
     check_source("src/main.rs", source)
@@ -262,7 +269,7 @@ mod git;
     );
 
     assert_eq!(found.len(), 1, "{found:?}");
-    assert!(found[0].contains("src/main.rs:2: "), "{found:?}");
+    assert!(found[0].contains(&in_src("main.rs:2: ")), "{found:?}");
 }
 
 #[test]
@@ -283,7 +290,7 @@ mod git;
     );
 
     assert_eq!(found.len(), 1, "{found:?}");
-    assert!(found[0].contains("src/lib.rs:2: "), "{found:?}");
+    assert!(found[0].contains(&in_src("lib.rs:2: ")), "{found:?}");
 }
 
 #[test]
@@ -304,7 +311,7 @@ mod store;
     );
 
     assert_eq!(found.len(), 1, "{found:?}");
-    assert!(found[0].contains("src/main.rs:2: "), "{found:?}");
+    assert!(found[0].contains(&in_src("main.rs:2: ")), "{found:?}");
 }
 
 #[test]
