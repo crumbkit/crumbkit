@@ -38,7 +38,8 @@ Why: ADR-0241, ADR-0179, ADR-0042.
 The owner moves between these states:
 
 - **not installed**: crumbkit takes no signal.
-- **idle**: `install` took SIGINT and SIGTERM, and no guard is open.
+- **idle**: `install` took SIGINT and SIGTERM, or the one of them that the
+  process did not start with ignored, and no guard is open.
 - **open(n)**: n guards are open (`n >= 1`), and no Ctrl-C has arrived.
 - **requested(n)**: n guards are open, and one Ctrl-C arrived inside the
   window.
@@ -49,6 +50,8 @@ The owner moves between these states:
 | --- | --- | --- | --- |
 | not installed | `install`, with `handles_interrupt` false | idle | one thread takes SIGINT and SIGTERM; `handles_interrupt` is true |
 | not installed | `install`, with `handles_interrupt` already true | not installed | returns `InstallError::Taken`; nothing is installed |
+| not installed | `install` on Unix, started with SIGINT or SIGTERM ignored | idle | the ignored signal stays ignored; the thread takes the other; `handles_interrupt` is true |
+| not installed | `install` on Unix, started with both ignored | not installed | returns `Ok`; no thread starts |
 | idle | SIGINT or SIGTERM | ending | clean-ups, then the signal's default action |
 | idle | `cooperate` | open(1) | request cleared, then count 1 |
 | open(n) | `cooperate` | open(n+1) | request untouched |

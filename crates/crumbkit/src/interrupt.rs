@@ -102,6 +102,8 @@ static CLEAN_UPS: Mutex<Vec<fn()>> = Mutex::new(Vec::new());
 /// Whether the owner's thread runs and so holds the signals. The owner's
 /// observer answers from it, so an `install` that failed after it took its
 /// observer slot does not tell other crates that the signals have an owner.
+/// It is true when the thread took SIGTERM alone, because the process
+/// ignores SIGINT, so that no other crate takes SIGINT over the ignore.
 static OWNING: AtomicBool = AtomicBool::new(false);
 
 /// What the first [`install`] decided.
@@ -179,12 +181,11 @@ impl Failure for Interrupted {
 ///
 /// The owner stays installed until the process ends, because signal-hook
 /// does not restore a signal's default action when its last handler goes.
-//
-// RUST-10: the owner takes both signals from the start. A process that
-// started with one ignored, such as a background job of a non-interactive
-// shell, now ends on it. Reading each signal's disposition before taking it
-// replaces this, which needs the `sigaction` call that crumbkit's ban on
-// unsafe code rules out today.
+///
+/// On Unix the owner leaves alone a signal that the process started with
+/// ignored, as a background job of a non-interactive shell ignores SIGINT.
+/// When the process ignores both, the owner takes neither and starts no
+/// thread.
 ///
 /// # Errors
 ///
@@ -289,8 +290,11 @@ fn start() -> Result<(), InstallError> {
     if !needs_listener(observe(&Owner))? {
         return Ok(());
     }
-    let mut listener =
-        platform::Listener::listen().map_err(|error| InstallError::Os(error.kind()))?;
+    let Some(mut listener) =
+        platform::Listener::listen().map_err(|error| InstallError::Os(error.kind()))?
+    else {
+        return Ok(());
+    };
     // RUST-10: a thread that cannot start leaves SIGINT and SIGTERM ignored,
     // because signal-hook does not restore a default action once a handler
     // was installed. The error is returned, and the tool decides whether to

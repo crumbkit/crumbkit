@@ -68,3 +68,60 @@ fn a_taken_install_says_which_handler_to_start_under() {
     assert!(said.contains("another handler already ends the process on SIGINT"));
     assert!(said.contains("start_under(crumbkit::interrupt::clean_up)"));
 }
+
+/// The variable that tells this test binary, run again, to act as the tool
+/// that the inherited-ignore test starts.
+#[cfg(unix)]
+const IGNORED_CHILD: &str = "CRUMBKIT_INTERRUPT_IGNORED_CHILD";
+
+#[cfg(unix)]
+#[test]
+fn a_tool_started_with_sigint_ignored_keeps_running_after_a_sigint() {
+    #[expect(
+        clippy::disallowed_methods,
+        reason = "the test runs this test binary again under sh, which ignores SIGINT"
+    )]
+    let mut child = std::process::Command::new("sh");
+    child
+        .args(["-c", "trap '' INT; exec \"$0\" \"$@\""])
+        .arg(std::env::current_exe().unwrap())
+        .args([
+            "--exact",
+            "interrupt::tests::the_ignored_test_s_child_raises_sigint_on_itself",
+        ])
+        .env(IGNORED_CHILD, "1");
+    std::os::unix::process::CommandExt::process_group(&mut child, 0);
+
+    #[expect(
+        clippy::disallowed_methods,
+        reason = "the child raises SIGINT on itself and returns at once, so it needs no deadline"
+    )]
+    let status = child.status().unwrap();
+
+    assert_eq!(status.code(), Some(0), "the child ended with {status:?}");
+}
+
+/// Runs only as the child of the inherited-ignore test, which starts it with
+/// SIGINT ignored. The owner leaves SIGINT ignored, so the SIGINT that the
+/// child raises on itself does not end it.
+#[cfg(unix)]
+#[test]
+fn the_ignored_test_s_child_raises_sigint_on_itself() {
+    #[expect(
+        clippy::disallowed_methods,
+        reason = "the test tells its child process to act as the tool through the environment"
+    )]
+    if std::env::var_os(IGNORED_CHILD).is_none() {
+        return;
+    }
+    let _interrupts = install().unwrap();
+    signal_hook::low_level::raise(SIGINT).unwrap();
+    std::thread::sleep(std::time::Duration::from_millis(200));
+
+    assert!(crumbkit_signal::is_ignored(SIGINT));
+    assert!(!crumbkit_signal::is_ignored(signal_hook::consts::SIGTERM));
+    assert!(
+        crate::events::handles_interrupt(),
+        "the owner took SIGTERM, so no other crate may take SIGINT over the ignore"
+    );
+}

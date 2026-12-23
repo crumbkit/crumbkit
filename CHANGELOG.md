@@ -16,11 +16,20 @@ the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   line. The `crumbkit` profile gains the rule as KIT-9, and
   docs/behaviour/checks/process-starts says what the check cannot see.
 
+## [0.6.19](https://github.com/crumbkit/crumbkit/compare/v0.6.18...v0.6.19) - 2026-12-23
+
 ### Fixed
 
-- crumbkit-test: `check_help` fails an example whose view flags `parse`
-  refuses, such as `--fields` with `--long`, also on a tool that declares
-  only some view flags. Such examples used to pass.
+- crumbkit: On Unix, `interrupt::install` leaves alone SIGINT or SIGTERM
+  when the tool started with it ignored, as a background job of a script
+  does. Such a tool used to end on a Ctrl-C meant for the foreground job.
+- crumbkit-process: With the `forward` feature, a child that another
+  waiter reaped leaves the forwarder's list. A later SIGINT, SIGTERM or
+  SIGHUP used to signal the process group that had its id.
+- crumbkit-test: `check_help` now fails an example with `--fields` but no
+  `--json` on a headed document, or with two view flags that cannot work
+  together, also on a tool that declares only some view flags. Both used to
+  pass.
 
 ## [0.6.18](https://github.com/crumbkit/crumbkit/compare/v0.6.17...v0.6.18) - 2026-12-23
 

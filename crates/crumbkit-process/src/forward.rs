@@ -234,6 +234,12 @@ pub(crate) fn unlisted<T>(pid: Pid, reap: impl FnOnce() -> T) -> T {
     reap()
 }
 
+/// Returns true when the child `pid` is on the forwarder's list.
+#[cfg(test)]
+pub(crate) fn is_listed(pid: Pid) -> bool {
+    listed_children().iter().any(|(listed, _)| *listed == pid)
+}
+
 /// Returns the locked list. Each change is a single push or retain, so a
 /// panic while the lock was held cannot leave it half changed.
 fn listed_children() -> MutexGuard<'static, Vec<(Pid, Scope)>> {

@@ -25,11 +25,12 @@ const CONTROL_C_EXIT: i32 = 0xC000_013A_u32 as i32;
 pub(super) struct Listener(Arc<AtomicBool>);
 
 impl Listener {
-    /// Takes SIGINT from now on.
-    pub(super) fn listen() -> io::Result<Self> {
+    /// Takes SIGINT from now on. It always returns a listener, because
+    /// Windows has no inherited ignore to leave alone.
+    pub(super) fn listen() -> io::Result<Option<Self>> {
         let raised = Arc::clone(super::PENDING.get_or_init(|| Arc::new(AtomicBool::new(false))));
         signal_hook::flag::register(SIGINT, Arc::clone(&raised))?;
-        Ok(Self(raised))
+        Ok(Some(Self(raised)))
     }
 
     /// Waits for the next SIGINT and returns its number.
