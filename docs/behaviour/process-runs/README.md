@@ -61,7 +61,7 @@ A `Group` is unreaped, reaped or gone. It is gone when a wait fails with
 | From | Event | To | Effect |
 | --- | --- | --- | --- |
 | unreaped | `reap` succeeds | reaped | the group was killed and emptied |
-| unreaped | `reap` fails with `ECHILD` | gone | nothing more is sent |
+| unreaped | `reap` fails with `ECHILD` | gone | the child leaves the forwarder's list; nothing more is sent |
 | unreaped | `reap` fails otherwise | unreaped | error returned; drop still kills and reaps |
 | reaped, gone | `signal` | unchanged | refused; nothing is sent |
 | gone | `reap` | gone | returns `NotFound`; nothing is waited for |
