@@ -6,6 +6,8 @@ the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.8.0](https://github.com/crumbkit/crumbkit/compare/v0.7.1...v0.8.0) - 2026-12-23
+
 ### Breaking
 
 - crumbkit-test: `conventions!` runs `check_released_shapes`, which fails a
