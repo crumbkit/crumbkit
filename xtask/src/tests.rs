@@ -407,6 +407,36 @@ mod compliance_results {
         );
     }
 
+    /// GitHub documents `needs.<job>.result` as success, failure, cancelled
+    /// or skipped, but it passed `abandoned` for a cancelled `macos` job on
+    /// main, so the script leaves that case not run as it does a cancelled
+    /// one.
+    #[test]
+    fn an_abandoned_job_leaves_its_case_not_run() {
+        let run = results(&[
+            "lane=success",
+            "crumbkit=success",
+            "features=success",
+            "profiles=success",
+            "macos=abandoned",
+        ]);
+
+        assert_eq!(run.code, Some(0), "stderr: {}", run.stderr);
+        assert_eq!(
+            run.stdout,
+            document_with(
+                &lane_rules_pass(),
+                &[
+                    &pass("lane"),
+                    &pass("crumbkit"),
+                    &pass("features"),
+                    &pass("profiles"),
+                    r#"{"id": "gates/macos", "result": "not_run", "code": "crumbkit::gates::abandoned", "message": "The macos job was abandoned, so this run did not judge it."}"#,
+                ]
+            )
+        );
+    }
+
     #[test]
     fn a_job_that_is_not_a_case_is_refused() {
         let mut args = EVERY_JOB_PASSED.to_vec();
