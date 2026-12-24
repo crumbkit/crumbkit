@@ -54,6 +54,14 @@ fn every_failure_of_building_and_running_the_tool_names_what_failed_and_hints_at
             "add a `commands list` command at the tool's root that takes crumbkit::commands::CommandsList, as the crumbkit::commands module shows",
         ),
         (
+            ToolError::CommandsListRefused {
+                line: "shelf commands list --all --json --full".to_owned(),
+                reason: "the document holds 1 of 3 commands".to_owned(),
+            },
+            "`shelf commands list --all --json --full` prints no whole commands-list/v1 document, so the tool's commands cannot be read: the document holds 1 of 3 commands",
+            "run `shelf commands list --all --json --full` to see the document, and make the tool's `commands list` print every command in one document of its own component, as the cause says",
+        ),
+        (
             ToolError::NotInstalled {
                 name: "shelf".to_owned(),
             },

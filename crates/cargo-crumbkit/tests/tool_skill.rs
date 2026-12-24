@@ -318,8 +318,7 @@ fn installed_needs_a_skill_path_and_refuses_bin() {
 /// A `fake/commands-list/v1` document of one command, which the fake
 /// installed tool prints.
 #[cfg(unix)]
-const FAKE_DOCUMENT: &str =
-    r#"{"schema":"fake/commands-list/v1","data":[{"path":"fake","arguments":[]}]}"#;
+const FAKE_DOCUMENT: &str = r#"{"schema":"fake/commands-list/v1","data":[{"path":"fake","about":null,"long_about":null,"arguments":[],"examples":[],"columns":[],"form":null,"exits":[],"effects":null}],"total":1}"#;
 
 /// The variables that `/bin/sh` sets for itself, which the fake tool's
 /// `env` sees although cargo crumbkit never passed them.

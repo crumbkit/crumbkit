@@ -46,6 +46,11 @@ text and children lines that its help prints, and its exit codes. Each heading's
 one GitHub gives it. The reference escapes the markup characters in help
 text and keeps its code spans.
 
+A program that reads the document for another purpose uses the same reader,
+[`commands::CommandsList`], which holds each command's path as its words and
+each argument's kind, and returns a [`commands::ReadError`] that names why
+it refuses a document.
+
 [`render`] returns a [`RenderError`] when the input is not a full
 `<tool>/commands-list/v1` document, or when two headings would have one
 anchor. The [command reference docs] describe what the reference holds,
@@ -59,5 +64,7 @@ option.
 [`render`]: src/render.rs
 [`Reference`]: src/render.rs
 [`RenderError`]: src/error.rs
+[`commands::CommandsList`]: src/commands.rs
+[`commands::ReadError`]: src/commands.rs
 [ADR-0044]: ../../docs/decisions/api/help/0044-command-reference.md
 [command reference docs]: ../../docs/behaviour/help/reference.md

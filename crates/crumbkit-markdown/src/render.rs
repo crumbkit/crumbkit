@@ -8,7 +8,7 @@ use std::fmt::Write as _;
 
 use crumbkit::help::{self, Effects as HelpEffects};
 
-use crate::document::{self, Argument, Command, Effects, Form, Writes};
+use crate::commands::{Argument, Command, CommandsList, Effects, Form, Writes};
 use crate::error::{Kind, RenderError};
 use crate::text::{anchor, code, fence, one_line, paragraphs, sentence};
 
@@ -58,8 +58,11 @@ impl Reference {
 /// when two headings have one anchor, so that a link would reach the wrong
 /// section.
 pub fn render(document: &[u8]) -> Result<Reference, RenderError> {
-    let commands = document::read(document)?;
-    let root = commands.first().map_or("", |command| command.path.as_str());
+    let commands = CommandsList::read(document)?.into_commands();
+    let root = commands
+        .first()
+        .map_or_else(String::new, |command| command.path.to_string());
+    let root = root.as_str();
     check_anchors(root, &commands)?;
     let mut text = format!(
         "# Commands of {}\n\nThis reference is generated from the help of {}. \
@@ -90,15 +93,16 @@ fn check_anchors(root: &str, commands: &[Command]) -> Result<(), RenderError> {
     let title = format!("Commands of {root}");
     seen.insert(anchor(&title), title);
     for command in commands {
-        let id = anchor(&command.path);
+        let path = command.path.to_string();
+        let id = anchor(&path);
         if let Some(first) = seen.get(&id) {
             return Err(RenderError::new(Kind::AnchorClash {
                 anchor: id,
                 first: first.clone(),
-                second: command.path.clone(),
+                second: path,
             }));
         }
-        seen.insert(id, command.path.clone());
+        seen.insert(id, path);
     }
     Ok(())
 }
@@ -106,7 +110,7 @@ fn check_anchors(root: &str, commands: &[Command]) -> Result<(), RenderError> {
 /// Appends the section of `command` to `text`. `commands` is every command,
 /// for the links to its subcommands.
 fn section(text: &mut String, command: &Command, commands: &[Command]) {
-    let _ = writeln!(text, "## {}", code(&command.path));
+    let _ = writeln!(text, "## {}", code(&command.path.to_string()));
     let about = command.long_about.as_ref().or(command.about.as_ref());
     for paragraph in about.map(|about| paragraphs(about)).unwrap_or_default() {
         let _ = write!(text, "\n{paragraph}\n");
@@ -115,7 +119,8 @@ fn section(text: &mut String, command: &Command, commands: &[Command]) {
     if !children.is_empty() {
         text.push_str("\n### Commands\n\n");
         for child in children {
-            let link = format!("[{}](#{})", code(&child.path), anchor(&child.path));
+            let path = child.path.to_string();
+            let link = format!("[{}](#{})", code(&path), anchor(&path));
             text.push_str(&item(&link, child.about.as_deref().map(one_line)));
         }
     }
@@ -173,15 +178,9 @@ fn section(text: &mut String, command: &Command, commands: &[Command]) {
 /// Returns the commands one word below `command`, in the order of
 /// `commands`.
 fn children<'a>(command: &Command, commands: &'a [Command]) -> Vec<&'a Command> {
-    let prefix = format!("{} ", command.path);
     commands
         .iter()
-        .filter(|child| {
-            child
-                .path
-                .strip_prefix(&prefix)
-                .is_some_and(|rest| !rest.contains(' '))
-        })
+        .filter(|child| child.path.is_child_of(&command.path))
         .collect()
 }
 
@@ -197,14 +196,14 @@ fn item(head: &str, body: Option<String>) -> String {
 /// Returns the list item of `argument`: its forms, its help, and the facts
 /// that help shows about it, such as its default.
 fn argument_item(argument: &Argument) -> String {
-    let mut name = argument.name.clone();
-    if argument.name.starts_with('-') {
+    let mut name = argument.name().to_owned();
+    if argument.is_flag() {
         for value in &argument.value_names {
             let _ = write!(name, " <{value}>");
         }
     }
     let mut head = code(&name);
-    if let Some(short) = &argument.short {
+    if let Some(short) = argument.short() {
         head = format!("{}, {head}", code(short));
     }
     let help = argument.long_help.as_ref().or(argument.help.as_ref());

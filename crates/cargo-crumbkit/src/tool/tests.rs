@@ -10,16 +10,23 @@ use crumbkit::Spelling;
 
 #[cfg(unix)]
 use super::find;
+use crumbkit_markdown::commands::CommandPath;
+
 use super::{Listed, Tool, Used, listed, quoted_line, used};
 
-/// The start of a `crumbkit/commands-list/v1` document of two commands, with
-/// fields that `weigh` does not read.
-const DOCUMENT: &str = r#"{"schema":"crumbkit/commands-list/v1","data":[
-{"path":"shelf","about":"Browse","long_about":null,"arguments":[],"examples":[],"columns":[]},
+/// A `shelf/commands-list/v1` document of two commands, with fields that
+/// `weigh` does not read.
+const DOCUMENT: &str = r#"{"schema":"shelf/commands-list/v1","data":[
+{"path":"shelf","about":"Browse","long_about":null,"arguments":[],"examples":[],"columns":[],"form":null,"exits":[],"effects":null},
 {"path":"shelf books list","about":"List","long_about":null,"arguments":[],"examples":[
 {"command":"shelf books list","about":"Print the first page"},
-{"command":"shelf books list --author 'Jane Austen'","about":"Print one author's books"}],"columns":[]}
+{"command":"shelf books list --author 'Jane Austen'","about":"Print one author's books"}],"columns":[],"form":null,"exits":[],"effects":null}
 ],"total":2}"#;
+
+/// Returns the path of `line`.
+fn path(line: &str) -> CommandPath {
+    CommandPath::parse(line).unwrap()
+}
 
 /// Returns the spelled code of `error`.
 fn code(error: &impl crumbkit::Failure) -> String {
@@ -29,29 +36,47 @@ fn code(error: &impl crumbkit::Failure) -> String {
 #[test]
 fn a_commands_document_gives_each_command_s_path_and_example_command_lines() {
     assert_eq!(
-        listed(DOCUMENT.as_bytes()),
-        Some(vec![
+        listed(DOCUMENT.as_bytes()).unwrap(),
+        vec![
             Listed {
-                path: "shelf".to_owned(),
+                path: path("shelf"),
                 examples: vec![],
             },
             Listed {
-                path: "shelf books list".to_owned(),
+                path: path("shelf books list"),
                 examples: vec![
                     "shelf books list".to_owned(),
                     "shelf books list --author 'Jane Austen'".to_owned(),
                 ],
             },
-        ])
+        ]
     );
 }
 
 #[test]
-fn output_that_is_not_a_commands_document_gives_none() {
-    let other = DOCUMENT.replace("crumbkit/commands-list/v1", "shelf/books-list/v1");
+fn output_that_is_not_a_commands_document_gives_the_reason() {
+    let other = DOCUMENT.replace("shelf/commands-list/v1", "shelf/books-list/v1");
 
-    assert_eq!(listed(other.as_bytes()), None);
-    assert_eq!(listed(b"PATH  ABOUT\nshelf  Browse\n"), None);
+    assert_eq!(
+        listed(other.as_bytes()).unwrap_err().to_string(),
+        "the input is a shelf/books-list/v1 document, which is not the commands-list/v1 document of the tool that its root command names"
+    );
+    assert_eq!(
+        listed(b"PATH  ABOUT\nshelf  Browse\n")
+            .unwrap_err()
+            .to_string(),
+        "the input is not the document that `commands list --all --json --full` prints"
+    );
+}
+
+#[test]
+fn listed_commands_refuse_a_document_with_another_tool_s_component() {
+    let other = DOCUMENT.replace("shelf/commands-list/v1", "till/commands-list/v1");
+
+    assert_eq!(
+        listed(other.as_bytes()).unwrap_err().to_string(),
+        "the input is a till/commands-list/v1 document, which is not the commands-list/v1 document of the tool that its root command names"
+    );
 }
 
 /// A `crumbkit/self-figures-list/v1` document of two commands, with fields
@@ -146,7 +171,7 @@ fn a_help_page_weighs_the_bytes_the_run_writes_to_standard_output() {
     let tool = Tool::new(Path::new("/bin/echo"), &std::env::temp_dir()).unwrap();
 
     // `/bin/echo books -h` prints `books -h` and a newline.
-    assert_eq!(tool.help_bytes("echo books", "-h").unwrap(), 9);
+    assert_eq!(tool.help_bytes(&path("echo books"), "-h").unwrap(), 9);
 }
 
 // The test runs a program that Windows lacks.
@@ -156,7 +181,9 @@ fn a_help_run_that_exits_with_a_failure_fails_with_help_failed() {
     let tool = Tool::new(Path::new("/bin/sh"), &std::env::temp_dir()).unwrap();
 
     // `sh no-such-script --help` cannot open the script and exits with 127.
-    let error = tool.help_bytes("sh no-such-script", "--help").unwrap_err();
+    let error = tool
+        .help_bytes(&path("sh no-such-script"), "--help")
+        .unwrap_err();
 
     assert_eq!(code(&error), "crumbkit::weight::help_failed");
     assert!(
@@ -183,6 +210,24 @@ fn a_tool_without_commands_list_fails_with_no_commands_list() {
     );
 }
 
+// The test runs a program that Windows lacks.
+#[cfg(unix)]
+#[test]
+fn a_tool_whose_commands_list_prints_a_document_the_reader_refuses_fails_with_commands_list_refused()
+ {
+    let tool = Tool::new(Path::new("/bin/echo"), &std::env::temp_dir()).unwrap();
+
+    // `/bin/echo commands list --all --json --full` succeeds and prints its
+    // words, which are not a commands-list/v1 document.
+    let error = tool.commands().unwrap_err();
+
+    assert_eq!(code(&error), "crumbkit::tool::commands_list_refused");
+    assert_eq!(
+        error.to_string(),
+        "`echo commands list --all --json --full` prints no whole commands-list/v1 document, so the tool's commands cannot be read: the input is not the document that `commands list --all --json --full` prints"
+    );
+}
+
 #[test]
 fn xdg_directories_that_cannot_be_created_fail_with_no_temp_dir() {
     let error = Tool::new(Path::new("/bin/sh"), Path::new("/nonexistent/tmp"))
@@ -196,7 +241,7 @@ fn xdg_directories_that_cannot_be_created_fail_with_no_temp_dir() {
 fn a_binary_that_cannot_start_fails_with_tool_unavailable() {
     let tool = Tool::new(Path::new("/nonexistent/shelf"), &std::env::temp_dir()).unwrap();
 
-    let error = tool.help_bytes("shelf", "-h").unwrap_err();
+    let error = tool.help_bytes(&path("shelf"), "-h").unwrap_err();
 
     assert_eq!(code(&error), "crumbkit::tool::tool_unavailable");
 }

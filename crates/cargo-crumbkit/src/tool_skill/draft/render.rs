@@ -31,7 +31,7 @@ pub(crate) fn jobs(tree: &Tree) -> String {
         .flat_map(|parent| {
             parent.goals.iter().flat_map(move |goal| {
                 goal.commands.iter().map(move |name| {
-                    let path = format!("{} {name}", parent.path);
+                    let path = parent.path.child(name);
                     let about = tree
                         .command(&path)
                         .and_then(|command| command.about.as_deref())
@@ -60,18 +60,20 @@ pub(crate) fn most_used(tree: &Tree, ranked: &[Ranked]) -> String {
          with their most common flags.\n\n",
     );
     for ranked in ranked {
-        let path = format!("{} {}", tree.name(), ranked.command);
-        let mut line = path.clone();
+        let Some(path) = tree.below_root(&ranked.command) else {
+            continue;
+        };
+        let mut line = path.to_string();
         for flag in ranked
             .flags
             .iter()
             .filter_map(|flag| tree.flag(&path, flag))
             .take(FLAGS)
         {
-            let name = if flag.name.starts_with("--") {
-                &flag.name
+            let name = if flag.name().starts_with("--") {
+                flag.name()
             } else {
-                flag.short.as_deref().unwrap_or(&flag.name)
+                flag.short().unwrap_or(flag.name())
             };
             line.push_str(" [");
             line.push_str(name);

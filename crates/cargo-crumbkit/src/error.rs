@@ -46,6 +46,11 @@ const NOT_INSTALLED: Code<'static> = Code::from_spelling("crumbkit::tool::not_in
 /// The code of a failure whose tool prints no `commands list` document.
 const NO_COMMANDS_LIST: Code<'static> = Code::from_spelling("crumbkit::tool::no_commands_list");
 
+/// The code of a failure whose tool's `commands list` prints a document
+/// that the reader refuses.
+const COMMANDS_LIST_REFUSED: Code<'static> =
+    Code::from_spelling("crumbkit::tool::commands_list_refused");
+
 /// The code of a failure whose tool fails to print a help page.
 const HELP_FAILED: Code<'static> = Code::from_spelling("crumbkit::weight::help_failed");
 
@@ -200,8 +205,8 @@ pub(crate) enum ToolError {
         /// Why it cannot start.
         error: io::Error,
     },
-    /// The tool's `commands list --all --json --full` prints no
-    /// `<tool>/commands-list/v1` document.
+    /// The tool's `commands list --all --json --full` exits with a
+    /// failure, such as for a tool that does not mount `commands list`.
     #[failure(
         code = NO_COMMANDS_LIST,
         hint = "add a `commands list` command at the tool's root that takes crumbkit::commands::CommandsList, as the crumbkit::commands module shows",
@@ -210,6 +215,20 @@ pub(crate) enum ToolError {
         /// The command line that cargo crumbkit ran, such as
         /// `shelf commands list --all --json --full`.
         line: String,
+    },
+    /// The tool's `commands list --all --json --full` succeeds, but the
+    /// reader refuses what it prints, such as one page of a longer listing.
+    #[failure(
+        code = COMMANDS_LIST_REFUSED,
+        hint = "run `{line}` to see the document, and make the tool's `commands list` print every command in one document of its own component, as the cause says",
+    )]
+    CommandsListRefused {
+        /// The command line that cargo crumbkit ran, such as
+        /// `shelf commands list --all --json --full`.
+        line: String,
+        /// Why the reader refused the output, such as `the document holds
+        /// no command`.
+        reason: String,
     },
     /// No folder of `PATH` holds an executable file of the name that
     /// `--installed` gives.
@@ -262,6 +281,10 @@ impl fmt::Display for ToolError {
                 f,
                 "`{line}` prints no commands-list/v1 document, so the tool's commands cannot be read"
             ),
+            Self::CommandsListRefused { line, reason } => write!(
+                f,
+                "`{line}` prints no whole commands-list/v1 document, so the tool's commands cannot be read: {reason}"
+            ),
             Self::NotInstalled { name } => write!(f, "no program called `{name}` is on PATH"),
         }
     }
@@ -282,6 +305,7 @@ impl std::error::Error for ToolError {
             | Self::RunOutputLimit { .. }
             | Self::NoBinary { .. }
             | Self::NoCommandsList { .. }
+            | Self::CommandsListRefused { .. }
             | Self::NotInstalled { .. } => None,
         }
     }

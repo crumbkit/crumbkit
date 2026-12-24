@@ -190,7 +190,7 @@ pub(crate) fn draft(args: &ToolSkillDraftArgs) -> Result<Listing<Drafted, Summar
     };
     let tool = Tool::new(&built.executable, &std::env::temp_dir())?;
     let document = tool.document()?;
-    let tree = Tree::read(&document).ok_or_else(|| tool.no_commands_list())?;
+    let tree = Tree::read(&document).map_err(|error| tool.unreadable_commands_list(&error))?;
     let draft = drafted(
         existing.as_deref(),
         &tree,
@@ -253,11 +253,13 @@ fn drafted(
     );
     let mut ranked = Vec::new();
     for command in usage::rank(&ours) {
-        let path = format!("{name} {}", command.command);
-        if tree.command(&path).is_none() {
-            ignored += command.runs;
-        } else if !tree.has_subcommands(&path) && ranked.len() < top {
-            ranked.push(command);
+        let path = tree.below_root(&command.command);
+        match path.as_ref().filter(|path| tree.command(path).is_some()) {
+            None => ignored += command.runs,
+            Some(path) if !tree.has_subcommands(path) && ranked.len() < top => {
+                ranked.push(command);
+            }
+            Some(_) => {}
         }
     }
     let description = render::description(tree);

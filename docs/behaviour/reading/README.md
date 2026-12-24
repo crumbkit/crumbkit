@@ -107,3 +107,22 @@ binary, the check copies the schemas again, once the binary's version
 matches the pin.
 
 Why: ADR-0264.
+
+## crumbkit's own commands-list reader
+
+crumbkit-client cannot read the `<tool>/commands-list/v1` document, because
+its component is the name of whichever tool printed it. crumbkit's own
+tools read it through `crumbkit_markdown::commands::CommandsList`: the
+command reference's `render`, and cargo crumbkit's `weigh`,
+`tool-skill check` and `tool-skill draft`. The reader holds each command's
+path as its words (`CommandPath`) and decides once whether each argument is
+a flag, whose name starts with `-`, or a positional argument
+(`ArgumentKind`). It refuses a document whose component is not the tool's:
+the first word of the paths, or the second word of a path for a tool that
+runs below another program, such as `crumbkit` in `cargo crumbkit`, spelled
+as a document component (ADR-0079). When the reader refuses what
+`commands list` prints, cargo crumbkit fails with
+`crumbkit::tool::commands_list_refused`, which names the reason the reader
+gave.
+
+Why: ADR-0079, ADR-0264.

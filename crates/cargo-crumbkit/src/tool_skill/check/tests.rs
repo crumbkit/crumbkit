@@ -7,7 +7,7 @@ use crumbkit::{Row as _, RowReports as _};
 use super::{Checked, Rules, ShortForm, TOOL_SKILL_CHECK, Target, claims, expand, listing, read};
 use crate::error::SkillError;
 use crate::tool_skill::check::verify::SkipGroup;
-use crate::tool_skill::tree::Tree;
+use crate::tool_skill::tree::{Tree, tests::whole};
 
 /// A `shelf/commands-list/v1` document of shelf's `books list` and its
 /// parents.
@@ -68,7 +68,7 @@ fn row_in(file: &str, line: u64, span: &str, reason: Option<&str>) -> Checked {
 
 #[test]
 fn every_command_line_of_the_tool_gets_a_row_with_the_failing_ones_first() {
-    let tree = Tree::read(DOCUMENT.as_bytes()).unwrap();
+    let tree = Tree::read(&whole(DOCUMENT)).unwrap();
 
     let file = PathBuf::from("skill/SKILL.md");
     let checked = listing(
@@ -103,7 +103,7 @@ fn every_command_line_of_the_tool_gets_a_row_with_the_failing_ones_first() {
 
 #[test]
 fn the_rows_of_two_files_put_the_failing_ones_first_and_keep_each_group_in_path_order() {
-    let tree = Tree::read(DOCUMENT.as_bytes()).unwrap();
+    let tree = Tree::read(&whole(DOCUMENT)).unwrap();
     let files = [
         (PathBuf::from("skill/REVIEW.md"), REVIEW.to_owned()),
         (PathBuf::from("skill/SKILL.md"), SKILL.to_owned()),
@@ -144,7 +144,7 @@ fn the_rows_of_two_files_put_the_failing_ones_first_and_keep_each_group_in_path_
 
 #[test]
 fn the_summary_of_a_folder_names_the_folder() {
-    let tree = Tree::read(DOCUMENT.as_bytes()).unwrap();
+    let tree = Tree::read(&whole(DOCUMENT)).unwrap();
     let files = [
         (PathBuf::from("skill/REVIEW.md"), REVIEW.to_owned()),
         (PathBuf::from("skill/SKILL.md"), SKILL.to_owned()),
@@ -256,7 +256,7 @@ fn a_tool_that_runs_under_another_program_checks_only_lines_that_name_its_subcom
     let document = DOCUMENT
         .replace("shelf", "cargo")
         .replace("cargo books", "cargo crumbkit");
-    let tree = Tree::read(document.as_bytes()).unwrap();
+    let tree = Tree::read(&whole(&document)).unwrap();
     let text = "Run `cargo test`, then `cargo crumbkit list --limit`.\n";
 
     let file = PathBuf::from("SKILL.md");
@@ -330,7 +330,7 @@ fn words(line: &str) -> Vec<String> {
 
 /// Returns `line` with its short form read as [`DISPATCHER`]'s `shelf call`.
 fn expanded(line: &str) -> String {
-    let tree = Tree::read(DISPATCHER.as_bytes()).unwrap();
+    let tree = Tree::read(&whole(DISPATCHER)).unwrap();
     expand(&tree, words(line), &[ShortForm::new("shelf call")]).join(" ")
 }
 
@@ -366,7 +366,7 @@ fn the_short_form_leaves_a_command_of_the_root_and_a_line_it_cannot_read_alone()
 
 #[test]
 fn a_short_form_line_is_checked_as_the_dispatched_command() {
-    let tree = Tree::read(DISPATCHER.as_bytes()).unwrap();
+    let tree = Tree::read(&whole(DISPATCHER)).unwrap();
     let rules = Rules {
         short_forms: vec![ShortForm::new("shelf call")],
         skipped: Vec::new(),
@@ -400,7 +400,7 @@ fn a_short_form_line_is_checked_as_the_dispatched_command() {
 
 #[test]
 fn a_short_form_line_that_names_no_capability_is_checked_as_written() {
-    let tree = Tree::read(DISPATCHER.as_bytes()).unwrap();
+    let tree = Tree::read(&whole(DISPATCHER)).unwrap();
     let rules = Rules {
         short_forms: vec![ShortForm::new("shelf call")],
         skipped: Vec::new(),
@@ -434,7 +434,7 @@ fn a_short_form_line_that_names_no_capability_is_checked_as_written() {
 
 #[test]
 fn a_skipped_group_gets_no_row_and_the_summary_counts_it() {
-    let tree = Tree::read(DISPATCHER.as_bytes()).unwrap();
+    let tree = Tree::read(&whole(DISPATCHER)).unwrap();
     let rules = Rules {
         short_forms: Vec::new(),
         skipped: vec![SkipGroup::new("shelf call", "lint")],
@@ -458,8 +458,8 @@ fn a_skipped_group_gets_no_row_and_the_summary_counts_it() {
 
 #[test]
 fn a_span_is_checked_against_the_tool_whose_root_name_starts_it() {
-    let shelf = Tree::read(DOCUMENT.as_bytes()).unwrap();
-    let till = Tree::read(TILL.as_bytes()).unwrap();
+    let shelf = Tree::read(&whole(DOCUMENT)).unwrap();
+    let till = Tree::read(&whole(TILL)).unwrap();
     let text = "Run `shelf books list`, `till sales list`, `till sales lsit` and `git status`.\n";
     let file = PathBuf::from("SKILL.md");
 
@@ -494,9 +494,9 @@ fn a_span_is_checked_against_the_tool_whose_root_name_starts_it() {
 
 #[test]
 fn two_tools_whose_root_names_match_are_refused() {
-    let first = Tree::read(DOCUMENT.as_bytes()).unwrap();
-    let second = Tree::read(DOCUMENT.as_bytes()).unwrap();
-    let till = Tree::read(TILL.as_bytes()).unwrap();
+    let first = Tree::read(&whole(DOCUMENT)).unwrap();
+    let second = Tree::read(&whole(DOCUMENT)).unwrap();
+    let till = Tree::read(&whole(TILL)).unwrap();
 
     let Err(SkillError::SharedRoot {
         root,
@@ -527,8 +527,8 @@ fn two_cargo_subcommands_share_the_root_cargo_and_are_accepted() {
         .replace("cargo books", "cargo other");
 
     let accepted = claims(&[
-        Target::new(Tree::read(crumbkit.as_bytes()).unwrap(), "cargo-crumbkit"),
-        Target::new(Tree::read(other.as_bytes()).unwrap(), "cargo-other"),
+        Target::new(Tree::read(&whole(&crumbkit)).unwrap(), "cargo-crumbkit"),
+        Target::new(Tree::read(&whole(&other)).unwrap(), "cargo-other"),
     ]);
 
     assert!(accepted.is_ok());
@@ -536,7 +536,7 @@ fn two_cargo_subcommands_share_the_root_cargo_and_are_accepted() {
 
 #[test]
 fn a_bare_capability_span_gives_no_row() {
-    let tree = Tree::read(DISPATCHER.as_bytes()).unwrap();
+    let tree = Tree::read(&whole(DISPATCHER)).unwrap();
     let rules = Rules {
         short_forms: vec![ShortForm::new("shelf call")],
         skipped: Vec::new(),
@@ -656,7 +656,7 @@ shelf books list
 
 #[test]
 fn a_quoted_string_over_several_lines_of_a_fenced_block_is_read_as_one_command_line() {
-    let tree = Tree::read(DOCUMENT.as_bytes()).unwrap();
+    let tree = Tree::read(&whole(DOCUMENT)).unwrap();
 
     let file = PathBuf::from("skill/SKILL.md");
     let checked = listing(
@@ -696,7 +696,7 @@ shelf books lsit
 
 #[test]
 fn a_line_that_is_no_command_line_and_holds_an_apostrophe_joins_no_later_line() {
-    let tree = Tree::read(DOCUMENT.as_bytes()).unwrap();
+    let tree = Tree::read(&whole(DOCUMENT)).unwrap();
 
     let file = PathBuf::from("skill/SKILL.md");
     let checked = listing(

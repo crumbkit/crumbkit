@@ -2,7 +2,7 @@
 
 use std::iter::Peekable;
 
-use crate::tool_skill::tree::{Argument, Command, Tree};
+use crate::tool_skill::tree::{Argument, Command, CommandPath, Tree};
 
 #[cfg(test)]
 mod tests;
@@ -26,8 +26,8 @@ pub(super) const HELP: &str = "help";
 /// where the check runs.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct SkipGroup {
-    /// The command line of the dispatcher, such as `board call`.
-    dispatcher: String,
+    /// The path of the dispatcher, such as `board call`.
+    dispatcher: CommandPath,
     /// The group, such as `lint`.
     group: String,
 }
@@ -35,9 +35,10 @@ pub(crate) struct SkipGroup {
 impl SkipGroup {
     /// Returns the group `group` of the dispatcher whose command line is
     /// `dispatcher`.
+    #[cfg(test)]
     pub(crate) fn new(dispatcher: &str, group: &str) -> Self {
         Self {
-            dispatcher: dispatcher.to_owned(),
+            dispatcher: CommandPath::parse(dispatcher).unwrap(),
             group: group.to_owned(),
         }
     }
@@ -50,10 +51,14 @@ impl SkipGroup {
     /// Returns the reason when `value` holds fewer than two words.
     pub(crate) fn parse(value: &str) -> Result<Self, String> {
         let words: Vec<&str> = value.split_whitespace().collect();
-        match words.split_last() {
-            Some((group, dispatcher)) if !dispatcher.is_empty() => {
-                Ok(Self::new(&dispatcher.join(" "), group))
-            }
+        let parts = words.split_last().and_then(|(group, dispatcher)| {
+            Some((group, CommandPath::from_words(dispatcher.iter().copied())?))
+        });
+        match parts {
+            Some((group, dispatcher)) => Ok(Self {
+                dispatcher,
+                group: (*group).to_owned(),
+            }),
             _ => Err(format!(
                 "`{value}` needs a dispatcher's command line and a group, such as `board call lint`"
             )),
@@ -64,27 +69,27 @@ impl SkipGroup {
 /// What the check knows about dispatchers besides the tree.
 #[derive(Debug, Default)]
 pub(crate) struct Dispatch {
-    /// The command lines of the dispatchers that `--short-form` names. A
+    /// The paths of the dispatchers that `--short-form` names. A
     /// dispatcher that lists no command, as a tool lists it where no plugin
     /// is on, is one only when the check names it.
-    pub(crate) named: Vec<String>,
+    pub(crate) named: Vec<CommandPath>,
     /// The groups whose command lines pass unchecked.
     pub(crate) skipped: Vec<SkipGroup>,
 }
 
 impl Dispatch {
     /// Reports whether `group` of the dispatcher at `path` is skipped.
-    fn skips(&self, path: &str, group: &str) -> bool {
+    fn skips(&self, path: &CommandPath, group: &str) -> bool {
         self.skipped
             .iter()
-            .any(|skip| skip.dispatcher == path && skip.group == group)
+            .any(|skip| skip.dispatcher == *path && skip.group == group)
     }
 
     /// Reports whether the check names the command at `path` as a
     /// dispatcher, through `--short-form` or `--skip-group`.
-    fn names(&self, path: &str) -> bool {
+    fn names(&self, path: &CommandPath) -> bool {
         self.named.iter().any(|named| named == path)
-            || self.skipped.iter().any(|skip| skip.dispatcher == path)
+            || self.skipped.iter().any(|skip| skip.dispatcher == *path)
     }
 }
 
@@ -265,7 +270,7 @@ impl<'tree> Walk<'tree> {
     fn word(&mut self, word: &str) -> Result<Next, String> {
         let path = &self.command.path;
         let groups = self.tree.has_subcommands(path);
-        let child = format!("{path} {word}");
+        let child = path.child(word);
         if let Some((group, name)) = capability(word)
             && (self.tree.is_dispatcher(path) || self.dispatch.names(path))
         {
@@ -312,7 +317,7 @@ impl<'tree> Walk<'tree> {
         if !argument.many {
             self.positional += 1;
         }
-        value_of(argument, &argument.name, word).map(|()| Next::Word)
+        value_of(argument, argument.name(), word).map(|()| Next::Word)
     }
 }
 

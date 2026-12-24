@@ -3,6 +3,7 @@
 use super::{description, jobs, most_used, skeleton};
 use crate::tool_skill::draft::usage::Ranked;
 use crate::tool_skill::tree::Tree;
+use crate::tool_skill::tree::tests::whole;
 
 /// A `shelf/commands-list/v1` document of shelf's root with goal headings,
 /// `books`, `books list` and `books show`.
@@ -18,7 +19,7 @@ const DOCUMENT: &str = r#"{"schema":"shelf/commands-list/v1","data":[
 
 /// Returns the tree of [`DOCUMENT`].
 fn tree() -> Tree {
-    Tree::read(DOCUMENT.as_bytes()).unwrap()
+    Tree::read(&whole(DOCUMENT)).unwrap()
 }
 
 #[test]

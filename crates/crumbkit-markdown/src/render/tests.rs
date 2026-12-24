@@ -35,7 +35,14 @@ fn command(path: &str, about: &str, fields: Value) -> Value {
 /// Returns the bytes of the document of `rows`, which holds every row.
 fn document(rows: &[Value]) -> Vec<u8> {
     let total = rows.len();
-    let document = json!({"schema": "crumbkit/commands-list/v1", "data": rows, "total": total});
+    // A tool's document carries its root command's name as its component.
+    let tool = rows
+        .first()
+        .and_then(|row| row["path"].as_str())
+        .and_then(|path| path.split(' ').next())
+        .unwrap_or("crumbkit");
+    let schema = format!("{tool}/commands-list/v1");
+    let document = json!({"schema": schema, "data": rows, "total": total});
     serde_json::to_vec(&document).unwrap()
 }
 

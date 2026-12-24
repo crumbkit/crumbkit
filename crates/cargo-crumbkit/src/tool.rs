@@ -8,6 +8,7 @@ use std::process::Command;
 use std::time::Duration;
 
 use crumbkit::Document;
+use crumbkit_markdown::commands::{CommandPath, CommandsList, ReadError};
 use crumbkit_process::Capture;
 use serde::Deserialize;
 use tempfile::TempDir;
@@ -59,36 +60,10 @@ const SELF_FIGURES_LIST_ARGS: [&str; 5] = ["self", "figures", "list", "--all", "
 #[derive(Debug, PartialEq, Eq)]
 pub(crate) struct Listed {
     /// The command line that runs the command, such as `shelf books list`.
-    pub(crate) path: String,
+    pub(crate) path: CommandPath,
     /// The command lines of the command's examples, such as
     /// `shelf books list --all`.
     pub(crate) examples: Vec<String>,
-}
-
-/// The `<tool>/commands-list/v1` document, with only the fields that `weigh`
-/// reads. serde ignores the other fields.
-#[derive(Deserialize)]
-struct CommandsDocument {
-    /// The document's id.
-    schema: String,
-    /// One row for each visible command, in depth-first order.
-    data: Vec<CommandRow>,
-}
-
-/// One row of the `<tool>/commands-list/v1` document.
-#[derive(Deserialize)]
-struct CommandRow {
-    /// The command line that runs the command.
-    path: String,
-    /// The command's examples.
-    examples: Vec<CommandExample>,
-}
-
-/// One example of a row of the `<tool>/commands-list/v1` document.
-#[derive(Deserialize)]
-struct CommandExample {
-    /// The example's command line, with words quoted for a POSIX shell.
-    command: String,
 }
 
 /// The figures of one command in a usage log, as `self figures list` prints
@@ -174,12 +149,13 @@ impl Tool {
     /// # Errors
     ///
     /// Returns [`ToolError::ToolUnavailable`] when the binary cannot start,
-    /// and [`ToolError::NoCommandsList`] when the run fails or prints no
-    /// `<tool>/commands-list/v1` document, such as for a tool that does not
-    /// mount `commands list`.
+    /// [`ToolError::NoCommandsList`] when the run fails, such as for a tool
+    /// that does not mount `commands list`, and
+    /// [`ToolError::CommandsListRefused`] when it prints no whole
+    /// `<tool>/commands-list/v1` document.
     pub(crate) fn commands(&self) -> Result<Vec<Listed>, ToolError> {
         let document = self.document()?;
-        listed(&document).ok_or_else(|| self.no_commands_list())
+        listed(&document).map_err(|error| self.unreadable_commands_list(&error))
     }
 
     /// Returns the bytes that `<binary> commands list --all --json --full`
@@ -250,6 +226,15 @@ impl Tool {
         }
     }
 
+    /// Returns the failure of a `commands list` run whose output the
+    /// reader refuses for `error`.
+    pub(crate) fn unreadable_commands_list(&self, error: &ReadError) -> ToolError {
+        ToolError::CommandsListRefused {
+            line: self.commands_line(),
+            reason: error.to_string(),
+        }
+    }
+
     /// Returns the figures of each command in the usage log at `log`, read
     /// from `<binary> self figures list --all --json --log <log>`, with
     /// `--since <since>` when `since` is given.
@@ -297,16 +282,15 @@ impl Tool {
     ///
     /// Returns [`ToolError::ToolUnavailable`] when the binary cannot start,
     /// and [`WeighError::HelpFailed`] when the run exits with a failure.
-    pub(crate) fn help_bytes(&self, path: &str, flag: &str) -> Result<u64, WeighError> {
+    pub(crate) fn help_bytes(&self, path: &CommandPath, flag: &str) -> Result<u64, WeighError> {
         // The first word of the path is the tool's name, which the binary
-        // stands for. A command's name never holds a space, because help and
-        // `commands list` join the names with spaces.
-        let mut args: Vec<String> = path.split(' ').skip(1).map(str::to_owned).collect();
+        // stands for.
+        let mut args: Vec<String> = path.words().iter().skip(1).cloned().collect();
         args.push(flag.to_owned());
         let output = self.run(&args)?;
         if !output.success() {
             return Err(WeighError::HelpFailed {
-                line: quoted_line(path.split(' ').chain([flag])),
+                line: quoted_line(path.words().iter().map(String::as_str).chain([flag])),
                 status: output.status(),
             });
         }
@@ -421,16 +405,16 @@ fn executable(path: &Path) -> bool {
     }
 }
 
-/// Returns the commands that `stdout`, the output of `commands list --json
-/// --full`, lists, or `None` when it is not a `<tool>/commands-list/v1`
-/// document.
-fn listed(stdout: &[u8]) -> Option<Vec<Listed>> {
-    let document: CommandsDocument = serde_json::from_slice(stdout).ok()?;
-    if !names(&document.schema, &crumbkit::commands::COMMANDS_LIST) {
-        return None;
-    }
-    let commands = document
-        .data
+/// Returns the commands that `stdout`, the output of `commands list --all
+/// --json --full`, lists.
+///
+/// # Errors
+///
+/// Returns the [`ReadError`] that names why `stdout` is not a whole
+/// `<tool>/commands-list/v1` document.
+fn listed(stdout: &[u8]) -> Result<Vec<Listed>, ReadError> {
+    let commands = CommandsList::read(stdout)?
+        .into_commands()
         .into_iter()
         .map(|row| Listed {
             path: row.path,
@@ -441,7 +425,7 @@ fn listed(stdout: &[u8]) -> Option<Vec<Listed>> {
                 .collect(),
         })
         .collect();
-    Some(commands)
+    Ok(commands)
 }
 
 /// Returns the figures that `stdout`, the output of `self figures list

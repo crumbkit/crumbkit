@@ -1,72 +1,70 @@
 //! Tests for checking one command line against a command tree.
 
+use serde_json::{Value, json};
+
 use super::{Dispatch, Pass, SkipGroup, verify};
-use crate::tool_skill::tree::{Argument, Command, Tree};
+use crate::tool_skill::tree::Tree;
+use crate::tool_skill::tree::tests::{argument, document};
 
-/// Returns a flag called `name` that takes the values `value_names`.
-fn flag(name: &str, value_names: &[&str]) -> Argument {
-    Argument {
-        name: name.to_owned(),
-        short: None,
-        value_names: value_names.iter().map(|&value| value.to_owned()).collect(),
-        many: false,
-        possible_values: Vec::new(),
-        global: false,
-        value_optional: false,
+/// Returns a flag row called `name` that takes the values `value_names`,
+/// with `fields` over its defaults.
+fn flag_with(name: &str, value_names: &[&str], fields: &Value) -> Value {
+    let mut row = argument(name, &json!({"value_names": value_names}));
+    if let (Some(row), Some(fields)) = (row.as_object_mut(), fields.as_object()) {
+        row.extend(fields.clone());
     }
+    row
 }
 
-/// Returns a positional argument whose value is called `value`.
-fn positional(value: &str, many: bool) -> Argument {
-    Argument {
-        many,
-        value_names: vec![value.to_owned()],
-        ..flag(&format!("<{value}>"), &[])
-    }
+/// Returns a flag row called `name` that takes the values `value_names`.
+fn flag(name: &str, value_names: &[&str]) -> Value {
+    flag_with(name, value_names, &json!({}))
 }
 
-/// Returns the command at `path` with `arguments`.
-fn command(path: &str, arguments: Vec<Argument>) -> Command {
-    Command {
-        path: path.to_owned(),
-        about: None,
-        arguments,
-        goals: Vec::new(),
-    }
+/// Returns a positional argument row whose value is called `value`.
+fn positional(value: &str, many: bool) -> Value {
+    argument(
+        &format!("<{value}>"),
+        &json!({"value_names": [value], "many": many}),
+    )
+}
+
+/// Returns the command row at `path` with `arguments`.
+fn command(path: &str, arguments: Vec<Value>) -> Value {
+    let mut row = crate::tool_skill::tree::tests::command(path, &[], &json!({}));
+    row["arguments"] = Value::Array(arguments);
+    row
+}
+
+/// Returns the tree of `root` and the commands `below` it, read from their
+/// document.
+fn tree_of(root: Value, below: Vec<Value>) -> Tree {
+    let rows: Vec<Value> = std::iter::once(root).chain(below).collect();
+    Tree::read(&document(&rows)).unwrap()
 }
 
 /// A tree like shelf's, with a global flag at the root and below `books`, a
 /// flag with possible values and one with a short name.
 fn tree() -> Tree {
-    let json = Argument {
-        global: true,
-        ..flag("--json", &[])
-    };
-    let fields = Argument {
-        global: true,
-        many: true,
-        ..flag("--fields", &["FIELD"])
-    };
-    let quiet = Argument {
-        global: true,
-        short: Some("-q".to_owned()),
-        ..flag("--quiet", &[])
-    };
-    let format = Argument {
-        possible_values: vec!["text".to_owned(), "markdown".to_owned()],
-        ..flag("--format", &["FORMAT"])
-    };
-    let limit = Argument {
-        short: Some("-n".to_owned()),
-        ..flag("--limit", &["N"])
-    };
-    let stalled = Argument {
-        short: Some("-s".to_owned()),
-        possible_values: vec!["true".to_owned(), "false".to_owned()],
-        value_optional: true,
-        ..flag("--stalled", &["true|false"])
-    };
-    Tree::new(
+    let json = flag_with("--json", &[], &json!({"global": true}));
+    let fields = flag_with(
+        "--fields",
+        &["FIELD"],
+        &json!({"global": true, "many": true}),
+    );
+    let quiet = flag_with("--quiet", &[], &json!({"global": true, "short": "-q"}));
+    let format = flag_with(
+        "--format",
+        &["FORMAT"],
+        &json!({"possible_values": ["text", "markdown"]}),
+    );
+    let limit = flag_with("--limit", &["N"], &json!({"short": "-n"}));
+    let stalled = flag_with(
+        "--stalled",
+        &["true|false"],
+        &json!({"short": "-s", "possible_values": ["true", "false"], "value_optional": true}),
+    );
+    tree_of(
         command("shelf", vec![json, fields]),
         vec![
             command("shelf books", vec![quiet]),
@@ -239,7 +237,7 @@ fn a_double_dash_ends_the_check() {
 /// A tree whose `shelf call` runs the capabilities of shelf's plugins, each
 /// named `<group>.<name>`, and takes a target in place of one.
 fn dispatcher() -> Tree {
-    Tree::new(
+    tree_of(
         command("shelf", vec![flag("--json", &[])]),
         vec![
             command(
@@ -255,7 +253,7 @@ fn dispatcher() -> Tree {
 /// A tree whose `shelf call` lists no capability, as a tool run where no
 /// plugin is on lists it.
 fn bare_dispatcher() -> Tree {
-    Tree::new(
+    tree_of(
         command("shelf", vec![]),
         vec![command("shelf call", vec![positional("TARGET", false)])],
     )
@@ -331,7 +329,7 @@ fn a_dispatcher_that_lists_no_command_is_one_only_when_the_check_names_it() {
     );
 
     let named = Dispatch {
-        named: vec!["shelf call".to_owned()],
+        named: vec![crate::tool_skill::tree::tests::path("shelf call")],
         skipped: Vec::new(),
     };
     assert_eq!(
@@ -396,5 +394,15 @@ fn a_flag_whose_value_is_required_still_fails_without_one() {
     assert_eq!(
         reason("shelf books list --limit --stalled").as_deref(),
         Some("`--limit` needs a value")
+    );
+}
+
+#[test]
+fn a_short_form_keeps_the_words_of_its_dispatcher() {
+    assert_eq!(
+        crate::tool_skill::check::ShortForm::parse("board \t call")
+            .unwrap()
+            .words(),
+        ["board", "call"]
     );
 }

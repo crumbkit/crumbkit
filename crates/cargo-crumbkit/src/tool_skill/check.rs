@@ -15,7 +15,7 @@ use crate::cargo;
 use crate::cli::ToolSkillCheckArgs;
 use crate::error::SkillError;
 use crate::tool::{self, Tool};
-use crate::tool_skill::tree::Tree;
+use crate::tool_skill::tree::{CommandPath, Tree};
 
 // `tool-skill draft` reads fences with the same rules, so it skips markers in
 // a fenced example.
@@ -126,8 +126,8 @@ impl fmt::Display for Summary {
 /// `board call tasks.add`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct ShortForm {
-    /// The dispatcher's command line, such as `board call`.
-    dispatcher: String,
+    /// The dispatcher's path, its words such as `board` and `call`.
+    dispatcher: CommandPath,
 }
 
 impl ShortForm {
@@ -136,7 +136,7 @@ impl ShortForm {
     #[cfg(test)]
     pub(crate) fn new(dispatcher: &str) -> Self {
         Self {
-            dispatcher: dispatcher.to_owned(),
+            dispatcher: CommandPath::parse(dispatcher).unwrap(),
         }
     }
 
@@ -146,28 +146,27 @@ impl ShortForm {
     ///
     /// Returns the reason when `value` holds fewer than two words.
     pub(crate) fn parse(value: &str) -> Result<Self, String> {
-        let words: Vec<&str> = value.split_whitespace().collect();
-        if words.len() < 2 {
-            return Err(format!(
+        match CommandPath::parse(value) {
+            Some(dispatcher) if dispatcher.words().len() >= 2 => Ok(Self { dispatcher }),
+            _ => Err(format!(
                 "`{value}` needs the root's name and the dispatcher below it, such as `board call`"
-            ));
+            )),
         }
-        Ok(Self {
-            dispatcher: words.join(" "),
-        })
+    }
+
+    /// Returns the words of the dispatcher, the root's name first.
+    pub(crate) fn words(&self) -> &[String] {
+        self.dispatcher.words()
     }
 
     /// Returns the name of the root, the first word of the dispatcher.
     fn root(&self) -> &str {
-        self.dispatcher
-            .split(' ')
-            .next()
-            .unwrap_or(&self.dispatcher)
+        self.words().first().map_or("", String::as_str)
     }
 
     /// Returns the words of the dispatcher after the root, such as `call`.
     fn after(&self) -> impl Iterator<Item = &str> {
-        self.dispatcher.split(' ').skip(1)
+        self.words().iter().skip(1).map(String::as_str)
     }
 }
 
@@ -221,11 +220,10 @@ impl Target {
     /// such as `cargo test`. A command line then also needs a second word
     /// that names a subcommand of the root.
     fn reads(&self, first: &str, second: Option<&str>) -> bool {
-        let name = self.tree.name();
-        first == name
+        let root = &self.tree.root().path;
+        first == self.tree.name()
             && (self.owns_root()
-                || second
-                    .is_some_and(|second| self.tree.command(&format!("{name} {second}")).is_some()))
+                || second.is_some_and(|second| self.tree.command(&root.child(second)).is_some()))
     }
 
     /// Reports whether every command line that starts with the root's
@@ -236,14 +234,11 @@ impl Target {
 
     /// Returns the command lines one word below the root.
     fn first_level(&self) -> impl Iterator<Item = &str> {
-        let name = self.tree.name();
-        self.tree.commands().filter_map(move |command| {
-            command
-                .path
-                .strip_prefix(name)
-                .and_then(|rest| rest.strip_prefix(' '))
-                .filter(|rest| !rest.contains(' '))
-        })
+        let root = &self.tree.root().path;
+        self.tree
+            .commands()
+            .filter(move |command| command.path.is_child_of(root))
+            .map(|command| command.path.name())
     }
 }
 
@@ -301,7 +296,7 @@ pub(crate) fn check(args: &ToolSkillCheckArgs) -> Result<Listing<Checked, Summar
 fn tree(binary: &Path) -> Result<Tree, SkillError> {
     let tool = Tool::new(binary, &std::env::temp_dir())?;
     let document = tool.document()?;
-    Ok(Tree::read(&document).ok_or_else(|| tool.no_commands_list())?)
+    Ok(Tree::read(&document).map_err(|error| tool.unreadable_commands_list(&error))?)
 }
 
 /// Checks that no two of `targets` read the same command lines: two tools
@@ -606,7 +601,7 @@ fn expand(tree: &Tree, words: Vec<String>, forms: &[ShortForm]) -> Vec<String> {
         || group == verify::HELP
         || group.contains('.')
         || verify::capability(&dispatched).is_none()
-        || tree.command(&format!("{root} {group}")).is_some()
+        || tree.command(&tree.root().path.child(group)).is_some()
     {
         return words;
     }
