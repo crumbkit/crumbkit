@@ -484,6 +484,14 @@ pub enum CallError {
         /// The value that starts with `-`.
         value: String,
     },
+    /// The call holds a target or an argument of a kind that this version
+    /// of crumbkit cannot render, because the call came from a newer
+    /// crumbkit-codes than crumbkit was built against.
+    Unrenderable {
+        /// The call's text up to the part that cannot render, such as
+        /// `shelf books`.
+        command: String,
+    },
 }
 
 /// Prints the reason on one line, such as `'shelf books' has no subcommand
@@ -527,6 +535,10 @@ impl fmt::Display for CallError {
             Self::HyphenValue { command, id, value } => write!(
                 f,
                 "'{command}' would read the value '{value}' of its argument '{id}' as a flag"
+            ),
+            Self::Unrenderable { command } => write!(
+                f,
+                "'{command}' holds a kind of call that this crumbkit cannot render"
             ),
         }
     }

@@ -139,12 +139,14 @@ pub fn serialize<T: Shown + ?Sized, S: Serializer>(
 /// which `JsonSchema::schema_name` returns for it, never appears in a
 /// schema, and a path such as `units::Pages` is as good as `Pages`.
 ///
-/// The macro call names serde and schemars through crumbkit, so a crate
-/// needs neither dependency for the call itself. A type that overrides
+/// The macro call names serde and schemars through crumbkit-codes, so a
+/// crate needs neither dependency for the call itself. A type that overrides
 /// [`Shown::json`](crate::Shown::json) names serde's `Serializer` through
-/// `crumbkit::serde`, and an override of
+/// `crumbkit_codes::serde`, and an override of
 /// [`Shown::schema`](crate::Shown::schema) names its types through
-/// `crumbkit::schemars`.
+/// `crumbkit_codes::schemars`. crumbkit re-exports the same two crates as
+/// `crumbkit::serde` and `crumbkit::schemars`, so a tool may name them
+/// through either crate.
 ///
 /// The macro takes one concrete type, which may be a generic type with its
 /// parameters filled in, such as `shown!(Count<u32>)`. A generic impl for

@@ -399,6 +399,7 @@ dependencies = [
  "crumbkit",
  "crumbkit-child",
  "crumbkit-client",
+ "crumbkit-codes",
  "crumbkit-durable",
  "crumbkit-markdown",
  "jsonschema",

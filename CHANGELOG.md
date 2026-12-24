@@ -13,6 +13,10 @@ the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - crumbkit: `ToolName::document` is no longer `const`, because it now lives
   in crumbkit-codes and takes crumbkit's `Document` through a trait. A call
   in a `const` item moves into a function.
+- crumbkit: the type parameter of `ToolName::document` is now the whole
+  document's type, so a call that names the data's type, such as
+  `name.document::<Vec<Book>>(doc)`, no longer compiles. Leave the type
+  parameter out.
 
 ### Added
 

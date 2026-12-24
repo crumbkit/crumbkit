@@ -226,12 +226,14 @@ pub(crate) fn render_built(call: &Call, command: &Command) -> Result<String, Cal
 
 /// Returns the error for a call target or argument that a newer
 /// crumbkit-codes added and this crumbkit cannot render, so the call prints
-/// as unavailable. crumbkit and crumbkit-codes release at one version, so no
-/// build that `cargo update` makes within one release reaches it (ADR-0284).
+/// as unavailable. crumbkit and crumbkit-codes release at one version, but
+/// crumbkit's requirement on crumbkit-codes is a caret requirement, so a lock
+/// file can hold a newer crumbkit-codes than crumbkit, after
+/// `cargo update -p crumbkit-codes` or when a library requires the newer
+/// version. Such a build reaches this fallback (ADR-0284).
 fn unknown_call(command: &str) -> CallError {
-    CallError::MissingCommand {
+    CallError::Unrenderable {
         command: command.to_owned(),
-        name: "a kind of call that this crumbkit cannot render".to_owned(),
     }
 }
 
