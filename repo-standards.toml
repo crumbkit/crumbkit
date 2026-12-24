@@ -1,6 +1,6 @@
 # crumbkit's adoption map of repo-standards, the standard that
 # crumbkit/standards holds for every crumbkit repository
-# (https://github.com/crumbkit/standards/blob/177cb9c6615183ea607c649c181918b8943abf2e/adoption.md).
+# (https://github.com/crumbkit/standards/blob/b32c7266a366e3a69cf931d0f392aa4d7ee71606/adoption.md).
 # standards/repo-standards.toml is its index.
 schema = "repo-standards/adoption/v1"
 
@@ -9,3 +9,10 @@ schema = "repo-standards/adoption/v1"
 rule = "REPO-1"
 owners = ["AGENTS.md"]
 checks = ["`trew report --gate` in the `standards` job of .github/workflows/ci.yml, on every pull request"]
+
+# A pull request adds no source file over 400 lines, takes no source file
+# past 400 lines and makes no source file over 400 lines longer.
+[[binding]]
+rule = "REPO-12"
+owners = [".github/workflows/ci.yml"]
+checks = ["the `file-size` job of .github/workflows/ci.yml on every pull request"]

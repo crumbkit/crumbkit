@@ -1,0 +1,18 @@
+# crumbkit's register of the features it added for two repositories
+# (API-1 in docs/standards/README.md, ADR-0287). A feature is a new
+# `Document` option, `Row` constant, `Tool` setting or `Leaf` setting. The
+# pull request that adds one adds an entry here:
+#
+#   [[feature]]
+#   item = "Leaf::notes"            # the feature's name
+#   search = ".notes("              # text that a use puts in a .rs file
+#   added = "2027-01-15"            # the day the pull request merged
+#   users = ["owner/one", "owner/two"]  # two public repositories, never crumbkit/crumbkit
+#   reason = "..."                  # optional: why fewer than two may use it
+#
+# Every Monday the `users` workflow runs `cargo xtask users`, which clones
+# each named repository and searches its .rs files for `search`. After 60
+# days, an entry with fewer than two repositories that use the feature and
+# no reason fails the run.
+#
+# The register starts empty: it governs features added from now on.

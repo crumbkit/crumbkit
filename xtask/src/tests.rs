@@ -43,6 +43,18 @@ fn run_time_selects_the_run_time_check() {
 }
 
 #[test]
+fn users_selects_the_users_check() {
+    assert_eq!(parse(&["users"]).unwrap(), Cli::Users);
+}
+
+#[test]
+fn the_committed_users_toml_parses() {
+    let path = std::path::Path::new(super::ROOT).join(crate::users::REGISTER);
+    let register = std::fs::read_to_string(path).unwrap();
+    crate::users::parse(&register).unwrap();
+}
+
+#[test]
 fn standards_map_takes_the_trew_and_standards_checkouts() {
     assert_eq!(
         parse(&["standards-map", "--trew", "t", "--standards", "s"]).unwrap(),
@@ -61,6 +73,7 @@ fn any_other_command_line_is_refused() {
     assert!(parse(&["check", "docs", "extra"]).is_err());
     assert!(parse(&["ci-time", "extra"]).is_err());
     assert!(parse(&["run-time", "extra"]).is_err());
+    assert!(parse(&["users", "extra"]).is_err());
     assert!(parse(&["standards-map"]).is_err());
     assert!(parse(&["standards-map", "--trew", "t"]).is_err());
 }

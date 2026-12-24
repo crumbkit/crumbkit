@@ -9,7 +9,6 @@ mod frozen_records;
 mod missed_lines;
 mod readme_words;
 mod record_listings;
-mod rust_lines;
 mod unsafe_scope;
 
 use std::fmt;
@@ -164,8 +163,7 @@ const TRAILER_FORMS: &str = "`Docs-Owed: <id>; from: <old behaviour>; to: <new b
 pub(crate) fn run(selection: Selection, files: &[File], history: &History) -> Vec<Violation> {
     let mut violations = match selection {
         Selection::All => {
-            let mut violations = rust_lines::check(files);
-            violations.extend(docs_words::check(files));
+            let mut violations = docs_words::check(files);
             violations.extend(readme_words::check(files));
             violations.extend(changelog_entries::check(files));
             violations.extend(adr_records::check(files));

@@ -511,8 +511,8 @@ fn the_standards_job_calls_trews_compliance_workflow_with_the_gate_on() {
     );
     let gate = job(&ci, "gate");
     assert!(
-        gate.contains("needs: [lane, crumbkit, features, profiles, standards]"),
-        "the gate waits for the `standards` job: {gate}"
+        gate.contains("needs: [lane, crumbkit, features, profiles, standards, file-size]"),
+        "the gate waits for the `standards` and `file-size` jobs: {gate}"
     );
 }
 
@@ -620,26 +620,48 @@ fn the_compliance_job_reports_with_the_results_and_runs_every_day() {
 }
 
 #[test]
-fn repo_standards_toml_binds_repo_1_to_agents_md() {
+fn repo_standards_toml_binds_repo_1_to_agents_md_and_repo_12_to_ci() {
     let map = document("repo-standards.toml");
     assert_eq!(string(&map, "schema"), "repo-standards/adoption/v1");
     let bindings: Vec<(&str, Vec<String>)> = tables(&map, "binding")
         .into_iter()
         .map(|binding| (string(binding, "rule"), strings(binding, "owners")))
         .collect();
-    assert_eq!(bindings, [("REPO-1", vec!["AGENTS.md".to_owned()])]);
+    assert_eq!(
+        bindings,
+        [
+            ("REPO-1", vec!["AGENTS.md".to_owned()]),
+            ("REPO-12", vec![".github/workflows/ci.yml".to_owned()]),
+        ]
+    );
 }
 
+/// The repo-standards index reads its rules and its groups from one commit
+/// of crumbkit/standards. The crumbkit index's `groups_commit` can name an
+/// older commit, because release.yml's standards-map job moves that index
+/// only with a crumbkit release; `trew validate` then warns that the set
+/// has no one commit, and passes.
 #[test]
-fn every_index_reads_its_groups_from_one_commit_of_crumbkit_standards() {
-    let crumbkit = document("standards/crumbkit.toml");
+fn the_repo_standards_index_reads_its_rules_and_groups_from_one_commit() {
     let repo = document("standards/repo-standards.toml");
     assert_eq!(string(&repo, "standard"), "repo-standards");
     assert_eq!(string(&repo, "source"), "crumbkit/standards");
-    assert_eq!(
-        string(&crumbkit, "groups_commit"),
-        string(&repo, "groups_commit"),
-        "both indexes name the same crumbkit/standards commit, so `trew validate` names one commit of the set"
-    );
     assert_eq!(string(&repo, "commit"), string(&repo, "groups_commit"));
+}
+
+#[test]
+fn the_file_size_job_runs_the_standards_commit_that_the_index_names_on_pull_requests() {
+    let commit = string(&document("standards/repo-standards.toml"), "commit").to_owned();
+    let ci = text(".github/workflows/ci.yml");
+    let file_size = job(&ci, "file-size");
+    assert!(
+        file_size.contains(&format!(
+            "uses: crumbkit/standards/.github/workflows/file-size.yml@{commit}"
+        )),
+        "the `file-size` job calls file-size.yml at the commit the index names: {file_size}"
+    );
+    assert!(
+        file_size.contains("if: github.event_name == 'pull_request'"),
+        "the `file-size` job runs on pull requests only: {file_size}"
+    );
 }

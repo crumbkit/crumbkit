@@ -22,7 +22,8 @@ set = "crumbkit/standards"
 file = "crumbkit-standards.toml"
 index = "standards/crumbkit.toml"
 
-# repo-standards, whose REPO-1 holds each AGENTS.md to 200 words.
+# repo-standards, whose REPO-1 holds each AGENTS.md to 200 words and whose
+# REPO-12 fails a pull request that grows a source file past 400 lines.
 # standards/repo-standards.toml is its index, which trew's
 # scripts/write-index writes from crumbkit/standards at the commit the
 # index names.

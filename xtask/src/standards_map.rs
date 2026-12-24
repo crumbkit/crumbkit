@@ -7,11 +7,12 @@
 //! request instead, when the profiles or the baseline changed between the
 //! two releases, because each changed rule needs a person to take or except
 //! it (docs/standards/adoption.md), or when trew's write-index does not
-//! reproduce the committed index. `main.rs` runs git and write-index and
+//! reproduce the committed index. [`run`] runs git and write-index and
 //! writes the files; every function here is pure.
 
 use std::fmt;
 
+pub(crate) mod run;
 #[cfg(test)]
 mod tests;
 

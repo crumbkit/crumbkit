@@ -25,3 +25,5 @@ chain and releases, documentation, and the repository layout.
 - [ADR-0261. crumbkit's job runs the library checks](0261-crumbkits-job-runs-the-library-checks.md)
 - [ADR-0270. CI jobs](ci-jobs/README.md)
 - [ADR-0274. Lints](lints/README.md)
+- [ADR-0289. Features](features/README.md)
+- [ADR-0290. Limits](limits/README.md)

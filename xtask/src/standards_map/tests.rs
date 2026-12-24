@@ -212,8 +212,8 @@ mod run {
     use std::path::{Path, PathBuf};
     use std::process::Command;
 
+    use super::super::run::move_standards_map;
     use super::super::{Outcome, Stop, Version};
-    use crate::move_standards_map;
 
     /// A stand-in for trew's scripts/write-index. It takes the same
     /// arguments, reads the standard's clone and the standards clone under

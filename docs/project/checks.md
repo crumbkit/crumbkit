@@ -30,8 +30,10 @@ The unpublished `xtask` crate runs the repository checks, and a `#[test]`
 calls each one. xtask parses its arguments with clap. Its rustdoc in
 [`xtask/src/main.rs`](../../xtask/src/main.rs) lists the commands.
 
-- `cargo xtask check` enforces the code line limit of RUST-8, so a person or an
-  agent can read each `.rs` file whole. It lists files with `git ls-files`, including untracked files
+- The `file-size` job of `ci.yml` enforces the line limit of RUST-8, so a
+  person or an agent can read each source file whole. It runs
+  crumbkit/standards' `bin/file-size` on every pull request.
+- `cargo xtask check` runs the repository checks. It lists files with `git ls-files`, including untracked files
   that are not ignored. It also runs the docs checks and the docs trailer
   check of DOCS-7, which reads the commit messages after the merge base
   with `origin/main`. Its unsafe scope check fails when the workspace's
@@ -55,8 +57,11 @@ calls each one. xtask parses its arguments with clap. Its rustdoc in
   runs against the PERF-2 limit, with an empty environment and XDG
   directories under `target/run-time/`. [Testing](testing.md) states the
   limits.
+- `cargo xtask users` checks the features that `users.toml` records for
+  API-1. It clones each named repository anonymously under `target/users/`
+  and searches its `.rs` files, and the weekly `users` workflow runs it.
 
-Why: ADR-0010, ADR-0017, ADR-0074, ADR-0203.
+Why: ADR-0010, ADR-0017, ADR-0074, ADR-0287, ADR-0288.
 
 ## Supply-chain checks
 
