@@ -217,13 +217,10 @@ impl fmt::Display for ReadError {
             Reason::Page {
                 shown,
                 total: Some(total),
-            } => write!(
-                f,
-                "the document holds {shown} of {total} commands; list them all with `commands list --all`"
-            ),
+            } => write!(f, "the document holds {shown} of {total} commands"),
             Reason::Page { shown, total: None } => write!(
                 f,
-                "the document leaves out commands after its first {shown}; list them all with `commands list --all`"
+                "the document leaves out commands after its first {shown}"
             ),
             Reason::Empty => f.write_str("the document holds no command"),
         }
@@ -431,6 +428,7 @@ pub struct Goal {
 /// reader decides once from the name that help writes: a flag's name starts
 /// with `-`.
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum ArgumentKind {
     /// A flag, such as `--all`.
     Flag {

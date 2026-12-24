@@ -120,7 +120,9 @@ a flag, whose name starts with `-`, or a positional argument
 (`ArgumentKind`). It refuses a document whose component is not the tool's:
 the first word of the paths, or the second word of a path for a tool that
 runs below another program, such as `crumbkit` in `cargo crumbkit`, spelled
-as a document component (ADR-0079). cargo crumbkit's
-`crumbkit::tool::no_commands_list` failure names the reason the reader gave.
+as a document component (ADR-0079). When the reader refuses what
+`commands list` prints, cargo crumbkit fails with
+`crumbkit::tool::commands_list_refused`, which names the reason the reader
+gave.
 
 Why: ADR-0079, ADR-0264.

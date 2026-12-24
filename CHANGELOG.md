@@ -16,8 +16,15 @@ the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Fixed
 
 - crumbkit-markdown and cargo-crumbkit refuse a commands-list/v1 document
-  whose component is another tool's, and cargo-crumbkit's
-  `no_commands_list` failure names why the document was refused.
+  whose component is another tool's.
+- cargo-crumbkit: `weigh`, `tool-skill check` and `tool-skill draft` refuse
+  a commands-list/v1 document that is one page of a longer listing, is
+  marked truncated or has no total. Before, `weigh` could weigh only part
+  of a tool's commands.
+- cargo-crumbkit: a tool whose `commands list` prints a document that the
+  reader refuses fails with the new `crumbkit::tool::commands_list_refused`,
+  which names why. Before, it failed with `no_commands_list`, whose hint
+  says to add a `commands list` command that the tool already has.
 
 ## [0.8.0](https://github.com/crumbkit/crumbkit/compare/v0.7.1...v0.8.0) - 2026-12-23
 

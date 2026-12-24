@@ -56,10 +56,7 @@ fn one_page_of_a_longer_listing_is_refused_so_no_command_is_left_out() {
 
     let error = read(page.as_bytes()).unwrap_err();
 
-    assert_eq!(
-        error.to_string(),
-        "the document holds 1 of 3 commands; list them all with `commands list --all`"
-    );
+    assert_eq!(error.to_string(), "the document holds 1 of 3 commands");
 }
 
 #[test]
@@ -70,7 +67,7 @@ fn a_page_without_a_total_is_refused_so_no_command_is_left_out() {
 
     assert_eq!(
         error.to_string(),
-        "the document leaves out commands after its first 1; list them all with `commands list --all`"
+        "the document leaves out commands after its first 1"
     );
 }
 

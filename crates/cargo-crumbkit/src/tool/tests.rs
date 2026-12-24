@@ -210,6 +210,24 @@ fn a_tool_without_commands_list_fails_with_no_commands_list() {
     );
 }
 
+// The test runs a program that Windows lacks.
+#[cfg(unix)]
+#[test]
+fn a_tool_whose_commands_list_prints_a_document_the_reader_refuses_fails_with_commands_list_refused()
+ {
+    let tool = Tool::new(Path::new("/bin/echo"), &std::env::temp_dir()).unwrap();
+
+    // `/bin/echo commands list --all --json --full` succeeds and prints its
+    // words, which are not a commands-list/v1 document.
+    let error = tool.commands().unwrap_err();
+
+    assert_eq!(code(&error), "crumbkit::tool::commands_list_refused");
+    assert_eq!(
+        error.to_string(),
+        "`echo commands list --all --json --full` prints no whole commands-list/v1 document, so the tool's commands cannot be read: the input is not the document that `commands list --all --json --full` prints"
+    );
+}
+
 #[test]
 fn xdg_directories_that_cannot_be_created_fail_with_no_temp_dir() {
     let error = Tool::new(Path::new("/bin/sh"), Path::new("/nonexistent/tmp"))

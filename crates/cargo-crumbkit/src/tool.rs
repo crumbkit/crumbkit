@@ -149,9 +149,10 @@ impl Tool {
     /// # Errors
     ///
     /// Returns [`ToolError::ToolUnavailable`] when the binary cannot start,
-    /// and [`ToolError::NoCommandsList`] when the run fails or prints no
-    /// whole `<tool>/commands-list/v1` document, such as for a tool that
-    /// does not mount `commands list`.
+    /// [`ToolError::NoCommandsList`] when the run fails, such as for a tool
+    /// that does not mount `commands list`, and
+    /// [`ToolError::CommandsListRefused`] when it prints no whole
+    /// `<tool>/commands-list/v1` document.
     pub(crate) fn commands(&self) -> Result<Vec<Listed>, ToolError> {
         let document = self.document()?;
         listed(&document).map_err(|error| self.unreadable_commands_list(&error))
@@ -222,16 +223,15 @@ impl Tool {
     pub(crate) fn no_commands_list(&self) -> ToolError {
         ToolError::NoCommandsList {
             line: self.commands_line(),
-            reason: None,
         }
     }
 
     /// Returns the failure of a `commands list` run whose output the
     /// reader refuses for `error`.
     pub(crate) fn unreadable_commands_list(&self, error: &ReadError) -> ToolError {
-        ToolError::NoCommandsList {
+        ToolError::CommandsListRefused {
             line: self.commands_line(),
-            reason: Some(error.to_string()),
+            reason: error.to_string(),
         }
     }
 
