@@ -19,6 +19,9 @@ the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `0666` less the umask.
 - crumbkit-durable: `Mode::Executable` gives the new file `0777` less the
   umask.
+- crumbkit-durable: `write_atomically_with(path, mode, fill)` replaces a
+  file with the bytes that `fill` writes into the temporary file in parts,
+  and returns `fill`'s value or its own error.
 
 ## [0.8.1](https://github.com/crumbkit/crumbkit/compare/v0.8.0...v0.8.1) - 2026-12-24
 

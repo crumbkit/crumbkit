@@ -10,12 +10,10 @@ items.
 
 ## The crumbkit-durable crate
 
-The published crumbkit-durable crate depends on no other crumbkit crate,
-so a tool that does not use crumbkit can replace and lock its files through
-it. On Unix it depends on rustix's `fs` feature, for the `O_NOFOLLOW` and
-`O_NONBLOCK` flags that std does not name, so rustix is a new dependency
-on Unix for a tool outside the crumbkit workspace. It holds the file writes and locks that every tool needs to get
-right in the same way, and prints nothing.
+The crate depends on no other crumbkit crate, so a tool without crumbkit
+can replace and lock its files through it. On Unix it depends on rustix,
+for the `O_NOFOLLOW` and `O_NONBLOCK` flags that std does not name. It
+prints nothing.
 
 Why: ADR-0221, ADR-0222.
 
@@ -34,6 +32,11 @@ Why: ADR-0221, ADR-0222.
    power loss. A bare file name, such as `commands.md`, means the current
    directory.
 
+`write_atomically_with(path, mode, fill)` takes the same steps, with
+`fill` writing step 2's bytes into the open temporary file in parts, and
+returns `fill`'s value. A failure of `fill` returns its own error, and a
+failed step returns the `WriteError` through `From`.
+
 The open in step 1 uses `create_new`, which never follows a symbolic link
 and never opens an existing file. A taken name, such as one that
 a crash left behind or that another thread is writing, is skipped, and its
@@ -49,7 +52,7 @@ sticky, exactly when the process's user owns it with one link,
 otherwise less the umask, and `0666` less the umask with none. The function
 creates no directory.
 
-Why: ADR-0221, ADR-0285.
+Why: ADR-0221, ADR-0285, ADR-0286.
 
 ## Failures
 
@@ -83,8 +86,7 @@ Why: ADR-0221.
 | any state to removed | a step after the create fails | a temporary file, when the removal itself fails | the next write skips the taken name |
 
 A target is never part old and part new, because its bytes are synced
-before the rename that publishes them. Nothing removes a temporary file
-that a crash left behind.
+before the rename. Nothing removes a temporary file that a crash left.
 
 Why: ADR-0221.
 

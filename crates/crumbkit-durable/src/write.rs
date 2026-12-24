@@ -1,5 +1,6 @@
 //! Replacing a file through a new temporary file, a sync and a rename.
 
+use std::convert::Infallible;
 use std::error::Error;
 use std::ffi::{OsStr, OsString};
 use std::fmt;
@@ -158,63 +159,128 @@ const NAMES: u32 = 16;
 /// sync that fails with `EINVAL`, `ENOTSUP` or `ENOSYS`, as on some SMB
 /// and FUSE mounts that cannot sync a directory, counts as done.
 pub fn write_atomically(path: &Path, bytes: &[u8], mode: Mode) -> Result<(), WriteError> {
-    replace(
-        path,
-        bytes,
-        mode,
-        platform::Caller::current(),
-        |file, bytes| {
-            file.write_all(bytes)
-                .map_err(|e| (WriteStep::Write, e))
-                .and_then(|()| file.sync_all().map_err(|e| (WriteStep::Sync, e)))
-        },
-    )
+    replace(path, mode, platform::Caller::current(), |file| {
+        file.write_all(bytes)
+            .map_err(|e| Failed::<Infallible>::Step(WriteStep::Write, e))?;
+        sync(file)
+    })
+    .map_err(|failed| match failed.at(path) {
+        Ok(never) => match never {},
+        Err(error) => error,
+    })
+}
+
+/// Replaces the file at `path` with the bytes that `fill` writes into the
+/// new file, as [`write_atomically`] replaces it with a slice, for bytes
+/// that arrive in parts, such as a copy from a reader, and returns the
+/// value that `fill` returns.
+///
+/// `fill` gets the open temporary file and may write to it in any number
+/// of calls. A writer that buffers, such as `BufWriter`, is flushed by
+/// `fill` before it returns. Once `fill` returns `Ok`, the file is synced,
+/// renamed over `path` and its directory synced, with the same steps,
+/// names, permission bits and failures as [`write_atomically`].
+///
+/// # Errors
+///
+/// Returns the error of `fill` as it returned it, after the temporary file
+/// is removed and with `path` unchanged. A step of the write that fails
+/// returns its [`WriteError`] converted with `E::from`, so `fill` can fail
+/// with `io::Error`, which has that conversion, or with a caller's own
+/// error type. A failure at [`WriteStep::Create`] happens before `fill` is
+/// called. A failure at [`WriteStep::SyncDirectory`] drops the value that
+/// `fill` returned, and `path` already holds the new bytes. A panic in
+/// `fill` leaves the temporary file, as a crash does, and the next write
+/// skips its name.
+pub fn write_atomically_with<T, E: From<WriteError>>(
+    path: &Path,
+    mode: Mode,
+    fill: impl FnOnce(&mut File) -> Result<T, E>,
+) -> Result<T, E> {
+    replace(path, mode, platform::Caller::current(), |file| {
+        let value = fill(file).map_err(Failed::Fill)?;
+        sync(file).map(|()| value)
+    })
+    .map_err(|failed| failed.at(path).unwrap_or_else(E::from))
+}
+
+/// Why the step that fills the temporary file stopped a write.
+#[derive(Debug)]
+pub(crate) enum Failed<E> {
+    /// The caller's fill failed with its own error.
+    Fill(E),
+    /// A step of the write failed with the operating system's error.
+    Step(WriteStep, io::Error),
+}
+
+impl<E> Failed<E> {
+    /// Returns the caller's own error as it was, or a [`WriteError`] that
+    /// names the step and `path`.
+    pub(crate) fn at(self, path: &Path) -> Result<E, WriteError> {
+        match self {
+            Self::Fill(error) => Ok(error),
+            Self::Step(step, source) => Err(WriteError {
+                step,
+                path: path.to_path_buf(),
+                source,
+            }),
+        }
+    }
+}
+
+/// Syncs the filled temporary file to disk, which is `F_FULLFSYNC` on
+/// macOS.
+fn sync<E>(file: &File) -> Result<(), Failed<E>> {
+    file.sync_all()
+        .map_err(|e| Failed::Step(WriteStep::Sync, e))
 }
 
 /// Does what [`write_atomically`] does, as `caller`, with `populate` as the
-/// step that fills the temporary file with `bytes` and syncs it, and names
-/// the step that failed when it returns an error. `caller` decides whether
-/// [`Mode::Keep`] counts the old file as the caller's own.
-pub(crate) fn replace(
+/// step that fills the temporary file and syncs it. It returns the value
+/// that `populate` returns, or the step that failed. `caller` decides
+/// whether [`Mode::Keep`] counts the old file as the caller's own.
+pub(crate) fn replace<T, E>(
     path: &Path,
-    bytes: &[u8],
     mode: Mode,
     caller: platform::Caller,
-    populate: impl FnOnce(&mut File, &[u8]) -> Result<(), (WriteStep, io::Error)>,
-) -> Result<(), WriteError> {
-    let fail = |step, source| WriteError {
-        step,
-        path: path.to_path_buf(),
-        source,
-    };
+    populate: impl FnOnce(&mut File) -> Result<T, Failed<E>>,
+) -> Result<T, Failed<E>> {
     let Some(name) = path.file_name() else {
-        return Err(fail(
+        return Err(Failed::Step(
             WriteStep::Create,
             io::Error::new(io::ErrorKind::InvalidInput, "the path names no file"),
         ));
     };
-    let bits = platform::bits(path, mode, caller).map_err(|e| fail(WriteStep::Create, e))?;
-    let (temporary, mut file) = create(path, name, bits).map_err(|e| fail(WriteStep::Create, e))?;
+    let at_create = |e| Failed::Step(WriteStep::Create, e);
+    let bits = platform::bits(path, mode, caller).map_err(at_create)?;
+    let (temporary, mut file) = create(path, name, bits).map_err(at_create)?;
     let written = platform::set_bits(&file, bits)
-        .map_err(|e| (WriteStep::Create, e))
-        .and_then(|()| populate(&mut file, bytes));
+        .map_err(at_create)
+        .and_then(|()| populate(&mut file));
     drop(file);
     #[expect(
         clippy::disallowed_methods,
         reason = "crumbkit-durable owns the rename of its temporary file over the target"
     )]
-    let renamed =
-        written.and_then(|()| fs::rename(&temporary, path).map_err(|e| (WriteStep::Rename, e)));
-    if let Err((step, source)) = renamed {
-        #[expect(
-            clippy::disallowed_methods,
-            reason = "crumbkit-durable removes its own temporary file after a failed step"
-        )]
-        let _ = fs::remove_file(&temporary);
-        return Err(fail(step, source));
-    }
+    let renamed = written.and_then(|value| {
+        fs::rename(&temporary, path)
+            .map(|()| value)
+            .map_err(|e| Failed::Step(WriteStep::Rename, e))
+    });
+    let value = match renamed {
+        Ok(value) => value,
+        Err(failed) => {
+            #[expect(
+                clippy::disallowed_methods,
+                reason = "crumbkit-durable removes its own temporary file after a failed step"
+            )]
+            let _ = fs::remove_file(&temporary);
+            return Err(failed);
+        }
+    };
     directory_sync_settles(platform::sync_directory(directory(path)))
-        .map_err(|e| fail(WriteStep::SyncDirectory, e))
+        .map(|()| value)
+        .map_err(|e| Failed::Step(WriteStep::SyncDirectory, e))
 }
 
 /// Creates the first temporary file for `path` whose name is free, and
