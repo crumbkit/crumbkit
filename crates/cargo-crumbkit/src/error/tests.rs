@@ -49,8 +49,17 @@ fn every_failure_of_building_and_running_the_tool_names_what_failed_and_hints_at
         (
             ToolError::NoCommandsList {
                 line: "shelf commands list --all --json --full".to_owned(),
+                reason: None,
             },
             "`shelf commands list --all --json --full` prints no commands-list/v1 document, so the tool's commands cannot be read",
+            "add a `commands list` command at the tool's root that takes crumbkit::commands::CommandsList, as the crumbkit::commands module shows",
+        ),
+        (
+            ToolError::NoCommandsList {
+                line: "shelf commands list --all --json --full".to_owned(),
+                reason: Some("the document holds no command".to_owned()),
+            },
+            "`shelf commands list --all --json --full` prints no whole commands-list/v1 document, so the tool's commands cannot be read: the document holds no command",
             "add a `commands list` command at the tool's root that takes crumbkit::commands::CommandsList, as the crumbkit::commands module shows",
         ),
         (

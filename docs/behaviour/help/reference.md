@@ -51,7 +51,21 @@ anchor, because a link to the second would reach the first. It also fails on
 a document that holds one page of a longer listing, so the reference never
 leaves a command out.
 
-Why: ADR-0044.
+## The reader
+
+`render` reads the document through `crumbkit_markdown::commands::CommandsList`,
+which cargo crumbkit's `weigh`, `tool-skill check` and `tool-skill draft`
+also use, so every crumbkit tool that reads the document reads it once, in
+one way. The reader holds each command's path as its words
+(`CommandPath`) and decides once whether each argument is a flag, whose name
+starts with `-`, or a positional argument (`ArgumentKind`). It refuses a
+document whose component is not the tool's: the first word of the paths, or
+the second word of a path for a tool that runs below another program, such
+as `crumbkit` in `cargo crumbkit` (ADR-0079), spelled as a document
+component. cargo crumbkit's `crumbkit::tool::no_commands_list` failure names
+the reason that the reader gave.
+
+Why: ADR-0044, ADR-0079, ADR-0264.
 
 ## Writing and checking the reference
 

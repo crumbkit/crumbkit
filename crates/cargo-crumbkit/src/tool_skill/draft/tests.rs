@@ -1,5 +1,6 @@
 //! Tests for drafting the generated sections of a skill file.
 
+use crate::tool_skill::tree::tests::whole;
 use crumbkit::RowReports as _;
 
 use super::usage::{Run, Usage};
@@ -17,7 +18,7 @@ const DOCUMENT: &str = r#"{"schema":"shelf/commands-list/v1","data":[
 
 /// Returns the tree of [`DOCUMENT`].
 fn tree() -> Tree {
-    Tree::read(DOCUMENT.as_bytes()).unwrap()
+    Tree::read(&whole(DOCUMENT)).unwrap()
 }
 
 /// Returns a run of `tool`'s `command` with span id `id`.
@@ -141,7 +142,7 @@ fn top_caps_the_commands_in_the_usage_section() {
         r#"{"path":"shelf books list","about":"List","arguments":[]},
 {"path":"shelf books show","about":"Show","arguments":[]}"#,
     );
-    let tree = Tree::read(document.as_bytes()).unwrap();
+    let tree = Tree::read(&whole(&document)).unwrap();
     let usage = Usage {
         runs: vec![
             run("01", "shelf", "books list"),

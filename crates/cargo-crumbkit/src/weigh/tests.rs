@@ -114,7 +114,7 @@ fn the_checked_in_schema_matches_the_weigh_document_schema() {
 /// Returns the listed command at `path`, without examples.
 fn listed(path: &str) -> Listed {
     Listed {
-        path: path.to_owned(),
+        path: crumbkit_markdown::commands::CommandPath::parse(path).unwrap(),
         examples: Vec::new(),
     }
 }

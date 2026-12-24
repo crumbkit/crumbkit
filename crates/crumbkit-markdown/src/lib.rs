@@ -5,10 +5,12 @@
 //! [`render`]: crate::render
 //! [`Reference`]: crate::Reference
 //! [`RenderError`]: crate::RenderError
+//! [`commands::CommandsList`]: crate::commands::CommandsList
+//! [`commands::ReadError`]: crate::commands::ReadError
 //! [command reference docs]: https://github.com/crumbkit/crumbkit/blob/main/docs/behaviour/help/reference.md
 #![doc = include_str!("../README.md")]
 
-mod document;
+pub mod commands;
 mod error;
 mod render;
 mod text;

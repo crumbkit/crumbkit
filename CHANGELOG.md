@@ -6,6 +6,19 @@ the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- crumbkit-markdown: the public `commands` module reads a whole
+  `<tool>/commands-list/v1` document with `CommandsList::read`, which holds
+  each command's path as its words and each argument's kind as a flag or a
+  positional argument, and names why it refuses a document in `ReadError`.
+
+### Fixed
+
+- crumbkit-markdown and cargo-crumbkit refuse a commands-list/v1 document
+  whose component is another tool's, and cargo-crumbkit's
+  `no_commands_list` failure names why the document was refused.
+
 ## [0.8.0](https://github.com/crumbkit/crumbkit/compare/v0.7.1...v0.8.0) - 2026-12-23
 
 ### Breaking

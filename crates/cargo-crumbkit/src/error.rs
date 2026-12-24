@@ -210,6 +210,9 @@ pub(crate) enum ToolError {
         /// The command line that cargo crumbkit ran, such as
         /// `shelf commands list --all --json --full`.
         line: String,
+        /// Why the reader refused the output, such as `the document holds
+        /// no command`, or `None` when the run failed.
+        reason: Option<String>,
     },
     /// No folder of `PATH` holds an executable file of the name that
     /// `--installed` gives.
@@ -258,9 +261,16 @@ impl fmt::Display for ToolError {
             Self::ToolUnavailable { binary, .. } => {
                 write!(f, "the binary {} cannot start", binary.display())
             }
-            Self::NoCommandsList { line } => write!(
+            Self::NoCommandsList { line, reason: None } => write!(
                 f,
                 "`{line}` prints no commands-list/v1 document, so the tool's commands cannot be read"
+            ),
+            Self::NoCommandsList {
+                line,
+                reason: Some(reason),
+            } => write!(
+                f,
+                "`{line}` prints no whole commands-list/v1 document, so the tool's commands cannot be read: {reason}"
             ),
             Self::NotInstalled { name } => write!(f, "no program called `{name}` is on PATH"),
         }

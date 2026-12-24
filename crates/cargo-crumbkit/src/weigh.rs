@@ -123,8 +123,10 @@ fn usage_log(log: Option<&Path>, commands: &[Listed]) -> Result<PathBuf, WeighEr
         return Ok(log.to_path_buf());
     }
     // The first command is the root, whose path is the tool's name.
-    let tool = commands.first().map_or("", |root| root.path.as_str());
-    crumbkit_usage::log_path(tool).ok_or(WeighError::NoStateDir)
+    let tool = commands
+        .first()
+        .map_or_else(String::new, |root| root.path.to_string());
+    crumbkit_usage::log_path(&tool).ok_or(WeighError::NoStateDir)
 }
 
 /// Builds the binary that `args` names, and returns the weight of each of
@@ -160,7 +162,7 @@ pub(crate) fn weigh(args: &WeighArgs) -> Result<Vec<Weight>, WeighError> {
                 WeighError::GoldenUnreadable { path, error }
             })?;
         rows.push(Weight::new(
-            command.path.clone(),
+            command.path.to_string(),
             short_help,
             long_help,
             output,
