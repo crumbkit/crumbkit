@@ -21,7 +21,7 @@ pub(crate) struct Bits;
     clippy::unnecessary_wraps,
     reason = "the Unix form of this function returns the lstat's error"
 )]
-pub(crate) fn bits(_target: &Path, _mode: Mode) -> io::Result<Bits> {
+pub(crate) fn bits(_target: &Path, _mode: Mode, _caller: Caller) -> io::Result<Bits> {
     Ok(Bits)
 }
 

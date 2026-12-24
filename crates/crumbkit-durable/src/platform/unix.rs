@@ -24,20 +24,30 @@ const UMASK_FILE: Bits = Bits::Masked(0o666);
 /// Returns the bits that the file replacing `target` gets under `mode`.
 ///
 /// For [`Mode::Keep`] it reads `target` with `lstat`, which never follows
-/// a symbolic link, and keeps the permission bits of a regular file without
-/// its set-user-ID, set-group-ID and sticky bits. Nothing at `target`, or
-/// anything there that is not a regular file, gives the umask's bits.
+/// a symbolic link, and takes the permission bits of a regular file without
+/// its set-user-ID, set-group-ID and sticky bits: exactly when `caller`
+/// owns the file, and less the umask when another user does, so a file
+/// that another user plants never widens the new file past the umask.
+/// Nothing at `target`, or anything there that is not a regular file,
+/// gives the umask's bits.
 ///
 /// # Errors
 ///
 /// Returns the error of an `lstat` that fails other than with `NotFound`.
-pub(crate) fn bits(target: &Path, mode: Mode) -> io::Result<Bits> {
+pub(crate) fn bits(target: &Path, mode: Mode, caller: Caller) -> io::Result<Bits> {
     Ok(match mode {
         Mode::Private => Bits::Masked(0o600),
         Mode::Umask => UMASK_FILE,
         Mode::Executable => Bits::Masked(0o777),
         Mode::Keep => match fs::symlink_metadata(target) {
-            Ok(metadata) if metadata.file_type().is_file() => Bits::Exact(metadata.mode() & 0o777),
+            Ok(metadata) if metadata.file_type().is_file() => {
+                let kept = metadata.mode() & 0o777;
+                if metadata.uid() == caller.0 {
+                    Bits::Exact(kept)
+                } else {
+                    Bits::Masked(kept)
+                }
+            }
             Ok(_) => UMASK_FILE,
             Err(error) if error.kind() == io::ErrorKind::NotFound => UMASK_FILE,
             Err(error) => return Err(error),
@@ -47,8 +57,9 @@ pub(crate) fn bits(target: &Path, mode: Mode) -> io::Result<Bits> {
 
 /// Creates the new file `path` for writing with `bits`, and fails with
 /// `AlreadyExists` when anything, including a symbolic link, is at `path`.
-/// A file that takes [`Bits::Exact`] is created `0600`, readable by its
-/// owner alone until [`set_bits`] sets its bits.
+/// A file that takes [`Bits::Exact`] is created with those bits' owner
+/// read and write bits alone, so it never holds wider bits than
+/// [`set_bits`] then sets.
 ///
 /// `create_new` is `O_CREAT | O_EXCL`, which never follows a symbolic link,
 /// so the open needs no `O_NOFOLLOW`. std opens with `O_CLOEXEC` and retries
@@ -56,7 +67,7 @@ pub(crate) fn bits(target: &Path, mode: Mode) -> io::Result<Bits> {
 pub(crate) fn open_new(path: &Path, bits: Bits) -> io::Result<File> {
     let open_bits = match bits {
         Bits::Masked(bits) => bits,
-        Bits::Exact(_) => 0o600,
+        Bits::Exact(bits) => bits & 0o600,
     };
     #[expect(
         clippy::disallowed_methods,
@@ -110,7 +121,8 @@ pub(crate) fn open_lock(path: &Path) -> io::Result<File> {
         .open(path)
 }
 
-/// The user a lock file's owner is compared with.
+/// The user that a lock file's owner, and the owner of a file that
+/// `Mode::Keep` replaces, is compared with.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct Caller(u32);
 

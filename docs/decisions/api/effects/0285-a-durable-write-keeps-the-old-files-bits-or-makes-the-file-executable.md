@@ -17,15 +17,20 @@ for a moment and after a crash.
 ## Decision
 
 - `Mode::Keep` gives the new file the permission bits of the regular file
-  at the path when the write begins, read with `lstat` and set exactly on
-  the temporary file with `fchmod` before any byte is written, so the
-  umask does not reduce them. The temporary file is created `0600` until
-  then.
+  at the path when the write begins, read with `lstat`. When the writing
+  process's effective user owns that file, the bits are set exactly on the
+  temporary file with `fchmod` before any byte is written, so the umask
+  does not reduce them. The temporary file is created with only the kept
+  owner bits until then, so it never holds wider bits than the final ones.
+- A regular file that another user owns gives its bits less the umask.
+  Another user who can create files in the folder, such as a shared or
+  sticky folder, could otherwise plant a `0666` file and so choose bits
+  wider than the writer's umask allows.
 - `Mode::Keep` drops the set-user-ID, set-group-ID and sticky bits, because
   a rewritten file is new content that its old privileges were never
   granted to, as Linux and macOS clear set-user-ID when an unprivileged
-  process writes to a file. The new file's
-  owner and group are the writing process's.
+  process writes to a file. The new file is owned by the writing process's
+  user. Its group is the one that any new file in the folder gets.
 - When nothing is at the path, or a symbolic link or anything else that is
   not a regular file is there, `Mode::Keep` gives `0666` less the umask, as
   `Mode::Umask` does. A link's target never lends its bits, as the write
@@ -49,6 +54,6 @@ itself is.
 
 Considered: keeping the special bits, which would hand a set-user-ID file's
 privileges to content that never had them; following a symbolic link to
-read its target's bits, which would let a planted link choose the new
-file's bits; a separate function that takes raw bits, which every caller
+read its target's bits, or taking another user's file's bits exactly,
+either of which would let a planted entry choose the new file's bits; a separate function that takes raw bits, which every caller
 would fill from its own `stat`.

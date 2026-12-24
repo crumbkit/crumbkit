@@ -45,7 +45,8 @@ leads to is left unchanged. On Unix the new file gets the bits of `mode`:
 `Mode::Private` is `0600`, `Mode::Umask` `0666` less the umask, and
 `Mode::Executable` `0777` less the umask. `Mode::Keep` sets the bits of the
 regular file that `lstat` finds, less set-user-ID, set-group-ID and
-sticky, or else `0666` less the umask. The function
+sticky, exactly when the process's user owns it and less the umask when
+another user does, or else `0666` less the umask. The function
 creates no directory.
 
 Why: ADR-0221, ADR-0285.
@@ -64,10 +65,9 @@ target, and converting it to an `io::Error` keeps the error's kind.
 | `Rename` | the target is a directory, the rename crosses devices, or Windows refuses to share the target | target unchanged, temporary file removed |
 | `SyncDirectory` | the directory cannot be opened or synced | target holds the new bytes; after a power loss it may hold the old bytes, never part of either |
 
-A directory sync that fails with `EINVAL` or `ENOTSUP` counts as done, as
-SQLite counts it, because some file systems, such as SMB and some FUSE
-mounts, cannot sync a directory. `ENOSYS` counts as done too, because std
-gives it the kind of `EOPNOTSUPP`, `Unsupported`.
+A directory sync that fails with `EINVAL`, `ENOTSUP` or `ENOSYS` counts as
+done, as SQLite counts the first two, because some SMB and FUSE mounts
+cannot sync a directory.
 
 Why: ADR-0221.
 

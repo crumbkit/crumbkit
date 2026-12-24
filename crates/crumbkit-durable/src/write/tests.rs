@@ -5,6 +5,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::thread;
 
 use super::{Mode, WriteStep, directory, replace, write_atomically};
+use crate::platform::Caller;
 
 /// Returns the names in `directory`, sorted.
 fn names(directory: &Path) -> Vec<String> {
@@ -261,10 +262,16 @@ fn assert_populate_failure_leaves_no_trace(step: WriteStep, written: usize) {
     let bytes = b"new bytes";
 
     for target in [&old, &absent] {
-        let error = replace(target, bytes, Mode::Umask, |file, bytes| {
-            file.write_all(&bytes[..written]).unwrap();
-            Err((step, io::Error::other("injected")))
-        })
+        let error = replace(
+            target,
+            bytes,
+            Mode::Umask,
+            Caller::current(),
+            |file, bytes| {
+                file.write_all(&bytes[..written]).unwrap();
+                Err((step, io::Error::other("injected")))
+            },
+        )
         .unwrap_err();
 
         assert_eq!(error.step, step);
@@ -440,4 +447,27 @@ fn keep_in_a_missing_directory_fails_at_create_and_writes_nothing() {
     assert_eq!(error.step, WriteStep::Create);
     assert_eq!(error.source.kind(), io::ErrorKind::NotFound);
     assert_eq!(names(dir.path()), Vec::<String>::new());
+}
+
+#[cfg(unix)]
+#[test]
+fn keep_gives_a_file_that_another_user_owns_its_bits_less_the_umask() {
+    let dir = tempfile::tempdir().unwrap();
+    let target = dir.path().join("notes.txt");
+    // The test cannot make another user's file without root, so the write
+    // acts as a user other than the file's owner.
+    let other = Caller::uid(rustix::process::geteuid().as_raw() + 1);
+    for bits in [0o666, 0o640, 0o600] {
+        let expected = under_umask(dir.path(), bits);
+        put(&target, "planted");
+        chmod(&target, bits);
+
+        replace(&target, b"new", Mode::Keep, other, |file, bytes| {
+            file.write_all(bytes).map_err(|e| (WriteStep::Write, e))
+        })
+        .unwrap();
+
+        assert_eq!(fs::read(&target).unwrap(), b"new");
+        assert_eq!(mode_bits(&target), expected, "planted {bits:o}");
+    }
 }
