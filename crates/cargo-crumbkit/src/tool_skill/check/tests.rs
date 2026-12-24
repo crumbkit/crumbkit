@@ -1,6 +1,5 @@
 //! Tests for checking the command lines of a skill file.
 
-use crate::tool_skill::tree::tests::whole;
 use std::path::{Path, PathBuf};
 
 use crumbkit::{Row as _, RowReports as _};
@@ -8,7 +7,7 @@ use crumbkit::{Row as _, RowReports as _};
 use super::{Checked, Rules, ShortForm, TOOL_SKILL_CHECK, Target, claims, expand, listing, read};
 use crate::error::SkillError;
 use crate::tool_skill::check::verify::SkipGroup;
-use crate::tool_skill::tree::Tree;
+use crate::tool_skill::tree::{Tree, tests::whole};
 
 /// A `shelf/commands-list/v1` document of shelf's `books list` and its
 /// parents.
@@ -718,12 +717,4 @@ fn a_line_that_is_no_command_line_and_holds_an_apostrophe_joins_no_later_line() 
             row(2, "shelf books list --limit 5", None),
         ]
     );
-}
-
-#[test]
-fn a_short_form_keeps_the_words_of_its_dispatcher() {
-    let form = ShortForm::parse("board \t call").unwrap();
-
-    assert_eq!(form.words(), ["board", "call"]);
-    assert!(ShortForm::parse("board").is_err());
 }

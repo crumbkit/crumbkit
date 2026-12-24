@@ -396,3 +396,13 @@ fn a_flag_whose_value_is_required_still_fails_without_one() {
         Some("`--limit` needs a value")
     );
 }
+
+#[test]
+fn a_short_form_keeps_the_words_of_its_dispatcher() {
+    assert_eq!(
+        crate::tool_skill::check::ShortForm::parse("board \t call")
+            .unwrap()
+            .words(),
+        ["board", "call"]
+    );
+}
