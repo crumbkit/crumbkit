@@ -102,10 +102,10 @@ impl Row for Book {
 /// The document of `books show`.
 const BOOK: Document<Vec<Book>> = Document::new("tool", "book", 1, "The book.");
 
-/// Returns what `tool books show 7` with `flags` prints on standard error
-/// when the library has no book 7, or `None` when the line does not parse
-/// or the output is not UTF-8.
-fn failed(flags: &[&str]) -> Option<String> {
+/// Returns what `tool books show 7` with `flags` prints on standard output
+/// and standard error when the library has no book 7, or `None` when the
+/// line does not parse or the output is not UTF-8.
+fn failed(flags: &[&str]) -> Option<(String, String)> {
     let args = ["tool", "books", "show", "7"].iter().chain(flags);
     let mut out = Vec::new();
     let mut err = Vec::new();
@@ -113,12 +113,12 @@ fn failed(flags: &[&str]) -> Option<String> {
     let (_, run) = crumbkit::parse_to::<Cli>(&mut sink, &Tool::new(), args).ok()?;
     let error = ToolError::Store(store::StoreError::NotFound { id: 7 });
     crumbkit::finish_to(&mut sink, run, BOOK, Err::<Vec<Book>, _>(error));
-    String::from_utf8(err).ok()
+    Some((String::from_utf8(out).ok()?, String::from_utf8(err).ok()?))
 }
 
 #[test]
 fn a_tool_prints_the_code_and_the_rendered_call_of_a_library_failure_it_forwards() {
-    let err = failed(&[]).unwrap();
+    let (_, err) = failed(&[]).unwrap();
 
     assert!(err.contains("the store has no such book"), "{err}");
     assert!(err.contains("run `tool books list`"), "{err}");
@@ -127,10 +127,10 @@ fn a_tool_prints_the_code_and_the_rendered_call_of_a_library_failure_it_forwards
 
 #[test]
 fn a_library_failure_keeps_its_fields_in_the_tools_json() {
-    let err = failed(&["--json"]).unwrap();
+    let (out, _) = failed(&["--json"]).unwrap();
 
-    assert!(err.contains(r#""book":7"#), "{err}");
-    assert!(err.contains(r#""code":"tool::store::not_found""#), "{err}");
+    assert!(out.contains(r#""book":7"#), "{out}");
+    assert!(out.contains(r#""code":"tool::store::not_found""#), "{out}");
 }
 
 #[test]

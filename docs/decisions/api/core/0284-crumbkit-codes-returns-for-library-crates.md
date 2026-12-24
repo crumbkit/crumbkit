@@ -46,7 +46,9 @@ and the tool that calls each library maps its errors by hand.
   own, as for any forwarded type.
 - crumbkit-codes depends on serde, serde_json and schemars, which crumbkit
   already builds. schemars comes with `Shown`, whose `schema` method a row
-  reads. `deny.toml` lets only listed crates depend on clap directly, so
+  reads. `cargo tree -p crumbkit-codes -e normal` listed 14 crates besides
+  crumbkit-codes when this record was written, and no clap. syn is among
+  them, because schemars depends on ref-cast, whose derive builds it. `deny.toml` lets only listed crates depend on clap directly, so
   `cargo deny check bans` fails when clap enters crumbkit-codes' tree.
 - ADR-0097's rule for a crate boundary stands: a boundary exists when a
   consumer that exists today needs the smaller crate. The document and row

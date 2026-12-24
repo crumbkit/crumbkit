@@ -12,9 +12,7 @@ The derive sits behind the `derive` feature. crumbkit's `derive` feature
 re-exports the macro from crumbkit-derive beside the trait of the same
 name, so `crumbkit::Failure` names both. A procedural macro must live in
 its own crate. The derive writes paths under `::crumbkit` unless its
-`crate` key names another path to crumbkit, such as a re-export. A library
-that depends on crumbkit-codes and not on crumbkit turns on crumbkit-codes'
-`derive` feature and writes `#[failure(crate = ::crumbkit_codes)]`. The
+`crate` key names another path, such as a re-export or `::crumbkit_codes`. The
 feature is off by default, so a tool that depends on crumbkit alone and
 writes its `Failure` impls by hand does not build crumbkit-derive. It
 builds syn either way, because clap_derive needs it. crumbkit-child and

@@ -49,7 +49,7 @@ impl Error {
     /// #     fn code(&self) -> Code<'_> { NOT_FOUND }
     /// #     fn recovery(&self) -> Recovery { Recovery::Retry }
     /// # }
-    /// use crumbkit_codes::codes::REPORT_UNCHECKED;
+    /// use crumbkit_codes::REPORT_UNCHECKED;
     /// use crumbkit_codes::Error;
     ///
     /// type AnyError = Box<dyn std::error::Error + Send + Sync>;

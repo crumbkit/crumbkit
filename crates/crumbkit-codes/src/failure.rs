@@ -536,7 +536,7 @@ impl Recovery {
 ///     Err(Timeout)
 /// }
 ///
-/// fn handler() -> Result<String, crumbkit::Error> {
+/// fn handler() -> Result<String, crumbkit_codes::Error> {
 ///     let text = fetch()?;
 ///     Ok(text)
 /// }

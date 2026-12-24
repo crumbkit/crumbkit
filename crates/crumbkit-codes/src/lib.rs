@@ -27,7 +27,7 @@ mod unclassified;
 pub use crate::call::{Call, CallArg, CallError, CallTarget};
 pub use crate::code::{Code, CodeBuf, RuntimeCodeError, Segment, Spelling};
 pub use crate::escaped::escaped;
-pub use crate::failure::{AsFailure, Error, Failure, Recovery, Then};
+pub use crate::failure::{AsFailure, Error, Failure, REPORT_UNCHECKED, Recovery, Then};
 pub use crate::field::{Field, FieldValue};
 pub use crate::program::Program;
 pub use crate::quote::quote;
@@ -39,7 +39,7 @@ pub use crate::tool_name::ToolName;
 #[doc(hidden)]
 pub use crate::escaped::{holds_escaped, is_escaped};
 #[doc(hidden)]
-pub use crate::failure::{NO_ADVICE, REPORT_UNCHECKED};
+pub use crate::failure::NO_ADVICE;
 #[doc(hidden)]
 pub use crate::segment::{is_code_segment, is_component, is_segment};
 #[doc(hidden)]
