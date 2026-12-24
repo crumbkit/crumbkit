@@ -635,9 +635,9 @@ dependencies = [
 
 [[package]]
 name = "is-ai-agent"
-version = "0.9.0"
+version = "0.10.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "95539330b22b38996738a34ae4a7b2efd9324c058326c3bbb7607fde46f94cb4"
+checksum = "35de3f372699a96c3c8c8f482b1cd6a2a830bb37b151a60ec930f097b031dcc0"
 
 [[package]]
 name = "is_executable"
