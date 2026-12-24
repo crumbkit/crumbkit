@@ -1,7 +1,7 @@
 use std::fmt;
 use std::io;
 
-use crate::codes::REPORT_UNCHECKED;
+use crate::failure::REPORT_UNCHECKED;
 use crate::{Error, Recovery};
 
 /// An error that adds context to the error it wraps, as an error library's

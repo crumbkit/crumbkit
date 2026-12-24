@@ -17,8 +17,8 @@ use serde::Serialize;
 use serde_json::Value;
 
 pub use self::menu::Menu;
+use crate::escaped;
 use crate::output::table::cell;
-use crate::printable::escaped;
 use crate::shown::text_cells;
 use crate::{Error, Row};
 

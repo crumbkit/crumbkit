@@ -2,7 +2,7 @@
 
 use std::borrow::Cow;
 
-use crate::printable::escaped;
+use crate::escaped;
 
 #[cfg(test)]
 mod tests;

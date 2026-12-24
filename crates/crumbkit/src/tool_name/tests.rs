@@ -1,8 +1,7 @@
 //! Tests for the names that crumbkit's own codes, documents and variables
 //! take in a tool's output.
 
-use super::ToolName;
-use crate::{Code, Document, Spelling};
+use crate::{Code, Document, Spelling, ToolName};
 
 const USAGE: Code<'static> = Code::from_spelling("crumbkit::cli::usage");
 const NOT_FOUND: Code<'static> = Code::from_spelling("shelf::books::not_found");

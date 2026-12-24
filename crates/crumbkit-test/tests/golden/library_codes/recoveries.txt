@@ -1,0 +1,9 @@
+tool books show 7
+  fails with tool::store::not_found
+  run tool books list
+    exits 0
+
+codes that no start provokes:
+  tool::store::misnamed: Another test starts it.
+
+codes whose recoveries the check did not follow, because no declared code spells them: 0

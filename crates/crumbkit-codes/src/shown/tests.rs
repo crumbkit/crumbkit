@@ -171,7 +171,7 @@ fn a_schema_name_defines_the_schema_under_that_name() {
 
 #[test]
 fn the_schema_id_names_the_module_and_the_type() {
-    assert_eq!(Pages::schema_id(), "crumbkit::shown::tests::Pages");
+    assert_eq!(Pages::schema_id(), "crumbkit_codes::shown::tests::Pages");
 }
 
 #[test]

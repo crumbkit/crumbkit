@@ -10,13 +10,16 @@ your own `main`, and you adopt only the parts you want.
 
 ## Crates
 
-The thirteen crates share one version, and their API
+The fourteen crates share one version, and their API
 reference is on [docs.rs](https://docs.rs/crumbkit). The crumbkit crate README's
 [Adding it](crates/crumbkit/README.md#adding-it) section shows the
 dependencies that a tool needs.
 
 - [crumbkit](crates/crumbkit/README.md) holds the command grammar, the
   output, the help tree and the failures.
+- [crumbkit-codes](crates/crumbkit-codes/README.md) holds the failures,
+  codes, recoveries and calls without clap, for a library crate, and
+  crumbkit re-exports them.
 - [crumbkit-derive](crates/crumbkit-derive/README.md) derives `Failure`
   and `Row`, behind crumbkit's `derive` feature.
 - [crumbkit-test](crates/crumbkit-test/README.md) checks a tool against the

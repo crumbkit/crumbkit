@@ -72,6 +72,18 @@ proptest = { workspace = true, features = ["std"] }
 # Paths with no version, because `cargo publish` then leaves these out and
 # the crates need no publish order among their dev-dependencies (ADR-0012).
 crumbkit-child = { path = "../crumbkit-child" }
+# The library-codes test is a tool whose failure forwards a library's failure,
+# which the library derives through crumbkit-codes alone, and the tool's
+# derive comes through crumbkit's `derive` feature (ADR-0284).
+crumbkit-codes = { path = "../crumbkit-codes", features = ["derive"] }
+crumbkit = { workspace = true, features = ["derive"] }
+
+# The library-codes test runs its own binary as the tool that the recovery
+# and twin checks run, so it has no harness: the standard harness would read
+# the tool's words as test filters.
+[[test]]
+name = "library_codes"
+harness = false
 
 [features]
 # `check_reader_fixture` and `check_vectors`, which check a reader of another

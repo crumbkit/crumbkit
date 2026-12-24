@@ -1,7 +1,7 @@
 //! The child lines that a row prints under itself in text (ADR-0120,
 //! ADR-0135).
 
-use crate::printable::escaped;
+use crate::escaped;
 use crate::view::{Table, View};
 use crate::{Children, Row};
 

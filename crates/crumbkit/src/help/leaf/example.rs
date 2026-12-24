@@ -5,7 +5,7 @@ use std::fmt::Write as _;
 use clap::builder::styling::Style;
 
 use super::Leaf;
-use crate::help::words::quote;
+use crate::help::quote;
 
 /// One example of a leaf: the words after the leaf's path, a one-line
 /// description, such as `--all` and `Print every book`, and the names of

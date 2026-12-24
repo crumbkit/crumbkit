@@ -8,7 +8,7 @@ use serde::ser::{SerializeStruct, Serializer};
 
 use crate::expect::takes_expect;
 use crate::help::effects::Guards;
-use crate::help::words::quote;
+use crate::help::quote;
 use crate::help::{Effects, Leaf, LeafDocument, effects, goal_sections};
 use crate::{Children, Row, Tool};
 

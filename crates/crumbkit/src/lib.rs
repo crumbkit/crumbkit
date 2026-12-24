@@ -47,7 +47,6 @@ mod answered;
 mod batch;
 mod bytes;
 mod call;
-mod code;
 pub mod codes;
 pub mod commands;
 mod complete;
@@ -62,6 +61,7 @@ mod exit;
 mod expect;
 mod failure;
 mod fetch;
+#[cfg(test)]
 mod field;
 pub mod files;
 pub mod help;
@@ -79,29 +79,24 @@ mod prose;
 pub mod queries;
 mod quoted;
 mod refusal;
-#[cfg(feature = "miette")]
-mod report;
 mod row;
 pub mod schemas;
-mod segment;
-pub mod shown;
 mod sink;
 mod step;
 mod stream;
 mod style;
 pub mod tool;
+#[cfg(test)]
 mod tool_name;
 pub mod trace;
 #[cfg(test)]
 mod twins;
-mod unclassified;
 mod view;
 
 pub use crate::age::Age;
 pub use crate::batch::Batch;
 pub use crate::bytes::Bytes;
-pub use crate::call::{Call, CallArg, CallError, CallTarget, RenderCall};
-pub use crate::code::{Code, CodeBuf, RuntimeCodeError, Segment, Spelling};
+pub use crate::call::RenderCall;
 #[cfg(feature = "complete")]
 pub use crate::complete::{
     complete, complete_to, complete_with, complete_with_words, declare_completion_variable,
@@ -109,9 +104,7 @@ pub use crate::complete::{
 pub use crate::document::{Document, Envelope};
 pub use crate::elapsed::Elapsed;
 pub use crate::expect::Expect;
-pub use crate::failure::{AsFailure, Error, Failure, Recovery, Then};
 pub use crate::fetch::fetch_each;
-pub use crate::field::{Field, FieldValue};
 pub use crate::lazy::Lazy;
 pub use crate::lines::Lines;
 pub use crate::listing::{Listing, NoSummary, Total};
@@ -131,7 +124,6 @@ pub use crate::pick::no_input::NoInput;
 // crumbkit-test reads a printed failure's steps through this type.
 #[doc(hidden)]
 pub use crate::output::failure::RecoveryStep;
-pub use crate::printable::escaped;
 pub use crate::prose::Prose;
 pub use crate::quoted::{Quoted, QuotedPath};
 pub use crate::row::{
@@ -140,18 +132,19 @@ pub use crate::row::{
 // The code of `#[derive(Row)]` calls this to splice a flattened field's columns.
 #[doc(hidden)]
 pub use crate::row::__row_columns;
-pub use crate::shown::Shown;
 pub use crate::sink::Sink;
-pub use crate::step::{Program, Step};
+pub use crate::step::Step;
 pub use crate::stream::Stream;
 pub use crate::style::Style;
 pub use crate::tool::Tool;
-pub use crate::tool_name::ToolName;
-/// Writes the [`Failure`] impl and the `CODES` list of an enum or a struct
-/// from `#[failure(...)]` attributes. The `derive` feature adds it, and
-/// crumbkit-derive documents its attributes.
-#[cfg(feature = "derive")]
-pub use crumbkit_derive::Failure;
+// The failure model, the codes, the calls and the names that compile without
+// clap live in crumbkit-codes, and crumbkit re-exports each at the path it had
+// before the split, so a tool's imports do not change (ADR-0284).
+pub use crumbkit_codes::{
+    AsFailure, Call, CallArg, CallError, CallTarget, Code, CodeBuf, Error, Failure, Field,
+    FieldValue, Program, Recovery, RuntimeCodeError, Segment, Shown, Spelling, Then, ToolName,
+    escaped, shown,
+};
 /// Writes the [`Row`] impl of a struct with named fields from `#[row(...)]`
 /// attributes on its fields. The `derive` feature adds it, and
 /// crumbkit-derive documents its attributes.

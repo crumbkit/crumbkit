@@ -3,8 +3,8 @@
 use std::fmt;
 use std::marker::PhantomData;
 
-use crate::segment::{is_component, is_segment};
 use crate::{AsFailure, Batch, Headed, Listing, Row};
+use crumbkit_codes::{is_component, is_segment};
 
 mod envelope;
 #[cfg(test)]
@@ -472,6 +472,18 @@ pub(crate) const fn is_one_line(text: &str) -> bool {
         index += 1;
     }
     true
+}
+
+/// Lets [`ToolName::document`](crate::ToolName::document) put the tool's
+/// component in place of `crumbkit`.
+impl<T> crumbkit_codes::Renamed for Document<T> {
+    fn component(&self) -> &str {
+        Document::component(self)
+    }
+
+    fn with_component(self, component: &'static str) -> Self {
+        Document::with_component(self, component)
+    }
 }
 
 impl<T> Clone for Document<T> {

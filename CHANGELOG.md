@@ -10,6 +10,13 @@ the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - crumbkit-durable: `Mode` is `#[non_exhaustive]`, so a `match` on it needs
   a wildcard arm.
+- crumbkit: `ToolName::document` is no longer `const`, because it now lives
+  in crumbkit-codes and takes crumbkit's `Document` through a trait. A call
+  in a `const` item moves into a function.
+- crumbkit: the type parameter of `ToolName::document` is now the whole
+  document's type, so a call that names the data's type, such as
+  `name.document::<Vec<Book>>(doc)`, no longer compiles. Leave the type
+  parameter out.
 
 ### Added
 
@@ -22,6 +29,15 @@ the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - crumbkit-durable: `write_atomically_with(path, mode, fill)` replaces a
   file with the bytes that `fill` writes into the temporary file in parts,
   and returns `fill`'s value or its own error.
+- crumbkit-codes: a new crate holds `Failure`, `Error`, `Recovery`, `Code`,
+  `Call`, `Field`, `Shown` and `ToolName` without clap, so a library crate
+  returns typed failures without building a command-line parser.
+- crumbkit-codes: the `derive` feature adds `#[derive(Failure)]`, which a
+  library uses with `#[failure(crate = ::crumbkit_codes)]`. crumbkit
+  re-exports every item at its old path, so tools change nothing.
+- crumbkit: `CallError::Unrenderable` names a call that this crumbkit
+  cannot render, because it came from a newer crumbkit-codes. Before, such a
+  call was reported as a missing subcommand.
 
 ## [0.8.1](https://github.com/crumbkit/crumbkit/compare/v0.8.0...v0.8.1) - 2026-12-24
 

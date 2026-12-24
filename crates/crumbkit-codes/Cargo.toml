@@ -1,0 +1,60 @@
+[package]
+name = "crumbkit-codes"
+description = "crumbkit's failure codes, failures, recoveries and calls, for a library that builds no clap"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+readme = "README.md"
+keywords = ["errors", "failure", "codes", "agents"]
+categories = ["rust-patterns"]
+include = ["src/**/*.rs", "README.md", "LICENSE-APACHE", "LICENSE-MIT"]
+
+# The crate holds the types of crumbkit's failure model that compile without
+# clap, so a library crate can return typed failures without building a
+# command-line parser (ADR-0284). crumbkit depends on it and re-exports each
+# item at its own path. `deny.toml` bans clap from its tree.
+
+[dependencies]
+# `FieldValue` and `Shown` serialize through serde, and crumbkit-codes
+# implements `Serialize` by hand, so it needs no serde feature.
+serde = { workspace = true }
+# `FieldValue::from_json` reads a failure field back from a
+# `serde_json::Value`, and `Field::shown` turns a shown value's JSON form into
+# a field value. `std` makes serde_json build.
+serde_json = { workspace = true, features = ["std"] }
+# `Shown` describes a value's JSON form as a JSON Schema, which `Field::shown`
+# and crumbkit's result types read. It needs no schemars feature.
+schemars = { workspace = true }
+# The `miette` feature adds `Failure::diagnostic` (ADR-0001). It needs no
+# miette feature.
+miette = { workspace = true, optional = true }
+# The `derive` feature re-exports `#[derive(Failure)]`. A library names this
+# crate in the derive with `#[failure(crate = ::crumbkit_codes)]`.
+crumbkit-derive = { workspace = true, optional = true }
+
+[features]
+# `miette` is off by default, so the default build has no miette dependency.
+# It adds `Failure::diagnostic`, and crumbkit's `miette` feature turns it on.
+miette = ["dep:miette"]
+# `derive` is off by default, so a library that writes its `Failure` impls by
+# hand does not build crumbkit-derive or syn.
+derive = ["dep:crumbkit-derive"]
+
+[dev-dependencies]
+# The tests derive `Serialize` and `JsonSchema` for the values they show.
+serde = { workspace = true, features = ["derive"] }
+schemars = { workspace = true, features = ["derive"] }
+# `std` builds proptest on the standard library and gives the strategies that
+# generate strings from a regular expression.
+proptest = { workspace = true, features = ["std"] }
+# `tests/derive.rs` derives `Failure` with `crate = ::crumbkit_codes`.
+crumbkit-derive = { workspace = true }
+
+[package.metadata.docs.rs]
+all-features = true
+rustdoc-args = ["--cfg", "docsrs"]
+
+[lints]
+workspace = true

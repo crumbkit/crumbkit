@@ -28,7 +28,7 @@ const OUTSIDE: [char; 2] = ['\'', '\\'];
 /// such a line back when it follows a recovery.
 ///
 /// ```
-/// use crumbkit::help::quote;
+/// use crumbkit_codes::quote;
 ///
 /// assert_eq!(quote("--author"), "--author");
 /// assert_eq!(quote("Jane Austen"), "'Jane Austen'");

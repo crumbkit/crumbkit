@@ -197,7 +197,7 @@ impl Run {
 
     /// Returns the run's spelling and `document`, with the tool's name
     /// in place of `crumbkit` in crumbkit's own codes and documents (ADR-0079).
-    pub(crate) const fn named<T>(&self, document: Document<T>) -> (Spelling, Document<T>) {
+    pub(crate) fn named<T>(&self, document: Document<T>) -> (Spelling, Document<T>) {
         (self.spelling, self.spelling.tool().document(document))
     }
 

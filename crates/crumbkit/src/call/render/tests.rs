@@ -459,3 +459,19 @@ fn a_help_call_renders_a_path_word_that_holds_a_semicolon_between_quotes() {
         "shelf books 'a; two words' -h"
     );
 }
+
+#[test]
+fn a_kind_of_call_that_this_crumbkit_cannot_render_is_unrenderable_and_names_no_subcommand() {
+    let error = super::unknown_call("shelf books");
+
+    assert_eq!(
+        error,
+        CallError::Unrenderable {
+            command: "shelf books".to_owned()
+        }
+    );
+    assert_eq!(
+        error.to_string(),
+        "'shelf books' holds a kind of call that this crumbkit cannot render"
+    );
+}

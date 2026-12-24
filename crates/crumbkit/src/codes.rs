@@ -59,7 +59,7 @@ pub const OUTPUT_OVER_BUDGET: Code<'static> = Code::from_spelling("crumbkit::out
 /// [`Error::unclassified`](crate::Error::unclassified), and a
 /// `miette::Report` converted into an [`Error`](crate::Error) under the
 /// `miette` feature (ADR-0001).
-pub const REPORT_UNCHECKED: Code<'static> = Code::from_spelling("crumbkit::report::unchecked");
+pub const REPORT_UNCHECKED: Code<'static> = crumbkit_codes::REPORT_UNCHECKED;
 
 /// The code of a completion command that names no shell: no `--shell` and
 /// an unset or empty `SHELL` (ADR-0195).
@@ -79,10 +79,6 @@ pub const SHELL_NO_DIRECTORY: Code<'static> = Code::from_spelling("crumbkit::she
 /// with 130 unless the tool record lists another exit for the code
 /// (ADR-0240).
 pub const RUN_INTERRUPTED: Code<'static> = Code::from_spelling("crumbkit::run::interrupted");
-
-/// The reason of the `Recovery::None` of an unclassified failure that gives
-/// no advice of its own, which `Recovery::no_advice` builds.
-pub(crate) const NO_ADVICE: &str = "the error gives no advice";
 
 /// Every code above, in the order this module declares them.
 pub const ALL: &[Code<'static>] = &[
