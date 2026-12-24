@@ -57,7 +57,9 @@ workflow, so the newest report on `main` is never older than a day.
   runs even when one of them failed. `.github/scripts/compliance-results.sh` turns
   their results into the results file of the suite `gates` in
   `standards.toml`, one case per job: `success` passes the case, `failure`
-  fails it, and `cancelled` or `skipped` leaves it not run. The same file
+  fails it, and `cancelled`, `skipped` or `abandoned` leaves it not run.
+  GitHub documents only the first four results, but it has reported a job
+  that was cancelled while it ran as `abandoned`. The same file
   gives the `lane` job's result to KIT-1, KIT-2, KIT-3, KIT-4, KIT-5,
   KIT-6, KIT-7, KIT-DUR-1, KIT-DUR-2, KIT-PROC-1 and KIT-SKILL-1, because the lane's
   clippy and workspace tests run every check that `crumbkit-standards.toml`

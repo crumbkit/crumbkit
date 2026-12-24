@@ -9,8 +9,10 @@
 # The `lane` job's clippy and tests also check the rules of crumbkit's
 # standard in `lane_rules`, so each takes that job's result and is printed
 # before the cases. The rules in `unmet_rules` follow them and always fail.
-# `success` is `pass`, `failure` is `fail`, and `cancelled` and `skipped`
-# are `not_run` with the code `crumbkit::gates::<result>`.
+# `success` is `pass`, `failure` is `fail`, and `cancelled`, `skipped` and
+# `abandoned` are `not_run` with the code `crumbkit::gates::<result>`.
+# GitHub documents only the first four results, but it has passed
+# `abandoned` for a job that was cancelled while it ran.
 # The script refuses an unknown job, an unknown result, and a job that is
 # missing or given twice: it exits with 2, says why on standard error and
 # prints nothing on standard output. Every string it prints is fixed, so it
@@ -64,8 +66,8 @@ for argument in "$@"; do
     *" $job "*) refuse "the job '$job' is given twice" ;;
   esac
   case "$result" in
-    success | failure | cancelled | skipped) ;;
-    *) refuse "the job '$job' has the result '$result'; a result is success, failure, cancelled or skipped" ;;
+    success | failure | cancelled | skipped | abandoned) ;;
+    *) refuse "the job '$job' has the result '$result'; a result is success, failure, cancelled, skipped or abandoned" ;;
   esac
   given="$given$job "
   results="$results$job=$result "
