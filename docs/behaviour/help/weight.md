@@ -24,10 +24,7 @@ own, so a person sees cargo's progress lines and compiler errors as with any
 cargo subcommand. `weigh` reads the command tree from
 `<binary> commands list --all --json --full`, and a tool without
 `commands list` fails with `crumbkit::tool::no_commands_list`, whose hint
-says how to mount it ([commands list](commands-list.md)). A tool whose
-`commands list` prints a document the reader refuses, such as one page of
-a longer listing, fails with `crumbkit::tool::commands_list_refused`, which
-names the reason. The failures of
+says how to mount it ([commands list](commands-list.md)). The failures of
 building and running the binary have `crumbkit::tool::*` codes, which
 `cargo crumbkit docs` shares ([reference](reference.md)). Each is stopped
 past its limit: a build at 60 minutes or 256 MiB of messages on standard
