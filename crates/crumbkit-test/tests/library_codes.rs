@@ -11,7 +11,10 @@
 //! The checks run a binary, so this test is its own binary: with
 //! `LIBRARY_CODES_TOOL` set, it runs as the tool, and without it, it runs
 //! the checks against itself. The test target has no harness, because the
-//! standard harness reads the tool's words as test filters.
+//! standard harness reads the tool's words as test filters. Its `main`
+//! answers the part of the standard harness's command line that cargo test
+//! and cargo nextest use: `--list` prints each test as `<name>: test`, and
+//! a name, with or without `--exact`, runs only the tests it selects.
 
 use std::any::Any;
 use std::fmt;
@@ -156,6 +159,30 @@ const NOT_FOUND_UNPROVOKED: &[Unprovoked<'_>] =
 /// that the test does not keep. It returns the problem it finds.
 type Test = fn(Examples<'_>, &str) -> Result<(), String>;
 
+/// The tests, by the names that `--list` prints.
+const TESTS: [(&str, Test); 5] = [
+    (
+        "recoveries_run_a_library_call_that_the_tool_renders",
+        recoveries_pass,
+    ),
+    (
+        "recoveries_fail_a_library_call_that_names_a_missing_subcommand",
+        recoveries_fail_on_a_misnamed_call,
+    ),
+    (
+        "twins_refuse_a_library_code_with_the_library_list",
+        twins_pass,
+    ),
+    (
+        "twins_fail_a_library_code_without_the_library_list",
+        twins_fail_without_the_library_list,
+    ),
+    (
+        "recoveries_fail_a_library_start_without_the_library_list",
+        recoveries_fail_without_the_library_list,
+    ),
+];
+
 #[expect(
     clippy::disallowed_methods,
     reason = "this harness owns the variable that makes the binary run as the tool"
@@ -163,40 +190,51 @@ type Test = fn(Examples<'_>, &str) -> Result<(), String>;
 #[expect(
     clippy::expect_used,
     clippy::print_stderr,
+    clippy::print_stdout,
     reason = "this is a test's harness, which stops and prints as the standard harness does"
 )]
 fn main() -> ExitCode {
     if std::env::var_os(AS_TOOL).is_some() {
         return tool();
     }
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    let flag = |name: &str| args.iter().any(|arg| arg == name);
+    if flag("--list") {
+        // The standard harness ignores no test here, so a listing of the
+        // ignored tests is empty.
+        if !flag("--ignored") {
+            for (name, _) in TESTS {
+                println!("{name}: test");
+            }
+        }
+        return ExitCode::SUCCESS;
+    }
+    // Every word that is not a flag is a filter, as in the standard harness.
+    // This harness takes no flag with a value, so no filter is a flag's value.
+    let filters: Vec<&str> = args
+        .iter()
+        .map(String::as_str)
+        .filter(|arg| !arg.starts_with('-'))
+        .collect();
+    let exact = flag("--exact");
+    let selected = |name: &str| {
+        filters.is_empty()
+            || filters.iter().any(|filter| {
+                if exact {
+                    name == *filter
+                } else {
+                    name.contains(filter)
+                }
+            })
+    };
     let binary = std::env::current_exe().expect("the test binary has a path");
     let binary = binary.to_str().expect("the test binary's path is UTF-8");
     let examples = Examples::new(binary, "tests/golden/library_codes").env(&[(AS_TOOL, "1")]);
-    let scratch = format!("{}/library_codes", env!("CARGO_TARGET_TMPDIR"));
-    let tests: [(&str, Test); 5] = [
-        (
-            "the recovery check runs a library call that the tool renders",
-            recoveries_pass,
-        ),
-        (
-            "the recovery check fails a library call that names a missing subcommand",
-            recoveries_fail_on_a_misnamed_call,
-        ),
-        (
-            "the twin check refuses a library code with the library's list",
-            twins_pass,
-        ),
-        (
-            "the twin check fails a library code without the library's list",
-            twins_fail_without_the_library_list,
-        ),
-        (
-            "the recovery check fails a library start without the library's list",
-            recoveries_fail_without_the_library_list,
-        ),
-    ];
     let mut failed = 0;
-    for (name, test) in tests {
+    for (name, test) in TESTS.into_iter().filter(|(name, _)| selected(name)) {
+        // Each test has a scratch directory of its own, because nextest runs
+        // the tests at once in separate processes.
+        let scratch = format!("{}/library_codes/{name}", env!("CARGO_TARGET_TMPDIR"));
         match test(examples, &scratch) {
             Ok(()) => eprintln!("test {name} ... ok"),
             Err(problem) => {

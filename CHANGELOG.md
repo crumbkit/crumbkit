@@ -35,6 +35,9 @@ the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - crumbkit-codes: the `derive` feature adds `#[derive(Failure)]`, which a
   library uses with `#[failure(crate = ::crumbkit_codes)]`. crumbkit
   re-exports every item at its old path, so tools change nothing.
+- crumbkit: `CallError::Unrenderable` names a call that this crumbkit
+  cannot render, because it came from a newer crumbkit-codes. Before, such a
+  call was reported as a missing subcommand.
 
 ## [0.8.1](https://github.com/crumbkit/crumbkit/compare/v0.8.0...v0.8.1) - 2026-12-24
 
