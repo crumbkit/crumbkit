@@ -1,5 +1,5 @@
 use std::process::Stdio;
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 use std::time::{Duration, Instant};
 
 use super::super::{
@@ -37,6 +37,36 @@ fn run_sh(script: &str, settings: &RunOptions) -> ChildFinished {
 fn after(seconds: f64) -> Instant {
     Instant::now() + Duration::from_secs_f64(seconds)
 }
+
+/// Returns `settings` with a cancel that stops the run once the child prints
+/// `ready` on standard output, and the time the cancel came.
+///
+/// A script that traps a signal prints `ready` after its `trap`, so the stop
+/// begins only once the trap is in place. A fixed deadline or delay would
+/// begin it after a set time, which a slow shell start on a loaded machine can
+/// outlast, and the default action of the signal would then end the child.
+/// A cancel and a deadline stop the child with the same escalation. A deadline
+/// 10 s away fails a script that never prints `ready`.
+fn stopped_when_ready(settings: RunOptions) -> (RunOptions, Arc<OnceLock<Instant>>) {
+    let cancel = Cancel::new();
+    let stopping = Arc::new(OnceLock::new());
+    let settings = settings.deadline(after(10.0)).cancel(&cancel).stdout_copy({
+        let (cancel, stopping) = (cancel.clone(), Arc::clone(&stopping));
+        move |chunk: &[u8]| {
+            if chunk.windows(5).any(|word| word == b"ready") {
+                stopping.get_or_init(Instant::now);
+                cancel.cancel();
+            }
+        }
+    });
+    (settings, stopping)
+}
+
+/// A script line that prints `ready` once the shell that runs it is stopped,
+/// to start in the background before the shell stops itself with
+/// `kill -STOP $$`. `ps` shows a stopped process with a `T` in its state.
+const READY_WHEN_STOPPED: &str = "(while :; do case $(ps -o stat= -p $$) in *T*) break;; esac; \
+                                  sleep 0.01; done; echo ready) &";
 
 #[test]
 fn a_child_gives_its_exit_code_and_both_streams_whole() {
@@ -249,29 +279,35 @@ fn a_child_that_ignores_interrupt_and_terminate_is_killed_after_both_graces() {
     let escalation = Escalation::default()
         .step(Signal::Interrupt, grace)
         .step(Signal::Terminate, grace);
-    let started = Instant::now();
+    let (settings, stopping) = stopped_when_ready(kept().escalation(escalation));
 
+    // The shell traps the signals late on purpose: a stop that began before
+    // the trap would end it with SIGINT.
     let finished = run_sh(
-        "trap '' INT TERM; sleep 30",
-        &kept().deadline(after(0.1)).escalation(escalation),
+        "sleep 0.2; trap '' INT TERM; echo ready; sleep 30",
+        &settings,
     );
 
-    assert_eq!(finished.outcome(), Outcome::TimedOut);
-    assert!(started.elapsed() >= grace * 2, "{:?}", started.elapsed());
-    assert!(started.elapsed() < Duration::from_secs(5));
+    let took = stopping.get().unwrap().elapsed();
+    assert_eq!(finished.status(), Some(Status::Signal(9)));
+    assert_eq!(finished.outcome(), Outcome::Stopped(StopReason::Cancelled));
+    assert!(took >= grace * 2, "the stop took {took:?}");
+    assert!(took < Duration::from_secs(5), "the stop took {took:?}");
 }
 
 #[test]
 fn a_child_that_handles_terminate_exits_at_that_step_and_is_not_killed() {
     let escalation = Escalation::default().step(Signal::Terminate, Duration::from_secs(10));
+    let (settings, _) = stopped_when_ready(kept().escalation(escalation));
     let started = Instant::now();
 
     let finished = run_sh(
-        "trap 'sleep 0.3; echo bye >&2; exit 7' TERM; sleep 30 & wait",
-        &kept().deadline(after(0.2)).escalation(escalation),
+        "trap 'sleep 0.3; echo bye >&2; exit 7' TERM; echo ready; sleep 30 & wait",
+        &settings,
     );
 
-    assert_eq!(finished.outcome(), Outcome::TimedOut);
+    assert_eq!(finished.status(), Some(Status::Code(7)));
+    assert_eq!(finished.outcome(), Outcome::Stopped(StopReason::Cancelled));
     assert_eq!(finished.stderr().bytes(), b"bye\n");
     assert!(started.elapsed() < Duration::from_secs(5));
 }
@@ -279,14 +315,16 @@ fn a_child_that_handles_terminate_exits_at_that_step_and_is_not_killed() {
 #[test]
 fn a_child_stopped_by_job_control_still_handles_the_graceful_signal_at_its_step() {
     let escalation = Escalation::default().step(Signal::Terminate, Duration::from_secs(10));
+    let (settings, _) = stopped_when_ready(kept().escalation(escalation));
     let started = Instant::now();
 
     let finished = run_sh(
-        "trap 'echo bye >&2; exit 7' TERM; kill -STOP $$; sleep 30",
-        &kept().deadline(after(0.3)).escalation(escalation),
+        &format!("trap 'echo bye >&2; exit 7' TERM; {READY_WHEN_STOPPED} kill -STOP $$; sleep 30"),
+        &settings,
     );
 
-    assert_eq!(finished.outcome(), Outcome::TimedOut);
+    assert_eq!(finished.status(), Some(Status::Code(7)));
+    assert_eq!(finished.outcome(), Outcome::Stopped(StopReason::Cancelled));
     assert_eq!(finished.stderr().bytes(), b"bye\n");
     assert!(
         started.elapsed() < Duration::from_secs(5),
@@ -298,17 +336,16 @@ fn a_child_stopped_by_job_control_still_handles_the_graceful_signal_at_its_step(
 #[test]
 fn in_the_child_scope_a_child_stopped_by_job_control_still_handles_the_graceful_signal() {
     let escalation = Escalation::default().step(Signal::Terminate, Duration::from_secs(10));
+    let (settings, _) = stopped_when_ready(kept().escalation(escalation).scope(Scope::Child));
     let started = Instant::now();
 
     let finished = run_sh(
-        "trap 'echo bye >&2; exit 7' TERM; kill -STOP $$; sleep 30",
-        &kept()
-            .deadline(after(0.3))
-            .escalation(escalation)
-            .scope(Scope::Child),
+        &format!("trap 'echo bye >&2; exit 7' TERM; {READY_WHEN_STOPPED} kill -STOP $$; sleep 30"),
+        &settings,
     );
 
-    assert_eq!(finished.outcome(), Outcome::TimedOut);
+    assert_eq!(finished.status(), Some(Status::Code(7)));
+    assert_eq!(finished.outcome(), Outcome::Stopped(StopReason::Cancelled));
     assert_eq!(finished.stderr().bytes(), b"bye\n");
     assert!(
         started.elapsed() < Duration::from_secs(5),
@@ -470,15 +507,11 @@ fn a_cancelled_child_that_sigint_ended_gives_that_signal_and_the_shell_code_130(
 
 #[test]
 fn a_cancelled_child_that_handles_sigint_gives_its_own_exit_code() {
-    let (cancel, canceller) = cancel_soon();
     let escalation = Escalation::default().step(Signal::Interrupt, Duration::from_secs(10));
+    let (settings, _) = stopped_when_ready(kept().escalation(escalation));
 
-    let finished = run_sh(
-        "trap 'exit 7' INT; sleep 30 & wait",
-        &kept().cancel(&cancel).escalation(escalation),
-    );
+    let finished = run_sh("trap 'exit 7' INT; echo ready; sleep 30 & wait", &settings);
 
-    canceller.join().unwrap();
     assert_eq!(finished.outcome(), Outcome::Stopped(StopReason::Cancelled));
     assert_eq!(finished.status(), Some(Status::Code(7)));
 }

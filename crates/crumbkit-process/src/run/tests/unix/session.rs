@@ -7,7 +7,7 @@
 use std::process::Command;
 use std::time::{Duration, Instant};
 
-use super::{after, kept};
+use super::{after, kept, stopped_when_ready};
 use crate::testing::{gone, kill, pid_in, sh};
 use crate::{
     Cancel, ChildFinished, Escalation, Outcome, REAP_GRACE, RunOptions, Scope, Signal, Status,
@@ -114,15 +114,15 @@ fn a_signal_sent_before_the_child_calls_setsid_reaches_the_child() {
     // The shell would call setsid only after the wait, which the signal
     // ends first. Its sleep stays in the test's own group, which the run
     // must never signal, so the test stops it.
-    let (cancel, canceller) = cancel_after(Duration::from_millis(500));
     let escalation = Escalation::default().step(Signal::Terminate, Duration::from_secs(10));
+    let (settings, _) = stopped_when_ready(session().escalation(escalation));
 
     let finished = run_with(
-        sh("trap 'exit 7' TERM; sleep 30 & echo $!; wait; exec perl -MPOSIX -e 'POSIX::setsid()'"),
-        &session().cancel(&cancel).escalation(escalation),
+        sh("trap 'exit 7' TERM; sleep 30 & echo $!; echo ready; wait; \
+            exec perl -MPOSIX -e 'POSIX::setsid()'"),
+        &settings,
     );
 
-    canceller.join().unwrap();
     kill(pid_in(finished.stdout().bytes()));
     assert_eq!(finished.outcome(), Outcome::Stopped(StopReason::Cancelled));
     assert_eq!(finished.status(), Some(Status::Code(7)));
