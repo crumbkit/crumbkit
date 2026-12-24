@@ -32,7 +32,8 @@ A file over 400 lines may keep its length or shrink, so a small fix in one
 of the 54 files fails until the pull request removes as many lines as it
 adds. Comments now count, so a documented module reaches the limit sooner;
 the author splits the module and keeps its comments. A rename that git
-does not detect counts as a new file, and a move-only commit lets git
-follow it.
+does not detect counts as a new file. The check compares the whole pull
+request with its merge base, so the author moves the file in a pull
+request of its own and changes it in the next one.
 
 Considered: keeping the count of code lines, and a limit of 600 lines.
