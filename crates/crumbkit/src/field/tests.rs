@@ -5,9 +5,8 @@ use std::fmt;
 
 use serde::Serializer;
 
-use super::{Field, FieldValue};
 use crate::shown::text_cells;
-use crate::{Elapsed, Shown};
+use crate::{Elapsed, Field, FieldValue, Shown};
 
 #[test]
 fn a_field_keeps_its_name_and_value() {

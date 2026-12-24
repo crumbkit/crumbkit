@@ -258,6 +258,7 @@ version = "0.8.1"
 dependencies = [
  "clap",
  "clap_complete",
+ "crumbkit-codes",
  "crumbkit-derive",
  "crumbkit-durable",
  "crumbkit-signal",
@@ -316,6 +317,18 @@ version = "0.8.1"
 dependencies = [
  "crumbkit",
  "crumbkit-process",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "crumbkit-codes"
+version = "0.8.1"
+dependencies = [
+ "crumbkit-derive",
+ "miette",
+ "proptest",
+ "schemars",
  "serde",
  "serde_json",
 ]

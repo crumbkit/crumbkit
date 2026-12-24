@@ -8,7 +8,8 @@ mod tests;
 ///
 /// A failure's field name allows underscores, and a document id's name allows
 /// dashes, so each caller passes the one punctuation byte its segment allows.
-pub(crate) const fn is_segment(text: &str, punctuation: u8) -> bool {
+#[must_use]
+pub const fn is_segment(text: &str, punctuation: u8) -> bool {
     let bytes = text.as_bytes();
     if bytes.is_empty() {
         return false;
@@ -33,7 +34,8 @@ pub(crate) const fn is_segment(text: &str, punctuation: u8) -> bool {
 /// A hyphen lets a code name a plugin or a tool by its own hyphenated name.
 /// It never leads, so a code never reads as a flag on a command line, and it
 /// never trails or doubles, so every hyphen joins two words.
-pub(crate) const fn is_code_segment(text: &str) -> bool {
+#[must_use]
+pub const fn is_code_segment(text: &str) -> bool {
     let bytes = text.as_bytes();
     if bytes.is_empty() {
         return false;
@@ -66,7 +68,8 @@ pub(crate) const fn is_code_segment(text: &str) -> bool {
 /// The dots let a component name its owner as a domain does, and a label
 /// keeps the underscores that failure codes use and the dashes that domains
 /// use.
-pub(crate) const fn is_component(text: &str) -> bool {
+#[must_use]
+pub const fn is_component(text: &str) -> bool {
     let bytes = text.as_bytes();
     if bytes.is_empty() {
         return false;

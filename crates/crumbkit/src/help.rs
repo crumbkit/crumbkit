@@ -16,7 +16,6 @@ mod root_verbs;
 mod runtime;
 pub(crate) mod topic;
 pub(crate) mod view;
-pub(crate) mod words;
 
 use clap::Command;
 
@@ -33,7 +32,7 @@ pub use self::topic::{Step, Topic};
 pub use self::view::ViewFlag;
 
 pub(crate) use self::leaf::Form;
-pub use self::words::quote;
+pub use crumbkit_codes::quote;
 
 pub(crate) use self::group::{apply, apply_root_verbs};
 pub(crate) use self::list::goal_sections;

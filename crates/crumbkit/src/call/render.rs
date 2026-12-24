@@ -5,7 +5,7 @@ use std::fmt::Write as _;
 
 use clap::{Arg, Command};
 
-use crate::help::words::quote;
+use crate::help::quote;
 use crate::{Call, CallArg, CallError, CallTarget};
 
 #[cfg(test)]
@@ -161,6 +161,7 @@ pub(crate) fn render_built(call: &Call, command: &Command) -> Result<String, Cal
             return Ok(text);
         }
         CallTarget::Command { path, args } => (*path, args),
+        _ => return Err(unknown_call(&text)),
     };
     let mut current = command;
     for &name in call.root().iter().chain(path) {
@@ -217,9 +218,21 @@ pub(crate) fn render_built(call: &Call, command: &Command) -> Result<String, Cal
                 text.push(' ');
                 text.push_str(&name);
             }
+            _ => return Err(unknown_call(&text[..command_end])),
         }
     }
     Ok(text)
+}
+
+/// Returns the error for a call target or argument that a newer
+/// crumbkit-codes added and this crumbkit cannot render, so the call prints
+/// as unavailable. crumbkit and crumbkit-codes release at one version, so no
+/// build that `cargo update` makes within one release reaches it (ADR-0284).
+fn unknown_call(command: &str) -> CallError {
+    CallError::MissingCommand {
+        command: command.to_owned(),
+        name: "a kind of call that this crumbkit cannot render".to_owned(),
+    }
 }
 
 /// Returns the word that names `arg` on a command line: `--long`, or `-s`
@@ -240,14 +253,14 @@ fn switch(arg: &Arg) -> Option<String> {
 fn refuse_placeholder_beside_all(args: &[CallArg], text: &str) -> Result<(), CallError> {
     let mut all = args.iter().filter_map(|arg| match arg {
         CallArg::All { id, .. } => Some(*id),
-        CallArg::Placeholder(_) | CallArg::Value { .. } | CallArg::Flag(_) => None,
+        _ => None,
     });
     if all.next().is_none() {
         return Ok(());
     }
     let placeholder = args.iter().find_map(|arg| match arg {
         CallArg::Placeholder(id) => Some(*id),
-        CallArg::All { .. } | CallArg::Value { .. } | CallArg::Flag(_) => None,
+        _ => None,
     });
     match placeholder.or_else(|| all.next()) {
         Some(id) => Err(CallError::PlaceholderBesideAll {
@@ -304,6 +317,7 @@ pub(crate) fn words(call: &Call, command: &Command) -> Option<Vec<String>> {
             return Some(words);
         }
         CallTarget::Command { path, args } => (*path, args),
+        _ => return None,
     };
     let mut current = command;
     for &name in call.root().iter().chain(path) {
@@ -318,7 +332,7 @@ pub(crate) fn words(call: &Call, command: &Command) -> Option<Vec<String>> {
                 words.push(switch(arg)?);
                 continue;
             }
-            CallArg::Placeholder(_) | CallArg::All { .. } => return None,
+            _ => return None,
         };
         let arg = current.get_arguments().find(|arg| arg.get_id() == id)?;
         let hyphen = value.len() > 1 && value.starts_with('-');

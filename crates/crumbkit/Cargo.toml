@@ -12,6 +12,10 @@ categories = ["command-line-interface"]
 include = ["src/**/*.rs", "schemas/*.json", "schemas/full/*.json", "README.md", "LICENSE-APACHE", "LICENSE-MIT"]
 
 [dependencies]
+# The failure model, the codes, the calls and the names that compile without
+# clap live in crumbkit-codes, and crumbkit re-exports each item at its own
+# path (ADR-0284).
+crumbkit-codes = { workspace = true }
 # `ViewFlags` and `Page` derive `clap::Args`. `Page` gives `--limit` a default
 # that it formats at runtime from its const parameter, and clap accepts a
 # default held in an owned `String` only with its `string` feature.
@@ -84,7 +88,7 @@ crumbkit-signal = { workspace = true, optional = true }
 # miette dependency (ADR-0003). It adds `Failure::diagnostic` and the
 # conversion of a `miette::Report`, and unicode-width for the caret
 # underline.
-miette = ["dep:miette", "dep:unicode-width"]
+miette = ["dep:miette", "dep:unicode-width", "crumbkit-codes/miette"]
 # `tracing` is off by default, so the default build has no span code and no
 # tracing dependency (ADR-0003, ADR-0030).
 tracing = ["dep:tracing"]
@@ -102,8 +106,10 @@ interrupt = ["dep:signal-hook", "dep:crumbkit-signal"]
 # build, because clap_derive, which crumbkit always enables, already builds
 # syn (ADR-0003). It re-exports `#[derive(Failure)]` and `#[derive(Row)]`
 # beside the traits of the same names, at `crumbkit::Failure` and
-# `crumbkit::Row`.
-derive = ["dep:crumbkit-derive"]
+# `crumbkit::Row`. `#[derive(Failure)]` comes through crumbkit-codes'
+# `derive` feature, beside the trait that crumbkit re-exports from there
+# (ADR-0284).
+derive = ["dep:crumbkit-derive", "crumbkit-codes/derive"]
 # `color` is off by default, so a binary chooses clap's colour (ADR-0003).
 # It turns on clap's `color` feature, whose `StyledStr::ansi` lets `parse_to`
 # write help with clap's styles to a sink that asks for them (ADR-0102).
@@ -138,6 +144,9 @@ tracing-core = { workspace = true }
 # generate against the `Failure` and `Row` traits. The tests live here, so
 # crumbkit-derive needs no dependency on the crate that re-exports it.
 crumbkit-derive = { workspace = true }
+# `tests/library_failure.rs` derives a library's failure through
+# crumbkit-codes, as a crate without crumbkit does.
+crumbkit-codes = { workspace = true, features = ["derive"] }
 # The completion and files tests install into a temporary home of their
 # own, which tempfile removes when the test ends.
 tempfile = { workspace = true }

@@ -22,7 +22,7 @@ crumbkit is a virtual workspace.
 | Path | Holds |
 | --- | --- |
 | `crates/crumbkit-derive` | The published procedural macro crate of `#[derive(Failure)]`, which crumbkit re-exports behind its `derive` feature. |
-| `crates/crumbkit` | The published runtime crate, which also holds the failure, document, call and row types that need no clap. |
+| `crates/crumbkit` | The published runtime crate, which also holds the document and row types that need no clap. |
 | `crates/crumbkit-test` | The published crate of convention checks. |
 | `crates/cargo-crumbkit` | The published crate of the `cargo crumbkit` subcommand, which measures a tool's help and writes its command reference. |
 | `crates/crumbkit-aliases` | The published crate that expands a person's aliases. |
@@ -32,6 +32,7 @@ crumbkit is a virtual workspace.
 | `crates/crumbkit-skills` | The published crate that installs a tool's agent skill. |
 | `crates/crumbkit-markdown` | The published crate that writes a tool's command reference. |
 | `crates/crumbkit-durable` | The published crate that replaces a file atomically and locks a lock file. |
+| `crates/crumbkit-codes` | The published crate that holds the failure model, the codes and the calls without clap, which crumbkit re-exports. |
 | `crates/crumbkit-signal` | The published crate that tells whether the process ignores a signal, which holds crumbkit's only unsafe code. |
 | `crates/crumbkit-client` | The published crate that reads another crumbkit tool's JSON documents and failure document. |
 | `examples/shelf` | An unpublished example package with a `shelf` binary. |
@@ -46,4 +47,4 @@ crumbkit is a virtual workspace.
 RUST-7, so each file name says which module it holds, and code and tests
 read separately.
 
-Why: ADR-0014, ADR-0097, ADR-0001.
+Why: ADR-0014, ADR-0284, ADR-0001.

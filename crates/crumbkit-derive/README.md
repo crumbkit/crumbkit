@@ -6,7 +6,9 @@ also writes a `CODES` constant that lists the type's codes for the twin and
 recovery checks. It also holds `#[derive(Row)]`, which writes the `Row` impl
 of a struct from `#[row(...)]` attributes on its fields. A tool does not add
 this crate itself. It turns on the `derive` feature of crumbkit, which
-re-exports each derive beside the trait of the same name.
+re-exports each derive beside the trait of the same name. A library that
+depends on crumbkit-codes and not on crumbkit turns on crumbkit-codes'
+`derive` feature and writes `#[failure(crate = ::crumbkit_codes)]`.
 
 ## Adding it
 

@@ -28,7 +28,7 @@ impl<'a> Code<'a> {
     /// gives no next step.
     ///
     /// ```
-    /// use crumbkit::{Code, Spelling};
+    /// use crumbkit_codes::{Code, Spelling};
     ///
     /// const PLUGIN_FAILED: Code<'static> = Code::from_spelling("shelf::plugin::failed");
     ///
@@ -75,7 +75,7 @@ impl<'a> Code<'a> {
     /// [`CodeBuf::as_code`].
     ///
     /// ```
-    /// use crumbkit::{Code, CodeBuf, Spelling};
+    /// use crumbkit_codes::{Code, CodeBuf, Spelling};
     ///
     /// let owned: CodeBuf = {
     ///     let answer = String::from("lending::loans::overdue");
@@ -104,7 +104,7 @@ impl<'a> Code<'a> {
 /// ```
 /// use std::fmt;
 ///
-/// use crumbkit::{Code, CodeBuf, Failure, Recovery};
+/// use crumbkit_codes::{Code, CodeBuf, Failure, Recovery};
 ///
 /// /// A failure with the code that a plugin answered with.
 /// #[derive(Debug)]

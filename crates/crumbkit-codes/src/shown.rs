@@ -16,7 +16,7 @@ mod tests;
 ///
 /// The text form is the `Display`. crumbkit prints it in the cells of a text
 /// table, in `--fields` text, in a stream's text line, in child lines
-/// without [`Children::lines`](crate::Children::lines) and in the message of a
+/// without `crumbkit::Children::lines` and in the message of a
 /// failure whose [`Field::shown`](crate::Field::shown) holds the value. The
 /// JSON form is [`Shown::json`], which `--json` in every view, a stream's
 /// JSON lines, a failure's `fields` and a tool that serializes the value
@@ -34,9 +34,9 @@ mod tests;
 /// ```
 /// use std::fmt;
 ///
-/// use crumbkit::Shown;
-/// use crumbkit::schemars::{JsonSchema, Schema, SchemaGenerator};
-/// use crumbkit::serde::Serializer;
+/// use crumbkit_codes::Shown;
+/// use crumbkit_codes::schemars::{JsonSchema, Schema, SchemaGenerator};
+/// use crumbkit_codes::serde::Serializer;
 ///
 /// /// A number of pages, which reads `432 pages` in text and `432` in JSON.
 /// #[derive(Clone, Copy)]
@@ -58,7 +58,7 @@ mod tests;
 ///     }
 /// }
 ///
-/// crumbkit::shown!(Pages);
+/// crumbkit_codes::shown!(Pages);
 ///
 /// assert_eq!(Pages(432).to_string(), "432 pages");
 /// assert_eq!(serde_json::to_string(&Pages(432)).unwrap(), "432");
@@ -100,17 +100,17 @@ pub trait Shown: fmt::Display {
 ///
 /// crumbkit sets the text mode on the current thread only, for the duration
 /// of the serialization whose value becomes the cells of a text table, of a
-/// stream's text line, of the table that [`Room`](crate::Room) measures, of
-/// the labels of [`pick::from_rows`](crate::pick::from_rows), or of the
+/// stream's text line, of the table that `crumbkit::Room` measures, of
+/// the labels of `crumbkit::pick::from_rows`, or of the
 /// default child lines. A tool that serializes a value itself, with
 /// `serde_json` or another serializer, always gets the JSON form.
 ///
 /// The tool's own code that runs inside such a serialization sees the text
 /// form of every shown value: a `serialize_with` function, a hand-written
-/// `Serialize`, a `Display`, or a [`Problem::by`](crate::Problem::by)
+/// `Serialize`, a `Display`, or a `crumbkit::Problem::by`
 /// function that serializes the row. crumbkit decides
-/// [`Row::PROBLEM`](crate::Row::PROBLEM) before it sets the mode, so
-/// [`Problem::field`](crate::Problem::field) judges the JSON form.
+/// `crumbkit::Row::PROBLEM` before it sets the mode, so
+/// `crumbkit::Problem::field` judges the JSON form.
 ///
 /// # Errors
 ///
@@ -154,7 +154,7 @@ pub fn serialize<T: Shown + ?Sized, S: Serializer>(
 /// A value that a row flattens with `#[serde(flatten)]` must serialize as a
 /// map in both forms, because serde flattens only maps and structs, so its
 /// `Serialize` calls [`Shown::json`](crate::Shown::json) directly, as
-/// [`Bytes`](crate::Bytes) does.
+/// `crumbkit::Bytes` does.
 #[macro_export]
 macro_rules! shown {
     ($type:ty) => {
@@ -219,10 +219,11 @@ thread_local! {
 ///
 /// crumbkit calls it only around the serialization of rows whose value
 /// becomes the cells of a text table, of a stream's text line, of the table
-/// that [`Room`](crate::Room) measures, of the labels of
-/// [`pick::from_rows`](crate::pick::from_rows), or the default child lines
+/// that `crumbkit::Room` measures, of the labels of
+/// `crumbkit::pick::from_rows`, or the default child lines
 /// of a row (ADR-0147).
-pub(crate) fn text_cells<T>(build: impl FnOnce() -> T) -> T {
+#[doc(hidden)]
+pub fn text_cells<T>(build: impl FnOnce() -> T) -> T {
     /// The mode that the thread had before the call, which the drop
     /// restores.
     struct Restore(bool);

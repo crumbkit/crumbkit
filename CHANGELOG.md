@@ -44,6 +44,17 @@ the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   reader refuses fails with the new `crumbkit::tool::commands_list_refused`,
   which names why. Before, it failed with `no_commands_list`, whose hint
   says to add a `commands list` command that the tool already has.
+- crumbkit-codes: a new crate holds `Failure`, `Error`, `Recovery`, `Code`,
+  `Call`, `Field`, `Shown` and `ToolName` without clap, so a library crate
+  returns typed failures without building a command-line parser.
+- crumbkit-codes: the `derive` feature adds `#[derive(Failure)]`, which a
+  library uses with `#[failure(crate = ::crumbkit_codes)]`. crumbkit
+  re-exports every item at its old path, so tools change nothing.
+
+### Changed
+
+- crumbkit: `ToolName::document` is no longer `const`, because it now lives
+  in crumbkit-codes and takes crumbkit's `Document` through a trait.
 
 ## [0.8.0](https://github.com/crumbkit/crumbkit/compare/v0.7.1...v0.8.0) - 2026-12-23
 

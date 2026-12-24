@@ -114,6 +114,7 @@ impl RecoveryStep {
                     Then::Run(call) => Recovery::Run(call),
                     Then::Terminal(call) => Recovery::Terminal(call),
                     Then::Retry => Recovery::Retry,
+                    _ => return Err(Self::None(UNAVAILABLE.to_owned())),
                 };
                 Self::offered(then, command, unrendered).map(|then| Self::After {
                     repair,
@@ -122,6 +123,9 @@ impl RecoveryStep {
             }
             Recovery::Hint(text) => Ok(Self::Hint(text)),
             Recovery::None { reason } => Err(Self::None(reason)),
+            // A recovery that a newer crumbkit-codes added prints as
+            // unavailable (ADR-0284).
+            _ => Err(Self::None(UNAVAILABLE.to_owned())),
         }
     }
 
@@ -213,7 +217,7 @@ fn all_field(call: &crate::Call) -> Option<&'static str> {
     };
     args.iter().find_map(|arg| match arg {
         CallArg::All { field, .. } => Some(*field),
-        CallArg::Placeholder(_) | CallArg::Value { .. } | CallArg::Flag(_) => None,
+        _ => None,
     })
 }
 
@@ -286,7 +290,7 @@ fn item_text(value: &FieldValue<'_>) -> Option<String> {
         FieldValue::Unsigned(number) => Some(number.to_string()),
         FieldValue::Boolean(boolean) => Some(boolean.to_string()),
         FieldValue::Null => Some("null".to_owned()),
-        FieldValue::List(_) | FieldValue::Object(_) => None,
+        _ => None,
     }
 }
 

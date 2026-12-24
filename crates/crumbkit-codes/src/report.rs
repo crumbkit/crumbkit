@@ -3,7 +3,7 @@
 
 use std::fmt;
 
-use crate::codes::REPORT_UNCHECKED;
+use crate::failure::REPORT_UNCHECKED;
 use crate::{Code, Error, Failure, Recovery};
 
 /// Converts a `miette::Report` into an `Error`, so `?` works on a
@@ -28,7 +28,7 @@ use crate::{Code, Error, Failure, Recovery};
 ///
 /// ```
 /// # use std::fmt;
-/// # use crumbkit::{Code, Failure, Recovery};
+/// # use crumbkit_codes::{Code, Failure, Recovery};
 /// # const NOT_FOUND: Code<'static> = Code::from_spelling("shelf::books::not_found");
 /// # #[derive(Debug)]
 /// # struct NoSuchBook(u32);
@@ -43,7 +43,7 @@ use crate::{Code, Error, Failure, Recovery};
 /// #     fn code(&self) -> Code<'_> { NOT_FOUND }
 /// #     fn recovery(&self) -> Recovery { Recovery::Retry }
 /// # }
-/// fn classify(report: miette::Report) -> crumbkit::Error {
+/// fn classify(report: miette::Report) -> crumbkit_codes::Error {
 ///     match report.downcast::<NoSuchBook>() {
 ///         Ok(failure) => failure.into(),
 ///         Err(report) => report.into(),

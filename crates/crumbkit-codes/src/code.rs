@@ -31,7 +31,7 @@ pub use runtime::{CodeBuf, RuntimeCodeError, Segment};
 /// tool's name in place of `crumbkit`.
 ///
 /// ```
-/// use crumbkit::{Code, Spelling};
+/// use crumbkit_codes::{Code, Spelling};
 ///
 /// const NOT_FOUND: Code<'static> = Code::from_spelling("shelf::books::not_found");
 ///
@@ -130,19 +130,19 @@ impl<'a> Code<'a> {
     /// compile, and the message names the broken part:
     ///
     /// ```compile_fail
-    /// const BAD: crumbkit::Code<'static> = crumbkit::Code::from_spelling("shelf::books::-not-found");
+    /// const BAD: crumbkit_codes::Code<'static> = crumbkit_codes::Code::from_spelling("shelf::books::-not-found");
     /// ```
     ///
     /// ```compile_fail
-    /// const BAD: crumbkit::Code<'static> = crumbkit::Code::from_spelling("shelf::not_found");
+    /// const BAD: crumbkit_codes::Code<'static> = crumbkit_codes::Code::from_spelling("shelf::not_found");
     /// ```
     ///
     /// ```compile_fail
-    /// const BAD: crumbkit::Code<'static> = crumbkit::Code::from_spelling("shelf::books::not::found");
+    /// const BAD: crumbkit_codes::Code<'static> = crumbkit_codes::Code::from_spelling("shelf::books::not::found");
     /// ```
     ///
     /// ```compile_fail
-    /// const BAD: crumbkit::Code<'static> = crumbkit::Code::from_spelling("shelf::::not_found");
+    /// const BAD: crumbkit_codes::Code<'static> = crumbkit_codes::Code::from_spelling("shelf::::not_found");
     /// ```
     ///
     /// Declare each code in a `const`, so that a bad spelling stops the
@@ -242,7 +242,7 @@ impl Spelling {
     /// is not `crumbkit` keeps it.
     ///
     /// ```
-    /// use crumbkit::{Code, Spelling, ToolName};
+    /// use crumbkit_codes::{Code, Spelling, ToolName};
     ///
     /// const USAGE: Code<'static> = Code::from_spelling("crumbkit::cli::usage");
     ///
