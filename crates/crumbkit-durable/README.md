@@ -42,14 +42,15 @@ old file's bits, exact only for the writer's one-link file.
 [`write_atomically`] writes the bytes to a new temporary file beside the
 target, syncs that file to disk, renames it over the target, and on Unix
 syncs the target's directory, so the rename survives a power loss. The
-temporary file is `.<name>.<pid>.<n>.tmp`. A name that is already taken,
-such as one that a crash left behind, is skipped and its file left alone,
-so two threads of one process can replace one file at once.
+temporary file is `.<name>.<pid>.<n>.tmp`, and a taken name, such as one
+a crash left, is skipped and left alone.
+[`write_atomically_with`] takes the same steps with a `fill` closure that
+writes the bytes in parts, and returns the closure's own error unchanged.
 
-A symbolic link at the target is replaced by a regular file and never
-followed, and never lends its bits. The function creates no directory.
+A symbolic link at the target is replaced, never followed, and never
+lends its bits. The function creates no directory.
 
-A failure returns a [`WriteError`] whose `step` names the step that failed.
+A failure returns a [`WriteError`] that names the failed step.
 A failure before the directory sync leaves the target unchanged and removes
 the temporary file. A failed directory sync means the target already holds
 the new bytes, and after a power loss it may hold the old ones. A directory
@@ -83,7 +84,7 @@ so the identity check does not run. Other Unix systems build but are
 untested, and network file systems are out of scope.
 
 The [durable files docs] describe the lifecycles of the temporary file and
-the lock, and [ADR-0221], [ADR-0222] and [ADR-0285] record why.
+the lock, and [ADR-0221], [ADR-0222], [ADR-0285] and [ADR-0286] record why.
 
 ## License
 
@@ -91,6 +92,7 @@ Licensed under either of Apache License, Version 2.0 or MIT license at your
 option.
 
 [`write_atomically`]: src/write.rs
+[`write_atomically_with`]: src/write.rs
 [`Mode`]: src/write.rs
 [`WriteError`]: src/write.rs
 [`PathLock::acquire`]: src/lock.rs

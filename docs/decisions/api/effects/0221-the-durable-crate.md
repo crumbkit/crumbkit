@@ -1,7 +1,7 @@
 # ADR-0221. The durable crate
 
 - Date: 2026-11-14
-- Status: amended by ADR-0222 and ADR-0285
+- Status: amended by ADR-0222, ADR-0285 and ADR-0286
 
 ## Context
 

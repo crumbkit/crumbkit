@@ -1,10 +1,14 @@
+use std::convert::Infallible;
 use std::fs;
 use std::io::{self, Write as _};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::thread;
 
-use super::{Mode, WriteStep, directory, replace, write_atomically};
+use super::{
+    Failed, Mode, WriteError, WriteStep, directory, replace, write_atomically,
+    write_atomically_with,
+};
 use crate::platform::Caller;
 
 /// Returns the names in `directory`, sorted.
@@ -262,17 +266,15 @@ fn assert_populate_failure_leaves_no_trace(step: WriteStep, written: usize) {
     let bytes = b"new bytes";
 
     for target in [&old, &absent] {
-        let error = replace(
-            target,
-            bytes,
-            Mode::Umask,
-            Caller::current(),
-            |file, bytes| {
-                file.write_all(&bytes[..written]).unwrap();
-                Err((step, io::Error::other("injected")))
-            },
-        )
+        let failed = replace(target, Mode::Umask, Caller::current(), |file| {
+            file.write_all(&bytes[..written]).unwrap();
+            Err::<(), _>(Failed::<Infallible>::Step(
+                step,
+                io::Error::other("injected"),
+            ))
+        })
         .unwrap_err();
+        let Err(error) = failed.at(target);
 
         assert_eq!(error.step, step);
         assert_eq!(error.path, *target);
@@ -462,12 +464,169 @@ fn keep_gives_a_file_that_another_user_owns_its_bits_less_the_umask() {
         put(&target, "planted");
         chmod(&target, bits);
 
-        replace(&target, b"new", Mode::Keep, other, |file, bytes| {
-            file.write_all(bytes).map_err(|e| (WriteStep::Write, e))
+        replace(&target, Mode::Keep, other, |file| {
+            file.write_all(b"new")
+                .map_err(|e| Failed::<Infallible>::Step(WriteStep::Write, e))
         })
         .unwrap();
 
         assert_eq!(fs::read(&target).unwrap(), b"new");
         assert_eq!(mode_bits(&target), expected, "planted {bits:o}");
     }
+}
+
+/// A caller's own error, as a tool that streams into the temporary file
+/// defines one: its reader's failure, or a step of the write.
+#[derive(Debug)]
+enum CallerError {
+    Read(io::Error),
+    Write(WriteError),
+}
+
+impl From<WriteError> for CallerError {
+    fn from(error: WriteError) -> Self {
+        Self::Write(error)
+    }
+}
+
+#[test]
+fn write_atomically_with_streams_the_bytes_that_fill_writes_and_returns_its_value() {
+    let dir = tempfile::tempdir().unwrap();
+    let target = dir.path().join("archive");
+    put(&target, "old");
+    let chunks: Vec<Vec<u8>> = (0..64_u8).map(|n| vec![n; 4096]).collect();
+
+    let written = write_atomically_with(&target, Mode::Umask, |file| {
+        let mut count = 0;
+        for chunk in &chunks {
+            file.write_all(chunk)?;
+            count += chunk.len();
+        }
+        Ok::<_, io::Error>(count)
+    })
+    .unwrap();
+
+    assert_eq!(written, 64 * 4096);
+    assert_eq!(fs::read(&target).unwrap(), chunks.concat());
+    assert_eq!(names(dir.path()), ["archive"]);
+}
+
+#[test]
+fn a_fill_that_fails_returns_its_own_error_and_leaves_the_target_unchanged_and_no_temporary_file() {
+    let dir = tempfile::tempdir().unwrap();
+    let old = dir.path().join("old");
+    let absent = dir.path().join("absent");
+    put(&old, "kept");
+
+    for target in [&old, &absent] {
+        let error = write_atomically_with(target, Mode::Umask, |file| {
+            file.write_all(b"part of the new")
+                .map_err(CallerError::Read)?;
+            Err::<(), _>(CallerError::Read(io::Error::other("the source failed")))
+        })
+        .unwrap_err();
+
+        let CallerError::Read(source) = error else {
+            panic!("expected the fill's own error, got {error:?}");
+        };
+        assert_eq!(source.to_string(), "the source failed");
+    }
+    assert_eq!(fs::read(&old).unwrap(), b"kept");
+    assert_eq!(names(dir.path()), ["old"]);
+}
+
+#[test]
+fn an_io_error_from_fill_comes_back_as_it_was_and_not_as_a_write_error() {
+    let dir = tempfile::tempdir().unwrap();
+    let target = dir.path().join("notes.txt");
+
+    let error = write_atomically_with(&target, Mode::Umask, |_file| {
+        Err::<(), _>(io::Error::new(io::ErrorKind::BrokenPipe, "the pipe closed"))
+    })
+    .unwrap_err();
+
+    assert_eq!(error.kind(), io::ErrorKind::BrokenPipe);
+    assert!(
+        error
+            .get_ref()
+            .unwrap()
+            .downcast_ref::<WriteError>()
+            .is_none()
+    );
+    assert_eq!(names(dir.path()), Vec::<String>::new());
+}
+
+#[test]
+fn a_step_that_fails_after_fill_reaches_the_caller_as_a_write_error_through_from() {
+    let dir = tempfile::tempdir().unwrap();
+    let target = dir.path().join("notes");
+    fs::create_dir(&target).unwrap();
+    put(&target.join("inside"), "kept");
+
+    let error = write_atomically_with(&target, Mode::Umask, |file| {
+        file.write_all(b"new").map_err(CallerError::Read)
+    })
+    .unwrap_err();
+
+    let CallerError::Write(error) = error else {
+        panic!("expected a write error, got {error:?}");
+    };
+    assert_eq!(error.step, WriteStep::Rename);
+    assert_eq!(error.path, target);
+    assert_eq!(fs::read(target.join("inside")).unwrap(), b"kept");
+    assert_eq!(names(dir.path()), ["notes"]);
+}
+
+#[test]
+fn a_write_that_cannot_create_its_temporary_file_never_calls_fill() {
+    let dir = tempfile::tempdir().unwrap();
+    let target = dir.path().join("missing").join("notes.txt");
+    let mut called = false;
+
+    let error = write_atomically_with(&target, Mode::Umask, |_file| {
+        called = true;
+        Ok::<_, CallerError>(())
+    })
+    .unwrap_err();
+
+    let CallerError::Write(error) = error else {
+        panic!("expected a write error, got {error:?}");
+    };
+    assert_eq!(error.step, WriteStep::Create);
+    assert_eq!(error.source.kind(), io::ErrorKind::NotFound);
+    assert!(!called);
+}
+
+#[cfg(unix)]
+#[test]
+fn write_atomically_with_gives_the_file_the_bits_of_its_mode() {
+    let dir = tempfile::tempdir().unwrap();
+    let kept = dir.path().join("kept");
+    put(&kept, "old");
+    chmod(&kept, 0o640);
+    let private = dir.path().join("private");
+    let fill = |file: &mut fs::File| file.write_all(b"new");
+
+    write_atomically_with(&kept, Mode::Keep, fill).unwrap();
+    write_atomically_with(&private, Mode::Private, fill).unwrap();
+
+    assert_eq!(mode_bits(&kept), 0o640);
+    assert_eq!(mode_bits(&private), 0o600);
+    assert_eq!(fs::read(&kept).unwrap(), b"new");
+}
+
+#[cfg(unix)]
+#[test]
+fn write_atomically_with_replaces_a_symbolic_link_at_the_target_and_never_follows_it() {
+    let dir = tempfile::tempdir().unwrap();
+    let victim = dir.path().join("victim");
+    put(&victim, "victim");
+    let target = dir.path().join("notes.txt");
+    std::os::unix::fs::symlink(&victim, &target).unwrap();
+
+    write_atomically_with(&target, Mode::Umask, |file| file.write_all(b"new")).unwrap();
+
+    assert!(fs::symlink_metadata(&target).unwrap().file_type().is_file());
+    assert_eq!(fs::read(&target).unwrap(), b"new");
+    assert_eq!(fs::read(&victim).unwrap(), b"victim");
 }
