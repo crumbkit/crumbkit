@@ -45,8 +45,8 @@ leads to is left unchanged. On Unix the new file gets the bits of `mode`:
 `Mode::Private` is `0600`, `Mode::Umask` `0666` less the umask, and
 `Mode::Executable` `0777` less the umask. `Mode::Keep` sets the bits of the
 regular file that `lstat` finds, less set-user-ID, set-group-ID and
-sticky, exactly when the process's user owns it and less the umask when
-another user does, or else `0666` less the umask. The function
+sticky, exactly when the process's user owns it with one link,
+otherwise less the umask, and `0666` less the umask with none. The function
 creates no directory.
 
 Why: ADR-0221, ADR-0285.

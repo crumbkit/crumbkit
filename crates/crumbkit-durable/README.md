@@ -35,7 +35,7 @@ std::fs::remove_dir_all(&dir).unwrap();
 
 On Unix, `Mode::Private` gives the file `0600`, `Mode::Umask` `0666` less
 the umask, `Mode::Executable` `0777` less the umask, and `Mode::Keep` the
-old regular file's bits without its special bits.
+old file's bits, exact only for the writer's one-link file.
 
 ## What it promises
 

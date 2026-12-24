@@ -25,15 +25,21 @@ pub enum Mode {
     /// `0666` less the process's umask, as a file that `File::create` makes.
     Umask,
     /// The permission bits of the regular file at the path when the write
-    /// begins, set exactly, whatever the umask, so a file that an editor or
-    /// a person made `0640` or `0755` stays so. A file that another user
-    /// owns, such as one planted in a shared folder, gives its bits less
-    /// the umask, so it never widens what the writer's umask allows. The
-    /// set-user-ID, set-group-ID and sticky bits are dropped, and the new
-    /// file is owned by the writing process's user, as any new file is. When nothing is at
-    /// the path, or a symbolic link or anything else that is not a regular
-    /// file is there, the new file gets `0666` less the umask, as with
-    /// [`Mode::Umask`], and a link's target never lends its bits.
+    /// begins, without the set-user-ID, set-group-ID and sticky bits.
+    ///
+    /// The bits are set exactly, whatever the umask, only when one `lstat`
+    /// of the path reports the process's effective user as the owner and a
+    /// link count of 1, so a file that an editor or a person made `0640` or
+    /// `0755` stays so. Otherwise the new file gets the old bits less the
+    /// umask: for a file that another user owns, and for a file with more
+    /// than one link. The cost of the rule is that the writer's own file
+    /// with a second hard link also loses any bit the umask removes.
+    ///
+    /// The new file is owned by the writing process's user, as any new
+    /// file is. When nothing is at the path, or a symbolic link or anything
+    /// else that is not a regular file is there, the new file gets `0666`
+    /// less the umask, as with [`Mode::Umask`], and a link's target never
+    /// lends its bits.
     Keep,
     /// `0777` less the process's umask, as a linker gives a program it
     /// builds, for a script or a program that a tool installs. The old

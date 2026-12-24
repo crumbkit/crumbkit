@@ -23,13 +23,14 @@ const UMASK_FILE: Bits = Bits::Masked(0o666);
 
 /// Returns the bits that the file replacing `target` gets under `mode`.
 ///
-/// For [`Mode::Keep`] it reads `target` with `lstat`, which never follows
-/// a symbolic link, and takes the permission bits of a regular file without
-/// its set-user-ID, set-group-ID and sticky bits: exactly when `caller`
-/// owns the file, and less the umask when another user does, so a file
-/// that another user plants never widens the new file past the umask.
-/// Nothing at `target`, or anything there that is not a regular file,
-/// gives the umask's bits.
+/// For [`Mode::Keep`] it reads `target` with one `lstat`, which never
+/// follows a symbolic link, and takes the permission bits of a regular file
+/// without its set-user-ID, set-group-ID and sticky bits. The bits are
+/// exact when that `lstat` reports `caller` as the owner and a link count
+/// of 1, and less the umask otherwise. The owner, the link count and the
+/// bits come from the same `lstat`, so they describe one file. Nothing at
+/// `target`, or anything there that is not a regular file, gives the
+/// umask's bits.
 ///
 /// # Errors
 ///
@@ -42,7 +43,7 @@ pub(crate) fn bits(target: &Path, mode: Mode, caller: Caller) -> io::Result<Bits
         Mode::Keep => match fs::symlink_metadata(target) {
             Ok(metadata) if metadata.file_type().is_file() => {
                 let kept = metadata.mode() & 0o777;
-                if metadata.uid() == caller.0 {
+                if metadata.uid() == caller.0 && metadata.nlink() == 1 {
                     Bits::Exact(kept)
                 } else {
                     Bits::Masked(kept)

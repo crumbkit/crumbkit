@@ -15,7 +15,7 @@ the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - crumbkit-durable: `Mode::Keep` keeps the old regular file's permission
   bits without its special bits, exactly when the process's user owns it
-  and less the umask otherwise. With no regular file there, it gives
+  and it has one link, otherwise less the umask. With no regular file there, it gives
   `0666` less the umask.
 - crumbkit-durable: `Mode::Executable` gives the new file `0777` less the
   umask.
