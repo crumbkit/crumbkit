@@ -35,20 +35,21 @@ Why: ADR-0221, ADR-0222.
    directory.
 
 The open in step 1 uses `create_new`, which never follows a symbolic link
-and never opens a file that already exists. A name that is taken, such as
-one that a crash left behind or one that another thread of the process is
-writing, is skipped, and the file there is never opened, truncated or
-removed. When all 16 names are taken, the write fails at the create step
-with `AlreadyExists` and writes nothing. The 16 names count the temporary
-files that one process can hold for one target at once.
+and never opens an existing file. A taken name, such as one that
+a crash left behind or that another thread is writing, is skipped, and its
+file is never opened or removed. 16 taken names fail at the create step
+with `AlreadyExists`.
 
 A symbolic link at `path` is replaced by a regular file, and the file it
-leads to is left unchanged. The new file gets the permission bits of
-`mode`: `Mode::Private` is `0600`, for a file such as a key, and
-`Mode::Umask` is `0666` less the process's umask. It never keeps the old
-file's bits. The function creates no directory.
+leads to is left unchanged. On Unix the new file gets the bits of `mode`:
+`Mode::Private` is `0600`, `Mode::Umask` `0666` less the umask, and
+`Mode::Executable` `0777` less the umask. `Mode::Keep` sets the bits of the
+regular file that `lstat` finds, less set-user-ID, set-group-ID and
+sticky, exactly when the process's user owns it with one link,
+otherwise less the umask, and `0666` less the umask with none. The function
+creates no directory.
 
-Why: ADR-0221.
+Why: ADR-0221, ADR-0285.
 
 ## Failures
 
@@ -58,16 +59,15 @@ target, and converting it to an `io::Error` keeps the error's kind.
 
 | Step | What fails | State left |
 | --- | --- | --- |
-| `Create` | the path has no file name (`InvalidInput`), the directory is missing or read-only, the file name is longer than about 236 bytes, so the temporary name, up to 19 bytes longer, passes a 255-byte name limit (`ENAMETOOLONG`), or 16 names are taken (`AlreadyExists`) | nothing written |
+| `Create` | the path has no file name (`InvalidInput`), the directory is missing or read-only, the file name is longer than about 236 bytes, so the temporary name passes a 255-byte name limit (`ENAMETOOLONG`), 16 names are taken (`AlreadyExists`), or `Mode::Keep` cannot read or set the bits | nothing written, temporary file removed |
 | `Write` | no space, an I/O error | target unchanged, temporary file removed |
 | `Sync` | the file system cannot flush the file | target unchanged, temporary file removed |
 | `Rename` | the target is a directory, the rename crosses devices, or Windows refuses to share the target | target unchanged, temporary file removed |
 | `SyncDirectory` | the directory cannot be opened or synced | target holds the new bytes; after a power loss it may hold the old bytes, never part of either |
 
-A directory sync that fails with `EINVAL` or `ENOTSUP` counts as done, as
-SQLite counts it, because some file systems, such as SMB and some FUSE
-mounts, cannot sync a directory. `ENOSYS` counts as done too, because std
-gives it the kind of `EOPNOTSUPP`, `Unsupported`.
+A directory sync that fails with `EINVAL`, `ENOTSUP` or `ENOSYS` counts as
+done, as SQLite counts the first two, because some SMB and FUSE mounts
+cannot sync a directory.
 
 Why: ADR-0221.
 
@@ -76,6 +76,7 @@ Why: ADR-0221.
 | Transition | Step | A crash here leaves | Recovery |
 | --- | --- | --- | --- |
 | absent to created | `open` with `O_CREAT \| O_EXCL` | an empty temporary file, target unchanged | the next write skips the taken name |
+| created to kept bits (`Mode::Keep`) | `fchmod` | an empty temporary file | as above |
 | created to written | `write_all` | a partial temporary file, target unchanged | as above |
 | written to synced | `sync_all` | a full temporary file, target unchanged | as above |
 | synced to renamed, when it becomes the target | `rename` | the target with the new bytes; after a power loss before the directory sync, the old or the new bytes | none needed |

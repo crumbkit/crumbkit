@@ -8,20 +8,46 @@ use std::path::Path;
 
 use crate::Mode;
 
+/// The permission bits that a temporary file gets, which Windows does not
+/// use.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct Bits;
+
+/// Returns [`Bits`], whatever `mode` is.
+//
+// RUST-10: every `Mode` is ignored, including `Mode::Keep` and
+// `Mode::Executable`, for the reason `open_new` gives.
+#[expect(
+    clippy::unnecessary_wraps,
+    reason = "the Unix form of this function returns the lstat's error"
+)]
+pub(crate) fn bits(_target: &Path, _mode: Mode, _caller: Caller) -> io::Result<Bits> {
+    Ok(Bits)
+}
+
 /// Creates the new file `path` for writing, and fails with
 /// `AlreadyExists` when anything, including a symbolic link, is at `path`.
 //
-// RUST-10: `mode` is ignored, and the file inherits the access list of its
-// directory, so a `Mode::Private` file is as readable as its directory's
-// other files. A private file on Windows needs an explicit access list,
-// which std cannot set; a crate such as `windows-acl` would replace this
-// open once a caller needs one.
-pub(crate) fn open_new(path: &Path, _mode: Mode) -> io::Result<File> {
+// RUST-10: the bits are ignored, and the file inherits the access list of
+// its directory, so a `Mode::Private` file is as readable as its
+// directory's other files. A private file on Windows needs an explicit
+// access list, which std cannot set; a crate such as `windows-acl` would
+// replace this open once a caller needs one.
+pub(crate) fn open_new(path: &Path, _bits: Bits) -> io::Result<File> {
     #[expect(
         clippy::disallowed_methods,
         reason = "crumbkit-durable owns the creation of its temporary file"
     )]
     OpenOptions::new().write(true).create_new(true).open(path)
+}
+
+/// Does nothing and returns `Ok`, because the file has no bits to set.
+#[expect(
+    clippy::unnecessary_wraps,
+    reason = "the Unix form of this function returns the fchmod's error"
+)]
+pub(crate) fn set_bits(_file: &File, _bits: Bits) -> io::Result<()> {
+    Ok(())
 }
 
 /// Does nothing and returns `Ok`.

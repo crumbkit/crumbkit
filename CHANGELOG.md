@@ -6,6 +6,20 @@ the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Breaking
+
+- crumbkit-durable: `Mode` is `#[non_exhaustive]`, so a `match` on it needs
+  a wildcard arm.
+
+### Added
+
+- crumbkit-durable: `Mode::Keep` keeps the old regular file's permission
+  bits without its special bits, exactly when the process's user owns it
+  and it has one link, otherwise less the umask. With no regular file there, it gives
+  `0666` less the umask.
+- crumbkit-durable: `Mode::Executable` gives the new file `0777` less the
+  umask.
+
 ## [0.8.1](https://github.com/crumbkit/crumbkit/compare/v0.8.0...v0.8.1) - 2026-12-24
 
 ### Added

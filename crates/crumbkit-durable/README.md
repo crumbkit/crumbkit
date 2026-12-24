@@ -33,8 +33,9 @@ assert_eq!(std::fs::read(&config).unwrap(), b"theme = \"dark\"\n");
 std::fs::remove_dir_all(&dir).unwrap();
 ```
 
-`Mode::Private` gives the file `0600` on Unix, and `Mode::Umask` gives it `0666` less the process's umask, as
-`File::create` does.
+On Unix, `Mode::Private` gives the file `0600`, `Mode::Umask` `0666` less
+the umask, `Mode::Executable` `0777` less the umask, and `Mode::Keep` the
+old file's bits, exact only for the writer's one-link file.
 
 ## What it promises
 
@@ -46,8 +47,7 @@ such as one that a crash left behind, is skipped and its file left alone,
 so two threads of one process can replace one file at once.
 
 A symbolic link at the target is replaced by a regular file and never
-followed. The new file gets the permission bits of its `Mode`, never the
-old file's. The function creates no directory.
+followed, and never lends its bits. The function creates no directory.
 
 A failure returns a [`WriteError`] whose `step` names the step that failed.
 A failure before the directory sync leaves the target unchanged and removes
@@ -83,7 +83,7 @@ so the identity check does not run. Other Unix systems build but are
 untested, and network file systems are out of scope.
 
 The [durable files docs] describe the lifecycles of the temporary file and
-the lock, and [ADR-0221] and [ADR-0222] record why.
+the lock, and [ADR-0221], [ADR-0222] and [ADR-0285] record why.
 
 ## License
 

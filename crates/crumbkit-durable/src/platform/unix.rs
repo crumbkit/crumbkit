@@ -1,24 +1,74 @@
-//! Creating a file with a mode, syncing a directory, and opening and
+//! Choosing a file's permission bits, creating a file with them, syncing a directory, and opening and
 //! identifying a lock file, on Unix.
 
 use std::fs::{self, File, Metadata, OpenOptions};
 use std::io;
-use std::os::unix::fs::{MetadataExt as _, OpenOptionsExt as _};
+use std::os::unix::fs::{MetadataExt as _, OpenOptionsExt as _, PermissionsExt as _};
 use std::path::Path;
 
 use crate::Mode;
 
-/// Creates the new file `path` for writing with the permission bits of
-/// `mode`, and fails with `AlreadyExists` when anything, including a
-/// symbolic link, is at `path`.
+/// The permission bits that a temporary file gets.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Bits {
+    /// These bits less the process's umask, as the open applies it.
+    Masked(u32),
+    /// These bits exactly, which [`set_bits`] sets after the open.
+    Exact(u32),
+}
+
+/// The bits that a file created with `0666` gets under the umask, as
+/// `File::create` makes it.
+const UMASK_FILE: Bits = Bits::Masked(0o666);
+
+/// Returns the bits that the file replacing `target` gets under `mode`.
+///
+/// For [`Mode::Keep`] it reads `target` with one `lstat`, which never
+/// follows a symbolic link, and takes the permission bits of a regular file
+/// without its set-user-ID, set-group-ID and sticky bits. The bits are
+/// exact when that `lstat` reports `caller` as the owner and a link count
+/// of 1, and less the umask otherwise. The owner, the link count and the
+/// bits come from the same `lstat`, so they describe one file. Nothing at
+/// `target`, or anything there that is not a regular file, gives the
+/// umask's bits.
+///
+/// # Errors
+///
+/// Returns the error of an `lstat` that fails other than with `NotFound`.
+pub(crate) fn bits(target: &Path, mode: Mode, caller: Caller) -> io::Result<Bits> {
+    Ok(match mode {
+        Mode::Private => Bits::Masked(0o600),
+        Mode::Umask => UMASK_FILE,
+        Mode::Executable => Bits::Masked(0o777),
+        Mode::Keep => match fs::symlink_metadata(target) {
+            Ok(metadata) if metadata.file_type().is_file() => {
+                let kept = metadata.mode() & 0o777;
+                if metadata.uid() == caller.0 && metadata.nlink() == 1 {
+                    Bits::Exact(kept)
+                } else {
+                    Bits::Masked(kept)
+                }
+            }
+            Ok(_) => UMASK_FILE,
+            Err(error) if error.kind() == io::ErrorKind::NotFound => UMASK_FILE,
+            Err(error) => return Err(error),
+        },
+    })
+}
+
+/// Creates the new file `path` for writing with `bits`, and fails with
+/// `AlreadyExists` when anything, including a symbolic link, is at `path`.
+/// A file that takes [`Bits::Exact`] is created with those bits' owner
+/// read and write bits alone, so it never holds wider bits than
+/// [`set_bits`] then sets.
 ///
 /// `create_new` is `O_CREAT | O_EXCL`, which never follows a symbolic link,
 /// so the open needs no `O_NOFOLLOW`. std opens with `O_CLOEXEC` and retries
 /// on `EINTR`.
-pub(crate) fn open_new(path: &Path, mode: Mode) -> io::Result<File> {
-    let bits = match mode {
-        Mode::Private => 0o600,
-        Mode::Umask => 0o666,
+pub(crate) fn open_new(path: &Path, bits: Bits) -> io::Result<File> {
+    let open_bits = match bits {
+        Bits::Masked(bits) => bits,
+        Bits::Exact(bits) => bits & 0o600,
     };
     #[expect(
         clippy::disallowed_methods,
@@ -27,8 +77,18 @@ pub(crate) fn open_new(path: &Path, mode: Mode) -> io::Result<File> {
     OpenOptions::new()
         .write(true)
         .create_new(true)
-        .mode(bits)
+        .mode(open_bits)
         .open(path)
+}
+
+/// Sets the bits of the open temporary `file` with `fchmod` when they are
+/// [`Bits::Exact`], which the umask does not reduce, and does nothing for
+/// [`Bits::Masked`], which the open already gave it.
+pub(crate) fn set_bits(file: &File, bits: Bits) -> io::Result<()> {
+    match bits {
+        Bits::Masked(_) => Ok(()),
+        Bits::Exact(bits) => file.set_permissions(fs::Permissions::from_mode(bits)),
+    }
 }
 
 /// Syncs the entries of `directory`, so a rename in it survives a power
@@ -62,7 +122,8 @@ pub(crate) fn open_lock(path: &Path) -> io::Result<File> {
         .open(path)
 }
 
-/// The user a lock file's owner is compared with.
+/// The user that a lock file's owner, and the owner of a file that
+/// `Mode::Keep` replaces, is compared with.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct Caller(u32);
 
