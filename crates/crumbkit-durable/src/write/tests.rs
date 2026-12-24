@@ -284,3 +284,160 @@ fn a_failed_write_leaves_the_target_unchanged_and_removes_the_temporary_file() {
 fn a_failed_sync_leaves_the_target_unchanged_and_removes_the_temporary_file() {
     assert_populate_failure_leaves_no_trace(WriteStep::Sync, b"new bytes".len());
 }
+
+/// Returns the permission bits of the file at `path`, with the set-user-id,
+/// set-group-id and sticky bits, read without following a link.
+#[cfg(unix)]
+fn mode_bits(path: &Path) -> u32 {
+    use std::os::unix::fs::PermissionsExt as _;
+
+    fs::symlink_metadata(path).unwrap().permissions().mode() & 0o7777
+}
+
+/// Sets the permission bits of the file at `path` to `bits` exactly.
+#[cfg(unix)]
+fn chmod(path: &Path, bits: u32) {
+    use std::os::unix::fs::PermissionsExt as _;
+
+    fs::set_permissions(path, fs::Permissions::from_mode(bits)).unwrap();
+}
+
+/// Returns the bits that a file created with `bits` gets under the
+/// process's umask, by creating one, because only a call that also changes
+/// the umask can read it.
+#[cfg(unix)]
+fn under_umask(dir: &Path, bits: u32) -> u32 {
+    use std::os::unix::fs::OpenOptionsExt as _;
+
+    let reference = dir.join(format!("reference-{bits:o}"));
+    #[expect(
+        clippy::disallowed_methods,
+        reason = "the tests create a file to learn what the umask leaves"
+    )]
+    fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .mode(bits)
+        .open(&reference)
+        .unwrap();
+    let found = mode_bits(&reference);
+    #[expect(
+        clippy::disallowed_methods,
+        reason = "the tests remove the file they created to learn the umask"
+    )]
+    fs::remove_file(&reference).unwrap();
+    found
+}
+
+#[cfg(unix)]
+#[test]
+fn keep_gives_the_new_file_the_old_files_permission_bits_whatever_the_umask() {
+    let dir = tempfile::tempdir().unwrap();
+    let target = dir.path().join("notes.txt");
+    for bits in [0o600, 0o640, 0o662, 0o700, 0o755, 0o777, 0o400] {
+        put(&target, "old");
+        chmod(&target, bits);
+
+        write_atomically(&target, b"new", Mode::Keep).unwrap();
+
+        assert_eq!(fs::read(&target).unwrap(), b"new");
+        assert_eq!(mode_bits(&target), bits, "kept {bits:o}");
+        chmod(&target, 0o600);
+    }
+    assert_eq!(names(dir.path()), ["notes.txt"]);
+}
+
+#[cfg(unix)]
+#[test]
+fn keep_drops_the_set_user_id_and_sticky_bits_of_the_old_file() {
+    let dir = tempfile::tempdir().unwrap();
+    let target = dir.path().join("tool");
+    for bits in [0o4755, 0o1755] {
+        put(&target, "old");
+        chmod(&target, bits);
+        assert_eq!(mode_bits(&target), bits, "the old file holds {bits:o}");
+
+        write_atomically(&target, b"new", Mode::Keep).unwrap();
+
+        assert_eq!(mode_bits(&target), 0o755, "kept {bits:o} as 755");
+    }
+}
+
+#[cfg(unix)]
+#[test]
+fn keep_gives_a_new_file_the_mode_the_umask_allows() {
+    let dir = tempfile::tempdir().unwrap();
+    let expected = under_umask(dir.path(), 0o666);
+    let target = dir.path().join("notes.txt");
+
+    write_atomically(&target, b"new", Mode::Keep).unwrap();
+
+    assert_eq!(mode_bits(&target), expected);
+}
+
+#[cfg(unix)]
+#[test]
+fn keep_gives_the_file_that_replaces_a_symbolic_link_the_mode_the_umask_allows_and_leaves_the_linked_file_alone()
+ {
+    let dir = tempfile::tempdir().unwrap();
+    let expected = under_umask(dir.path(), 0o666);
+    // A bit pattern no umask leaves of 0666, so the test fails if the link's
+    // file lends its bits.
+    let linked_bits = 0o701;
+    let victim = dir.path().join("victim");
+    put(&victim, "victim");
+    chmod(&victim, linked_bits);
+    let target = dir.path().join("notes.txt");
+    std::os::unix::fs::symlink(&victim, &target).unwrap();
+
+    write_atomically(&target, b"new", Mode::Keep).unwrap();
+
+    assert!(fs::symlink_metadata(&target).unwrap().file_type().is_file());
+    assert_eq!(mode_bits(&target), expected);
+    assert_eq!(fs::read(&victim).unwrap(), b"victim");
+    assert_eq!(mode_bits(&victim), linked_bits);
+}
+
+#[cfg(unix)]
+#[test]
+fn executable_gives_the_file_0777_less_the_umask_and_never_the_old_files_bits() {
+    let dir = tempfile::tempdir().unwrap();
+    let expected = under_umask(dir.path(), 0o777);
+    let absent = dir.path().join("new-tool");
+    let old = dir.path().join("old-tool");
+    put(&old, "old");
+    chmod(&old, 0o600);
+
+    write_atomically(&absent, b"#!/bin/sh\n", Mode::Executable).unwrap();
+    write_atomically(&old, b"#!/bin/sh\n", Mode::Executable).unwrap();
+
+    assert_eq!(mode_bits(&absent), expected);
+    assert_eq!(mode_bits(&old), expected);
+    assert_eq!(fs::read(&old).unwrap(), b"#!/bin/sh\n");
+}
+
+#[test]
+fn keep_and_executable_replace_the_file_and_leave_no_temporary_file() {
+    let dir = tempfile::tempdir().unwrap();
+    let target = dir.path().join("notes.txt");
+    put(&target, "old");
+
+    write_atomically(&target, b"kept", Mode::Keep).unwrap();
+    assert_eq!(fs::read(&target).unwrap(), b"kept");
+    write_atomically(&target, b"run", Mode::Executable).unwrap();
+
+    assert_eq!(fs::read(&target).unwrap(), b"run");
+    assert_eq!(names(dir.path()), ["notes.txt"]);
+}
+
+#[test]
+fn keep_in_a_missing_directory_fails_at_create_and_writes_nothing() {
+    let dir = tempfile::tempdir().unwrap();
+    let target = dir.path().join("missing").join("notes.txt");
+
+    let error = write_atomically(&target, b"new", Mode::Keep).unwrap_err();
+
+    assert_eq!(error.step, WriteStep::Create);
+    assert_eq!(error.source.kind(), io::ErrorKind::NotFound);
+    assert_eq!(names(dir.path()), Vec::<String>::new());
+}

@@ -13,6 +13,10 @@ use crate::platform;
 mod tests;
 
 /// The permission bits that [`write_atomically`] gives the new file on Unix.
+///
+/// New variants may be added in a minor release, so a `match` on a `Mode`
+/// needs a wildcard arm.
+#[non_exhaustive]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Mode {
     /// Readable and writable by the owner alone, `0600`, for a file such as
@@ -20,13 +24,28 @@ pub enum Mode {
     Private,
     /// `0666` less the process's umask, as a file that `File::create` makes.
     Umask,
+    /// The permission bits of the regular file at the path when the write
+    /// begins, set exactly, whatever the umask, so a file that an editor or
+    /// a person made `0640` or `0755` stays so. The set-user-ID,
+    /// set-group-ID and sticky bits are dropped, and the owner and group
+    /// are the writing process's, as for any new file. When nothing is at
+    /// the path, or a symbolic link or anything else that is not a regular
+    /// file is there, the new file gets `0666` less the umask, as with
+    /// [`Mode::Umask`], and a link's target never lends its bits.
+    Keep,
+    /// `0777` less the process's umask, as a linker gives a program it
+    /// builds, for a script or a program that a tool installs. The old
+    /// file's bits are never kept.
+    Executable,
 }
 
 /// The step of [`write_atomically`] that failed.
 #[non_exhaustive]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum WriteStep {
-    /// Creating the temporary file. The target is unchanged.
+    /// Creating the temporary file, and under [`Mode::Keep`] reading the
+    /// target's bits and setting them on the temporary file. The target is
+    /// unchanged.
     Create,
     /// Writing the bytes to the temporary file. The target is unchanged.
     Write,
@@ -108,8 +127,9 @@ const NAMES: u32 = 16;
 /// name, so the rename survives a power loss.
 ///
 /// A symbolic link at `path` is replaced by a regular file and never
-/// followed. The new file has the permission bits of `mode` on Unix, and
-/// never the old file's. On Windows `mode` is ignored, the file inherits
+/// followed. The new file has the permission bits of `mode` on Unix, which
+/// are the old file's only with [`Mode::Keep`]. On Windows `mode` is
+/// ignored, the file inherits
 /// its directory's access list, and the directory is not synced, because
 /// NTFS journals the rename. The function creates no directory.
 ///
@@ -119,7 +139,11 @@ const NAMES: u32 = 16;
 /// before [`WriteStep::SyncDirectory`] leaves `path` unchanged and removes
 /// the temporary file. `path` without a file name fails at
 /// [`WriteStep::Create`] with `InvalidInput` before any file is opened,
-/// and 16 taken names fail there with `AlreadyExists`. The temporary name
+/// and so does a [`Mode::Keep`] write whose `lstat` of `path` fails other
+/// than with `NotFound`, such as with `ENOTDIR`,
+/// and 16 taken names fail there with `AlreadyExists`. Under
+/// [`Mode::Keep`], an `fchmod` of the temporary file that fails fails at
+/// [`WriteStep::Create`] too and removes the temporary file. The temporary name
 /// is up to 19 bytes longer than `path`'s file name, so on a file system
 /// that allows 255 bytes in a name, a file name longer than about 236
 /// bytes fails at [`WriteStep::Create`] with `ENAMETOOLONG`. A directory
@@ -153,8 +177,11 @@ pub(crate) fn replace(
             io::Error::new(io::ErrorKind::InvalidInput, "the path names no file"),
         ));
     };
-    let (temporary, mut file) = create(path, name, mode).map_err(|e| fail(WriteStep::Create, e))?;
-    let written = populate(&mut file, bytes);
+    let bits = platform::bits(path, mode).map_err(|e| fail(WriteStep::Create, e))?;
+    let (temporary, mut file) = create(path, name, bits).map_err(|e| fail(WriteStep::Create, e))?;
+    let written = platform::set_bits(&file, bits)
+        .map_err(|e| (WriteStep::Create, e))
+        .and_then(|()| populate(&mut file, bytes));
     drop(file);
     #[expect(
         clippy::disallowed_methods,
@@ -176,11 +203,11 @@ pub(crate) fn replace(
 
 /// Creates the first temporary file for `path` whose name is free, and
 /// returns its path and the open file.
-fn create(path: &Path, name: &OsStr, mode: Mode) -> io::Result<(PathBuf, File)> {
+fn create(path: &Path, name: &OsStr, bits: platform::Bits) -> io::Result<(PathBuf, File)> {
     let mut n = 0;
     loop {
         let temporary = path.with_file_name(temporary_name(name, n));
-        match platform::open_new(&temporary, mode) {
+        match platform::open_new(&temporary, bits) {
             Ok(file) => return Ok((temporary, file)),
             Err(error) if error.kind() == io::ErrorKind::AlreadyExists && n + 1 < NAMES => n += 1,
             Err(error) => return Err(error),

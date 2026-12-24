@@ -9,6 +9,7 @@
 //! [`LockError`]: crate::LockError
 //! [ADR-0221]: https://github.com/crumbkit/crumbkit/blob/main/docs/decisions/api/effects/0221-the-durable-crate.md
 //! [ADR-0222]: https://github.com/crumbkit/crumbkit/blob/main/docs/decisions/api/effects/0222-a-path-lock-checks-its-file-is-still-at-the-path.md
+//! [ADR-0285]: https://github.com/crumbkit/crumbkit/blob/main/docs/decisions/api/effects/0285-a-durable-write-keeps-the-old-files-bits-or-makes-the-file-executable.md
 //! [durable files docs]: https://github.com/crumbkit/crumbkit/blob/main/docs/behaviour/durable-files.md
 #![doc = include_str!("../README.md")]
 

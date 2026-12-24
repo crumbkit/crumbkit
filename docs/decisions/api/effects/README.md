@@ -20,3 +20,4 @@ and the guards of a write that replaces data or writes many items.
 - [ADR-0222. A path lock checks that its file is still at the path](0222-a-path-lock-checks-its-file-is-still-at-the-path.md)
 - [ADR-0231. A path lock reports how long its acquire took](0231-a-path-lock-reports-how-long-its-acquire-took.md)
 - [ADR-0267. A tool asks crumbkit which coding agent runs it](0267-a-tool-asks-crumbkit-which-coding-agent-runs-it.md)
+- [ADR-0285. A durable write keeps the old file's bits or makes the file executable](0285-a-durable-write-keeps-the-old-files-bits-or-makes-the-file-executable.md)
