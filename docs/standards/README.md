@@ -17,21 +17,22 @@ covers the rules for a program that uses a crumbkit crate.
 - **RUST-5.** Code outside tests returns errors and never panics, because a panic in a library ends the adopter's process. The exception is a `const fn` or an associated `const` that checks the arguments of a constant, such as `Document::new` or the default limit of `Page<N>`, which panics on a bad argument, because a panic while the compiler evaluates a `const` is a compile error. A second exception is a clap getter that panics only on a malformed command, such as `Command::get_arg_conflicts_with` on a conflict with an unknown id, because clap's debug build rejects that command when it is built and clap's own parser panics on it in a release build; the call carries a comment that says so. Gate: clippy's `unwrap_used`, `expect_used`, `panic`, `todo` and `unimplemented`, which `clippy.toml` allows in tests, and review for `assert!` in a `const fn` or an associated `const`.
 - **RUST-6.** A module with children is `foo.rs` beside a `foo/` directory, never `foo/mod.rs` (ADR-0014). Gate: clippy's `mod_module_files`.
 - **RUST-7.** Unit tests live in `foo/tests.rs`, declared in `foo.rs` with `#[cfg(test)] mod tests;`, and each test name is a sentence (ADR-0014). Gate: review.
-- **RUST-8.** A `.rs` file has at most 600 code lines (ADR-0203). A code line is a line that is neither blank nor a comment that starts with `//`. Gate: `cargo xtask check` counts each file's code lines and fails, naming every file over 600; split such a file into modules.
+- **RUST-8.** A source file follows REPO-12 of repo-standards, which `repo-standards.toml` adopts (ADR-0288). A pull request adds no source file over 400 lines, takes no source file from 400 lines or fewer to more than 400, and makes no source file already over 400 lines longer. Every line counts, and test files are left out as `bin/file-size` lists them. Gate: the `file-size` job of `ci.yml`, which runs crumbkit/standards' `bin/file-size` on every pull request at the commit that `standards/repo-standards.toml` names, and which the `gate` job needs.
 - **RUST-9.** `rust-toolchain.toml` pins the stable toolchain and only a pull request of its own moves it (ADR-0009). The MSRV is the workspace `rust-version`, 1.89 (ADR-0003). Gate: review, and `cargo +1.89.0 check --workspace --all-targets --all-features` for the MSRV, which compiles the code behind every feature.
 - **RUST-10.** Code that deliberately does less than a maintained crate or a fuller design would says so in a comment at that spot: what it handles, what it misses, and what replaces it once it needs more, so a reader does not copy the shortcut as a convention. The comment is required where copying the shortcut would be costly, such as a hand-written argument or Markdown parser where a crate is the norm, and is unnecessary for a local choice, such as an `if` chain that could be a `match`. Gate: review.
 - **RUST-11.** Every property test runs with one fixed seed and without proptest's regression files, and a fix for a failing case adds a unit test that holds the failing input (ADR-0006). The `[env]` table in `.cargo/config.toml` sets `PROPTEST_RNG_SEED` and `PROPTEST_DISABLE_FAILURE_PERSISTENCE`, and `cargo test` and `cargo nextest` pass both to every test. Gate: `.cargo/config.toml`, which review guards.
 
 ## API
 
-- **API-1.** A new `Document` option, `Row` constant, `Tool` setting or `Leaf`
-  setting has a second adopter, a use in `examples/` whose shape is not a copy
-  of the first adopter's, or one adopter's request for an ordinary need that
-  other tools are likely to share (ADR-0122). An option that encodes one tool's
-  particular output stays in that tool as glue. The PR that adds the option
-  names which of these three grounds it meets. Gate: review, because no tool can
-  tell a copied shape from an independent one or an ordinary need from a
-  particular one.
+- **API-1.** crumbkit adds a feature only when two repositories need it
+  (ADR-0287). A feature is a new `Document` option, `Row` constant, `Tool`
+  setting or `Leaf` setting. Neither repository is crumbkit, so a use in
+  `examples/` does not count. The pull request that adds a feature names both
+  repositories in a new entry of `users.toml`. An option that encodes one
+  tool's particular output stays in that tool as glue. Gate: review of the
+  pull request, and `cargo xtask users` in the weekly `users` job of
+  `users.yml`, which fails when an entry older than 60 days has fewer than two
+  repositories that use the feature and gives no reason.
 
 ## Tests
 

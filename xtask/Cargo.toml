@@ -19,6 +19,16 @@ clap = { workspace = true, features = [
     "error-context",
 ] }
 
+# jiff parses each `added` date of users.toml and gives the users check
+# today's date in UTC, from which it counts each feature's age in days.
+jiff.workspace = true
+# serde derives the reader of users.toml's entries, which refuses an unknown
+# key. `std` gives the reader `String` and `Vec`.
+serde = { workspace = true, features = ["std", "derive"] }
+# toml reads users.toml. `parse` reads the text and `serde` hands each entry
+# to its derived reader.
+toml = { workspace = true, features = ["parse", "serde"] }
+
 # The standards-map tests that run the command are `#[cfg(unix)]`, so tempfile
 # is declared for Unix targets only. Declared for every target, it would be an
 # unused dependency on Windows, and warnings fail the build there (ADR-0009).
