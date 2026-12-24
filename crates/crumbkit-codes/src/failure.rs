@@ -388,7 +388,7 @@ pub enum Recovery {
     Terminal(Call),
     /// Run this command of another program, such as `git status`.
     /// `crumbkit::finish` prints it on the `help:` line as the program's
-    /// name followed by each argument, quoted as [`crate::Step::run`] quotes
+    /// name followed by each argument, quoted as `crumbkit::Step::run` quotes
     /// them, and the JSON failure document holds it as a step of kind
     /// `program`. An argument with a control character, a Unicode format
     /// character, or U+2028 or U+2029, the line and paragraph separators,
