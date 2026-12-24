@@ -226,7 +226,8 @@ jobs:
   macos:
     if: github.event_name != 'pull_request'
     runs-on: macos-latest
-    timeout-minutes: 15
+    # Two macOS runs on main took 15:01 and 17:13, past the old limit of 15 minutes.
+    timeout-minutes: 25
     permissions:
       contents: read # actions/checkout reads the repository.
     steps:
