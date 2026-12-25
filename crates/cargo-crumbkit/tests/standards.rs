@@ -41,11 +41,11 @@ const PROFILES: [(&str, &str); 5] = [
     ("crumbkit", "KIT-"),
 ];
 
-/// The commit of trew's tag v0.6.1, whose compliance workflow the
+/// The commit of trew's tag v0.9.0, whose compliance workflow the
 /// `standards` and `compliance` jobs of ci.yml call. v0.4.0 is the first
-/// release that judges a word limit and takes `gate`, and v0.6.1 is the
-/// release that Dependabot last raised ci.yml to.
-const TREW_V0_6_1: &str = "03800685e73fb68bf59fb8deb357393ef63d42aa";
+/// release that judges a word limit and takes `gate`, and v0.9.0 is the
+/// release whose report lists each adopted standard's commit.
+const TREW_V0_9_0: &str = "16e6aa0a8a2824a3da36bc54a9dad624fff3eac2";
 
 /// The jobs of ci.yml that are the cases of standards.toml's suite `gates`,
 /// in the order the `results` job passes them to the script.
@@ -497,9 +497,9 @@ fn the_standards_job_calls_trews_compliance_workflow_with_the_gate_on() {
     let standards = job(&ci, "standards");
     assert!(
         standards.contains(&format!(
-            "uses: crumbkit/trew/.github/workflows/compliance.yml@{TREW_V0_6_1} # v0.6.1"
+            "uses: crumbkit/trew/.github/workflows/compliance.yml@{TREW_V0_9_0} # v0.9.0"
         )),
-        "the `standards` job calls trew's compliance workflow at v0.6.1: {standards}"
+        "the `standards` job calls trew's compliance workflow at v0.9.0: {standards}"
     );
     assert!(
         standards.contains("gate: true"),
@@ -605,9 +605,9 @@ fn the_compliance_job_reports_with_the_results_and_runs_every_day() {
     );
     assert!(
         compliance.contains(&format!(
-            "uses: crumbkit/trew/.github/workflows/compliance.yml@{TREW_V0_6_1} # v0.6.1"
+            "uses: crumbkit/trew/.github/workflows/compliance.yml@{TREW_V0_9_0} # v0.9.0"
         )) && compliance.contains("results-artifact: compliance-results"),
-        "the `compliance` job calls trew's compliance workflow at v0.6.1 with the results: {compliance}"
+        "the `compliance` job calls trew's compliance workflow at v0.9.0 with the results: {compliance}"
     );
     assert!(
         !compliance.contains("gate: true"),
