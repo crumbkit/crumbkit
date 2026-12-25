@@ -25,7 +25,12 @@ message would not.
 A GitHub App's token opens the release pull request, because GitHub runs no
 workflow on a pull request that a job's own token opens, and the ruleset
 requires the `gate` check. The token can write only this repository's
-contents and pull requests.
+contents and pull requests. The App's client ID is the organisation
+variable `RELEASE_APP_CLIENT_ID`, because it is public. Its private key is
+the organisation secret `RELEASE_APP_PRIVATE_KEY`, which `secrets.toml`
+records. The owner replaces the key with `scripts/rotate-release-key`, which
+reruns the release pull-request job of crumbkit and of starmap with the new
+key before it asks for the old key to be deleted.
 
 Why: ADR-0012, ADR-0011, ADR-0013.
 

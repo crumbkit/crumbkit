@@ -1,0 +1,110 @@
+#!/bin/sh
+# A stand-in for gh that the tests of scripts/rotate-release-key put first
+# on PATH. It logs each command line to $STUB_DIR/log and answers from the
+# files in $STUB_DIR/<owner>_<repo>/, applying the call's --jq filter with
+# jq as gh does. It keeps each run's newest attempt in `attempt`, which a
+# rerun raises by one, and `lag` holds how many reads of the attempt still show
+# the one before, as when GitHub has not started a rerun yet. `secret set`
+# copies its standard input to $STUB_DIR/secret-stdin. Another `api` call
+# reads repos/<owner>/<repo>/<path> from <owner>_<repo>/<path with _>.json.
+# When $STUB_DIR/error-on holds text that the command line contains, the call
+# prints invented error text that holds an HTTP status and exits 1. Any
+# other call fails.
+set -eu
+d=$STUB_DIR
+printf '%s\n' "$*" >>"$d/log"
+
+if [ -f "$d/error-on" ]; then
+  case " $* " in
+    *"$(cat "$d/error-on")"*)
+      echo "gh: CANARY-GH-ERROR-7d1e (HTTP 403)" >&2
+      exit 1
+      ;;
+  esac
+fi
+
+filter='' repo='' attempt=''
+prev=''
+for arg in "$@"; do
+  case $prev in
+    --jq) filter=$arg ;;
+    -R) repo=$arg ;;
+    --attempt) attempt=$arg ;;
+  esac
+  prev=$arg
+done
+
+serve() {
+  if [ ! -f "$1" ]; then
+    echo "stand-in gh: no answer at $1" >&2
+    exit 99
+  fi
+  if [ -n "$filter" ]; then
+    jq -r "$filter" "$1"
+  else
+    cat "$1"
+  fi
+}
+
+code() {
+  if [ -f "$1" ]; then cat "$1"; else echo 0; fi
+}
+
+case "${1:-} ${2:-}" in
+  "api repos/"*/commits/main)
+    r=${2#repos/}
+    r=${r%/commits/main}
+    serve "$d/$(printf '%s' "$r" | tr / _)/commit.json"
+    ;;
+  "api repos/"*)
+    r=${2#repos/}
+    owner=${r%%/*}
+    r=${r#*/}
+    name=${r%%/*}
+    rest=${r#*/}
+    serve "$d/${owner}_$name/$(printf '%s' "$rest" | tr / _).json"
+    ;;
+  "run list")
+    s=$d/$(printf '%s' "$repo" | tr / _)
+    # GitHub lists each run with its newest attempt.
+    jq --argjson n "$(cat "$s/attempt")" 'map(.attempt = $n)' "$s/runs.json" >"$s/listed.json"
+    serve "$s/listed.json"
+    ;;
+  "run rerun")
+    s=$d/$(printf '%s' "$repo" | tr / _)
+    echo $(($(cat "$s/attempt") + 1)) >"$s/attempt"
+    exit "$(code "$s/rerun-code")"
+    ;;
+  "run view")
+    s=$d/$(printf '%s' "$repo" | tr / _)
+    case " $* " in
+      *" attempt,status "*)
+        n=$(cat "$s/attempt")
+        lag=$(code "$s/lag")
+        if [ "$lag" -gt 0 ]; then
+          echo $((lag - 1)) >"$s/lag"
+          n=$((n - 1))
+        fi
+        status=completed
+        [ ! -f "$s/status" ] || status=$(cat "$s/status")
+        printf '{"attempt": %s, "status": "%s"}\n' "$n" "$status" >"$s/state.json"
+        serve "$s/state.json"
+        ;;
+      *)
+        if [ -n "$attempt" ] && [ -f "$s/jobs-$attempt.json" ]; then
+          serve "$s/jobs-$attempt.json"
+        else
+          serve "$s/jobs.json"
+        fi
+        ;;
+    esac
+    ;;
+  "secret set")
+    cat >"$d/secret-stdin"
+    exit "$(code "$d/secret-code")"
+    ;;
+  *)
+    echo "stand-in gh: unexpected call" >&2
+    exit 99
+    ;;
+esac

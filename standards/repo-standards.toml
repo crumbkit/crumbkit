@@ -5,7 +5,8 @@
 # standard's profiles/pins.toml. Do not edit; run the script.
 # Each [[limit]] is read from its profiles/limits.toml.
 # Each [[dependabot]] and [[ecosystem]] is read from its profiles/dependabot.toml.
-schema = "trew/index/v4"
+# Each [[secrets]] is read from its profiles/secrets.toml.
+schema = "trew/index/v5"
 standard = "repo-standards"
 source = "crumbkit/standards"
 commit = "b32c7266a366e3a69cf931d0f392aa4d7ee71606"
@@ -230,3 +231,12 @@ security = true
 name = "vcpkg"
 files = ["vcpkg.json"]
 security = false
+
+[[secrets]]
+rule = "REPO-10"
+check = "records"
+exempt = ["GITHUB_TOKEN"]
+
+[[secrets]]
+rule = "REPO-11"
+check = "rotation"

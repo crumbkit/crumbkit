@@ -117,7 +117,8 @@ On a pull request, `crumbkit` first runs `.github/scripts/commit-check.sh`.
 The script fails when the author name, author email, committer name,
 committer email or message of any commit between the pull request's base
 and head matches the case-insensitive extended regular expression in the
-repository secret `COMMIT_PATTERN`, which the owner sets.
+repository secret `COMMIT_PATTERN`, which the owner sets and `secrets.toml`
+records.
 
 - The check runs in `crumbkit`, so `gate` blocks the merge without a change
   to the ruleset, and `crumbkit` checks out the full history so every commit

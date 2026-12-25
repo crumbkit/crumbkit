@@ -1,0 +1,331 @@
+#!/bin/sh
+# Replaces the private key of the crumbkit-release GitHub App, which the
+# release jobs of crumbkit/crumbkit and crumbkit/starmap use to open
+# release pull requests (secrets.toml). It also creates the secret when it
+# is missing.
+#
+#   scripts/rotate-release-key [--dry-run] <key file>
+#   scripts/rotate-release-key [--dry-run] --check
+#
+# GitHub documents no API that generates or deletes an App's key, so a
+# person does both on the App's settings page. With a key file, the script:
+#
+#   1. checks that the file holds exactly one PEM private key, before any
+#      call;
+#   2. checks that the newest release run of each repository is a finished
+#      run of its main branch's newest commit, made less than 29 days ago,
+#      before it sets anything, because a rerun of an older commit would
+#      rewrite the release pull request from that commit, and GitHub reruns
+#      no run more than 30 days old;
+#   3. checks that neither repository, nor any of its environments, holds a
+#      secret of the same name, which its jobs would read in place of the
+#      organisation secret;
+#   4. sets the organisation secret from the file through standard input,
+#      visible to crumbkit and starmap only, so the key is never on a
+#      command line and never printed;
+#   5. reruns the pull-request job of that run in both repositories and
+#      waits for each new attempt to finish; the job and its App token step
+#      must both succeed;
+#   6. asks the person to delete every key on the App's page except the
+#      newest one, and waits until they type `deleted`;
+#   7. reruns both jobs again, which proves the new key works without the
+#      old one, and names the key file for the person to delete.
+#
+# A run that stops before step 4 changes nothing. From step 4 on, the
+# organisation secret holds the new key, so release pull requests fail until
+# it holds a key that works; each failure message says what to run next.
+# With --check, the script runs only steps 2, 3 and 5, which confirms that
+# the stored key works. There step 3 refuses nothing: it warns that a job
+# that reads a repository or environment copy tests that copy in place of
+# the organisation secret. With --dry-run, it runs only the reads and prints each
+# command that would set the secret or rerun a job.
+#
+# It needs gh, signed in as an organisation owner, and jq for gh's --jq.
+# gh's own error text is never printed; a failure names the HTTP status it
+# held, or gh's exit status.
+# Exit status: 0 done, 1 a release job failed or the old key was not
+# deleted, 2 the script refused to start or a call failed.
+#
+# ROTATE_POLL_SECONDS (default 15, at least 1) sets the wait between reads
+# of a rerun, and ROTATE_TIMEOUT_SECONDS (default 1800) how long it waits
+# for one.
+set -eu
+# The script splits gh's answers into words on purpose and never expands a
+# file name pattern in them.
+set -f
+
+org=crumbkit
+secret=RELEASE_APP_PRIVATE_KEY
+visible=crumbkit,starmap
+repos="crumbkit/crumbkit crumbkit/starmap"
+job=pull-request
+app_page=https://github.com/organizations/crumbkit/settings/apps/crumbkit-release
+# GitHub reruns a run up to 30 days after it was made. The script refuses a
+# run that is 29 days old, so the rerun after `deleted` still fits.
+max_age_days=29
+poll=${ROTATE_POLL_SECONDS:-15}
+limit=${ROTATE_TIMEOUT_SECONDS:-1800}
+mark=rotate-release-key-gh-status:
+
+say() { printf '%s\n' "$*"; }
+fail() {
+  printf 'rotate-release-key: %s\n' "$2" >&2
+  exit "$1"
+}
+usage() {
+  fail 2 "usage: scripts/rotate-release-key [--dry-run] <key file> | [--dry-run] --check"
+}
+
+case $poll in
+  '' | 0* | *[!0-9]*) fail 2 "ROTATE_POLL_SECONDS takes a whole number of seconds from 1, with no leading zero" ;;
+esac
+case $limit in
+  '' | 0?* | *[!0-9]*) fail 2 "ROTATE_TIMEOUT_SECONDS takes a whole number of seconds, with no leading zero" ;;
+esac
+
+dry=0
+if [ "${1:-}" = --dry-run ]; then
+  dry=1
+  shift
+fi
+[ $# -eq 1 ] || usage
+key=
+case $1 in
+  --check) ;;
+  -*) usage ;;
+  *) key=$1 ;;
+esac
+
+# phase says what a failure leaves behind: none before the secret is set,
+# stored once it holds the new key, and deleted once the person has deleted
+# the old key, or with --check.
+phase=none
+[ -n "$key" ] || phase=deleted
+
+# unproven and broken end a failure message with the state the phase leaves
+# and the command to run next. unproven is for a failure that does not show
+# whether the stored key works, and broken for a job that failed with it.
+unproven() {
+  case $phase in
+    none) say "nothing changed; fix what this names and start again" ;;
+    stored) say "$secret now holds the new key, which is not proven yet, and release pull requests fail until it holds a key that works; when the cause is fixed, run scripts/rotate-release-key --check, and delete the old key only after it succeeds" ;;
+    deleted) say "the stored key is not proven, and release pull requests fail if it does not work; when the cause is fixed, run scripts/rotate-release-key --check" ;;
+  esac
+}
+broken() {
+  case $phase in
+    stored) say "$secret now holds the new key, so release pull requests fail until it holds a key that works; generate another key on $app_page and run scripts/rotate-release-key <its file>" ;;
+    *) say "release pull requests are failing now, because the stored key does not work; generate a new key on $app_page and run scripts/rotate-release-key <its file>" ;;
+  esac
+}
+
+# call runs gh with these arguments and sets $out to its output. gh's error
+# text goes only through a pipe into awk, which keeps the HTTP status; on a
+# failure call sets $why to that status, or else to gh's exit status.
+call() {
+  res=$({ {
+    st=0
+    gh "$@" || st=$?
+    printf '\ngh-exit %s\n' "$st" >&2
+  } 2>&1 1>&3 3>&- | awk -v mark="$mark" '
+    /^gh-exit [0-9]+$/ { st = $2; next }
+    code == "" && match($0, /HTTP [0-9][0-9][0-9]/) { code = substr($0, RSTART, RLENGTH) }
+    END { printf "\n%s%s\n", mark, (st == "0" ? "" : code != "" ? code : "gh exited with " (st == "" ? "no status" : st)) }'; } 3>&1)
+  why=${res##*"$mark"}
+  out=$(printf '%s' "${res%"$mark"*}")
+  [ -z "$why" ]
+}
+
+# check_key refuses a file that is not exactly one PEM private key: a BEGIN
+# line of an RSA or PKCS#8 private key, at least one line of base64, and the
+# END line of the same kind, with nothing before, between or after. awk reads
+# the file and prints nothing; its exit status names the fault.
+check_key() {
+  [ -f "$key" ] && [ -r "$key" ] || fail 2 "$key is not a file this script can read"
+  # The markers are built from parts, so that no line of this file looks
+  # like the first line of a key to a secret scanner.
+  st=0
+  awk -v d=----- '
+    NR == 1 {
+      if ($0 == d "BEGIN RSA PRIVATE KEY" d) kind = "RSA PRIVATE KEY"
+      else if ($0 == d "BEGIN PRIVATE KEY" d) kind = "PRIVATE KEY"
+      else { bad = 3; exit }
+      next
+    }
+    ended { bad = 5; exit }
+    $0 == d "END " kind d { ended = 1; next }
+    /^[A-Za-z0-9+\/=]+$/ { body++; next }
+    { bad = 4; exit }
+    END {
+      if (bad) exit bad
+      if (NR == 0) exit 3
+      if (!ended) exit 4
+      if (!body) exit 6
+    }' <"$key" || st=$?
+  case $st in
+    0) ;;
+    3) fail 2 "$key does not start as a PEM private key does" ;;
+    4) fail 2 "$key holds a line between its BEGIN line and its END line that is not base64, such as a second key, a certificate or an END line of another kind" ;;
+    5) fail 2 "$key holds more after its END line" ;;
+    6) fail 2 "$key holds no key between its BEGIN line and its END line" ;;
+    *) fail 2 "awk could not read $key" ;;
+  esac
+}
+
+# find_run prints "<run id> <attempt> <job id>" for the newest release run
+# of repository $1, and fails unless that run is a finished run of the main
+# branch's newest commit, less than $max_age_days days old, with exactly one
+# pull-request job.
+find_run() {
+  if [ "$phase" = none ]; then
+    again=" and start again"
+  else
+    again="; $(unproven)"
+  fi
+  call api "repos/$1/commits/main" --jq .sha ||
+    fail 2 "gh could not read the newest commit of $1's main branch ($why); $(unproven)"
+  head_sha=$out
+  call run list -R "$1" --workflow release.yml --branch main --event push -L 1 \
+    --json databaseId,headSha,status,attempt,createdAt \
+    --jq '.[] | "\(.databaseId) \(.headSha) \(.status) \(.attempt) \((now - (.createdAt | fromdateiso8601)) / 86400 | floor | if . < 0 then 0 else . end)"' ||
+    fail 2 "gh could not list $1's release runs ($why); $(unproven)"
+  # shellcheck disable=SC2086 # the answer splits into its five fields
+  set -- "$1" $out
+  [ $# -eq 6 ] || fail 2 "$1 has no release run on main; $(unproven)"
+  case $2$5$6 in
+    *[!0-9]*) fail 2 "gh gave a run of $1 that is not a number; $(unproven)" ;;
+  esac
+  [ "$3" = "$head_sha" ] ||
+    fail 2 "the newest release run of $1 is not of main's newest commit; wait for that run$again"
+  [ "$4" = completed ] ||
+    fail 2 "the newest release run of $1 has not finished; wait for it$again"
+  [ "$6" -lt "$max_age_days" ] ||
+    fail 2 "the newest release run of $1 is $6 days old, and GitHub reruns no run more than 30 days old; push a commit to main of $1 and wait for its release run to finish$again"
+  call run view "$2" -R "$1" --json jobs \
+    --jq ".jobs[] | select(.name == \"$job\") | .databaseId" ||
+    fail 2 "gh could not read the jobs of run $2 of $1 ($why); $(unproven)"
+  case $out in
+    '' | *[!0-9]*) fail 2 "run $2 of $1 has no single $job job; $(unproven)" ;;
+  esac
+  say "$2 $5 $out"
+}
+
+# check_copies looks for a secret named $secret in repository $1 and in each
+# of its environments, which a job there reads in place of the organisation
+# secret. It reads names only. With a key file it fails when it finds one.
+# With --check it adds each one to $copies, because the owner runs --check
+# on purpose while a copy still exists, and the result then tests the copy.
+copies=
+copy() {
+  [ -n "$key" ] || {
+    copies="${copies:+$copies, }$1"
+    return 0
+  }
+  fail 2 "$2"
+}
+check_copies() {
+  names=".secrets[] | select(.name | ascii_upcase == \"$secret\") | .name"
+  call api "repos/$1/actions/secrets" --paginate --jq "$names" ||
+    fail 2 "gh could not list the secrets of $1 ($why); nothing changed"
+  [ -z "$out" ] ||
+    copy "the repository secret of $1" "$1 has a repository secret named $secret, which its release job reads in place of the organisation secret; delete it with gh secret delete $secret -R $1 and start again"
+  call api "repos/$1/environments" --paginate --jq '.environments[].name | @uri' ||
+    fail 2 "gh could not list the environments of $1 ($why); nothing changed"
+  for env in $out; do
+    case $env in
+      . | ..) fail 2 "$1 has an environment named $env, whose secrets this script cannot read; nothing changed" ;;
+    esac
+    call api "repos/$1/environments/$env/secrets" --paginate --jq "$names" ||
+      fail 2 "gh could not list the secrets of environment $env of $1 ($why); nothing changed"
+    [ -z "$out" ] ||
+      copy "the secret of environment $env of $1" "environment $env of $1 has a secret named $secret, which a job in that environment reads in place of the organisation secret; delete it with gh secret delete $secret -R $1 --env $env and start again"
+  done
+}
+
+# confirm reruns the pull-request job in each repository, waits for the new
+# attempt, and fails unless the job and its App token step succeeded.
+confirm() {
+  for repo in $repos; do
+    found=$(find_run "$repo") || exit 2
+    # shellcheck disable=SC2086 # find_run prints three fields
+    set -- $found
+    run=$1 before=$2 job_id=$3
+    if [ $dry -eq 1 ]; then
+      say "would run: gh run rerun $run -R $repo --job $job_id"
+      continue
+    fi
+    call run rerun "$run" -R "$repo" --job "$job_id" ||
+      fail 2 "gh could not rerun the $job job of run $run of $repo ($why); $(unproven)"
+    say "Waiting for the $job job of $repo (run $run)."
+    waited=0
+    while :; do
+      call run view "$run" -R "$repo" --json attempt,status \
+        --jq '"\(.attempt) \(.status)"' ||
+        fail 2 "gh could not read run $run of $repo ($why); $(unproven)"
+      # shellcheck disable=SC2086 # the answer splits into its two fields
+      set -- $out
+      case ${1:-x} in
+        *[!0-9]*) fail 2 "gh gave an attempt of run $run of $repo that is not a number; $(unproven)" ;;
+      esac
+      # A rerun that GitHub has not started yet still shows the old attempt.
+      if [ "$1" -gt "$before" ] && [ "${2:-}" = completed ]; then
+        break
+      fi
+      [ "$waited" -lt "$limit" ] ||
+        fail 1 "the $job job of $repo did not finish within $limit seconds; $(unproven)"
+      sleep "$poll"
+      waited=$((waited + poll))
+    done
+    call run view "$run" -R "$repo" --attempt "$1" --json jobs \
+      --jq ".jobs[] | select(.name == \"$job\") | \"\(.conclusion) \([.steps[] | select(.name | test(\"create-github-app-token\")) | .conclusion] | first)\"" ||
+      fail 2 "gh could not read attempt $1 of run $run of $repo ($why); $(unproven)"
+    [ "$out" = "success success" ] ||
+      fail 1 "the $job job of $repo did not get a token and succeed with the stored key (attempt $1 of run $run); $(broken)"
+    say "The $job job of $repo succeeded with the stored key."
+  done
+}
+
+if [ -z "$key" ]; then
+  for repo in $repos; do
+    check_copies "$repo"
+  done
+  tested="the release job of a repository that holds a copy reads it in place of the organisation secret, so this check tests these copies: $copies; it tests the organisation secret only after each copy is deleted"
+  [ -z "$copies" ] || say "Warning: $tested."
+  confirm
+  if [ $dry -eq 1 ]; then
+    :
+  elif [ -n "$copies" ]; then
+    say "Both release jobs succeeded. Warning: $tested."
+  else
+    say "Both release jobs succeeded with the stored key."
+  fi
+  exit 0
+fi
+
+check_key
+for repo in $repos; do
+  find_run "$repo" >/dev/null
+  check_copies "$repo"
+done
+if [ $dry -eq 1 ]; then
+  say "would run: gh secret set $secret --org $org --visibility selected --repos $visible < $key"
+  confirm
+  say "would ask for the old key to be deleted on $app_page, then rerun both jobs again"
+  exit 0
+fi
+call secret set "$secret" --org "$org" --visibility selected --repos "$visible" <"$key" ||
+  fail 2 "gh could not set $secret ($why); nothing changed, and the old key still works"
+phase=stored
+say "The new key is stored as $secret."
+confirm
+say "Both release jobs succeeded with the new key."
+say "Delete every other key on $app_page, keeping only the newest one."
+say "Type deleted and press Enter when it is gone."
+answer=
+read -r answer || true
+[ "$answer" = deleted ] ||
+  fail 1 "the old key was not deleted, so it still works; delete it and run scripts/rotate-release-key --check"
+phase=deleted
+confirm
+say "The new key works without the old one. The rotation is done."
+say "Delete the key file $key now. This script does not delete it."
