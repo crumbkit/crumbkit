@@ -230,6 +230,7 @@ runs. `check_recoveries` finds that case when a test provokes the failure.
 | `Input::File` | A pipe fed by hand | `Stdio::from` a file | `Stdio::from\(` | 0.3.0 | `process-run` |
 | `Input::Bytes`, cleared on drop by `Zeroizing` | A secret left in a `Vec` | A secret written to a child's stdin | as `process-run` | `Input::Bytes` 0.2.0, cleared on drop 0.3.0 | `process-run` |
 | `LongLine`, `LineCapture::end` | Splitting on NUL by hand | `split\(b'\0'` on child output | `split\(.*\\0` | 0.3.0 | `process-run` |
+| `crumbkit_client::read`, `read_failure`, `read_bare`, `SchemaId::is`, `run_tool` (`run` feature) | Serde envelope types and a schema-id check written by hand | A `Deserialize` struct with `schema: String` beside `data`, or a tool that runs another crumbkit tool with `--json` and parses stdout | `schema:\s*String` `"--json"` | 0.6.4 | `client-read` |
 
 ## Known gaps
 
@@ -245,8 +246,6 @@ These are places where crumbkit offers nothing. They are candidates for
   file.
 - `check_recoveries` records a `Recovery::Hint` and moves on, so nothing parses
   a command inside a hint and nothing flags a hint that names one.
-- No crate reads another crumbkit tool's JSON documents as typed values, so a
-  tool that calls another tool with `--json` parses the output itself.
 
 ## Items left out
 

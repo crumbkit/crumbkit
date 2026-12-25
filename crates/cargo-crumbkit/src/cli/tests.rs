@@ -170,8 +170,8 @@ fn the_affordances_and_the_skill_name_the_same_criteria() {
     let criteria = criteria(SKILL.text());
     let named = named_criteria(affordances);
 
-    assert_eq!(criteria.len(), 38, "{criteria:?}");
-    assert_eq!(named.len(), 146, "the affordance rows");
+    assert_eq!(criteria.len(), 39, "{criteria:?}");
+    assert_eq!(named.len(), 147, "the affordance rows");
     for criterion in named.iter().flatten() {
         assert!(
             criteria.contains(&criterion.as_str()),
