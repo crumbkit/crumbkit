@@ -182,13 +182,13 @@ jobs:
           # profiles diff compares.
           fetch-depth: 0
           persist-credentials: false
-      # trew's write-index writes the index. The commit is the v0.4.0 tag,
+      # trew's write-index writes the index. The commit is the v0.9.0 tag,
       # whose compliance workflow ci.yml's standards job calls. Both clones
       # sit under target/, which git ignores.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: crumbkit/trew
-          ref: cd60456f7be7be10003c1bc1c2ecb1e9f4304a57 # v0.4.0
+          ref: 16e6aa0a8a2824a3da36bc54a9dad624fff3eac2 # v0.9.0
           persist-credentials: false
           path: target/release-bot/trew
       # write-index reads the group titles from crumbkit/standards at the

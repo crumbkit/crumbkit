@@ -238,7 +238,7 @@ fn standards_toml_adopts_crumbkits_standard_with_its_index() {
         ]
     );
     let index = document("standards/crumbkit.toml");
-    assert_eq!(string(&index, "schema"), "trew/index/v2");
+    assert_eq!(string(&index, "schema"), "trew/index/v5");
     assert_eq!(string(&index, "standard"), "crumbkit");
     assert_eq!(string(&index, "source"), "crumbkit/crumbkit");
     let map = document("crumbkit-standards.toml");
