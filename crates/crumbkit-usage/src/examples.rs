@@ -1,6 +1,6 @@
 //! The help examples of `self usage`, `self figures list`, `self runs list`
 //! and `self runs export`, written once here so that each tool gives the
-//! same examples without copying them (ADR-0289).
+//! same examples without copying them (ADR-0292).
 //!
 //! An [`Example`] holds only the words after its leaf's path, so a tool
 //! names the path itself, such as `&["self", "usage"]`, and chains

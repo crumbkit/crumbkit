@@ -16,3 +16,9 @@
 # no reason fails the run.
 #
 # The register starts empty: it governs features added from now on.
+
+[[feature]]
+item = "crumbkit_usage::SELF_USAGE_EXAMPLES"
+search = "SELF_USAGE_EXAMPLES"
+added = "2026-12-25"
+users = ["crumbkit/trew", "crumbkit/starmap"]
