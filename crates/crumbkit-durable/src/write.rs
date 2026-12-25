@@ -64,15 +64,15 @@ pub enum WriteStep {
     /// Renaming the temporary file over the target. The target is
     /// unchanged.
     Rename,
+    /// Syncing the target's directory after the rename or the link. The
+    /// target already holds the new bytes, and after a power loss it may
+    /// hold the old bytes, or no file after a link, never part of either.
+    SyncDirectory,
     /// Linking the temporary file to the path that
     /// [`create_atomically`](crate::create_atomically) creates, which fails
     /// with `AlreadyExists` when anything is at the path. Nothing is
     /// created.
     Link,
-    /// Syncing the target's directory after the rename or the link. The
-    /// target already holds the new bytes, and after a power loss it may
-    /// hold the old bytes, or no file after a link, never part of either.
-    SyncDirectory,
 }
 
 /// Why [`write_atomically`] failed: the step, the file it was asked to
