@@ -9,7 +9,7 @@ use std::time::Duration;
 use rustix::io::Errno;
 use rustix::process::{Pid, test_kill_process_group};
 
-use super::{after, kept, run_sh};
+use super::{after, held_until_marked, kept, run_sh};
 use crate::testing::pid_in;
 use crate::{Escalation, Outcome, Signal};
 
@@ -49,9 +49,15 @@ fn a_run_leaves_no_process_of_the_group_when_a_descendant_forks_in_a_loop() {
 fn a_run_leaves_no_process_of_the_group_after_it_stops_its_child() {
     let escalation = Escalation::default().step(Signal::Terminate, Duration::from_millis(100));
     for _ in 0..RUNS {
-        let options = kept().deadline(after(0.1)).escalation(escalation.clone());
+        let (options, marked) = held_until_marked(
+            kept().deadline(after(0.1)).escalation(escalation.clone()),
+            "reap-stopped",
+        );
 
-        let finished = run_sh("echo $$; sleep 30 & sleep 30 & sleep 30", &options);
+        let finished = run_sh(
+            &format!("echo $$; sleep 30 & sleep 30 & {marked}; sleep 30"),
+            &options,
+        );
 
         assert_eq!(finished.outcome(), Outcome::TimedOut);
         assert_empty(pid_in(finished.stdout().bytes()));

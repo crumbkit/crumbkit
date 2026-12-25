@@ -1,7 +1,9 @@
 use std::sync::mpsc;
 use std::time::{Duration, Instant};
 
-use super::{Cancel, Outcome, RunError, RunOptions, StopReason, after, kept, run, run_sh};
+use super::{
+    Cancel, Outcome, RunError, RunOptions, StopReason, after, held_until_marked, kept, run, run_sh,
+};
 use crate::Status;
 use crate::testing::{gone, pid_in};
 
@@ -123,8 +125,11 @@ fn a_report_that_blocks_past_the_deadline_delays_the_stop_and_the_run_still_time
 #[test]
 fn a_report_that_panics_stops_and_reaps_the_child_and_returns_an_error() {
     let path = std::env::temp_dir().join(format!("crumbkit-overdue-panic-{}", std::process::id()));
-    let options = RunOptions::new().overdue(after(0.2), |_| panic!("the report failed"));
-    let script = format!("echo $$ > {}; sleep 30", path.display());
+    let (options, marked) = held_until_marked(
+        RunOptions::new().overdue(after(0.2), |_| panic!("the report failed")),
+        "overdue-panic",
+    );
+    let script = format!("echo $$ > {}; {marked}; sleep 30", path.display());
 
     let refused = run(super::sh(&script), &options).unwrap_err();
 
