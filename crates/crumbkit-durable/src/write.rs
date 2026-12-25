@@ -48,7 +48,8 @@ pub enum Mode {
     Executable,
 }
 
-/// The step of [`write_atomically`] that failed.
+/// The step of [`write_atomically`] or
+/// [`create_atomically`](crate::create_atomically) that failed.
 #[non_exhaustive]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum WriteStep {
@@ -63,9 +64,14 @@ pub enum WriteStep {
     /// Renaming the temporary file over the target. The target is
     /// unchanged.
     Rename,
-    /// Syncing the target's directory after the rename. The target already
-    /// holds the new bytes, and after a power loss it may hold the old
-    /// bytes, never part of either.
+    /// Linking the temporary file to the path that
+    /// [`create_atomically`](crate::create_atomically) creates, which fails
+    /// with `AlreadyExists` when anything is at the path. Nothing is
+    /// created.
+    Link,
+    /// Syncing the target's directory after the rename or the link. The
+    /// target already holds the new bytes, and after a power loss it may
+    /// hold the old bytes, or no file after a link, never part of either.
     SyncDirectory,
 }
 
@@ -96,9 +102,13 @@ impl fmt::Display for WriteError {
                 "cannot sync the temporary file that replaces {path} to disk"
             ),
             WriteStep::Rename => write!(f, "cannot rename the temporary file over {path}"),
+            WriteStep::Link if self.source.kind() == io::ErrorKind::AlreadyExists => {
+                write!(f, "cannot create {path}, because it already exists")
+            }
+            WriteStep::Link => write!(f, "cannot link the new file to {path}"),
             WriteStep::SyncDirectory => write!(
                 f,
-                "replaced {path}, but cannot sync its directory, so after a power loss it may hold its old bytes"
+                "wrote {path}, but cannot sync its directory, so after a power loss it may not hold the new bytes"
             ),
         }
     }
@@ -160,14 +170,9 @@ const NAMES: u32 = 16;
 /// and FUSE mounts that cannot sync a directory, counts as done.
 pub fn write_atomically(path: &Path, bytes: &[u8], mode: Mode) -> Result<(), WriteError> {
     replace(path, mode, platform::Caller::current(), |file| {
-        file.write_all(bytes)
-            .map_err(|e| Failed::<Infallible>::Step(WriteStep::Write, e))?;
-        sync(file)
+        write_and_sync(file, bytes)
     })
-    .map_err(|failed| match failed.at(path) {
-        Ok(never) => match never {},
-        Err(error) => error,
-    })
+    .map_err(|failed| failed.step_at(path))
 }
 
 /// Replaces the file at `path` with the bytes that `fill` writes into the
@@ -213,6 +218,16 @@ pub(crate) enum Failed<E> {
     Step(WriteStep, io::Error),
 }
 
+impl Failed<Infallible> {
+    /// Returns the [`WriteError`] of a write whose fill cannot fail.
+    pub(crate) fn step_at(self, path: &Path) -> WriteError {
+        match self.at(path) {
+            Ok(never) => match never {},
+            Err(error) => error,
+        }
+    }
+}
+
 impl<E> Failed<E> {
     /// Returns the caller's own error as it was, or a [`WriteError`] that
     /// names the step and `path`.
@@ -226,6 +241,14 @@ impl<E> Failed<E> {
             }),
         }
     }
+}
+
+/// Writes `bytes` to the temporary file and syncs it, the fill of a write
+/// that takes its bytes as one slice.
+pub(crate) fn write_and_sync(file: &mut File, bytes: &[u8]) -> Result<(), Failed<Infallible>> {
+    file.write_all(bytes)
+        .map_err(|e| Failed::Step(WriteStep::Write, e))?;
+    sync(file)
 }
 
 /// Syncs the filled temporary file to disk, which is `F_FULLFSYNC` on
@@ -245,6 +268,27 @@ pub(crate) fn replace<T, E>(
     caller: platform::Caller,
     populate: impl FnOnce(&mut File) -> Result<T, Failed<E>>,
 ) -> Result<T, Failed<E>> {
+    let (temporary, value) = filled_temporary(path, mode, caller, populate)?;
+    #[expect(
+        clippy::disallowed_methods,
+        reason = "crumbkit-durable owns the rename of its temporary file over the target"
+    )]
+    if let Err(error) = fs::rename(&temporary, path) {
+        remove_temporary(&temporary);
+        return Err(Failed::Step(WriteStep::Rename, error));
+    }
+    sync_directory_of(path).map(|()| value)
+}
+
+/// Creates the temporary file for `path` with the bits of `mode` and fills
+/// it with `populate`, and returns its path and the value that `populate`
+/// returns. A failed step removes the temporary file.
+pub(crate) fn filled_temporary<T, E>(
+    path: &Path,
+    mode: Mode,
+    caller: platform::Caller,
+    populate: impl FnOnce(&mut File) -> Result<T, Failed<E>>,
+) -> Result<(PathBuf, T), Failed<E>> {
     let Some(name) = path.file_name() else {
         return Err(Failed::Step(
             WriteStep::Create,
@@ -258,28 +302,30 @@ pub(crate) fn replace<T, E>(
         .map_err(at_create)
         .and_then(|()| populate(&mut file));
     drop(file);
+    match written {
+        Ok(value) => Ok((temporary, value)),
+        Err(failed) => {
+            remove_temporary(&temporary);
+            Err(failed)
+        }
+    }
+}
+
+/// Removes the temporary file after a failed step, or after the link that
+/// gave its bytes a second name. A removal that fails leaves the file,
+/// whose name the next write skips.
+pub(crate) fn remove_temporary(temporary: &Path) {
     #[expect(
         clippy::disallowed_methods,
-        reason = "crumbkit-durable owns the rename of its temporary file over the target"
+        reason = "crumbkit-durable removes its own temporary file"
     )]
-    let renamed = written.and_then(|value| {
-        fs::rename(&temporary, path)
-            .map(|()| value)
-            .map_err(|e| Failed::Step(WriteStep::Rename, e))
-    });
-    let value = match renamed {
-        Ok(value) => value,
-        Err(failed) => {
-            #[expect(
-                clippy::disallowed_methods,
-                reason = "crumbkit-durable removes its own temporary file after a failed step"
-            )]
-            let _ = fs::remove_file(&temporary);
-            return Err(failed);
-        }
-    };
+    let _ = fs::remove_file(temporary);
+}
+
+/// Syncs the directory that holds `path`, so a rename or a link in it
+/// survives a power loss.
+pub(crate) fn sync_directory_of<E>(path: &Path) -> Result<(), Failed<E>> {
     directory_sync_settles(platform::sync_directory(directory(path)))
-        .map(|()| value)
         .map_err(|e| Failed::Step(WriteStep::SyncDirectory, e))
 }
 

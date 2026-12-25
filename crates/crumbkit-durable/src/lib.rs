@@ -15,9 +15,11 @@
 //! [durable files docs]: https://github.com/crumbkit/crumbkit/blob/main/docs/behaviour/durable-files.md
 #![doc = include_str!("../README.md")]
 
+mod create;
 mod lock;
 mod platform;
 mod write;
 
+pub use crate::create::create_atomically;
 pub use crate::lock::{LockError, LockStep, PathLock};
 pub use crate::write::{Mode, WriteError, WriteStep, write_atomically, write_atomically_with};
