@@ -28,7 +28,7 @@ slow pull-request run delays every change. It has five work jobs, `lane`,
   alone (LIB-5), with cargo-hack.
 - `profiles` runs crumbkit/standards' `bin/rule-groups` over the profiles
   that crumbkit publishes for its adopters.
-- `standards` calls trew's `compliance.yml` at the commit of its tag v0.6.1
+- `standards` calls trew's `compliance.yml` at the commit of its tag v0.9.0
   with `gate: true`. It runs `trew validate` and `trew report --gate`, which
   fails when an `AGENTS.md` has more than 200 words (DOCS-1, REPO-1 of
   crumbkit/standards). Run `trew report --gate` locally to see the same
@@ -72,7 +72,7 @@ workflow, so the newest report on `main` is never older than a day.
   exception for each. A rule leaves that list in the change that deletes its
   exception.
   The xtask tests run the script.
-- `compliance` calls trew's `compliance.yml` at the commit of its tag v0.6.1
+- `compliance` calls trew's `compliance.yml` at the commit of its tag v0.9.0
   with that results file, and uploads the report. It runs only when
   `results` succeeded.
 

@@ -3,7 +3,7 @@
 # this file, the adoption maps and the indexes on every pull request and
 # every push to main. Its `compliance` job uploads trew's report of this
 # file from every run of ci.yml on main that is not a pull request.
-# https://github.com/crumbkit/trew/blob/v0.6.0/docs/standards-toml.md
+# https://github.com/crumbkit/trew/blob/v0.9.0/docs/standards-toml.md
 # describes this file and the indexes.
 #
 # docs/standards/README.md holds the rules for crumbkit's own code, each
