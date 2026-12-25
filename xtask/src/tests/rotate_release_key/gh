@@ -5,10 +5,23 @@
 # jq as gh does. It keeps each run's newest attempt in `attempt`, which a
 # rerun raises by one, and `lag` holds how many reads of the attempt still show
 # the one before, as when GitHub has not started a rerun yet. `secret set`
-# copies its standard input to $STUB_DIR/secret-stdin. Any other call fails.
+# copies its standard input to $STUB_DIR/secret-stdin. Another `api` call
+# reads repos/<owner>/<repo>/<path> from <owner>_<repo>/<path with _>.json.
+# When $STUB_DIR/error-on holds text that the command line contains, the call
+# prints invented error text that holds an HTTP status and exits 1. Any
+# other call fails.
 set -eu
 d=$STUB_DIR
 printf '%s\n' "$*" >>"$d/log"
+
+if [ -f "$d/error-on" ]; then
+  case " $* " in
+    *"$(cat "$d/error-on")"*)
+      echo "gh: CANARY-GH-ERROR-7d1e (HTTP 403)" >&2
+      exit 1
+      ;;
+  esac
+fi
 
 filter='' repo='' attempt=''
 prev=''
@@ -42,6 +55,14 @@ case "${1:-} ${2:-}" in
     r=${2#repos/}
     r=${r%/commits/main}
     serve "$d/$(printf '%s' "$r" | tr / _)/commit.json"
+    ;;
+  "api repos/"*)
+    r=${2#repos/}
+    owner=${r%%/*}
+    r=${r#*/}
+    name=${r%%/*}
+    rest=${r#*/}
+    serve "$d/${owner}_$name/$(printf '%s' "$rest" | tr / _).json"
     ;;
   "run list")
     s=$d/$(printf '%s' "$repo" | tr / _)
