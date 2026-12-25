@@ -4,7 +4,7 @@
 //! that reaps orphans. In a container whose first process reaps nothing,
 //! each run waits the whole `REAP_GRACE` and the tests fail.
 
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use rustix::io::Errno;
 use rustix::process::{Pid, test_kill_process_group};
@@ -53,6 +53,7 @@ fn a_run_leaves_no_process_of_the_group_after_it_stops_its_child() {
             kept().deadline(after(0.1)).escalation(escalation.clone()),
             "reap-stopped",
         );
+        let started = Instant::now();
 
         let finished = run_sh(
             &format!("echo $$; sleep 30 & sleep 30 & {marked}; sleep 30"),
@@ -60,6 +61,7 @@ fn a_run_leaves_no_process_of_the_group_after_it_stops_its_child() {
         );
 
         assert_eq!(finished.outcome(), Outcome::TimedOut);
+        assert!(started.elapsed() < Duration::from_secs(5));
         assert_empty(pid_in(finished.stdout().bytes()));
     }
 }

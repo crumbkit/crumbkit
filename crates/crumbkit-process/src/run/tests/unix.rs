@@ -69,13 +69,21 @@ fn stopped_when_ready(settings: RunOptions) -> (RunOptions, Arc<OnceLock<Instant
 /// it can pass before a slow shell has printed what the test reads. The
 /// hook around the start holds the run until the child has run the line, so
 /// a test puts the line after what it reads. A deadline that passed in the
-/// meantime then stops the child at once. The hook removes the marker, and
-/// fails the run when the child has not created it within 10 seconds.
+/// meantime then stops the child at once. The hook removes any old marker
+/// before the start and the child's marker after it, and fails the run when
+/// the child has not created it within 10 seconds.
 fn held_until_marked(settings: RunOptions, name: &str) -> (RunOptions, String) {
     let marker =
         std::env::temp_dir().join(format!("crumbkit-marked-{}-{name}", std::process::id()));
     let line = format!("touch '{}'", marker.display());
     let settings = settings.around_spawn(move |spawn| {
+        // A marker left by an earlier process with the same id would pass
+        // the wait at once.
+        #[expect(
+            clippy::disallowed_methods,
+            reason = "the test removes a marker that an earlier run left"
+        )]
+        let _ = std::fs::remove_file(&marker);
         let spawned = spawn.start()?;
         let give_up = after(10.0);
         while !marker.exists() {

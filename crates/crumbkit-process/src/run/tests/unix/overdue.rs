@@ -130,10 +130,12 @@ fn a_report_that_panics_stops_and_reaps_the_child_and_returns_an_error() {
         "overdue-panic",
     );
     let script = format!("echo $$ > {}; {marked}; sleep 30", path.display());
+    let started = Instant::now();
 
     let refused = run(super::sh(&script), &options).unwrap_err();
 
     assert!(matches!(refused, RunError::Run(_)), "{refused:?}");
+    assert!(started.elapsed() < Duration::from_secs(5));
     let pid = pid_in(&std::fs::read(&path).unwrap());
     assert!(gone(pid));
     #[expect(
