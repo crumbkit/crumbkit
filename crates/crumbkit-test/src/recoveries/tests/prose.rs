@@ -264,12 +264,14 @@ fn a_step_that_fails_with_advice_that_writes_the_tools_command_is_named_in_the_p
 }
 
 /// The command tree of `tree`, whose root also declares the option
-/// `-C <dir>`, which takes a value, and the flag `--quiet`.
+/// `-C <dir>` (long form `--dir`), which takes a value, and the flag
+/// `--quiet`.
 fn optioned() -> Command {
     tree()
         .arg(
             clap::Arg::new("dir")
                 .short('C')
+                .long("dir")
                 .value_name("DIR")
                 .action(clap::ArgAction::Set),
         )
@@ -302,14 +304,19 @@ fn a_hint_with_a_value_option_before_the_subcommand_fails() {
         "run tool -C dir books list",
         "tool -C dir books",
     );
+    assert_names(
+        "recoveries-prose-long-value",
+        "run tool --dir dir books list",
+        "tool --dir dir books",
+    );
 }
 
 #[test]
 fn a_hint_with_an_option_joined_to_its_value_fails() {
     assert_names(
         "recoveries-prose-equals",
-        "run tool --format=json books",
-        "tool --format=json books",
+        "run tool --dir=x books",
+        "tool --dir=x books",
     );
     assert_names(
         "recoveries-prose-joined",
