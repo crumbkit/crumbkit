@@ -26,16 +26,18 @@
 #   5. reruns the pull-request job of that run in both repositories and
 #      waits for each new attempt to finish; the job and its App token step
 #      must both succeed;
-#   6. asks the person to delete the old key and waits until they type
-#      `deleted`;
+#   6. asks the person to delete every key on the App's page except the
+#      newest one, and waits until they type `deleted`;
 #   7. reruns both jobs again, which proves the new key works without the
 #      old one, and names the key file for the person to delete.
 #
 # A run that stops before step 4 changes nothing. From step 4 on, the
 # organisation secret holds the new key, so release pull requests fail until
 # it holds a key that works; each failure message says what to run next.
-# With --check, the script runs only steps 2 and 5, which confirms that the
-# stored key works. With --dry-run, it runs only the reads and prints each
+# With --check, the script runs only steps 2, 3 and 5, which confirms that
+# the stored key works. There step 3 refuses nothing: it warns that a job
+# that reads a repository or environment copy tests that copy in place of
+# the organisation secret. With --dry-run, it runs only the reads and prints each
 # command that would set the secret or rerun a job.
 #
 # It needs gh, signed in as an organisation owner, and jq for gh's --jq.
@@ -112,7 +114,7 @@ unproven() {
 }
 broken() {
   case $phase in
-    stored) say "$secret now holds the new key, so release pull requests fail until it holds a key that works; the old key is not deleted, so scripts/rotate-release-key <old key file> stores it again, or generate another key on $app_page and run scripts/rotate-release-key <its file>" ;;
+    stored) say "$secret now holds the new key, so release pull requests fail until it holds a key that works; generate another key on $app_page and run scripts/rotate-release-key <its file>" ;;
     *) say "release pull requests are failing now, because the stored key does not work; generate a new key on $app_page and run scripts/rotate-release-key <its file>" ;;
   esac
 }
@@ -208,15 +210,25 @@ find_run() {
   say "$2 $5 $out"
 }
 
-# check_copies fails when repository $1, or one of its environments, holds a
-# secret named $secret, which its jobs would read in place of the
-# organisation secret. It reads names only.
+# check_copies looks for a secret named $secret in repository $1 and in each
+# of its environments, which a job there reads in place of the organisation
+# secret. It reads names only. With a key file it fails when it finds one.
+# With --check it adds each one to $copies, because the owner runs --check
+# on purpose while a copy still exists, and the result then tests the copy.
+copies=
+copy() {
+  [ -n "$key" ] || {
+    copies="${copies:+$copies, }$1"
+    return 0
+  }
+  fail 2 "$2"
+}
 check_copies() {
   names=".secrets[] | select(.name | ascii_upcase == \"$secret\") | .name"
   call api "repos/$1/actions/secrets" --paginate --jq "$names" ||
     fail 2 "gh could not list the secrets of $1 ($why); nothing changed"
   [ -z "$out" ] ||
-    fail 2 "$1 has a repository secret named $secret, which its release job reads in place of the organisation secret; delete it with gh secret delete $secret -R $1 and start again"
+    copy "the repository secret of $1" "$1 has a repository secret named $secret, which its release job reads in place of the organisation secret; delete it with gh secret delete $secret -R $1 and start again"
   call api "repos/$1/environments" --paginate --jq '.environments[].name | @uri' ||
     fail 2 "gh could not list the environments of $1 ($why); nothing changed"
   for env in $out; do
@@ -226,7 +238,7 @@ check_copies() {
     call api "repos/$1/environments/$env/secrets" --paginate --jq "$names" ||
       fail 2 "gh could not list the secrets of environment $env of $1 ($why); nothing changed"
     [ -z "$out" ] ||
-      fail 2 "environment $env of $1 has a secret named $secret, which a job in that environment reads in place of the organisation secret; delete it with gh secret delete $secret -R $1 --env $env and start again"
+      copy "the secret of environment $env of $1" "environment $env of $1 has a secret named $secret, which a job in that environment reads in place of the organisation secret; delete it with gh secret delete $secret -R $1 --env $env and start again"
   done
 }
 
@@ -274,8 +286,19 @@ confirm() {
 }
 
 if [ -z "$key" ]; then
+  for repo in $repos; do
+    check_copies "$repo"
+  done
+  tested="the release job of a repository that holds a copy reads it in place of the organisation secret, so this check tests these copies: $copies; it tests the organisation secret only after each copy is deleted"
+  [ -z "$copies" ] || say "Warning: $tested."
   confirm
-  [ $dry -eq 1 ] || say "Both release jobs succeeded with the stored key."
+  if [ $dry -eq 1 ]; then
+    :
+  elif [ -n "$copies" ]; then
+    say "Both release jobs succeeded. Warning: $tested."
+  else
+    say "Both release jobs succeeded with the stored key."
+  fi
   exit 0
 fi
 
@@ -296,7 +319,7 @@ phase=stored
 say "The new key is stored as $secret."
 confirm
 say "Both release jobs succeeded with the new key."
-say "Delete every other key on $app_page, keeping only the one created today."
+say "Delete every other key on $app_page, keeping only the newest one."
 say "Type deleted and press Enter when it is gone."
 answer=
 read -r answer || true
