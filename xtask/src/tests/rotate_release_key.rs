@@ -232,6 +232,12 @@ fn the_old_key_is_asked_for_only_after_both_jobs_succeeded_with_the_new_one() {
         .unwrap();
     let ask = run.stdout.find("Delete every other key").unwrap();
     assert!(starmap < ask, "{}", run.stdout);
+    // A failed earlier rotation can leave a second key made today.
+    assert!(
+        run.stdout.contains("keeping only the newest one"),
+        "{}",
+        run.stdout
+    );
 }
 
 #[test]
@@ -254,6 +260,7 @@ fn a_release_job_that_fails_with_the_new_key_stops_before_the_old_key_is_asked_f
         run.stderr
     );
     assert!(!run.stderr.contains("still works"), "{}", run.stderr);
+    assert!(!run.stderr.contains("old key file"), "{}", run.stderr);
     assert_eq!(writes(&stage.log()), [SET, RERUN_CRUMBKIT, RERUN_STARMAP]);
 }
 
@@ -641,4 +648,95 @@ fn a_release_run_28_days_old_is_rerun() {
     let run = stage.run(&["key.pem"], "deleted\n");
 
     assert_eq!(run.code, Some(0), "{run:?}");
+}
+
+#[test]
+fn a_dry_run_of_either_form_prints_no_key_text() {
+    for args in [&["--dry-run", "key.pem"][..], &["--dry-run", "--check"][..]] {
+        let stage = Stage::new();
+        let run = stage.run(args, "");
+
+        assert_eq!(run.code, Some(0), "{args:?}: {run:?}");
+        assert!(
+            !run.stdout.contains(CANARY) && !run.stderr.contains(CANARY),
+            "{args:?}: {run:?}"
+        );
+        assert!(!stage.log().contains(CANARY), "{args:?}");
+    }
+}
+
+#[test]
+fn a_dry_run_with_a_key_file_stops_when_a_repository_copy_exists() {
+    let stage = Stage::new();
+    stage.write(
+        "crumbkit_crumbkit/actions_secrets.json",
+        r#"{"total_count": 1, "secrets": [{"name": "RELEASE_APP_PRIVATE_KEY"}]}"#,
+    );
+    let run = stage.run(&["--dry-run", "key.pem"], "");
+
+    assert_eq!(run.code, Some(2), "{run:?}");
+    assert!(
+        run.stderr
+            .contains("crumbkit/crumbkit has a repository secret"),
+        "{}",
+        run.stderr
+    );
+    assert!(!run.stdout.contains("would run"), "{}", run.stdout);
+}
+
+#[test]
+fn check_with_copies_passes_and_warns_that_it_tested_each_copy() {
+    let stage = Stage::new();
+    stage.write(
+        "crumbkit_crumbkit/actions_secrets.json",
+        r#"{"total_count": 1, "secrets": [{"name": "RELEASE_APP_PRIVATE_KEY"}]}"#,
+    );
+    stage.write(
+        "crumbkit_starmap/environments.json",
+        r#"{"total_count": 1, "environments": [{"name": "release"}]}"#,
+    );
+    stage.write(
+        "crumbkit_starmap/environments_release_secrets.json",
+        r#"{"total_count": 1, "secrets": [{"name": "RELEASE_APP_PRIVATE_KEY"}]}"#,
+    );
+    let run = stage.run(&["--check"], "");
+
+    assert_eq!(run.code, Some(0), "{run:?}");
+    assert_eq!(writes(&stage.log()), [RERUN_CRUMBKIT, RERUN_STARMAP]);
+    for copy in [
+        "the repository secret of crumbkit/crumbkit",
+        "the secret of environment release of crumbkit/starmap",
+    ] {
+        assert!(run.stdout.contains(copy), "{copy}: {}", run.stdout);
+    }
+    assert!(
+        run.stdout.contains("in place of the organisation secret"),
+        "{}",
+        run.stdout
+    );
+    assert!(
+        !run.stdout
+            .contains("Both release jobs succeeded with the stored key."),
+        "{}",
+        run.stdout
+    );
+}
+
+#[test]
+fn a_dry_run_check_with_a_copy_warns_and_makes_only_read_calls() {
+    let stage = Stage::new();
+    stage.write(
+        "crumbkit_crumbkit/actions_secrets.json",
+        r#"{"total_count": 1, "secrets": [{"name": "RELEASE_APP_PRIVATE_KEY"}]}"#,
+    );
+    let run = stage.run(&["--dry-run", "--check"], "");
+
+    assert_eq!(run.code, Some(0), "{run:?}");
+    assert_eq!(writes(&stage.log()), Vec::<&str>::new());
+    assert!(
+        run.stdout
+            .contains("the repository secret of crumbkit/crumbkit"),
+        "{}",
+        run.stdout
+    );
 }
