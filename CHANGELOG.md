@@ -11,6 +11,13 @@ the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - crumbkit-durable: `create_atomically(path, bytes, mode)` creates a whole
   new file, and fails with `AlreadyExists` when anything is at the path.
 
+### Changed
+
+- crumbkit-test: The `recoveries/prose-command` check of `check_recoveries`
+  also matches a command whose options come before the subcommand, such as
+  "run `shelf -C dir books list`", and a tool name written with a capital
+  letter at the start of a sentence.
+
 ## [0.9.0](https://github.com/crumbkit/crumbkit/compare/v0.8.1...v0.9.0) - 2026-12-24
 
 ### Breaking
