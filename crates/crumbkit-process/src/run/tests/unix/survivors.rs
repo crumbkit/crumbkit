@@ -1,8 +1,8 @@
 //! Tests of the report of processes that outlive a run's child.
 
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
-use super::{after, kept, run_sh};
+use super::{after, held_until_marked, kept, run_sh};
 use crate::testing::{gone, pid_in};
 use crate::{Escalation, Outcome, Signal};
 
@@ -32,18 +32,24 @@ fn a_run_that_does_not_ask_never_reports_survivors() {
 #[test]
 fn a_run_that_stopped_its_child_never_reports_survivors() {
     let escalation = Escalation::default().step(Signal::Terminate, Duration::from_millis(200));
-    let options = kept()
-        .report_survivors()
-        .deadline(after(0.3))
-        .escalation(escalation);
+    let (options, marked) = held_until_marked(
+        kept()
+            .report_survivors()
+            .deadline(after(0.3))
+            .escalation(escalation),
+        "stopped-survivor",
+    );
+
+    let started = Instant::now();
 
     // The descendant ignores the signal, so it is alive when the child ends.
     let finished = run_sh(
-        "(trap '' TERM; exec sleep 30) & echo $!; sleep 30",
+        &format!("(trap '' TERM; exec sleep 30) & echo $!; {marked}; sleep 30"),
         &options,
     );
 
     assert_eq!(finished.outcome(), Outcome::TimedOut);
+    assert!(started.elapsed() < Duration::from_secs(5));
     assert!(!finished.survivors());
     assert!(gone(pid_in(finished.stdout().bytes())));
 }

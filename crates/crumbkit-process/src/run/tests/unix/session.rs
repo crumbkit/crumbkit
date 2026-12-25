@@ -7,11 +7,11 @@
 use std::process::Command;
 use std::time::{Duration, Instant};
 
-use super::{after, kept, stopped_when_ready};
+use super::{after, held_until_marked, kept, stopped_when_ready};
 use crate::testing::{gone, kill, pid_in, sh};
 use crate::{
-    Cancel, ChildFinished, Escalation, Outcome, REAP_GRACE, RunOptions, Scope, Signal, Status,
-    StopReason, run,
+    ChildFinished, Escalation, Outcome, REAP_GRACE, RunOptions, Scope, Signal, Status, StopReason,
+    run,
 };
 
 /// Returns a command whose child calls `setsid` and then runs `script` with
@@ -43,20 +43,6 @@ fn run_with(command: Command, options: &RunOptions) -> ChildFinished {
     run(command, options).unwrap()
 }
 
-/// Returns a cancel that is cancelled `delay` from now, and the thread that
-/// cancels it.
-fn cancel_after(delay: Duration) -> (Cancel, std::thread::JoinHandle<()>) {
-    let cancel = Cancel::new();
-    let canceller = std::thread::spawn({
-        let cancel = cancel.clone();
-        move || {
-            std::thread::sleep(delay);
-            cancel.cancel();
-        }
-    });
-    (cancel, canceller)
-}
-
 #[test]
 fn a_child_that_calls_setsid_under_the_session_scope_starts_its_session() {
     let finished = run_with(in_session("exit 0"), &session());
@@ -66,15 +52,14 @@ fn a_child_that_calls_setsid_under_the_session_scope_starts_its_session() {
 
 #[test]
 fn a_cancel_under_the_session_scope_ends_a_setsid_child_and_its_grandchild() {
-    let (cancel, canceller) = cancel_after(Duration::from_secs(1));
+    let (settings, _) = stopped_when_ready(session());
     let started = Instant::now();
 
     let finished = run_with(
-        in_session("sleep 30 & echo $!; wait"),
-        &session().cancel(&cancel),
+        in_session("sleep 30 & echo $!; echo ready; wait"),
+        &settings,
     );
 
-    canceller.join().unwrap();
     assert_eq!(finished.outcome(), Outcome::Stopped(StopReason::Cancelled));
     assert!(started.elapsed() < Duration::from_secs(5));
     let sleeper = pid_in(finished.stdout().bytes());
@@ -85,9 +70,11 @@ fn a_cancel_under_the_session_scope_ends_a_setsid_child_and_its_grandchild() {
 fn a_deadline_under_the_session_scope_ends_the_sessions_group() {
     let started = Instant::now();
 
+    let (settings, marked) = held_until_marked(session().deadline(after(1.0)), "session-deadline");
+
     let finished = run_with(
-        in_session("sleep 30 & echo $!; wait"),
-        &session().deadline(after(1.0)),
+        in_session(&format!("sleep 30 & echo $!; {marked}; wait")),
+        &settings,
     );
 
     assert_eq!(finished.outcome(), Outcome::TimedOut);
