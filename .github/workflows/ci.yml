@@ -82,7 +82,7 @@ jobs:
       # install-action runs before rust-cache, so the cache leaves out the
       # tool binaries that install-action downloads on every run. The pins
       # are the shared lane's.
-      - uses: taiki-e/install-action@b1bff72f9b577aab3eca17ec2d85fb5926c2c457 # v2.90.19
+      - uses: taiki-e/install-action@501bf3595e5fdb7b77ce4ef5d2296dfecfe6602c # v2.91.3
         with:
           tool: cargo-nextest@0.9.140
           fallback: none
@@ -151,7 +151,7 @@ jobs:
       # rust-toolchain.toml pins.
       - run: rustup toolchain install
       # The cargo-hack pin is the shared lane's.
-      - uses: taiki-e/install-action@b1bff72f9b577aab3eca17ec2d85fb5926c2c457 # v2.90.19
+      - uses: taiki-e/install-action@501bf3595e5fdb7b77ce4ef5d2296dfecfe6602c # v2.91.3
         with:
           tool: cargo-hack@0.6.46
           fallback: none
@@ -197,7 +197,7 @@ jobs:
   standards:
     permissions:
       contents: read # actions/checkout reads the repository.
-    uses: crumbkit/trew/.github/workflows/compliance.yml@42f3f60ef38a177044b146f2f1d0aa82d0c546d6 # v0.6.0
+    uses: crumbkit/trew/.github/workflows/compliance.yml@03800685e73fb68bf59fb8deb357393ef63d42aa # v0.6.1
     with:
       gate: true
 
@@ -260,7 +260,7 @@ jobs:
       # The image includes rustup, which installs the toolchain that
       # rust-toolchain.toml pins.
       - run: rustup toolchain install
-      - uses: taiki-e/install-action@b1bff72f9b577aab3eca17ec2d85fb5926c2c457 # v2.90.19
+      - uses: taiki-e/install-action@501bf3595e5fdb7b77ce4ef5d2296dfecfe6602c # v2.91.3
         with:
           tool: cargo-nextest@0.9.140
           fallback: none
@@ -326,6 +326,6 @@ jobs:
     if: ${{ !cancelled() && needs.results.result == 'success' }}
     permissions:
       contents: read # The reusable workflow's actions/checkout reads the repository.
-    uses: crumbkit/trew/.github/workflows/compliance.yml@42f3f60ef38a177044b146f2f1d0aa82d0c546d6 # v0.6.0
+    uses: crumbkit/trew/.github/workflows/compliance.yml@03800685e73fb68bf59fb8deb357393ef63d42aa # v0.6.1
     with:
       results-artifact: compliance-results
