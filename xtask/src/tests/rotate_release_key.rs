@@ -146,8 +146,7 @@ fn writes(log: &str) -> Vec<&str> {
         .collect()
 }
 
-const SET: &str =
-    "secret set RELEASE_APP_PRIVATE_KEY --org crumbkit --visibility selected --repos crumbkit,starmap";
+const SET: &str = "secret set RELEASE_APP_PRIVATE_KEY --org crumbkit --visibility selected --repos crumbkit,starmap";
 const RERUN_CRUMBKIT: &str = "run rerun 101 -R crumbkit/crumbkit --job 9001";
 const RERUN_STARMAP: &str = "run rerun 101 -R crumbkit/starmap --job 9001";
 
@@ -159,7 +158,10 @@ fn a_rotation_sets_the_key_through_standard_input_and_never_prints_it() {
     assert_eq!(run.code, Some(0), "{run:?}");
     let sent = fs::read_to_string(stage.path("secret-stdin")).unwrap();
     assert!(sent.contains(CANARY), "the key went to gh's standard input");
-    assert!(!stage.log().contains(CANARY), "the key is on no command line");
+    assert!(
+        !stage.log().contains(CANARY),
+        "the key is on no command line"
+    );
     assert!(!run.stdout.contains(CANARY) && !run.stderr.contains(CANARY));
 }
 
@@ -171,7 +173,13 @@ fn a_rotation_sets_the_secret_for_crumbkit_and_starmap_only_and_reruns_both_jobs
     assert_eq!(run.code, Some(0), "{run:?}");
     assert_eq!(
         writes(&stage.log()),
-        [SET, RERUN_CRUMBKIT, RERUN_STARMAP, RERUN_CRUMBKIT, RERUN_STARMAP]
+        [
+            SET,
+            RERUN_CRUMBKIT,
+            RERUN_STARMAP,
+            RERUN_CRUMBKIT,
+            RERUN_STARMAP
+        ]
     );
 }
 
@@ -195,8 +203,16 @@ fn a_release_job_that_fails_with_the_new_key_stops_before_the_old_key_is_asked_f
     let run = stage.run(&["key.pem"], "deleted\n");
 
     assert_eq!(run.code, Some(1), "{run:?}");
-    assert!(!run.stdout.contains("Delete every other key"), "{}", run.stdout);
-    assert!(run.stderr.contains("the old key still works"), "{}", run.stderr);
+    assert!(
+        !run.stdout.contains("Delete every other key"),
+        "{}",
+        run.stdout
+    );
+    assert!(
+        run.stderr.contains("the old key still works"),
+        "{}",
+        run.stderr
+    );
     assert_eq!(writes(&stage.log()), [SET, RERUN_CRUMBKIT, RERUN_STARMAP]);
 }
 
@@ -228,10 +244,18 @@ fn a_rerun_that_github_has_not_started_is_not_read_as_its_old_attempt() {
 fn a_rerun_that_does_not_finish_in_time_exits_1_and_keeps_the_old_key() {
     let stage = Stage::new();
     stage.write("crumbkit_crumbkit/status", "in_progress");
-    let run = stage.run_with(&["key.pem"], "deleted\n", &[("ROTATE_TIMEOUT_SECONDS", "0")]);
+    let run = stage.run_with(
+        &["key.pem"],
+        "deleted\n",
+        &[("ROTATE_TIMEOUT_SECONDS", "0")],
+    );
 
     assert_eq!(run.code, Some(1), "{run:?}");
-    assert!(run.stderr.contains("did not finish within 0 seconds"), "{}", run.stderr);
+    assert!(
+        run.stderr.contains("did not finish within 0 seconds"),
+        "{}",
+        run.stderr
+    );
     assert!(!run.stdout.contains("Delete every other key"));
 }
 
@@ -242,7 +266,11 @@ fn a_newest_release_run_of_an_older_commit_stops_before_the_key_is_set() {
     let run = stage.run(&["key.pem"], "deleted\n");
 
     assert_eq!(run.code, Some(2), "{run:?}");
-    assert!(run.stderr.contains("not of main's newest commit"), "{}", run.stderr);
+    assert!(
+        run.stderr.contains("not of main's newest commit"),
+        "{}",
+        run.stderr
+    );
     assert_eq!(writes(&stage.log()), Vec::<&str>::new());
 }
 
@@ -296,9 +324,20 @@ fn a_dry_run_sets_nothing_and_reruns_nothing_and_names_what_it_would_run() {
 
     assert_eq!(run.code, Some(0), "{run:?}");
     assert_eq!(writes(&stage.log()), Vec::<&str>::new());
-    assert!(run.stdout.contains(&format!("would run: gh {SET} < key.pem")), "{}", run.stdout);
-    assert!(run.stdout.contains(&format!("would run: gh {RERUN_CRUMBKIT}")));
-    assert!(run.stdout.contains(&format!("would run: gh {RERUN_STARMAP}")));
+    assert!(
+        run.stdout
+            .contains(&format!("would run: gh {SET} < key.pem")),
+        "{}",
+        run.stdout
+    );
+    assert!(
+        run.stdout
+            .contains(&format!("would run: gh {RERUN_CRUMBKIT}"))
+    );
+    assert!(
+        run.stdout
+            .contains(&format!("would run: gh {RERUN_STARMAP}"))
+    );
 }
 
 #[test]
