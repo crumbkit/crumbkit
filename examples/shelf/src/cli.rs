@@ -18,8 +18,8 @@ use crumbkit::{Call, DryRun, NoInput, Page, Tool, ViewFlags, Yes};
 use crumbkit_aliases::{Aliases, AliasesList, Source};
 use crumbkit_skills::Skill;
 use crumbkit_usage::{
-    SELF_FIGURES_LIST, SELF_RUNS_EXPORT, SELF_RUNS_LIST, SelfFigures, SelfRuns, SelfRunsExport,
-    SelfUsage,
+    SELF_FIGURES_LIST, SELF_RUNS_EXPORT, SELF_RUNS_EXPORT_EXAMPLES, SELF_RUNS_LIST,
+    SELF_RUNS_LIST_EXAMPLES, SELF_USAGE_EXAMPLES, SelfFigures, SelfRuns, SelfRunsExport, SelfUsage,
 };
 use schemars::JsonSchema;
 use serde::Serialize;
@@ -165,10 +165,7 @@ pub const TOOL: Tool = Tool::new()
                     .effects(Effects::read_only())
                     .document(SCHEMAS_SHOW),
                 crumbkit_usage::self_usage_leaf!(&["self", "usage"], "shelf", "SHELF_USAGE_LOG")
-                    .examples(&[
-                        Example::new(&[], "Report the findings of the last 7 days"),
-                        Example::new(&["--since", "1d"], "Report the findings of the last day"),
-                    ]),
+                    .examples(SELF_USAGE_EXAMPLES),
                 Leaf::new(&["self", "figures", "list"])
                     .examples(&[
                         Example::new(
@@ -183,23 +180,11 @@ pub const TOOL: Tool = Tool::new()
                     .effects(Effects::read_only())
                     .document(SELF_FIGURES_LIST),
                 Leaf::new(&["self", "runs", "list"])
-                    .examples(&[
-                        Example::new(&[], "Print each run of the last 7 days, grouped by session"),
-                        Example::new(
-                            &["--since", "1d", "--all"],
-                            "Print every run of the last day",
-                        ),
-                    ])
+                    .examples(SELF_RUNS_LIST_EXAMPLES)
                     .effects(Effects::read_only())
                     .document(SELF_RUNS_LIST),
                 Leaf::new(&["self", "runs", "export"])
-                    .examples(&[
-                        Example::new(&["--json"], "Print every line of the usage log as JSON"),
-                        Example::new(
-                            &["--json", "--after", "00f067aa0ba902b7"],
-                            "Print the records after the last run that an earlier export printed",
-                        ),
-                    ])
+                    .examples(SELF_RUNS_EXPORT_EXAMPLES)
                     .effects(Effects::read_only())
                     .stream(SELF_RUNS_EXPORT),
                 SkillsCommand::install_leaf(&["skills", "install"]),

@@ -49,11 +49,11 @@ pub const fn self_usage_leaf(
 /// ```
 ///
 /// ```
-/// use crumbkit::help::{Example, Leaf};
+/// use crumbkit::help::Leaf;
 ///
 /// const SELF_USAGE: Leaf =
 ///     crumbkit_usage::self_usage_leaf!(&["self", "usage"], "shelf", "SHELF_USAGE_LOG")
-///         .examples(&[Example::new(&[], "Report the findings of the last 7 days")]);
+///         .examples(crumbkit_usage::SELF_USAGE_EXAMPLES);
 ///
 /// assert!(SELF_USAGE.get_notes()[1].starts_with("SHELF_USAGE_LOG=off"));
 /// ```

@@ -47,6 +47,7 @@
 
 mod caller;
 mod context;
+mod examples;
 mod facts;
 mod fields;
 mod file;
@@ -68,6 +69,10 @@ mod switch;
 mod testing;
 mod time;
 
+pub use self::examples::{
+    SELF_FIGURES_LIST_EXAMPLES, SELF_RUNS_EXPORT_EXAMPLES, SELF_RUNS_LIST_EXAMPLES,
+    SELF_USAGE_EXAMPLES,
+};
 pub use self::facts::{Extension, Facts, Key, Label, extend};
 // `log_path` exists for cargo-crumbkit's `weigh --usage`, which reads the
 // log where this crate writes it. No tool calls it, so it stays out of the
