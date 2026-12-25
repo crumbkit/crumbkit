@@ -238,7 +238,7 @@ fn standards_toml_adopts_crumbkits_standard_with_its_index() {
         ]
     );
     let index = document("standards/crumbkit.toml");
-    assert_eq!(string(&index, "schema"), "trew/index/v2");
+    assert_eq!(string(&index, "schema"), "trew/index/v5");
     assert_eq!(string(&index, "standard"), "crumbkit");
     assert_eq!(string(&index, "source"), "crumbkit/crumbkit");
     let map = document("crumbkit-standards.toml");
@@ -513,6 +513,33 @@ fn the_standards_job_calls_trews_compliance_workflow_with_the_gate_on() {
     assert!(
         gate.contains("needs: [lane, crumbkit, features, profiles, standards, file-size]"),
         "the gate waits for the `standards` and `file-size` jobs: {gate}"
+    );
+}
+
+/// Returns the word after `marker` in `job`, such as the commit of a pin.
+fn word_after<'a>(job: &'a str, marker: &str) -> &'a str {
+    job.split_once(marker)
+        .and_then(|(_, rest)| rest.split_whitespace().next())
+        .unwrap_or_else(|| panic!("`{marker}` is followed by a word in: {job}"))
+}
+
+/// The release job's write-index must write the index that ci.yml's
+/// standards job validates, so both run the same trew commit.
+#[test]
+fn the_release_job_writes_the_index_with_the_trew_commit_that_the_standards_job_runs() {
+    let ci = text(".github/workflows/ci.yml");
+    let release = text(".github/workflows/release.yml");
+    let standards = word_after(
+        job(&ci, "standards"),
+        "uses: crumbkit/trew/.github/workflows/compliance.yml@",
+    );
+    let standards_map = word_after(
+        job(&release, "standards-map"),
+        "repository: crumbkit/trew\n          ref: ",
+    );
+    assert_eq!(
+        standards_map, standards,
+        "release.yml's standards-map job checks out the trew commit that ci.yml's standards job calls"
     );
 }
 
