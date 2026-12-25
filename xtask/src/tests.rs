@@ -8,6 +8,8 @@ use clap::{CommandFactory, Parser};
 use super::{Cli, Scope, read_files};
 use crate::check::{self, File, History, Selection, Violation};
 
+mod rotate_release_key;
+
 fn parse(args: &[&str]) -> Result<Cli, clap::Error> {
     Cli::try_parse_from(std::iter::once("xtask").chain(args.iter().copied()))
 }
