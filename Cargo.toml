@@ -126,7 +126,7 @@ proc-macro2 = { version = "1.0.107", default-features = false }
 # gives the agent's session id when the agent sets one. crumbkit's default
 # build uses it, so no picker or confirmation asks an agent a question. It
 # has no features.
-is-ai-agent = { version = "0.9.0", default-features = false }
+is-ai-agent = { version = "0.10.0", default-features = false }
 
 # The next four crates build only with crumbkit-usage, which appends one
 # line per run to a local file (ADR-0029).
