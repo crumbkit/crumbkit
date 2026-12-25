@@ -10,6 +10,9 @@ the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - crumbkit-durable: `create_atomically(path, bytes, mode)` creates a whole
   new file, and fails with `AlreadyExists` when anything is at the path.
+- crumbkit-usage: `SELF_USAGE_EXAMPLES`, `SELF_FIGURES_LIST_EXAMPLES`,
+  `SELF_RUNS_LIST_EXAMPLES` and `SELF_RUNS_EXPORT_EXAMPLES` give a tool the
+  usage log commands' help examples, so it no longer copies them.
 
 ### Changed
 
