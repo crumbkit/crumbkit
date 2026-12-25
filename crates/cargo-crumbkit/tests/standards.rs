@@ -646,8 +646,10 @@ fn the_compliance_job_reports_with_the_results_and_runs_every_day() {
     );
 }
 
+/// REPO-10 and REPO-11 are bound to secrets.toml, and REPO-11 also to the
+/// script that replaces the release App's key.
 #[test]
-fn repo_standards_toml_binds_repo_1_to_agents_md_and_repo_12_to_ci() {
+fn repo_standards_toml_binds_repo_1_to_agents_md_repo_12_to_ci_and_the_secrets_rules() {
     let map = document("repo-standards.toml");
     assert_eq!(string(&map, "schema"), "repo-standards/adoption/v1");
     let bindings: Vec<(&str, Vec<String>)> = tables(&map, "binding")
@@ -659,6 +661,14 @@ fn repo_standards_toml_binds_repo_1_to_agents_md_and_repo_12_to_ci() {
         [
             ("REPO-1", vec!["AGENTS.md".to_owned()]),
             ("REPO-12", vec![".github/workflows/ci.yml".to_owned()]),
+            ("REPO-10", vec!["secrets.toml".to_owned()]),
+            (
+                "REPO-11",
+                vec![
+                    "secrets.toml".to_owned(),
+                    "scripts/rotate-release-key".to_owned()
+                ]
+            ),
         ]
     );
 }
