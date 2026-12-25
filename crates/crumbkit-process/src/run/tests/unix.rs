@@ -89,7 +89,7 @@ fn held_until_marked(settings: RunOptions, name: &str) -> (RunOptions, String) {
             reason = "the test removes the marker that its child created"
         )]
         std::fs::remove_file(&marker)?;
-        spawned
+        Ok(spawned)
     });
     (settings, line)
 }
