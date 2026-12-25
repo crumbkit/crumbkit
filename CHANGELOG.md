@@ -6,6 +6,11 @@ the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- crumbkit-durable: `create_atomically(path, bytes, mode)` creates a whole
+  new file, and fails with `AlreadyExists` when anything is at the path.
+
 ## [0.9.0](https://github.com/crumbkit/crumbkit/compare/v0.8.1...v0.9.0) - 2026-12-24
 
 ### Breaking

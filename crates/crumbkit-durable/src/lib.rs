@@ -3,6 +3,7 @@
 // come first, so rustdoc uses them for the same labels (ADR-0013).
 //! [`write_atomically`]: crate::write_atomically
 //! [`write_atomically_with`]: crate::write_atomically_with
+//! [`create_atomically`]: crate::create_atomically
 //! [`Mode`]: crate::Mode
 //! [`WriteError`]: crate::WriteError
 //! [`PathLock::acquire`]: crate::PathLock::acquire
@@ -12,6 +13,7 @@
 //! [ADR-0222]: https://github.com/crumbkit/crumbkit/blob/main/docs/decisions/api/effects/0222-a-path-lock-checks-its-file-is-still-at-the-path.md
 //! [ADR-0285]: https://github.com/crumbkit/crumbkit/blob/main/docs/decisions/api/effects/0285-a-durable-write-keeps-the-old-files-bits-or-makes-the-file-executable.md
 //! [ADR-0286]: https://github.com/crumbkit/crumbkit/blob/main/docs/decisions/api/effects/0286-a-durable-write-takes-its-bytes-from-a-fill-step.md
+//! [ADR-0291]: https://github.com/crumbkit/crumbkit/blob/main/docs/decisions/api/effects/0291-a-durable-create-links-a-synced-file-to-a-new-name.md
 //! [durable files docs]: https://github.com/crumbkit/crumbkit/blob/main/docs/behaviour/durable-files.md
 #![doc = include_str!("../README.md")]
 

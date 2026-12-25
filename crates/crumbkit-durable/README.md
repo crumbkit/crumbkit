@@ -1,9 +1,8 @@
 # crumbkit-durable
 
-crumbkit-durable replaces a file atomically, and locks a lock file. A
-reader of a replaced file sees the old bytes or the new bytes, and after a
-crash or a power loss the file holds one or the other, never part of
-either. A lock is held by one holder at a time, on the file that is at the
+crumbkit-durable replaces or creates a file atomically, and locks a lock
+file. A reader, a crash or a power loss finds the old bytes or the new,
+never part of either. A lock has one holder at a time, on the file at the
 path. The crate depends on no other crumbkit crate.
 
 ## Adding it
@@ -16,7 +15,7 @@ crumbkit-durable = "0.5"
 ## Example
 
 [`write_atomically`] takes the target, the bytes and a [`Mode`], and
-[`PathLock::acquire`] takes the lock file and a deadline:
+[`PathLock::acquire`] a lock file and a deadline:
 
 ```rust
 use std::time::{Duration, Instant};
@@ -46,15 +45,17 @@ temporary file is `.<name>.<pid>.<n>.tmp`, and a taken name, such as one
 a crash left, is skipped and left alone.
 [`write_atomically_with`] takes the same steps with a `fill` closure that
 writes the bytes in parts, and returns the closure's own error unchanged.
+[`create_atomically`] links in place of the rename, so it fails with
+`AlreadyExists` when anything is at the target.
 
-A symbolic link at the target is replaced, never followed, and never
-lends its bits. The function creates no directory.
+A symbolic link at the target is never followed and never lends its
+bits. No function creates a directory.
 
 A failure returns a [`WriteError`] that names the failed step.
 A failure before the directory sync leaves the target unchanged and removes
-the temporary file. A failed directory sync means the target already holds
-the new bytes, and after a power loss it may hold the old ones. A directory
-sync that fails with `EINVAL`, `ENOTSUP` or `ENOSYS` counts as done, because
+the temporary file. After a failed directory sync the target holds the
+new bytes, but after a power loss may hold the old. A directory sync
+that fails with `EINVAL`, `ENOTSUP` or `ENOSYS` counts as done, because
 some SMB and FUSE mounts cannot sync a directory.
 
 [`PathLock::acquire`] creates the lock file with `0600` when it is absent,
@@ -83,8 +84,8 @@ rename. A lock file there cannot be removed or replaced while it is open,
 so the identity check does not run. Other Unix systems build but are
 untested, and network file systems are out of scope.
 
-The [durable files docs] describe the lifecycles of the temporary file and
-the lock, and [ADR-0221], [ADR-0222], [ADR-0285] and [ADR-0286] record why.
+The [durable files docs] describe the temporary file's and the lock's
+lifecycles, and [ADR-0221], [ADR-0222], [ADR-0285], [ADR-0286] and [ADR-0291] record why.
 
 ## License
 
@@ -93,6 +94,7 @@ option.
 
 [`write_atomically`]: src/write.rs
 [`write_atomically_with`]: src/write.rs
+[`create_atomically`]: src/create.rs
 [`Mode`]: src/write.rs
 [`WriteError`]: src/write.rs
 [`PathLock::acquire`]: src/lock.rs

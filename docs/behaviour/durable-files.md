@@ -1,19 +1,17 @@
 # Durable files
 
-This page covers the crumbkit-durable crate, which replaces a file so that
-a reader, a crash or a power loss never leaves it holding part of the old
-bytes and part of the new, and locks a lock file so that two holders never
-both hold it. The rustdoc of
+This page covers the crumbkit-durable crate, which replaces or creates a
+file so that no reader, crash or power loss finds part of the old bytes
+and part of the new, and locks a lock file. The rustdoc of
 [`write_atomically`](../../crates/crumbkit-durable/src/write.rs) and
 [`PathLock`](../../crates/crumbkit-durable/src/lock.rs) describes the
 items.
 
 ## The crumbkit-durable crate
 
-The crate depends on no other crumbkit crate, so a tool without crumbkit
-can replace and lock its files through it. On Unix it depends on rustix,
-for the `O_NOFOLLOW` and `O_NONBLOCK` flags that std does not name. It
-prints nothing.
+The crate depends on no other crumbkit crate, and on Unix on rustix, for
+the `O_NOFOLLOW` and `O_NONBLOCK` flags that std does not name. It prints
+nothing.
 
 Why: ADR-0221, ADR-0222.
 
@@ -38,10 +36,8 @@ returns `fill`'s value. A failure of `fill` returns its own error, and a
 failed step returns the `WriteError` through `From`.
 
 The open in step 1 uses `create_new`, which never follows a symbolic link
-and never opens an existing file. A taken name, such as one that
-a crash left behind or that another thread is writing, is skipped, and its
-file is never opened or removed. 16 taken names fail at the create step
-with `AlreadyExists`.
+or opens an existing file. A taken name is skipped, and its file never
+opened or removed; 16 taken names fail at `Create` with `AlreadyExists`.
 
 A symbolic link at `path` is replaced by a regular file, and the file it
 leads to is left unchanged. On Unix the new file gets the bits of `mode`:
@@ -54,6 +50,19 @@ creates no directory.
 
 Why: ADR-0221, ADR-0285, ADR-0286.
 
+## Creating a file
+
+`create_atomically(path, bytes, mode)` takes steps 1 to 3, hard links the
+temporary file to `path`, removes the temporary name and syncs the
+directory as in step 5. A link never replaces
+anything, so anything at `path`, a symbolic link too, fails at `Link`
+with `AlreadyExists` and is left unchanged, and of two writers that create
+one path at once, one succeeds. A crash between the link and the removal
+leaves the temporary name too. `Mode::Keep` gives `0666` less the umask.
+On Windows the file system needs hard links, as NTFS has.
+
+Why: ADR-0291.
+
 ## Failures
 
 A failure returns a `WriteError` with the step that failed, the target's
@@ -62,10 +71,11 @@ target, and converting it to an `io::Error` keeps the error's kind.
 
 | Step | What fails | State left |
 | --- | --- | --- |
-| `Create` | the path has no file name (`InvalidInput`), the directory is missing or read-only, the file name is longer than about 236 bytes, so the temporary name passes a 255-byte name limit (`ENAMETOOLONG`), 16 names are taken (`AlreadyExists`), or `Mode::Keep` cannot read or set the bits | nothing written, temporary file removed |
+| `Create` | the path has no file name (`InvalidInput`), the directory is missing or read-only, the file name is over about 236 bytes, so the temporary name passes the 255-byte limit (`ENAMETOOLONG`), 16 names are taken (`AlreadyExists`), or `Mode::Keep` cannot read or set the bits | nothing written, temporary file removed |
 | `Write` | no space, an I/O error | target unchanged, temporary file removed |
 | `Sync` | the file system cannot flush the file | target unchanged, temporary file removed |
 | `Rename` | the target is a directory, the rename crosses devices, or Windows refuses to share the target | target unchanged, temporary file removed |
+| `Link` | anything is at the path (`AlreadyExists`), or the file system has no hard links | nothing created, temporary file removed |
 | `SyncDirectory` | the directory cannot be opened or synced | target holds the new bytes; after a power loss it may hold the old bytes, never part of either |
 
 A directory sync that fails with `EINVAL`, `ENOTSUP` or `ENOSYS` counts as
@@ -82,11 +92,10 @@ Why: ADR-0221.
 | created to kept bits (`Mode::Keep`) | `fchmod` | an empty temporary file | as above |
 | created to written | `write_all` | a partial temporary file, target unchanged | as above |
 | written to synced | `sync_all` | a full temporary file, target unchanged | as above |
-| synced to renamed, when it becomes the target | `rename` | the target with the new bytes; after a power loss before the directory sync, the old or the new bytes | none needed |
+| synced to renamed over the target | `rename` | the target with the new bytes; after a power loss before the directory sync, the old or the new bytes | none needed |
 | any state to removed | a step after the create fails | a temporary file, when the removal itself fails | the next write skips the taken name |
 
-A target is never part old and part new, because its bytes are synced
-before the rename. Nothing removes a temporary file that a crash left.
+Nothing removes a temporary file that a crash left.
 
 Why: ADR-0221.
 
@@ -131,17 +140,16 @@ that were at `path`. Another program can still remove or
 replace the lock file while a holder has it, and a second acquirer then
 locks the new file. `still_current` compares the identities again and is
 false once that happened, so a holder about to change what the lock guards
-calls it first. `waited` returns how long the acquire took, from its start
-to the moment it held the lock, including the open and each reopen, so a
-tool that records its waiting on locks adds it.
+calls it first. `waited` returns how long the acquire took, including the
+open and each reopen.
 
 The lock belongs to the open file, so it is not re-entrant: a second
 acquire of one path in one process waits for the first. A child that
 `fork` makes without `exec` keeps the lock until it exits, and std's
 `O_CLOEXEC` closes the file in every program that `exec` starts.
 
-An uncontended acquire makes four system calls, the open, `flock`, `fstat`
-and `lstat`, and a wait repeats only `flock`.
+An uncontended acquire makes four system calls, and a wait repeats only
+`flock`.
 
 Why: ADR-0222, ADR-0231.
 
@@ -165,7 +173,7 @@ Why: ADR-0222.
 
 | Transition | Event | A crash here leaves | Recovery |
 | --- | --- | --- | --- |
-| absent to present | the open with `O_CREAT \| O_NOFOLLOW` and `0600` | an empty lock file, nothing held | none needed, because nothing removes it |
+| absent to present | the open with `O_CREAT \| O_NOFOLLOW` and `0600` | an empty lock file, nothing held | none needed |
 | present to waiting | `try_lock` finds the lock held | nothing held | none |
 | waiting to busy | the deadline passes or `give_up` returns true | nothing held | the caller tries later |
 | waiting to locked | `try_lock` succeeds | a lock that the operating system releases on exit | none |
@@ -173,10 +181,6 @@ Why: ADR-0222.
 | locked to held | the identities match | a lock that the operating system releases on exit | none |
 | held to stale | another program removes or replaces the file, on Unix | a second acquirer may hold the new file | the holder calls `still_current` before its next destructive step |
 | held to released | the `PathLock` drops or the process ends | the lock file, unlocked | none |
-
-`acquire_unless` returns only after the locked file was the file at the
-path, checked after the lock was taken, so a caller's first read under the
-lock comes after the check.
 
 Why: ADR-0222.
 
