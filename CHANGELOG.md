@@ -17,6 +17,9 @@ the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   also matches a command whose options come before the subcommand, such as
   "run `shelf -C dir books list`", and a tool name written with a capital
   letter at the start of a sentence.
+- cargo-crumbkit: The skill's audit table lists crumbkit-client's readers
+  and `run_tool`, and an audit reports code that reads another crumbkit
+  tool's `--json` output with its own serde types.
 
 ## [0.9.0](https://github.com/crumbkit/crumbkit/compare/v0.8.1...v0.9.0) - 2026-12-24
 
