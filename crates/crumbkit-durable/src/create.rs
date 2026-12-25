@@ -24,6 +24,12 @@ mod tests;
 /// creates it and the other gets `AlreadyExists`, and a file, directory or
 /// symbolic link at `path` is left unchanged and never followed.
 ///
+/// The temporary name is removed after the link, and a removal that fails
+/// is not reported, because the file is already created whole. The file
+/// then keeps a second link under the temporary name until someone removes
+/// it, so a later [`Mode::Keep`] write to `path` gives the old bits less
+/// the umask, as for any file with more than one link.
+///
 /// Under [`Mode::Keep`] the new file gets `0666` less the umask, because
 /// any file already at `path` makes the create fail. On Windows `mode` is
 /// ignored, as for `write_atomically`, and the file system must support
