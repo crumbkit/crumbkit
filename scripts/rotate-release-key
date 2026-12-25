@@ -1,0 +1,200 @@
+#!/bin/sh
+# Replaces the private key of the crumbkit-release GitHub App, which the
+# release jobs of crumbkit/crumbkit and crumbkit/starmap use to open
+# release pull requests (secrets.toml). It also creates the secret when it
+# is missing.
+#
+#   scripts/rotate-release-key [--dry-run] <key file>
+#   scripts/rotate-release-key [--dry-run] --check
+#
+# GitHub documents no API that generates or deletes an App's key, so a
+# person does both on the App's settings page. With a key file, the script:
+#
+#   1. checks that the file holds a PEM private key, before any call;
+#   2. checks that the newest release run of each repository is a finished
+#      run of its main branch's newest commit, before it sets anything,
+#      because a rerun of an older commit would rewrite the release pull
+#      request from that commit;
+#   3. sets the organisation secret from the file through standard input,
+#      visible to crumbkit and starmap only, so the key is never on a
+#      command line and never printed;
+#   4. reruns the pull-request job of that run in both repositories and
+#      waits for each new attempt to finish; the job and its App token step
+#      must both succeed;
+#   5. asks the person to delete the old key and waits until they type
+#      `deleted`;
+#   6. reruns both jobs again, which proves the new key still works without
+#      the old one.
+#
+# Until step 5 the old key still works, so a run that stops earlier breaks
+# no release: fix what it names and run it again. With --check, the script
+# runs only steps 2 and 4, which confirms that the stored key works.
+# With --dry-run, it runs only the reads and prints each command that would
+# set the secret or rerun a job.
+#
+# It needs gh, signed in as an organisation owner, and jq for gh's --jq.
+# Exit status: 0 done, 1 a release job failed or the old key was not
+# deleted, 2 the script refused to start or a call failed.
+#
+# ROTATE_POLL_SECONDS (default 15) sets the wait between reads of a rerun,
+# and ROTATE_TIMEOUT_SECONDS (default 1800) how long it waits for one.
+set -eu
+# The script splits gh's answers into words on purpose and never expands a
+# file name pattern in them.
+set -f
+
+org=crumbkit
+secret=RELEASE_APP_PRIVATE_KEY
+visible=crumbkit,starmap
+repos="crumbkit/crumbkit crumbkit/starmap"
+job=pull-request
+app_page=https://github.com/organizations/crumbkit/settings/apps/crumbkit-release
+poll=${ROTATE_POLL_SECONDS:-15}
+limit=${ROTATE_TIMEOUT_SECONDS:-1800}
+
+say() { printf '%s\n' "$*"; }
+fail() {
+  printf 'rotate-release-key: %s\n' "$2" >&2
+  exit "$1"
+}
+usage() {
+  fail 2 "usage: scripts/rotate-release-key [--dry-run] <key file> | [--dry-run] --check"
+}
+
+case $poll$limit in
+  *[!0-9]*) fail 2 "ROTATE_POLL_SECONDS and ROTATE_TIMEOUT_SECONDS take whole seconds" ;;
+esac
+
+dry=0
+if [ "${1:-}" = --dry-run ]; then
+  dry=1
+  shift
+fi
+[ $# -eq 1 ] || usage
+key=
+case $1 in
+  --check) ;;
+  -*) usage ;;
+  *) key=$1 ;;
+esac
+
+# check_key refuses a file that is not a PEM private key. It reads only the
+# first and the last line, and prints neither.
+check_key() {
+  [ -f "$key" ] && [ -r "$key" ] || fail 2 "$key is not a file this script can read"
+  first=$(head -n 1 "$key")
+  last=$(tail -n 1 "$key")
+  # The markers are built from parts, so that no line of this file looks
+  # like the first line of a key to a secret scanner.
+  dashes=-----
+  case $first in
+    "${dashes}BEGIN RSA PRIVATE KEY$dashes" | "${dashes}BEGIN PRIVATE KEY$dashes") ;;
+    *) fail 2 "$key does not start as a PEM private key does" ;;
+  esac
+  case $last in
+    "${dashes}END RSA PRIVATE KEY$dashes" | "${dashes}END PRIVATE KEY$dashes") ;;
+    *) fail 2 "$key does not end as a PEM private key does" ;;
+  esac
+}
+
+# find_run prints "<run id> <attempt> <job id>" for the newest release run
+# of repository $1, and fails unless that run is a finished run of the main
+# branch's newest commit with exactly one pull-request job.
+find_run() {
+  head_sha=$(gh api "repos/$1/commits/main" --jq .sha) ||
+    fail 2 "gh could not read the newest commit of $1's main branch"
+  run=$(gh run list -R "$1" --workflow release.yml --branch main --event push -L 1 \
+    --json databaseId,headSha,status,attempt \
+    --jq '.[] | "\(.databaseId) \(.headSha) \(.status) \(.attempt)"') ||
+    fail 2 "gh could not list $1's release runs"
+  # shellcheck disable=SC2086 # the answer splits into its four fields
+  set -- "$1" $run
+  [ $# -eq 5 ] || fail 2 "$1 has no release run on main"
+  case $2$5 in
+    *[!0-9]*) fail 2 "gh gave a run of $1 that is not a number" ;;
+  esac
+  [ "$3" = "$head_sha" ] ||
+    fail 2 "the newest release run of $1 is not of main's newest commit; wait for that run and start again"
+  [ "$4" = completed ] ||
+    fail 2 "the newest release run of $1 has not finished; wait for it and start again"
+  jobs=$(gh run view "$2" -R "$1" --json jobs \
+    --jq ".jobs[] | select(.name == \"$job\") | .databaseId") ||
+    fail 2 "gh could not read the jobs of run $2 of $1"
+  case $jobs in
+    '' | *[!0-9]*) fail 2 "run $2 of $1 has no single $job job" ;;
+  esac
+  say "$2 $5 $jobs"
+}
+
+# confirm reruns the pull-request job in each repository, waits for the new
+# attempt, and fails unless the job and its App token step succeeded.
+confirm() {
+  for repo in $repos; do
+    found=$(find_run "$repo") || exit 2
+    # shellcheck disable=SC2086 # find_run prints three fields
+    set -- $found
+    run=$1 before=$2 job_id=$3
+    if [ $dry -eq 1 ]; then
+      say "would run: gh run rerun $run -R $repo --job $job_id"
+      continue
+    fi
+    gh run rerun "$run" -R "$repo" --job "$job_id" ||
+      fail 2 "gh could not rerun the $job job of run $run of $repo"
+    say "Waiting for the $job job of $repo (run $run)."
+    waited=0
+    while :; do
+      state=$(gh run view "$run" -R "$repo" --json attempt,status \
+        --jq '"\(.attempt) \(.status)"') ||
+        fail 2 "gh could not read run $run of $repo"
+      # shellcheck disable=SC2086 # the answer splits into its two fields
+      set -- $state
+      case ${1:-x} in
+        *[!0-9]*) fail 2 "gh gave an attempt of run $run of $repo that is not a number" ;;
+      esac
+      # A rerun that GitHub has not started yet still shows the old attempt.
+      if [ "$1" -gt "$before" ] && [ "${2:-}" = completed ]; then
+        break
+      fi
+      [ "$waited" -lt "$limit" ] ||
+        fail 1 "the $job job of $repo did not finish within $limit seconds; the old key still works"
+      sleep "$poll"
+      waited=$((waited + poll))
+    done
+    result=$(gh run view "$run" -R "$repo" --attempt "$1" --json jobs \
+      --jq ".jobs[] | select(.name == \"$job\") | \"\(.conclusion) \([.steps[] | select(.name | test(\"create-github-app-token\")) | .conclusion] | first)\"") ||
+      fail 2 "gh could not read attempt $1 of run $run of $repo"
+    [ "$result" = "success success" ] ||
+      fail 1 "the $job job of $repo did not get a token and succeed with the stored key (attempt $1 of run $run); the old key still works"
+    say "The $job job of $repo succeeded with the stored key."
+  done
+}
+
+if [ -z "$key" ]; then
+  confirm
+  [ $dry -eq 1 ] || say "Both release jobs succeeded with the stored key."
+  exit 0
+fi
+
+check_key
+for repo in $repos; do
+  find_run "$repo" >/dev/null
+done
+if [ $dry -eq 1 ]; then
+  say "would run: gh secret set $secret --org $org --visibility selected --repos $visible < $key"
+  confirm
+  say "would ask for the old key to be deleted on $app_page, then rerun both jobs again"
+  exit 0
+fi
+gh secret set "$secret" --org "$org" --visibility selected --repos "$visible" <"$key" ||
+  fail 2 "gh could not set $secret; nothing changed, and the old key still works"
+say "The new key is stored as $secret."
+confirm
+say "Both release jobs succeeded with the new key."
+say "Delete every other key on $app_page, keeping only the one created today."
+say "Type deleted and press Enter when it is gone."
+answer=
+read -r answer || true
+[ "$answer" = deleted ] ||
+  fail 1 "the old key was not deleted, so it still works; delete it and run scripts/rotate-release-key --check"
+confirm
+say "The new key works without the old one. The rotation is done."

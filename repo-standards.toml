@@ -16,3 +16,17 @@ checks = ["`trew report --gate` in the `standards` job of .github/workflows/ci.y
 rule = "REPO-12"
 owners = [".github/workflows/ci.yml"]
 checks = ["the `file-size` job of .github/workflows/ci.yml on every pull request"]
+
+# Every secret that the repository uses or stores has a record in
+# secrets.toml.
+[[binding]]
+rule = "REPO-10"
+owners = ["secrets.toml"]
+checks = ["`trew report --gate` in the `standards` job of .github/workflows/ci.yml, on every pull request"]
+
+# Every secret that gives access is replaced on its record's schedule by a
+# script that does every step a person need not do.
+[[binding]]
+rule = "REPO-11"
+owners = ["secrets.toml", "scripts/rotate-release-key"]
+checks = ["`trew report --gate` in the `standards` job of .github/workflows/ci.yml, on every pull request"]

@@ -41,6 +41,7 @@ crumbkit is a virtual workspace.
 | `examples/units` | An unpublished library whose only dependency is crumbkit, which checks that `crumbkit::shown!` needs no serde or schemars in the calling crate. |
 | `benches` | The unpublished benchmark package. |
 | `xtask` | The unpublished crate of repository checks. |
+| `scripts` | Scripts that the owner runs, such as `rotate-release-key`, which replaces the release App's private key. |
 
 `Cargo.lock` is committed, and each published crate lists its files in
 `include`. Modules and unit tests follow the file layout of RUST-6 and
