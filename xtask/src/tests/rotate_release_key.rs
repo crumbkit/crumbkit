@@ -158,7 +158,12 @@ impl Stage {
         {
             use std::io::Write as _;
             let mut stdin = child.stdin.take().unwrap();
-            stdin.write_all(input.as_bytes()).unwrap();
+            // A script that refuses to start exits before it reads its
+            // input, and the write then meets a closed pipe.
+            match stdin.write_all(input.as_bytes()) {
+                Err(error) if error.kind() == std::io::ErrorKind::BrokenPipe => {}
+                other => other.unwrap(),
+            }
         }
         let output = child.wait_with_output().expect("sh runs");
         Run {
