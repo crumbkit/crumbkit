@@ -203,3 +203,16 @@ fn the_new_file_gets_the_bits_of_its_mode() {
     assert_eq!(mode(&private), 0o600);
     assert_eq!(mode(&kept), mode(&reference));
 }
+
+#[test]
+fn each_write_step_keeps_the_number_it_was_released_with_and_link_comes_last() {
+    let steps = [
+        WriteStep::Create,
+        WriteStep::Write,
+        WriteStep::Sync,
+        WriteStep::Rename,
+        WriteStep::SyncDirectory,
+        WriteStep::Link,
+    ];
+    assert_eq!(steps.map(|step| step as isize), [0, 1, 2, 3, 4, 5]);
+}
