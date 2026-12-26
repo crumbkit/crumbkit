@@ -85,6 +85,7 @@ mod sink;
 mod step;
 mod stream;
 mod style;
+mod text;
 pub mod tool;
 #[cfg(test)]
 mod tool_name;
@@ -136,6 +137,9 @@ pub use crate::sink::Sink;
 pub use crate::step::Step;
 pub use crate::stream::Stream;
 pub use crate::style::Style;
+#[cfg(feature = "toml")]
+pub use crate::text::{TomlProblem, toml_problem};
+pub use crate::text::{hex, line_of};
 pub use crate::tool::Tool;
 // The failure model, the codes, the calls and the names that compile without
 // clap live in crumbkit-codes, and crumbkit re-exports each at the path it had
