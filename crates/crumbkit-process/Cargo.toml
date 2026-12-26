@@ -43,7 +43,8 @@ process-wrap = { workspace = true, features = ["std", "job-object"] }
 # SIGHUP, on Unix only (ADR-0171, ADR-0172). Off by default.
 forward = ["dep:signal-hook", "dep:crumbkit-signal"]
 # Runs git so that git's password questions and ssh's askpass questions
-# fail at once, within byte limits and a deadline (ADR-0305). Off by default.
+# fail at once, within byte limits and a deadline when the caller sets one
+# (ADR-0305). Off by default.
 git = []
 
 [package.metadata.docs.rs]
