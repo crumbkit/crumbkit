@@ -37,17 +37,16 @@ impl fmt::Display for BadSlug {
 }
 
 fn check(text: &str) -> Result<(), BadSlug> {
-    let slug = !text.is_empty()
+    let valid = !text.is_empty()
         && text.bytes().all(|byte| byte.is_ascii_lowercase() || byte == b'-');
-    if slug { Ok(()) } else { Err(BadSlug(text.to_owned())) }
+    if valid { Ok(()) } else { Err(BadSlug(text.to_owned())) }
 }
 
 crumbkit_value::text_type!(pub Slug, BadSlug, check);
 
-let slug: Slug = "reading-list".parse()?;
-assert_eq!(slug.as_str(), "reading-list");
+let slug: Result<Slug, BadSlug> = "reading-list".parse();
+assert_eq!(slug.as_ref().map(Slug::as_str), Ok("reading-list"));
 assert_eq!(Slug::try_from("Reading"), Err(BadSlug("Reading".to_owned())));
-# Ok::<(), BadSlug>(())
 ```
 
 [ADR-0298]: https://github.com/crumbkit/crumbkit/blob/main/docs/decisions/api/values/0298-the-value-crate.md
