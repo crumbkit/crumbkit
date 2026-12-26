@@ -6,6 +6,12 @@ the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- crumbkit-clock: a new crate that reads the monotonic clock and the wall
+  clock, with saturating elapsed times and deadlines, so a tool needs no
+  clock module of its own ([behaviour/clock]).
+
 ## [0.9.1](https://github.com/crumbkit/crumbkit/compare/v0.9.0...v0.9.1) - 2026-12-25
 
 ### Added
@@ -2585,6 +2591,7 @@ rustdoc, or at the page in docs/ that describes the behaviour. -->
 [behaviour/adoption/declarations]: docs/behaviour/adoption/declarations.md
 [behaviour/adoption/opt-outs]: docs/behaviour/adoption/opt-outs.md
 [behaviour/checks]: docs/behaviour/checks/README.md
+[behaviour/clock]: docs/behaviour/clock/README.md
 [`Suite`]: crates/crumbkit-test/src/suite.rs
 [behaviour/checks/golden-files]: docs/behaviour/checks/golden-files.md
 [behaviour/checks/end-to-end]: docs/behaviour/checks/end-to-end.md
