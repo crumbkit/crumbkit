@@ -1,10 +1,9 @@
 # Behaviour
 
 These pages state what crumbkit does now: what a tool's callers see and
-which conventions crumbkit enforces on a tool. The contract of a single
-item lives in its rustdoc, and each page links to the items it uses. Each
-section ends with a "Why:" line that names the decision records holding
-its reasons.
+which conventions crumbkit enforces on a tool. An item's contract lives in
+its rustdoc, which each page links to. Each section ends with a "Why:" line
+that names the decision records holding its reasons.
 
 - [Parsing](parsing/README.md): `parse`, its stops and refused command
   lines, [aliases](parsing/aliases.md) and
@@ -54,3 +53,4 @@ its reasons.
   locking a lock file, with crumbkit-durable.
 - [Reading documents](reading/README.md): reading another tool's documents
   and failure document with crumbkit-client.
+- [Clock](clock/README.md): reading the clock, with crumbkit-clock.

@@ -13,6 +13,7 @@ members = [
     "crates/crumbkit-markdown",
     "crates/crumbkit-durable",
     "crates/crumbkit-client",
+    "crates/crumbkit-clock",
     "crates/crumbkit-test",
     "crates/cargo-crumbkit",
     "examples/shelf",

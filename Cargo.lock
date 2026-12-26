@@ -322,6 +322,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "crumbkit-clock"
+version = "0.9.1"
+dependencies = [
+ "jiff",
+]
+
+[[package]]
 name = "crumbkit-codes"
 version = "0.9.1"
 dependencies = [
