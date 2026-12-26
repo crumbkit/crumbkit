@@ -325,7 +325,7 @@ fn writes_line(effects: Effects, writes: &Writes) -> Option<String> {
         Some("per_item") => guards.per_item(),
         _ => guards,
     };
-    guards.writes_line(writes.expect)
+    guards.writes_line()
 }
 
 /// Returns the effects line that help prints for `effects`.

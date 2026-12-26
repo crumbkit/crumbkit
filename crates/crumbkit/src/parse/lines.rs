@@ -275,9 +275,7 @@ fn leaf_sections(
                 }
             }),
         effects: leaf.get_effects().map(Effects::line),
-        writes: leaf
-            .get_effects()
-            .and_then(|effects| effects.writes_line(false)),
+        writes: leaf.get_effects().and_then(Effects::writes_line),
         output: leaf.output_line(),
         text: leaf.text_help_line(),
         children: leaf.children_help_line(),

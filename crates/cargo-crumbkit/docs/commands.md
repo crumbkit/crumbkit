@@ -98,7 +98,7 @@ cargo crumbkit docs --bin shelf
 
 Effects: destructive, idempotent, open-world, runs a program the caller names.
 
-Writes: replaces existing data, without a version check.
+Writes: replaces existing data.
 
 ## `cargo crumbkit tool-skill`
 
@@ -173,7 +173,7 @@ cargo crumbkit tool-skill draft --bin shelf --skill tests/fixtures/shelf-skill-d
 
 Effects: destructive, idempotent, open-world, runs a program the caller names.
 
-Writes: replaces existing data, without a version check.
+Writes: replaces existing data.
 
 ## `cargo crumbkit skills`
 

@@ -26,7 +26,7 @@ both on its `Effects`, beside the MCP properties
 
 Help prints a `Writes:` line after the `Effects:` line when a command
 declares a guard, such as
-`Writes: replaces existing data, without a version check; applies all items or none.`
+`Writes: replaces existing data; applies all items or none.`
 `commands list` writes the guards under `writes` as an object with
 `replaces`, `expect` and `items`, and writes `null` for a read-only command or
 one without guards, so the row keeps its `v1` id. crumbkit offers no

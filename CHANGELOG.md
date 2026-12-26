@@ -17,6 +17,7 @@ the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   them.
 - crumbkit: `complete_to`, `complete_with`, `complete_with_words` and
   `declare_completion_variable` are private. `complete` is unchanged.
+- crumbkit: help's `Writes:` line no longer says "without a version check".
 
 ## [0.9.1](https://github.com/crumbkit/crumbkit/compare/v0.9.0...v0.9.1) - 2026-12-25
 

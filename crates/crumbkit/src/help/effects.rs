@@ -49,7 +49,7 @@ mod tests;
 /// ```
 ///
 /// The help of such a command prints a `Writes:` line after the effects
-/// line, such as `Writes: replaces existing data, without a version check.`,
+/// line, such as `Writes: replaces existing data.`,
 /// and `commands list` writes the
 /// guards as an object under `writes`.
 ///
@@ -416,9 +416,7 @@ impl Effects {
     /// Returns the line that a leaf's `-h` and `--help` print after its
     /// effects line, which names how the command guards what it writes, or
     /// `None` for a read-only command and for a write that declares no
-    /// guard. `expect` says whether the command takes an `--expect` that
-    /// fails with a conflict when the data changed; crumbkit's own help
-    /// passes `false`. Another rendering of help,
+    /// guard. Another rendering of help,
     /// such as a Markdown reference, prints this line so that it words the
     /// guards as help does.
     ///
@@ -426,23 +424,18 @@ impl Effects {
     /// use crumbkit::help::Effects;
     ///
     /// assert_eq!(
-    ///     Effects::destructive().all_or_none().writes_line(false).as_deref(),
+    ///     Effects::destructive().all_or_none().writes_line().as_deref(),
     ///     Some("Writes: applies all items or none.")
     /// );
     /// ```
     // crumbkit-markdown prints this line in a reference.
     #[doc(hidden)]
     #[must_use]
-    pub fn writes_line(self, expect: bool) -> Option<String> {
+    pub fn writes_line(self) -> Option<String> {
         let writes = self.writes()?;
         let mut clauses = Vec::new();
-        match (writes.replaces, expect) {
-            (true, false) => clauses.push("replaces existing data, without a version check"),
-            (true, true) => clauses.push("replaces existing data"),
-            (false, _) => {}
-        }
-        if expect {
-            clauses.push("--expect <VERSION> fails with a conflict when the data changed");
+        if writes.replaces {
+            clauses.push("replaces existing data");
         }
         match writes.items {
             Some(Items::AllOrNone) => clauses.push("applies all items or none"),
