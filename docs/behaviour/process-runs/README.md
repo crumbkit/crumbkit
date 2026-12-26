@@ -52,6 +52,26 @@ Invariants:
 
 Why: ADR-0237.
 
+## An exit past the limit
+
+A stream kept whole or as lines with `OverLimit::Stop` stops the child when
+it passes its limit, and the run ends as `Stopped(OverLimit)`. The child can
+exit before the run notices, and a process that the child started and that
+holds the pipe can print past the limit while the run drains it after the
+reap. `ChildFinished::outcome` then gives the exit, and the kept output is
+cut short. `ChildFinished::ended` gives `Stopped(OverLimit)` in that case,
+so a caller that needs all of the output it asked to keep reads one value.
+A timeout and a cancel stay as they are, and a stream with `OverLimit::Sink`
+never counts.
+
+`Status::exit_status` gives the child's status as the standard library's
+`ExitStatus`, whose text, such as `exit status: 3`, a message can show. On
+Unix a code keeps its low eight bits, as a wait status holds them, and a
+signal keeps its number. On Windows a code keeps all of its bits, and a
+signal, which Windows does not have, reads as code 1.
+
+Why: ADR-0303.
+
 ## A group whose child was reaped elsewhere
 
 A `Group` is unreaped, reaped or gone. It is gone when a wait fails with

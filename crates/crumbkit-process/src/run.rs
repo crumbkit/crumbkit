@@ -357,15 +357,7 @@ impl RunOptions {
 pub fn run(mut command: Command, options: &RunOptions) -> Result<ChildFinished, RunError> {
     let _end = EndLines(options);
     if options.cancel.as_ref().is_some_and(Cancel::is_cancelled) {
-        return Ok(ChildFinished {
-            outcome: Outcome::Stopped(StopReason::Cancelled),
-            status: None,
-            stdout: Captured::default(),
-            stderr: Captured::default(),
-            first_stdout: None,
-            survivors: false,
-            overdue: false,
-        });
+        return Ok(ChildFinished::cancelled());
     }
     let input = match &options.stdin {
         Input::Null => Stdio::null(),
@@ -409,6 +401,7 @@ pub fn run(mut command: Command, options: &RunOptions) -> Result<ChildFinished, 
         overdue,
         stdout: stdout.captured,
         stderr: stderr.captured,
+        over_limit: notice.wait(None, |_| true).over_limit,
     })
 }
 
