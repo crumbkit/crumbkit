@@ -15,11 +15,15 @@ slow pull-request run delays every change. It has five work jobs, `lane`,
 `crumbkit`, `features`, `profiles` and `standards`, which run in parallel.
 
 - `lane` calls `rust-lane.yml` from crumbkit/rust-standards at commit
-  5ba71ff, with `library: false` and `timeout-minutes: 10`, and shows as
-  `lane / lane`. Its one job on `ubuntu-24.04` runs rustfmt, zizmor,
-  gitleaks, cargo-deny, cargo-shear, clippy with every feature, the tests
-  with cargo-nextest's default profile and the doctests. A hand-written
-  pull request moves the commit, and Dependabot ignores the repository.
+  7ad4ffe, with `library: false` and `timeout-minutes: 10`, and shows as
+  `lane / lane`. Its one job on `ubuntu-24.04` runs rustfmt, the debug
+  profile check of BASE-59, zizmor, gitleaks, cargo-deny, cargo-shear,
+  clippy with every feature, the tests with cargo-nextest's default
+  profile, the rebuild check of BASE-60 and the doctests. The rebuild check
+  makes an empty commit, builds the tests again, and fails when anything
+  rebuilds, so shelf's build script runs git only in a release build. A
+  hand-written pull request moves the commit, and Dependabot ignores the
+  repository.
 - `crumbkit` runs on `ubuntu-latest` the commit check on a pull request,
   the MSRV check of RUST-9, `cargo xtask check`, clippy on the default
   build, rustdoc on the workspace and crumbkit's default build (LIB-2,

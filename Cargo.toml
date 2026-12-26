@@ -275,3 +275,16 @@ print_stdout = "warn"
 print_stderr = "warn"
 # A module with children is foo.rs beside foo/, never foo/mod.rs.
 mod_module_files = "warn"
+
+# BASE-59 of crumbkit/rust-standards: development and test builds keep line
+# tables for the workspace's own code and no debug information for
+# dependencies, which makes test builds faster and target/ smaller. A debugger
+# then shows files and lines but no local variables, and
+# `cargo build --config 'profile.dev.debug=true'` builds once with them. The
+# lane's `debug profile` step fails when either key differs here, in
+# `[profile.test]` or in a Cargo config file.
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = false

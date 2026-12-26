@@ -563,8 +563,8 @@ fn help_books_show_prints_the_same_page_as_books_show_long_help() {
 
 #[test]
 fn version_prints_shelf_and_its_version() {
-    // The version holds the commit that shelf was built from, so the golden
-    // file matches any text after the name.
+    // A release build adds the commit to the version, so the golden file
+    // matches any text after the name.
     shelf(&["--version"])
         .unwrap()
         .success()
