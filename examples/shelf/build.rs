@@ -36,6 +36,11 @@ fn main() {
 
 /// Returns whether Cargo builds with a release profile, which it reports by
 /// setting `PROFILE` to `release`.
+///
+/// The script declares no `cargo::rerun-if-env-changed=PROFILE`. Cargo sets
+/// `PROFILE` itself and keeps each profile's build script output in a
+/// directory of its own, so a change of profile already runs the script in
+/// that directory.
 fn is_release_build() -> bool {
     #[expect(
         clippy::disallowed_methods,
