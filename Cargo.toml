@@ -14,6 +14,7 @@ members = [
     "crates/crumbkit-durable",
     "crates/crumbkit-client",
     "crates/crumbkit-clock",
+    "crates/crumbkit-value",
     "crates/crumbkit-test",
     "crates/cargo-crumbkit",
     "examples/shelf",

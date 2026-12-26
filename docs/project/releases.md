@@ -1,13 +1,13 @@
 # Releases
 
-The fifteen published crates of the [repository layout](README.md#repository-layout)
+The sixteen published crates of the [repository layout](README.md#repository-layout)
 share one version, one `CHANGELOG.md` and, for each release, one tag,
 `v` and the version. They release together, because crumbkit re-exports
 crumbkit-codes' items and crumbkit-derive's macro, and seven others depend
 on crumbkit. crumbkit-codes depends only on crumbkit-derive, under its
 `derive` feature.
-crumbkit-signal, crumbkit-durable and crumbkit-clock depend on no other
-crumbkit crate, crumbkit-process only on crumbkit-signal, and
+crumbkit-signal, crumbkit-durable, crumbkit-clock and crumbkit-value depend
+on no other crumbkit crate, crumbkit-process only on crumbkit-signal, and
 crumbkit-client only on crumbkit-process; they share the version so the
 changelog and tag cover every crate.
 `release-plz.toml` gives the changelog and tag to crumbkit alone.

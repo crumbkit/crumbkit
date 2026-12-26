@@ -55,3 +55,4 @@ that names the decision records holding its reasons.
 - [Reading documents](reading/README.md): reading another tool's documents
   and failure document with crumbkit-client.
 - [Clock](clock/README.md): reading the clock, with crumbkit-clock.
+- [Text types](text-types/README.md): checked text, with crumbkit-value.
