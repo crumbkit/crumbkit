@@ -2,7 +2,8 @@ use std::ffi::{OsStr, OsString};
 use std::path::Path;
 use std::time::{Duration, Instant};
 
-use super::{Git, QUIET};
+use super::{Git, GitError, GitOutput, QUIET};
+use crate::Status;
 
 /// Returns the value that `command` sets for `name`, when it sets one.
 fn set(command: &std::process::Command, name: &str) -> Option<OsString> {
@@ -43,6 +44,7 @@ fn a_caller_adds_variables_and_cannot_undo_a_quiet_one() {
         .env("GIT_SSH_COMMAND", "ssh -o BatchMode=yes")
         .env("GIT_TERMINAL_PROMPT", "1")
         .env("SSH_ASKPASS", "/usr/bin/my-askpass")
+        .env("GIT_ASKPASS", "/usr/bin/editor-askpass")
         .command(["fetch"]);
     assert_eq!(
         set(&command, "GIT_SSH_COMMAND"),
@@ -50,6 +52,7 @@ fn a_caller_adds_variables_and_cannot_undo_a_quiet_one() {
     );
     assert_eq!(set(&command, "GIT_TERMINAL_PROMPT"), Some("0".into()));
     assert_eq!(set(&command, "SSH_ASKPASS"), Some("false".into()));
+    assert_eq!(set(&command, "GIT_ASKPASS"), Some("false".into()));
 }
 
 #[test]
@@ -77,15 +80,47 @@ fn debug_names_the_variables_and_hides_their_values() {
     assert!(!shown.contains("abc123"), "{shown}");
 }
 
+#[test]
+fn debug_counts_the_output_and_hides_it() {
+    let output = GitOutput {
+        status: Status::Code(0),
+        stdout: b"token-out".to_vec(),
+        stderr: b"token-err!".to_vec(),
+    };
+    let shown = format!("{output:?}");
+    assert!(
+        shown.contains("9 bytes") && shown.contains("10 bytes"),
+        "{shown}"
+    );
+    assert!(
+        !shown.contains("116") && !shown.contains("token"),
+        "{shown}"
+    );
+    for error in [
+        GitError::TimedOut {
+            stderr: b"token".to_vec(),
+        },
+        GitError::OverLimit {
+            limit: 3,
+            stderr: b"token".to_vec(),
+        },
+    ] {
+        let shown = format!("{error:?}");
+        assert!(shown.contains("5 bytes"), "{shown}");
+        assert!(
+            !shown.contains("116") && !shown.contains("token"),
+            "{shown}"
+        );
+    }
+}
+
 /// Tests that start a child, with `sh` standing in for git.
 #[cfg(unix)]
 mod runs {
     use std::os::unix::ffi::OsStrExt;
 
     use super::*;
-    use crate::{Escalation, Signal, Status};
-
-    use super::super::GitError;
+    use crate::{Escalation, Signal};
 
     /// Returns a runner whose program is `sh`, so `-c <script>` stands in
     /// for git's arguments.
@@ -99,10 +134,9 @@ mod runs {
 
     #[test]
     fn the_child_sees_the_quiet_variables() {
-        let script =
-            r#"printf '%s %s %s' "$GIT_TERMINAL_PROMPT" "$SSH_ASKPASS_REQUIRE" "$SSH_ASKPASS""#;
+        let script = r#"printf '%s %s %s %s' "$GIT_TERMINAL_PROMPT" "$GIT_ASKPASS" "$SSH_ASKPASS_REQUIRE" "$SSH_ASKPASS""#;
         let ran = sh().run(["-c", script]).unwrap();
-        assert_eq!(ran.stdout, b"0 force false");
+        assert_eq!(ran.stdout, b"0 false force false");
         assert_eq!(ran.status, Status::Code(0));
         assert!(ran.success());
     }
@@ -146,7 +180,7 @@ mod runs {
     fn a_git_that_sleeps_past_the_deadline_times_out() {
         let started = Instant::now();
         let error = sh()
-            .deadline(after(0.3))
+            .deadline(after(2.0))
             .run(["-c", "printf waiting >&2; sleep 30"])
             .unwrap_err();
         assert!(started.elapsed() < Duration::from_secs(10));

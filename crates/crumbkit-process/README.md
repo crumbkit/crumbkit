@@ -70,8 +70,8 @@ the forwarder alone ends the tool and the log's line is its first clean-up.
 
 The off-by-default `git` feature gives `Git`, which runs git with a stdout
 limit, a deadline and variables that make git's password questions and
-ssh's askpass questions fail at once. It returns git's exit status as
-output, and an error only for a deadline or output past the limit.
+ssh's askpass questions fail at once. It returns any exit status of git
+as output, so a refusal is not an error.
 
 ## Where to read more
 

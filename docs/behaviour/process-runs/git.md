@@ -14,23 +14,29 @@ fail at once.
    `GIT_SSH_COMMAND` or `GIT_NO_LAZY_FETCH`.
 4. The variables of `QUIET`, which come after the caller's, so a caller
    cannot undo them:
-   - `GIT_TERMINAL_PROMPT=0`: git fails at once in place of asking for a
-     user name or a password.
+   - `GIT_ASKPASS=false`: git asks the program `false` for a user name or
+     a password, in place of a `core.askPass` setting or an editor's
+     askpass helper.
+   - `GIT_TERMINAL_PROMPT=0`: git fails at once in place of asking at the
+     terminal.
    - `SSH_ASKPASS_REQUIRE=force` and `SSH_ASKPASS=false`: ssh asks the
      program `false` in place of the terminal or the person's own askpass
      helper, so a question for a passphrase or a host key fails at once.
-   This needs OpenSSH 8.4 or later. An older ssh asks at the terminal,
-   which stops git's group because the group is in the background, and
-   the run then waits for its deadline. An editor or a pinentry program
-   that git starts is not covered either.
 5. `LC_ALL=C`, only when `Git::c_locale` is set, so git's messages are in
    English.
 
+`SSH_ASKPASS_REQUIRE` needs OpenSSH 8.4 or later. An older ssh asks at the
+terminal, which stops ssh because git's group is in the background. An
+editor, a pinentry program, a hardware key's touch and a credential helper
+that the person set up are not covered by `QUIET` either. Only
+`Git::deadline` bounds these, so a run without a deadline can wait on them
+forever.
+
 The child inherits the rest of the tool's environment. git reads the
-person's configuration, and a `GIT_DIR`, `GIT_ASKPASS` or other git
-variable that the tool inherited reaches git too. The runner never removes
-a variable. A tool that must not pass one on builds the command with
-`Git::command` and removes it there.
+person's configuration, and a `GIT_DIR`, `GIT_SSH_COMMAND` or other
+variable outside `QUIET` that the tool inherited reaches git too. The
+runner never removes a variable. A tool that must not pass one on builds
+the command with `Git::command` and removes it there.
 
 ## The run
 
@@ -51,4 +57,6 @@ escalation from `Git::escalation` at the deadline or the limit.
 A status that is not success is not an error, so the caller reads git's
 refusal from `GitOutput::stderr`. An error's message names what happened
 and never repeats git's arguments or output. `Debug` on `Git` prints the
-names of the caller's variables and not their values.
+names of the caller's variables and not their values, and `Debug` on
+`GitOutput` and `GitError` prints the length of git's output and not its
+bytes.

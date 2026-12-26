@@ -14,16 +14,21 @@ use crate::{Capture, Escalation, Outcome, RunError, RunOptions, Status, StopReas
 mod tests;
 
 /// The variables that every git run gets, after the caller's own, so that
-/// git never asks for a user name or a password at the terminal and ssh
-/// asks its askpass program, `false`, in place of the terminal or a
-/// person's own askpass helper. Each question then fails at once.
+/// git and ssh ask the program `false` in place of the terminal or a
+/// person's own askpass helper. Each question then fails at once. git
+/// uses `GIT_ASKPASS` in place of a `core.askPass` setting, and when that
+/// program fails, `GIT_TERMINAL_PROMPT=0` stops git from falling back to
+/// the terminal.
 ///
 /// `SSH_ASKPASS_REQUIRE` needs OpenSSH 8.4 or later. An older ssh asks at
-/// the terminal, which stops git's group, because the group is in the
-/// background. An editor or a pinentry program that git starts is not
-/// covered either. The deadline bounds each of these.
-pub const QUIET: [(&str, &str); 3] = [
+/// the terminal, which stops ssh, because git's group is in the
+/// background. An editor, a pinentry program, a hardware key's touch and a
+/// credential helper that the person set up are not covered either. Only
+/// a [`deadline`](Git::deadline) bounds these, so a run without one can
+/// wait on them forever.
+pub const QUIET: [(&str, &str); 4] = [
     ("GIT_TERMINAL_PROMPT", "0"),
+    ("GIT_ASKPASS", "false"),
     ("SSH_ASKPASS_REQUIRE", "force"),
     ("SSH_ASKPASS", "false"),
 ];
@@ -42,8 +47,9 @@ pub const STDERR_LIMIT: usize = 64 << 10;
 /// process group of its own, as [`run`](crate::run()) does.
 ///
 /// The child inherits the tool's whole environment, so git reads the
-/// person's configuration, and a `GIT_DIR` or `GIT_ASKPASS` that the tool
-/// inherited reaches git too. The runner adds variables and never removes
+/// person's configuration, and a `GIT_DIR`, `GIT_SSH_COMMAND` or other
+/// variable outside [`QUIET`] that the tool inherited reaches git too. The
+/// runner adds variables and never removes
 /// one. `Debug` prints the names of the caller's variables and not their
 /// values.
 #[derive(Clone)]
@@ -236,8 +242,7 @@ impl Git {
 }
 
 /// How a git run that the runner followed to its end ended, and what git
-/// printed.
-#[derive(Debug)]
+/// printed. `Debug` prints the lengths of the output and not its bytes.
 #[non_exhaustive]
 pub struct GitOutput {
     /// git's own status.
@@ -246,6 +251,25 @@ pub struct GitOutput {
     pub stdout: Vec<u8>,
     /// The last bytes of standard error, up to its limit.
     pub stderr: Vec<u8>,
+}
+
+impl fmt::Debug for GitOutput {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("GitOutput")
+            .field("status", &self.status)
+            .field("stdout", &Length(&self.stdout))
+            .field("stderr", &Length(&self.stderr))
+            .finish()
+    }
+}
+
+/// Prints a byte buffer as its length, so `Debug` never shows git's output.
+struct Length<'a>(&'a [u8]);
+
+impl fmt::Debug for Length<'_> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{} bytes", self.0.len())
+    }
 }
 
 impl GitOutput {
@@ -260,9 +284,9 @@ impl GitOutput {
 /// its deadline, or printed past its stdout limit.
 ///
 /// The message names what happened and never repeats git's arguments or
-/// output. The variants with `stderr` hold the last bytes of git's
-/// standard error.
-#[derive(Debug)]
+/// output, and `Debug` prints the length of standard error and not its
+/// bytes. The variants with `stderr` hold the last bytes of git's standard
+/// error.
 #[non_exhaustive]
 pub enum GitError {
     /// git could not start, such as when it is not on the `PATH`.
@@ -281,6 +305,24 @@ pub enum GitError {
         /// The last bytes of standard error.
         stderr: Vec<u8>,
     },
+}
+
+impl fmt::Debug for GitError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Start(source) => f.debug_tuple("Start").field(source).finish(),
+            Self::Run(source) => f.debug_tuple("Run").field(source).finish(),
+            Self::TimedOut { stderr } => f
+                .debug_struct("TimedOut")
+                .field("stderr", &Length(stderr))
+                .finish(),
+            Self::OverLimit { limit, stderr } => f
+                .debug_struct("OverLimit")
+                .field("limit", limit)
+                .field("stderr", &Length(stderr))
+                .finish(),
+        }
+    }
 }
 
 impl fmt::Display for GitError {
