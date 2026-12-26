@@ -126,3 +126,24 @@ fn a_size_is_its_number_of_bytes_in_json() {
 
     assert_eq!(json, b"1536");
 }
+
+#[test]
+fn a_size_serializes_and_has_an_integer_schema_so_a_row_can_hold_one() {
+    assert_eq!(serde_json::to_string(&Size(1536)).unwrap(), "1536");
+    let schema = schemars::schema_for!(Size);
+
+    assert_eq!(
+        schema.get("type").and_then(serde_json::Value::as_str),
+        Some("integer")
+    );
+}
+
+#[test]
+fn a_size_with_nine_decimals_past_what_a_u64_counts_is_refused() {
+    assert!("99999999.999999999TiB".parse::<Size>().is_err());
+}
+
+#[test]
+fn a_duration_longer_than_jiff_counts_is_refused() {
+    assert!(parse_duration("1000000000000000s").is_err());
+}

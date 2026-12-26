@@ -29,7 +29,8 @@ const NOT_A_DURATION: &str = "must be a length of time: a number and a unit, suc
 ///
 /// Returns one message, which names the units with examples, for text that
 /// is not a length of time: no unit, an unknown unit, a negative length,
-/// months or years, or a length longer than a `Duration` holds. The
+/// months or years, or a length past jiff's range, which allows about
+/// 19,998 years in each unit, such as at most 631,107,417,600 seconds. The
 /// message never repeats the text, so a caller shows the text in its own
 /// way, such as clap's quoting.
 pub fn parse_duration(text: &str) -> Result<Duration, String> {
@@ -88,7 +89,8 @@ const MOST_DECIMALS: usize = 9;
 /// It prints the bytes with `B` below 1024, and above that in the largest
 /// binary unit up to `EiB` with one decimal, rounded to the nearest tenth,
 /// such as `5.3 GiB`. Its [`Shown`](crate::Shown) JSON form is the number
-/// of bytes.
+/// of bytes, and it implements serde's `Serialize` and `JsonSchema`
+/// through it, so a row can hold one.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct Size(pub u64);
 
@@ -162,3 +164,5 @@ impl crate::Shown for Size {
         u64::json_schema(generator)
     }
 }
+
+crate::shown!(Size);

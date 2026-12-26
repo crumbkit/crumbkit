@@ -33,7 +33,9 @@ differed.
 
 Each tool takes the wider grammar when it adopts these, and its refusal
 text changes to the shared message; each tool keeps its own refusal code.
-A size with a fraction of a byte rounds down without notice. A tool that
+A size with a fraction of a byte rounds down without notice, and a bare
+number with no unit is refused. A length past jiff's range of about
+19,998 years in a unit is refused. A tool that
 prints a size in a short form, such as `5G`, keeps its own printer.
 
 Considered: a typed error, which every tool would turn back into a
