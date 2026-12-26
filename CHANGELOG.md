@@ -6,6 +6,12 @@ the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- crumbkit-value: a new crate whose `text_type!` macro writes the
+  conversions of a text type that only a check builds, keeping the type's
+  own error ([behaviour/text-types]).
+
 ## [0.9.1](https://github.com/crumbkit/crumbkit/compare/v0.9.0...v0.9.1) - 2026-12-25
 
 ### Added
@@ -2591,6 +2597,7 @@ rustdoc, or at the page in docs/ that describes the behaviour. -->
 [behaviour/checks/recovery-chains]: docs/behaviour/checks/recovery-chains/README.md
 [behaviour/durable-files]: docs/behaviour/durable-files.md
 [behaviour/reading]: docs/behaviour/reading/README.md
+[behaviour/text-types]: docs/behaviour/text-types/README.md
 [behaviour/effects]: docs/behaviour/effects/README.md
 [behaviour/interrupts]: docs/behaviour/interrupts/README.md
 [behaviour/effects/pickers]: docs/behaviour/effects/pickers.md
