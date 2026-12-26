@@ -6,6 +6,12 @@ the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- crumbkit: `hex(bytes)` and `line_of(text, offset)`, and behind the new
+  `toml` feature `toml_problem(text, error)`, which puts a toml parse error
+  and its line and column in one line.
+
 ## [0.9.1](https://github.com/crumbkit/crumbkit/compare/v0.9.0...v0.9.1) - 2026-12-25
 
 ### Added

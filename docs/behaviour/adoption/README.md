@@ -121,6 +121,17 @@ parsing, help and output that read a `clap::Command`: `Document`, `Row`,
 `Elapsed` and `Stream`. A crate that uses them builds clap through
 crumbkit, until a crate that needs them without clap exists.
 
+- `hex(bytes)` writes two lowercase digits for each byte. `line_of(text,
+  offset)` returns the line, counted from 1, that a byte offset falls on;
+  an offset inside a character or past the end counts the newlines before
+  it.
+- The `toml` feature adds `toml_problem(text, error)`, which returns a
+  toml parse error as a `TomlProblem`: toml's message with each run of
+  whitespace as one space, and the line and the column, in characters,
+  where the error starts. Its `Display` is one line, `<message> at line
+  <line> column <column>`. The message can quote part of the text, so a
+  tool that parses a file that may hold a secret does not show it.
+
 - A result's `Shape` names its kind, which crumbkit reads through the
   sealed supertrait of `Rows`, so `schemas::document_schema` builds
   the fields of a document from its result type, and `Document::untyped`
@@ -144,7 +155,7 @@ crumbkit, until a crate that needs them without clap exists.
   `miette::Report` into `Error`, and turns on crumbkit-codes' feature of
   the same name, which holds both.
 
-Why: ADR-0284, ADR-0002, ADR-0001, ADR-0160.
+Why: ADR-0284, ADR-0002, ADR-0001, ADR-0160, ADR-0300.
 
 ## API promises
 

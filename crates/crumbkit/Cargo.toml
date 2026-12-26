@@ -70,6 +70,11 @@ crumbkit-durable = { workspace = true, optional = true }
 # signal-hook, so it adds no crate (ADR-0003, ADR-0240).
 signal-hook = { workspace = true, features = ["iterator"], optional = true }
 
+# The `toml` feature adds `toml_problem`, which writes a toml parse
+# error in one line with its line and column. `parse` gives `de::Error`
+# and `de::DeTable`, as in crumbkit-aliases, so no crate joins the lock.
+toml = { workspace = true, optional = true, features = ["parse"] }
+
 # `finish` reads the number of columns of the terminal that standard output
 # is with rustix's safe `tcgetwinsize`, so a text table fits the terminal
 # without `unsafe` (ADR-0121). tempfile already brings rustix into the lock
@@ -92,6 +97,9 @@ miette = ["dep:miette", "dep:unicode-width", "crumbkit-codes/miette"]
 # `tracing` is off by default, so the default build has no span code and no
 # tracing dependency (ADR-0003, ADR-0030).
 tracing = ["dep:tracing"]
+# `toml` is off by default, so the default build has no toml dependency
+# (ADR-0003). It adds `toml_problem` and `TomlProblem`.
+toml = ["dep:toml"]
 # `complete` is off by default, so the default build has no completion code
 # and no clap_complete (ADR-0003, ADR-0048). It follows clap_complete's
 # unstable dynamic completion, so a crumbkit minor release may change it
