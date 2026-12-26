@@ -13,8 +13,7 @@ use crate::{Run, Tool};
 mod tests;
 
 /// What [`parse`](crate::parse) returns after it printed help, the version,
-/// a topic, a refusal or a picker's failure, so the run ends without a
-/// parsed command.
+/// a topic or a refusal, so the run ends without a parsed command.
 /// [`try_parse_to`](crate::try_parse_to) returns it inside
 /// [`Unparsed::Stopped`](crate::Unparsed::Stopped) after help or the
 /// version, and [`Refused::print`](crate::Refused::print) returns it after
@@ -76,10 +75,6 @@ pub enum Printed {
     /// asked for JSON or the tool chose JSON with
     /// [`Refused::as_json`](crate::Refused::as_json).
     Refusal,
-    /// The failure of a picker's source printed as a message on standard
-    /// error, or as the result on standard output in a JSON document when
-    /// the caller asked for JSON.
-    Failure,
 }
 
 impl Stop {
@@ -222,8 +217,7 @@ impl Stop {
     /// typed, without the word `help` that crumbkit answered. So `tool help
     /// planets --format json` gives `format`, and the word `help`, which
     /// crumbkit gave clap as `--help`, gives no flag. A `--help` or `-h`
-    /// that the caller typed gives clap's help id, `help`. A value that a
-    /// picker added before its source failed gives no flag either. The
+    /// that the caller typed gives clap's help id, `help`. The
     /// words are read as [`command_path`](crate::command_path) reads them,
     /// so the value of an option is never read as a flag. After
     /// [`Run::new`] refused its view flags, the words are the ones

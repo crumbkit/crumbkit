@@ -2,10 +2,6 @@
 //! `clap_complete`'s dynamic completion (ADR-0048), and the rule that tells a
 //! completion request from an ordinary run, which keeps a completion request
 //! from installing an observer.
-//! [`complete_with`] declares the tool's own name for the completion
-//! variable (ADR-0056), and [`complete_with_words`] builds the command from
-//! the words that the caller typed. [`declare_completion_variable`]
-//! declares the name for a tool that answers requests itself.
 
 use std::ffi::{OsStr, OsString};
 #[cfg(feature = "complete")]
@@ -79,36 +75,10 @@ pub(crate) fn requested(value: Option<&OsStr>) -> bool {
 /// does nothing else. It reads no environment, builds no command and
 /// answers no request.
 ///
-/// A tool that answers completion requests with its own handler calls it
-/// first in `main`, so that [`events::observe`](crate::events::observe)
-/// reads the variable and `completion install`, `completion check` and
-/// `completion print` write a registration that sets it in every run:
-///
-/// ```no_run
-/// use std::process::ExitCode;
-///
-/// /// Answers the request that `SHELF_COMPLETE` names with the tool's own
-/// /// completer, or returns `None` for an ordinary run.
-/// fn answer() -> Option<ExitCode> {
-///     None
-/// }
-///
-/// fn main() -> ExitCode {
-///     crumbkit::declare_completion_variable("SHELF_COMPLETE");
-///     if let Some(code) = answer() {
-///         return code;
-///     }
-///     // Start the usage log, parse and run the command.
-///     ExitCode::SUCCESS
-/// }
-/// ```
-///
-/// The first declaration in the process wins, whether it comes from this
-/// function, [`complete_with`] or [`complete_with_words`], and a later one
-/// with another name changes nothing. The name follows the rule that
-/// [`complete_with`] gives.
+/// The first declaration in the process wins, and a later one with another
+/// name changes nothing.
 #[cfg(feature = "complete")]
-pub fn declare_completion_variable(variable: &'static str) {
+pub(crate) fn declare_completion_variable(variable: &'static str) {
     declare_in(&DECLARED, variable);
 }
 
@@ -162,11 +132,8 @@ fn declare_in(lock: &OnceLock<&'static str>, variable: &'static str) {
 /// - PowerShell: `echo '$env:COMPLETE = "powershell"; shelf | Out-String | Invoke-Expression; Remove-Item Env:\COMPLETE' >> $PROFILE`
 /// - Zsh: `echo "source <(COMPLETE=zsh shelf)" >> ~/.zshrc`
 ///
-/// It behaves as [`complete_to`] does with a sink over the process's
-/// standard output, the process's arguments and its current directory.
-/// [`complete_with`] answers the same requests under a variable that the
-/// tool names, and [`complete_with_words`] also passes the typed words to
-/// the function that builds the command.
+/// It answers with a sink over the process's standard output, the process's
+/// arguments and its current directory.
 ///
 /// The `complete` feature follows `clap_complete`'s dynamic completion, which
 /// clap marks as unstable, so a crumbkit minor release may change what it
@@ -178,46 +145,11 @@ pub fn complete(command: impl FnOnce() -> Command) -> Option<ExitCode> {
 }
 
 /// Answers a shell's completion request as [`complete`] does, when the
-/// environment variable named `variable` holds the shell's name. A tool
-/// whose users already register its completion under a variable of its own,
-/// such as `SHELF_COMPLETE`, declares that name here and keeps it
-/// (ADR-0056):
-///
-/// ```no_run
-/// use std::process::ExitCode;
-///
-/// use clap::{CommandFactory, Parser};
-///
-/// /// List the books in a small catalogue.
-/// #[derive(Parser)]
-/// #[command(name = "shelf")]
-/// struct Cli {}
-///
-/// fn main() -> ExitCode {
-///     if let Some(code) = crumbkit::complete_with("SHELF_COMPLETE", Cli::command) {
-///         return code;
-///     }
-///     // Start the usage log, parse and run the command.
-///     ExitCode::SUCCESS
-/// }
-/// ```
-///
-/// The registration script that it writes sets `variable` in place of
-/// `COMPLETE`, so the registration lines of [`complete`] work with the
-/// variable's name in place of `COMPLETE`, such as
-/// `echo "SHELF_COMPLETE=fish shelf | source" >> ~/.config/fish/completions/shelf.fish`.
-/// The name is one that every shell accepts in an assignment: ASCII letters,
-/// digits and underscores, starting with a letter or an underscore.
-///
-/// The first call in the process also declares `variable` as the process's
-/// completion variable, and a later call with another name changes nothing.
-/// [`events::observe`](crate::events::observe) reads that declaration and
-/// installs no observer in a run whose declared variable asks for
-/// completion, so `main` calls `complete_with` before it installs one. A
-/// tool that never calls it keeps `COMPLETE`.
+/// environment variable named `variable` holds the shell's name, and
+/// declares `variable` as the process's completion variable (ADR-0056).
 #[cfg(feature = "complete")]
 #[must_use]
-pub fn complete_with(
+pub(crate) fn complete_with(
     variable: &'static str,
     command: impl FnOnce() -> Command,
 ) -> Option<ExitCode> {
@@ -226,48 +158,10 @@ pub fn complete_with(
 
 /// Answers a shell's completion request as [`complete_with`] does, and
 /// passes `command` the words of the shell's command line after the program
-/// name, so the tool builds its command for what the caller typed.
-///
-/// A tool whose completers depend on an earlier word, such as path
-/// completers under the directory that a global `-C <DIR>` chooses, reads
-/// that word here and builds its completers for it:
-///
-/// ```no_run
-/// use std::ffi::OsString;
-/// use std::process::ExitCode;
-///
-/// use clap::{Arg, Command};
-///
-/// /// Returns the directory after the first `-C` in `words`, if any.
-/// fn directory(words: &[OsString]) -> Option<&OsString> {
-///     let position = words.iter().position(|word| word == "-C")?;
-///     words.get(position + 1)
-/// }
-///
-/// fn shelf(words: &[OsString]) -> Command {
-///     let base = directory(words).map(std::path::PathBuf::from);
-///     // Build the path completers relative to `base` here.
-///     Command::new("shelf").arg(Arg::new("dir").short('C').global(true))
-/// }
-///
-/// fn main() -> ExitCode {
-///     if let Some(code) = crumbkit::complete_with_words("COMPLETE", shelf) {
-///         return code;
-///     }
-///     // Start the usage log, parse and run the command.
-///     ExitCode::SUCCESS
-/// }
-/// ```
-///
-/// The words are the shell's words in the order it sends them, including
-/// the word at the cursor, which may be partial or empty. A shell may send
-/// words after the cursor too. A request for the registration script passes
-/// no words. A tool that passes `COMPLETE` as `variable` keeps the default
-/// name, and [`complete`] and [`complete_with`] serve a tool whose command
-/// does not depend on the typed words.
+/// name. A request for the registration script passes no words.
 #[cfg(feature = "complete")]
 #[must_use]
-pub fn complete_with_words(
+pub(crate) fn complete_with_words(
     variable: &'static str,
     command: impl FnOnce(&[OsString]) -> Command,
 ) -> Option<ExitCode> {
@@ -328,7 +222,7 @@ pub fn complete_with_words(
 /// writer receives the answer whole or not at all. A reader that closed the
 /// pipe early gives exit code 0, as with help.
 #[cfg(feature = "complete")]
-pub fn complete_to<O, E, R, I, T>(
+pub(crate) fn complete_to<O, E, R, I, T>(
     sink: &mut Sink<O, E, R>,
     variable: &str,
     command: impl FnOnce(&[OsString]) -> Command,

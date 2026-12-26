@@ -620,16 +620,16 @@ fn both_help_pages_print_the_writes_line_after_the_effects_line() {
 }
 
 #[test]
-fn the_writes_object_holds_replaces_expect_and_items() {
-    let writes = super::guards(Some(Effects::replacing().per_item()), true);
+fn the_writes_object_holds_replaces_expect_false_and_items() {
+    let writes = super::guards(Some(Effects::replacing().per_item()));
     let json = serde_json::to_string(&writes).unwrap();
 
     assert_eq!(
         json,
-        r#"{"replaces":true,"expect":true,"items":"per_item"}"#
+        r#"{"replaces":true,"expect":false,"items":"per_item"}"#
     );
-    assert_eq!(super::guards(Some(Effects::read_only()), false), None);
-    assert_eq!(super::guards(None, false), None);
+    assert_eq!(super::guards(Some(Effects::read_only())), None);
+    assert_eq!(super::guards(None), None);
 }
 
 /// The tool record of `tree()`, whose leaf passes on the exit code of the

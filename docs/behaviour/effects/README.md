@@ -3,7 +3,7 @@
 This page covers how a command tells a caller what it changes: the effects
 that each leaf declares, dry runs, and the confirmation that a destructive
 command asks for. The other pages in this directory cover
-[pickers and interactive input](pickers.md) and
+[questions and `--no-input`](questions.md) and
 [write guards](write-guards.md).
 [`Effects`](../../../crates/crumbkit/src/help/effects.rs),
 [`DryRun`](../../../crates/crumbkit/src/output/dry_run.rs) and
@@ -80,7 +80,7 @@ A command that destroys data flattens `Yes`, which adds `--yes`, and calls
 `Run::confirm` with a question before it changes anything. `confirm`
 proceeds at once with `--yes` or on a dry run.
 
-- When a person can answer ([pickers](pickers.md#who-can-answer)), `confirm`
+- When a person can answer ([questions](questions.md#who-can-answer)), `confirm`
   writes the question with ` [y/N] ` to standard error and proceeds on `y`
   or `yes`. Any other answer fails with `<tool>::confirmation::declined`,
   which has no next step. `confirm` takes a question of one line, and
@@ -102,7 +102,7 @@ proceeds at once with `--yes` or on a dry run.
 whose third type parameter is the input. `Sink::with_input` takes a reader
 and whether the sink is interactive, so a test drives the question in memory.
 Only `Sink::standard_with_input` locks standard input, so `finish` never
-touches it. A picker asks through the same sink.
+touches it.
 
 `check_effects` fails a destructive command without `--yes`, because an
 agent without a terminal could not run it. A tool opts out of `Rule::Yes`

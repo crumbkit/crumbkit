@@ -22,7 +22,6 @@
 //! [`help`]: crate::help
 //! [`Call`]: crate::Call
 //! [`commands`]: crate::commands
-//! [`fetch_each`]: crate::fetch_each
 //! [`events`]: crate::events
 //! [crumbkit-usage]: https://github.com/crumbkit/crumbkit/blob/main/crates/crumbkit-usage/README.md
 //! [`schemas`]: crate::schemas
@@ -59,9 +58,7 @@ mod document;
 mod elapsed;
 pub mod events;
 mod exit;
-mod expect;
 mod failure;
-mod fetch;
 #[cfg(test)]
 mod field;
 pub mod files;
@@ -71,10 +68,10 @@ pub mod interrupt;
 mod lazy;
 mod lines;
 mod listing;
+mod no_input;
 mod output;
 mod page;
 mod parse;
-pub mod pick;
 mod printable;
 mod prose;
 pub mod queries;
@@ -101,16 +98,13 @@ pub use crate::batch::Batch;
 pub use crate::bytes::Bytes;
 pub use crate::call::RenderCall;
 #[cfg(feature = "complete")]
-pub use crate::complete::{
-    complete, complete_to, complete_with, complete_with_words, declare_completion_variable,
-};
+pub use crate::complete::complete;
 pub use crate::document::{Document, Envelope};
 pub use crate::elapsed::Elapsed;
-pub use crate::expect::Expect;
-pub use crate::fetch::fetch_each;
 pub use crate::lazy::Lazy;
 pub use crate::lines::Lines;
 pub use crate::listing::{Listing, NoSummary, Total};
+pub use crate::no_input::NoInput;
 pub use crate::output::{
     DryRun, JsonLayout, Room, Run, Streaming, ViewFlags, Yes, finish, finish_to, stream, stream_to,
 };
@@ -123,7 +117,6 @@ pub use crate::parse::walk::command_path;
 pub use crate::parse::{
     Printed, Refused, Stop, Unparsed, parse, parse_from, parse_to, try_parse_to,
 };
-pub use crate::pick::no_input::NoInput;
 // crumbkit-test reads a printed failure's steps through this type.
 #[doc(hidden)]
 pub use crate::output::failure::RecoveryStep;

@@ -6,7 +6,6 @@ use clap::{Arg, ArgAction, Command};
 use serde::Serialize;
 use serde::ser::{SerializeStruct, Serializer};
 
-use crate::expect::takes_expect;
 use crate::help::effects::Guards;
 use crate::help::quote;
 use crate::help::{Effects, Leaf, LeafDocument, effects, goal_sections};
@@ -237,7 +236,7 @@ impl CommandRow {
                 .map(Children::text),
             exits,
             effects: leaf.and_then(Leaf::get_effects),
-            writes: effects::guards(leaf.and_then(Leaf::get_effects), takes_expect(command)),
+            writes: effects::guards(leaf.and_then(Leaf::get_effects)),
             goals,
             prints_no_result: leaf.is_some_and(Leaf::get_prints_no_result),
             built_in,

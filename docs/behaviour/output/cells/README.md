@@ -1,10 +1,9 @@
 # Cells
 
 This page covers the text that one cell of a table shows for each kind of
-value. It holds for the table of `finish`, `--fields` text, a
-[stream's](../streams.md) text and the labels that
-[pickers](../../effects/pickers.md) make from rows, at a terminal and through a
-pipe. `--json` and the schemas do not follow it.
+value. It holds for the table of `finish`, `--fields` text and a
+[stream's](../streams.md) text, at a terminal and through a pipe. `--json` and
+the schemas do not follow it.
 
 ## What a cell shows
 

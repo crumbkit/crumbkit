@@ -1,7 +1,7 @@
 # ADR-0047. Write guards
 
 - Date: 2026-10-12
-- Status: accepted
+- Status: amended by ADR-0293
 
 ## Context
 

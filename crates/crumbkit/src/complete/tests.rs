@@ -19,7 +19,7 @@ fn a_completion_variable_that_is_unset_empty_or_zero_is_no_request() {
 #[cfg(feature = "complete")]
 #[test]
 fn a_run_that_carries_the_completion_variable_that_the_tool_declared_is_completing() {
-    let declared = crate::complete_with("SHELF_COMPLETE", || {
+    let declared = super::complete_with("SHELF_COMPLETE", || {
         panic!("an ordinary run builds no command for completion")
     });
     let shell = || Some(std::ffi::OsString::from("fish"));
@@ -38,7 +38,7 @@ fn a_run_that_carries_the_completion_variable_that_the_tool_declared_is_completi
 #[cfg(feature = "complete")]
 #[test]
 fn a_tool_that_declares_its_completion_variable_completes_under_that_name() {
-    crate::declare_completion_variable("SHELF_COMPLETE");
+    super::declare_completion_variable("SHELF_COMPLETE");
     let shell = || Some(std::ffi::OsString::from("fish"));
 
     assert_eq!(super::variable(), "SHELF_COMPLETE");
@@ -165,7 +165,7 @@ mod answers {
 
     #[test]
     fn a_registration_after_the_declaration_sets_the_declared_completion_variable() {
-        crate::declare_completion_variable("SHELF_COMPLETE");
+        super::super::declare_completion_variable("SHELF_COMPLETE");
 
         let (code, out, err) = complete_with(tree(), super::super::variable(), "fish", &[]);
 

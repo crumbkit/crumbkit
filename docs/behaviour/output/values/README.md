@@ -9,13 +9,11 @@ for each place that prints the value:
 | --- | --- |
 | Text table cells, `--fields` text, a stream's text line | text |
 | The default child lines under a row | text |
-| The labels of a picker's choices from `pick::from_rows` | text |
 | A failure's message | text, which the tool writes with `Display` |
 | `--json` in every view, a stream's JSON lines | JSON |
 | A failure's `fields` through `Field::shown` | JSON |
 | The row's JSON Schema | the schema of the JSON form |
 | A tool that serializes the value itself | JSON |
-| A picker choice's value from `pick::from_rows` | JSON |
 
 [`Shown`](../../../../crates/crumbkit/src/shown.rs) is the trait of a value
 type and `crumbkit::shown!` writes its `Serialize` and `JsonSchema`.

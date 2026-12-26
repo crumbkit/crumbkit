@@ -2,7 +2,7 @@
 
 use std::borrow::Cow;
 
-use clap::Args;
+use clap::{ArgMatches, Args};
 use schemars::{JsonSchema, Schema, SchemaGenerator, json_schema};
 use serde::Serialize;
 use serde::ser::{SerializeMap, Serializer};
@@ -39,14 +39,12 @@ const NO_INPUT_HELP: &str = "Fail instead of asking a question";
 /// assert_ne!(cli.no_input, NoInput::default());
 /// ```
 ///
-/// With the flag, [`parse`](crate::parse) never asks a picker for a missing
-/// argument and refuses the command line instead, and
-/// [`Run::confirm`](crate::Run::confirm) fails with
+/// With the flag, [`Run::confirm`](crate::Run::confirm) fails with
 /// `<tool>::confirmation::needs_yes` instead of asking. The flag's clap id is
 /// `crumbkit_no_input`. `parse` reads it from the matches, and
 /// [`Run::no_input`](crate::Run::no_input) reports it. crumbkit-test's
-/// `check_effects` requires the flag at the root of a tool that has a picker
-/// or a `--yes` (ADR-0043).
+/// `check_effects` requires the flag at the root of a tool that has a
+/// `--yes` (ADR-0043).
 #[derive(Args, Clone, Copy, Debug, Default, PartialEq, Eq)]
 // The doc comment is rustdoc, and clap would copy it into the help of a
 // command without a description of its own.
@@ -96,5 +94,20 @@ impl JsonSchema for NoInput {
             },
             "required": ["no_input"],
         })
+    }
+}
+
+/// Reports whether the caller passed `--no-input`, in `matches` or in the
+/// matches of any subcommand below it.
+pub(crate) fn typed(matches: &ArgMatches) -> bool {
+    let mut matches = matches;
+    loop {
+        if matches!(matches.try_get_one::<bool>(NO_INPUT_ID), Ok(Some(true))) {
+            return true;
+        }
+        match matches.subcommand() {
+            Some((_, subcommand)) => matches = subcommand,
+            None => return false,
+        }
     }
 }

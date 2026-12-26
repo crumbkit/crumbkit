@@ -1,4 +1,4 @@
-reading has 9 opt-outs from the conventions and sets 1 budget.
+reading has 7 opt-outs from the conventions and sets 1 budget.
 
 examples/run: reading finished edit
   Reason: edit hands the terminal to the caller's editor, which waits for a person and prints no output to compare
@@ -17,14 +17,6 @@ effects/yes: reading finished edit
 effects/yes: reading to-read edit
   Reason: the person in the editor chooses whether to save the list, so there is nothing for --yes to confirm
   Cost: An agent without a terminal cannot run the command, or the command runs without asking anyone.
-
-effects/expect: reading finished edit
-  Reason: the editor saves the whole file, and the person in the editor sees the list as it is when the editor opens it
-  Cost: Two concurrent writers can lose each other's changes, because the command replaces data without checking that it is the version the caller read.
-
-effects/expect: reading to-read edit
-  Reason: the editor saves the whole file, and the person in the editor sees the list as it is when the editor opens it
-  Cost: Two concurrent writers can lose each other's changes, because the command replaces data without checking that it is the version the caller read.
 
 effects/items: reading finished edit
   Reason: the words after `--` are the editor program and its arguments, not items that the command writes, and the editor saves one file
@@ -49,7 +41,7 @@ root-verbs: reading where
   Declares: Each command sits directly under the root as a verb, and root help lists it under the heading Verbs.
   Reason: People ask where their lists are kept, and the directory belongs to no one list.
 
-example-precondition: reading entries set --list to-read --position 6 --expect none --yes Emma
+example-precondition: reading entries set --list to-read --position 6 --yes Emma
   Declares: The example runs only in a test run that provides writable-lists.
 
 text-line: reading lists list
