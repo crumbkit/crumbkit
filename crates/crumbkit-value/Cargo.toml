@@ -1,0 +1,25 @@
+[package]
+name = "crumbkit-value"
+description = "Write the conversions of a text type that only a check builds, keeping the type's own error"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+readme = "README.md"
+keywords = ["newtype", "validation", "macro", "string"]
+categories = ["rust-patterns"]
+include = ["src/**/*.rs", "README.md", "LICENSE-APACHE", "LICENSE-MIT"]
+
+# The crate depends on no other crate, so any tool, including one that does
+# not use crumbkit, can build its text types with it (ADR-0298).
+
+[dev-dependencies]
+# The tests show that a text type built by the macro reads and writes JSON
+# through serde's `try_from` and `into` attributes, as each adopter's types
+# do.
+serde = { workspace = true, features = ["derive"] }
+serde_json = { workspace = true, features = ["std"] }
+
+[lints]
+workspace = true

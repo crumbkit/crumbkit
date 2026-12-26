@@ -54,3 +54,4 @@ its reasons.
   locking a lock file, with crumbkit-durable.
 - [Reading documents](reading/README.md): reading another tool's documents
   and failure document with crumbkit-client.
+- [Text types](text-types/README.md): checked text, with crumbkit-value.
