@@ -7,8 +7,8 @@ use std::time::{Instant, SystemTime};
 mod tests;
 
 /// A source of the time. A library or a server that keeps ages or deadlines
-/// takes a clock, so its tests can pass a
-/// [`ManualClock`](crate::ManualClock) and move time without sleeping.
+/// takes a clock, so its tests can pass a `ManualClock`, behind the
+/// `testing` feature, and move time without sleeping.
 /// [`SystemClock`] reads the system's clocks.
 pub trait Clock: Send + Sync + fmt::Debug {
     /// Returns the monotonic clock's reading now, for ages and deadlines
