@@ -5,6 +5,7 @@
 //! [`write_atomically_with`]: crate::write_atomically_with
 //! [`create_atomically`]: crate::create_atomically
 //! [`link_target`]: crate::link_target
+//! [`private_dir`]: crate::private_dir
 //! [`Mode`]: crate::Mode
 //! [`WriteError`]: crate::WriteError
 //! [`PathLock::acquire`]: crate::PathLock::acquire
@@ -23,9 +24,11 @@ mod create;
 mod link;
 mod lock;
 mod platform;
+mod private_dir;
 mod write;
 
 pub use crate::create::create_atomically;
 pub use crate::link::link_target;
 pub use crate::lock::{LockError, LockStep, PathLock};
+pub use crate::private_dir::private_dir;
 pub use crate::write::{Mode, WriteError, WriteStep, write_atomically, write_atomically_with};

@@ -161,3 +161,23 @@ pub(crate) fn check_link_owner(
 ) -> io::Result<()> {
     Ok(())
 }
+
+/// Makes the directory `path`, and no parent, which takes its access list
+/// from its parent.
+pub(crate) fn create_private_dir(path: &Path) -> io::Result<()> {
+    std::fs::create_dir(path)
+}
+
+/// Does nothing, because Windows does not check a directory's owner or
+/// access list.
+#[expect(
+    clippy::unnecessary_wraps,
+    reason = "the Unix form of this function refuses a directory that others can use"
+)]
+pub(crate) fn check_private_dir(
+    _metadata: &std::fs::Metadata,
+    _path: &Path,
+    _caller: Caller,
+) -> io::Result<()> {
+    Ok(())
+}
