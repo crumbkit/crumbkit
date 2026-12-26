@@ -222,7 +222,7 @@ A `Refused` holds what the refusal prints and what the run knew:
 - `run`, the handle with the view flags as far as the walk found them;
 - `typed`, the words after the program name as the caller typed them;
 - `parsed`, the words that crumbkit gave clap, after it turned the word `help`
-  into `--help` or added a picked value;
+  into `--help`;
 - `path`, the real names of the subcommands from the root to the deepest
   command that the walk reached, which is empty at the root;
 - `flags`, the clap ids of the arguments that the caller's words pass as
