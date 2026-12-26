@@ -71,8 +71,8 @@ failure returns a [`LockError`], which is `Busy` when the wait ends. A
 taken lock reports how long its acquire took through [`PathLock::waited`].
 
 The owner check applies to root too. Every acquire fails on a mount that
-reports one owner for every file, such as NFS with `all_squash`, and for root on NFS with `root_squash`.
-Keep lock files on a local file system.
+reports one owner for every file, such as NFS with `all_squash`, and for
+root on NFS with `root_squash`. Keep lock files on a local file system.
 
 ## Platforms
 
