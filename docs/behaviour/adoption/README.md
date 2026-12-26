@@ -125,6 +125,16 @@ crumbkit, until a crate that needs them without clap exists.
   offset)` returns the line, counted from 1, that a byte offset falls on;
   an offset inside a character or past the end counts the newlines before
   it.
+- `parse_duration(text)` reads a length of time, such as `500ms`, `30s`,
+  `5m`, `1h 30m`, `2 hours`, `7d` or `2w`, through jiff's friendly format,
+  with days and weeks of 24 hours each, a bare `0` as no time, and months,
+  years and negative lengths refused. `Size` parses a number and a unit,
+  `B`, `KiB` to `TiB` or `K` to `T` in 1024s, or `KB` to `TB` in 1000s,
+  with up to 9 decimals that round down to whole bytes. It prints below
+  1024 as `<n> B` and above in the largest binary unit up to `EiB` with
+  one decimal, such as `5.3 GiB`, and its JSON form is the number of
+  bytes. A refusal of either is one message with examples, which never
+  repeats the text.
 - The `toml` feature adds `toml_problem(text, error)`, which returns a
   toml parse error as a `TomlProblem`: toml's message with each run of
   whitespace as one space, and the line and the column, in characters,
@@ -155,7 +165,7 @@ crumbkit, until a crate that needs them without clap exists.
   `miette::Report` into `Error`, and turns on crumbkit-codes' feature of
   the same name, which holds both.
 
-Why: ADR-0284, ADR-0002, ADR-0001, ADR-0160, ADR-0300.
+Why: ADR-0284, ADR-0002, ADR-0001, ADR-0160, ADR-0300, ADR-0301.
 
 ## API promises
 

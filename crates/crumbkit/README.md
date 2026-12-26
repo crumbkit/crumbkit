@@ -20,7 +20,7 @@ Before 1.0, a minor release may change the API.
 
 ## Example
 
-This tool lists books as a table or as JSON, pages them, and prints a
+This tool lists books as a table or JSON, pages them, and prints a
 failure with a stable code and a next step:
 
 ```rust
@@ -123,7 +123,8 @@ The [behaviour docs] describe each part.
 - Output: [`Run`], [`finish`], [`Row`], [`Document`], [`Listing`],
   [`Page`], [`Batch`] and [`Prose`].
 - Value types of your own: [`Shown`] and [`Elapsed`].
-- Text: `hex`, `line_of`, and `toml_problem` with the `toml` feature.
+- Text: `hex`, `line_of`, `parse_duration`, `Size`, and `toml_problem`
+  with the `toml` feature.
 - Failures: [`Failure`], [`Recovery`], [`Code`], [`CodeBuf`],
   [`Spelling`] and [`Error`].
 - Parsing and help: [`parse`], [`help`] and [`Call`].
