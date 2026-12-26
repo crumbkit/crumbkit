@@ -16,6 +16,9 @@ the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - crumbkit-process: `ChildFinished::ended()` counts an exit as over the
   limit when a stopping stream passed its limit, and `Status::exit_status()`
   gives the standard library's exit status.
+- crumbkit-process: the `git` feature's `Git` runs git with byte limits,
+  a deadline and variables that make git's and ssh's password questions
+  fail at once.
 
 ## [0.9.1](https://github.com/crumbkit/crumbkit/compare/v0.9.0...v0.9.1) - 2026-12-25
 

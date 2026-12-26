@@ -17,6 +17,8 @@ mod cancel;
 mod escalation;
 #[cfg(all(unix, feature = "forward"))]
 pub mod forward;
+#[cfg(feature = "git")]
+mod git;
 mod group;
 mod lines;
 mod notice;
@@ -29,6 +31,8 @@ mod testing;
 
 pub use self::cancel::Cancel;
 pub use self::escalation::Escalation;
+#[cfg(feature = "git")]
+pub use self::git::{Git, GitError, GitOutput, QUIET, STDERR_LIMIT, STDOUT_LIMIT};
 pub(crate) use self::group::Group;
 pub use self::group::{Scope, Signal};
 pub use self::lines::{LineQueue, Lines, Silent, line_queue};

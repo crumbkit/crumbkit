@@ -27,3 +27,4 @@ decided.
 - [ADR-0275. A run's secret output](secret-output/README.md)
 - [ADR-0277. A run's session scope](session-scope/README.md)
 - [ADR-0302. How a caller reads a run's end](run-end/README.md)
+- [ADR-0304. How a tool runs git](git/README.md)
