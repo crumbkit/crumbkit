@@ -26,6 +26,9 @@ the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   missing, then checks it. It refuses anything that is not a directory, a
   link included, and on Unix a directory that another user owns or that
   others can use.
+- crumbkit-durable: `read_capped(path, most)` reads a whole file and fails
+  with `FileTooLarge` when it holds more than `most` bytes, reading at most
+  one byte past the limit.
 
 ## [0.9.1](https://github.com/crumbkit/crumbkit/compare/v0.9.0...v0.9.1) - 2026-12-25
 

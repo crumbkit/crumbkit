@@ -1,11 +1,13 @@
 # Durable file helpers
 
 This page covers the helpers of the crumbkit-durable crate that go with
-a write or a lock. [Durable files](../durable-files.md) covers replacing,
-creating and locking a file. The rustdoc of
-[`link_target`](../../../crates/crumbkit-durable/src/link.rs) and
-[`private_dir`](../../../crates/crumbkit-durable/src/private_dir.rs)
-describes each item.
+a write or a lock, and its read of a file within a limit. [Durable
+files](../durable-files.md) covers replacing, creating and locking a
+file. The rustdoc of
+[`link_target`](../../../crates/crumbkit-durable/src/link.rs),
+[`private_dir`](../../../crates/crumbkit-durable/src/private_dir.rs) and
+[`read_capped`](../../../crates/crumbkit-durable/src/read.rs) describes
+each item.
 
 ## Following a path's links
 
@@ -87,3 +89,24 @@ junction. The owner and the access list are not checked, and a new
 directory takes its access list from its parent.
 
 Why: ADR-0307.
+
+## Reading a file within a limit
+
+A tool that reads a whole file, such as a configuration file or a saved
+report, calls `read_capped(path, most)` so that it reads no more than
+one byte past a limit it chooses.
+
+`read_capped` opens `path`, following a symbolic link as `File::open`
+does, and reads at most one byte more than `most`. It returns the bytes
+when the file holds at most `most` bytes. A file that holds more fails
+with `FileTooLarge` and a message that names the path and the limit. The
+read stops one byte past the limit, so an endless file, such as
+`/dev/zero`, fails the same way. A file that grows while it is
+read is judged by the bytes the read reaches.
+
+An open or a read that fails returns the operating system's error, such
+as `NotFound` for a missing file and, on Unix, `IsADirectory` for a
+directory. The bytes are not checked as text; a tool that needs text
+converts them itself.
+
+Why: ADR-0309.

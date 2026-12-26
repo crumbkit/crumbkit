@@ -6,6 +6,7 @@
 //! [`create_atomically`]: crate::create_atomically
 //! [`link_target`]: crate::link_target
 //! [`private_dir`]: crate::private_dir
+//! [`read_capped`]: crate::read_capped
 //! [`Mode`]: crate::Mode
 //! [`WriteError`]: crate::WriteError
 //! [`PathLock::acquire`]: crate::PathLock::acquire
@@ -18,6 +19,7 @@
 //! [ADR-0291]: https://github.com/crumbkit/crumbkit/blob/main/docs/decisions/api/effects/0291-a-durable-create-links-a-synced-file-to-a-new-name.md
 //! [ADR-0299]: https://github.com/crumbkit/crumbkit/blob/main/docs/decisions/api/effects/0299-a-tool-finds-the-file-a-link-leads-to-for-a-write.md
 //! [ADR-0307]: https://github.com/crumbkit/crumbkit/blob/main/docs/decisions/api/effects/private-directories/0307-a-tool-makes-a-directory-that-only-its-owner-can-use.md
+//! [ADR-0309]: https://github.com/crumbkit/crumbkit/blob/main/docs/decisions/api/file-reads/0309-a-tool-reads-a-whole-file-only-when-it-fits-a-limit.md
 //! [durable files docs]: https://github.com/crumbkit/crumbkit/blob/main/docs/behaviour/durable-files.md
 #![doc = include_str!("../README.md")]
 
@@ -26,10 +28,12 @@ mod link;
 mod lock;
 mod platform;
 mod private_dir;
+mod read;
 mod write;
 
 pub use crate::create::create_atomically;
 pub use crate::link::link_target;
 pub use crate::lock::{LockError, LockStep, PathLock};
 pub use crate::private_dir::private_dir;
+pub use crate::read::read_capped;
 pub use crate::write::{Mode, WriteError, WriteStep, write_atomically, write_atomically_with};
