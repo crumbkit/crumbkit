@@ -124,9 +124,10 @@ pub(crate) fn open_lock(path: &Path) -> io::Result<File> {
         .open(path)
 }
 
-/// The user that a lock file's owner, the owner of a file that
-/// `Mode::Keep` replaces, and a private directory's owner are compared
-/// with.
+/// The user that crumbkit-durable compares these owners with: a lock
+/// file's owner, the owner of a file that `Mode::Keep` replaces, a private
+/// directory's owner, and the owner of a symbolic link that `link_target`
+/// reads, where a link that root owns is also accepted.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct Caller(u32);
 
