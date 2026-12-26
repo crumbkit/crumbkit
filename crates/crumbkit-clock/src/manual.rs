@@ -13,6 +13,9 @@ mod tests;
 /// calls [`ManualClock::advance`]. Clones share one time, so a test keeps a
 /// clone and moves the clock that the code under test holds.
 ///
+/// `now` and `wall` each read the shared time on their own, so a reading of
+/// both can straddle an advance that another thread makes between them.
+///
 /// It needs the `testing` feature, which a crate turns on for its tests
 /// alone:
 ///

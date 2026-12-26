@@ -51,3 +51,12 @@ fn an_advance_too_far_for_the_clock_leaves_it_where_it_was() {
     clock.advance(Duration::from_secs(1));
     assert_eq!(clock.now(), before.0 + Duration::from_secs(1));
 }
+
+#[test]
+fn an_advance_past_the_count_of_nanoseconds_leaves_the_clock_where_it_was() {
+    let clock = ManualClock::new();
+    clock.advance(Duration::from_secs(1));
+    let before = (clock.now(), clock.wall());
+    clock.advance(Duration::from_nanos(u64::MAX - 1));
+    assert_eq!((clock.now(), clock.wall()), before);
+}

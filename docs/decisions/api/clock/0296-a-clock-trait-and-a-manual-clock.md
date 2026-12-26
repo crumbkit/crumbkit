@@ -26,7 +26,8 @@ ages, expiries and idle limits.
   `SystemTime` or the count leaves the clock where it was, so no call
   panics.
 - A test clock that moves the wall time alone, as when the system clock is
-  set back, stays in the one crate that needs it and implements the trait.
+  set back or the host is suspended, stays in each crate that needs it and
+  implements the trait.
 
 ## Consequences
 
@@ -34,7 +35,8 @@ A crate's release build has no `ManualClock` unless the crate turns on
 `testing` outside `[dev-dependencies]`. A library that takes a clock adds a
 parameter or a field for it, which the free functions do not need.
 
-Considered: a `ManualClock::advance_wall`, which one test helper would use;
-a clock that returns one combined reading of both clocks, which one tool
-uses; a lock in place of the atomic count, which a test that reads the clock
-from many threads would contend on.
+Considered: a `ManualClock` method that moves the wall time alone, which
+two test clocks need, where one of them also moves the wall time back, so
+each keeps its own clock; a clock that returns one combined reading of both
+clocks, which one tool uses; a lock in place of the atomic count, which a
+test that reads the clock from many threads would contend on.
