@@ -27,9 +27,8 @@ keeps help plain.
 
 On success, `parse` returns the tool's parsed type and a
 [`Run`](../../../crates/crumbkit/src/output.rs). The `Run` holds the view flags,
-the command tree, the tool record's settings, the words the caller typed with
-any values that a [picker](../effects/pickers.md) added, and whether the caller
-passed `--no-input` or `--dry-run`. `Run::confirm` repeats those words with
+the command tree, the tool record's settings, the words the caller typed,
+and whether the caller passed `--no-input` or `--dry-run`. `Run::confirm` repeats those words with
 `--yes` in its recovery.
 
 A tool flattens [`ViewFlags`](../../../crates/crumbkit/src/output/build.rs)
@@ -80,9 +79,8 @@ tool that records the exit of a stopped run, such as in a log of its own, or
 passes it on reads that number, because an `ExitCode` cannot be read back.
 `Stop::printed` returns a `Printed` that says what printed before the run ended:
 `Help` for `-h`, `--help` or the word `help`, `Version`, `Topic` for a topic
-that `help` at the root prints, `Refusal` for a refused command line or for view
-flags that cannot work together, and `Failure` for the failure of a picker's
-source. A tool that records the outcome of a stopped run in a history of its own
+that `help` at the root prints, and `Refusal` for a refused command line or
+for view flags that cannot work together. A tool that records the outcome of a stopped run in a history of its own
 reads it, because the number is 0 after help, the version and a topic alike.
 `Printed` is `#[non_exhaustive]`. A `Stop` offers `path`, `flags` and `value` as
 a `Refused` does, and they read the caller's words in the same way, so a tool
@@ -231,7 +229,7 @@ A `Refused` holds what the refusal prints and what the run knew:
   flags, in the order typed, with each flag of a group such as `-qv`. The
   caller's words are `typed` without the word `help` that crumbkit
   answered, so that word gives no flag, a `--help` that the caller typed
-  gives clap's help id, and a value that a picker added gives nothing.
+  gives clap's help id.
   A typed view flag gives its crumbkit id, such as `crumbkit_json` for
   `--json`;
 - `value`, the last value that the caller's words give an option by its
@@ -343,9 +341,8 @@ The tool reads a subcommand's sources through
 `ArgMatches::subcommand_matches`.
 crumbkit reads `--json`, `--dry-run`, `--no-input` and the view flags from
 the matches before the tool's type runs, so the wrapper changes nothing
-that crumbkit reads or prints. Each parse clones the matches once. A
-[picker](../effects/pickers.md) parses again after each value that it
-adds. When crumbkit refuses a command line, it parses the line of each
+that crumbkit reads or prints. Each parse clones the matches once. When
+crumbkit refuses a command line, it parses the line of each
 call that the tool's refusal function returns. Those parses clone the
 matches too.
 [`matches.rs`](../../../crates/crumbkit/tests/matches.rs) runs the wrapper.

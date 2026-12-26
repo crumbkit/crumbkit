@@ -28,9 +28,6 @@ const EDITOR: &str = "edit hands the terminal to the caller's editor, which wait
 /// The reason that each list's `edit` has no `--yes`.
 const SAVE: &str = "the person in the editor chooses whether to save the list, so there is nothing for --yes to confirm";
 
-/// The reason that each list's `edit` has no `--expect`.
-const WHOLE_FILE: &str = "the editor saves the whole file, and the person in the editor sees the list as it is when the editor opens it";
-
 /// The reason that each list's `edit` has no `all_or_none` or `per_item`.
 const PROGRAM_WORDS: &str = "the words after `--` are the editor program and its arguments, not items that the command writes, and the editor saves one file";
 
@@ -41,8 +38,6 @@ const ALLOW: &[Allow] = &[
     Allow::new(Rule::Examples, "to-read edit", EDITOR),
     Allow::new(Rule::Yes, "finished edit", SAVE),
     Allow::new(Rule::Yes, "to-read edit", SAVE),
-    Allow::new(Rule::Expect, "finished edit", WHOLE_FILE),
-    Allow::new(Rule::Expect, "to-read edit", WHOLE_FILE),
     Allow::new(Rule::Items, "finished edit", PROGRAM_WORDS),
     Allow::new(Rule::Items, "to-read edit", PROGRAM_WORDS),
 ];
@@ -99,30 +94,12 @@ const UNPROVOKED: &[Unprovoked<'_>] = &[Unprovoked::new(
     "Only a list file that exists and that reading cannot read provokes it, and a file's permissions differ between platforms.",
 )];
 
-/// The settings of reading's recovery check. A missing list, a position
-/// past the end of a list and a version conflict each start a chain. Each
-/// chain runs in its own copy of the fixture lists, and the last two run on
-/// a dry run, so they write nothing to that copy either.
+/// The settings of reading's recovery check. A missing list and a position
+/// past the end of a list each start a chain. Each chain runs in its own copy
+/// of the fixture lists, and the second runs on a dry run, so it writes
+/// nothing to that copy either.
 const RECOVERIES: Recoveries<'_> = Recoveries::new(EXAMPLES, reading::CODES)
-    .starts(&[
-        UNREAD,
-        POSITION_7,
-        Failing::new(
-            crumbkit::codes::VERSION_CONFLICT,
-            &[
-                "entries",
-                "set",
-                "--list",
-                "to-read",
-                "--position",
-                "2",
-                "--expect",
-                "Emma",
-                "--dry-run",
-                "Mary Barton",
-            ],
-        ),
-    ])
+    .starts(&[UNREAD, POSITION_7])
     .unprovoked(UNPROVOKED);
 
 /// The settings of reading's twin check: one twin for each declared code

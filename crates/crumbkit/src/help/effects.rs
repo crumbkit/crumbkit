@@ -33,9 +33,8 @@ mod tests;
 /// `commands list` writes them as an object under `effects`.
 ///
 /// A command that writes can also declare its write guards (ADR-0047).
-/// [`Effects::replacing`] declares a command that replaces existing data,
-/// which takes [`Expect`](crate::Expect) so a caller can make it fail when
-/// the data changed since the caller read it. [`Effects::all_or_none`] and
+/// [`Effects::replacing`] declares a command that replaces existing data.
+/// [`Effects::all_or_none`] and
 /// [`Effects::per_item`] declare how a write of many items ends when one of
 /// them fails:
 ///
@@ -50,8 +49,8 @@ mod tests;
 /// ```
 ///
 /// The help of such a command prints a `Writes:` line after the effects
-/// line, such as `Writes: replaces existing data; --expect <VERSION> fails
-/// with a conflict when the data changed.`, and `commands list` writes the
+/// line, such as `Writes: replaces existing data, without a version check.`,
+/// and `commands list` writes the
 /// guards as an object under `writes`.
 ///
 /// [`Leaf`]: super::Leaf
@@ -164,9 +163,7 @@ impl Effects {
     /// Returns the effects of a command that replaces existing data, such as
     /// one that sets a record to a new value. Replacing overwrites data, so
     /// the command is destructive, and crumbkit-test's `check_effects`
-    /// requires `--yes` on it. The check also requires crumbkit's
-    /// [`Expect`](crate::Expect), which adds `--expect <VERSION>`, so that
-    /// two concurrent writers cannot lose each other's changes unnoticed.
+    /// requires `--yes` on it.
     #[must_use]
     pub const fn replacing() -> Self {
         Self {
@@ -419,8 +416,9 @@ impl Effects {
     /// Returns the line that a leaf's `-h` and `--help` print after its
     /// effects line, which names how the command guards what it writes, or
     /// `None` for a read-only command and for a write that declares no
-    /// guard. `expect` says whether the command takes crumbkit's
-    /// `--expect`, which the command tree holds. Another rendering of help,
+    /// guard. `expect` says whether the command takes an `--expect` that
+    /// fails with a conflict when the data changed; crumbkit's own help
+    /// passes `false`. Another rendering of help,
     /// such as a Markdown reference, prints this line so that it words the
     /// guards as help does.
     ///
@@ -461,33 +459,31 @@ impl Effects {
 }
 
 /// How a command guards what it writes, as `commands list` writes it under
-/// `writes`: the guards that its effects declare, and whether it takes
-/// crumbkit's `--expect`, which the command tree holds.
+/// `writes`: the guards that its effects declare.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct Guards {
     /// The guards that the command's effects declare.
     writes: Writes,
-    /// Whether the command takes crumbkit's `--expect`.
-    expect: bool,
 }
 
-/// Returns the guards of a command with `effects` that takes crumbkit's
-/// `--expect` when `expect` is set, or `None` when the command declares no
-/// effects or is read-only.
-pub(crate) fn guards(effects: Option<Effects>, expect: bool) -> Option<Guards> {
+/// Returns the guards of a command with `effects`, or `None` when the
+/// command declares no effects or is read-only.
+pub(crate) fn guards(effects: Option<Effects>) -> Option<Guards> {
     let writes = effects?.writes()?;
-    Some(Guards { writes, expect })
+    Some(Guards { writes })
 }
 
 /// Serializes the guards as an object, such as
-/// `{"replaces":true,"expect":true,"items":null}`.
+/// `{"replaces":true,"expect":false,"items":null}`. crumbkit offers no
+/// `--expect` of its own, so `expect` is always false; the field keeps the
+/// document's shape.
 ///
 /// This impl is written by hand so crumbkit needs no `serde_derive`.
 impl Serialize for Guards {
     fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
         let mut writes = serializer.serialize_struct("Writes", 3)?;
         writes.serialize_field("replaces", &self.writes.replaces)?;
-        writes.serialize_field("expect", &self.expect)?;
+        writes.serialize_field("expect", &false)?;
         writes.serialize_field("items", &self.writes.items.map(Items::name))?;
         writes.end()
     }

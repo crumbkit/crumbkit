@@ -7,7 +7,6 @@ use clap::builder::styling::Style;
 
 use super::view::{self, Unoffered, ViewFlag};
 use super::{Effects, write_line};
-use crate::pick::Choices;
 use crate::refusal::Refusal;
 use crate::view::View;
 use crate::{Call, Document, Row, Rows, Stream};
@@ -72,9 +71,6 @@ pub struct Leaf {
     document: Option<LeafDocument>,
     /// The command's effects, or `None` when the tool declares none.
     effects: Option<Effects>,
-    /// The sources of the values of the command's arguments, which a picker
-    /// offers when an argument is missing.
-    choices: &'static [Choices],
     /// Whether [`Leaf::prints_no_result`] declared that the command prints
     /// no result.
     no_result: bool,
@@ -101,7 +97,6 @@ impl Leaf {
             notes: &[],
             document: None,
             effects: None,
-            choices: &[],
             no_result: false,
             passes_on_exit: None,
             refusal_alternatives: None,
@@ -172,25 +167,6 @@ impl Leaf {
     #[must_use]
     pub const fn get_effects(&self) -> Option<Effects> {
         self.effects
-    }
-
-    /// Sets the sources of the values of the command's arguments, which the
-    /// tool record's [`Tool::picker`](super::Tool::picker) offers when the
-    /// caller leaves a required argument out (ADR-0043). An argument with
-    /// possible values offers them and never calls its source.
-    /// crumbkit-test's `check_help` fails on a source whose argument id
-    /// names no argument of the command.
-    #[must_use]
-    pub const fn choices(mut self, choices: &'static [Choices]) -> Self {
-        self.choices = choices;
-        self
-    }
-
-    /// Returns the sources that [`Leaf::choices`] set. The name has clap's
-    /// `get_` prefix, because `choices` is the builder method.
-    #[must_use]
-    pub const fn get_choices(&self) -> &'static [Choices] {
-        self.choices
     }
 
     /// Sets the document that the command prints, the same constant that

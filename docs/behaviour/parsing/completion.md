@@ -3,31 +3,22 @@
 This page covers how a tool answers a shell's completion request through
 crumbkit's `complete` cargo feature. The rustdoc of
 [`complete`](../../../crates/crumbkit/src/complete.rs) gives the registration
-line for each shell and describes `complete_with`, `complete_with_words`,
-`declare_completion_variable` and `complete_to`.
+line for each shell.
 
 ## Answering a request
 
 The `complete` feature answers a shell's completion request through
 clap_complete's dynamic completion. A shell asks by running the tool with the
 completion variable set to the shell's name, once to register and once per
-Tab press. The variable is `COMPLETE` unless the tool declares its own name
-with `crumbkit::complete_with`, such as one its users already register, and
-the registration script then sets that name
-([declarations](../adoption/declarations.md)). The feature is off by default,
+Tab press. The variable is `COMPLETE`. The feature is off by default,
 so the default build has no completion code and no clap_complete.
 
-A tool's `main` calls `crumbkit::complete` or `complete_with` first, before
+A tool's `main` calls `crumbkit::complete` first, before
 `crumbkit_usage::start`, and passes the function that builds the command it parses
 against. crumbkit calls the function only for a completion request, so an
 ordinary run builds its command once and no run clones the tree. A tool that
 hides commands at run time does so inside that function, so completion
-offers what parsing accepts. A tool whose completers depend on an earlier
-word on the line, such as path completers under the directory that a global
-`-C <DIR>` chooses, calls `complete_with_words`. A tool that answers
-requests with its own completion handler calls
-`crumbkit::declare_completion_variable` first, which declares the name and
-answers nothing, so the registration sets that name in every run.
+offers what parsing accepts.
 
 `complete` never exits the process. The answer goes through crumbkit's
 `Sink` whole or not at all. A completion never prints a failure into the
@@ -35,17 +26,14 @@ shell, because the shell shows standard error over the person's prompt. An
 unknown shell, a command line that clap_complete cannot complete and a failed
 write give exit code 1 and write nothing.
 
-Why: ADR-0048, ADR-0003, ADR-0056, ADR-0218.
+Why: ADR-0048, ADR-0003, ADR-0293.
 
 ## The completion variable
 
 The completion variable stays set for the rest of the run, because removing
 an environment variable needs unsafe code, which RUST-2 forbids. A custom
 completer that runs another clap_complete tool as a child removes the
-variable from the child's environment itself. `complete_with` runs before the
-tool record is built, so it records the declared name in a process-wide
-`OnceLock`, and `crumbkit::events::observe` reads the name from there and
-falls back to `COMPLETE`.
+variable from the child's environment itself.
 
 `crumbkit::events::observe` installs no [run observer](../run-observer/README.md)
 for a run whose completion variable asks for completion, by the same rule

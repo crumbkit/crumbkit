@@ -31,7 +31,7 @@ its reasons.
   [skill draft](help/skill-draft/README.md) and the
   [help checks](help/checks.md).
 - [Effects](effects/README.md): effects, dry runs and confirmation,
-  [pickers](effects/pickers.md) and [write guards](effects/write-guards.md).
+  [questions](effects/questions.md) and [write guards](effects/write-guards.md).
 - [Schemas](schemas/README.md): JSON documents, their ids and schemas, and
   the [schema commands](schemas/commands.md).
 - [Adoption](adoption/README.md): the tool record, the core crate, the public

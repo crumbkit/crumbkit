@@ -41,29 +41,11 @@
       "budget": null
     },
     {
-      "rule": "effects/expect",
-      "applies_to": "cargo crumbkit docs",
-      "reason": "docs renders the whole reference from the tool's commands, so two writers write the same text and the file has no version for --expect to compare.",
-      "costs": [
-        "Two concurrent writers can lose each other's changes, because the command replaces data without checking that it is the version the caller read."
-      ],
-      "budget": null
-    },
-    {
       "rule": "effects/yes",
       "applies_to": "cargo crumbkit tool-skill draft",
       "reason": "draft rewrites only the sections between the crumbkit:generated markers and keeps the rest of the file, and --check writes nothing, so there is nothing for --yes to confirm.",
       "costs": [
         "An agent without a terminal cannot run the command, or the command runs without asking anyone."
-      ],
-      "budget": null
-    },
-    {
-      "rule": "effects/expect",
-      "applies_to": "cargo crumbkit tool-skill draft",
-      "reason": "draft renders each generated section from the tool's commands and usage and keeps the text outside the markers, so a person's edits survive and the file has no version for --expect to compare.",
-      "costs": [
-        "Two concurrent writers can lose each other's changes, because the command replaces data without checking that it is the version the caller read."
       ],
       "budget": null
     },

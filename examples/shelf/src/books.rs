@@ -3,10 +3,8 @@
 use std::fmt;
 use std::fs::File;
 use std::io::{self, BufRead, BufReader};
-use std::num::NonZeroUsize;
 use std::path::Path;
 
-use crumbkit::pick::Choice;
 use crumbkit::{
     Batch, Call, Code, Document, Elapsed, Failure, FieldValue, Listing, Program, Recovery, Room,
     Row, Step, Style, Then,
@@ -51,11 +49,6 @@ pub(crate) const BOOKS_SHOW: Document<Batch<Book, BooksError>> = Document::new(
 /// The most ids that `shelf books show` takes in one call, on the command
 /// line or in the file that `--from` names.
 pub(crate) const MOST_IDS: usize = 100;
-
-/// The number of threads that `show` looks up books on. The catalogue
-/// lookups are in memory, so one worker runs them in the calling thread; a
-/// tool that calls a network API raises it.
-const WORKERS: NonZeroUsize = NonZeroUsize::MIN;
 
 /// One book in the catalogue. `show` clones a book for each id it is given.
 #[derive(Clone, Serialize, JsonSchema)]
@@ -144,35 +137,6 @@ fn restore_step(path: &Path) -> Step {
         .call(Call::new(&["books", "list"]))
 }
 
-/// Returns the books on the shelf as the choices that a picker offers for
-/// the ids of `shelf books show`, as [`choices_from`] reads them from the
-/// file that [`removed_file`] names.
-///
-/// # Errors
-///
-/// Returns `BooksError::RemovedFile` when the file of removed books cannot
-/// be read.
-pub(crate) fn choices() -> Result<Vec<Choice>, crumbkit::Error> {
-    Ok(choices_from(removed_file().as_deref())?)
-}
-
-/// Returns the books on the shelf as choices: the catalogue without the
-/// books that the file at `removed` names. Each choice's value is the
-/// book's id, and its label is the book's title, author and year.
-///
-/// # Errors
-///
-/// Returns `BooksError::RemovedFile` when the file of removed books cannot
-/// be read.
-pub(crate) fn choices_from(removed: Option<&Path>) -> Result<Vec<Choice>, BooksError> {
-    let removed = read_removed(removed)?;
-    let books: Vec<Book> = CATALOGUE
-        .into_iter()
-        .filter(|book| !removed.contains(&book.id))
-        .collect();
-    Ok(crumbkit::pick::from_rows(&books, "id"))
-}
-
 /// Returns the call that the output of `shelf books list` names as its next
 /// step: `shelf books show <ID>...`.
 pub(crate) fn show_call() -> Call {
@@ -186,8 +150,8 @@ pub(crate) fn show_call() -> Call {
 /// The batch holds one `BooksError::NotFound` for each id that the
 /// catalogue lacks, in the order given. When some of those ids name books
 /// that `shelf books remove` took off the shelf, the batch's note names
-/// them, so the reader learns why the shelf has no such book. `show` looks up one chunk of
-/// [`WORKERS`] ids at a time, and stops once `room` says the books it found
+/// them, so the reader learns why the shelf has no such book. `show` looks up
+/// one id at a time, and stops once `room` says the books it found
 /// fill the bytes that the run has left, so crumbkit names the ids it did
 /// not look up in the over-budget failure.
 ///
@@ -208,15 +172,13 @@ pub(crate) fn show(
     let removed = read_removed(removed)?;
     let mut batch = Batch::new(&["books", "show"], "ids", &ids);
     let mut lookups = Lookups::default();
-    for chunk in ids.chunks(WORKERS.get()) {
+    for &id in &ids {
         if !room.has_room(&batch) {
             break;
         }
-        let found = crumbkit::fetch_each(chunk, WORKERS, |&id| {
-            find(id, &removed).map_err(|id| BooksError::NotFound { ids: vec![id] })
-        });
+        let found = find(id, &removed).map_err(|id| BooksError::NotFound { ids: vec![id] });
         lookups.add(&found);
-        batch.extend(found);
+        batch.push(found);
     }
     crumbkit_usage::extend(|run: &mut Lookups| *run = lookups);
     let mut asked_removed: Vec<u32> = Vec::new();

@@ -1,13 +1,10 @@
-//! Tests for the role that help, the version and a picked run's echo carry
-//! to the sink (ADR-0128).
-
-use std::ffi::OsString;
+//! Tests for the role that help and the version carry to the sink
+//! (ADR-0128).
 
 use clap::Command;
 
 use super::super::page::print_page;
-use super::super::pick::echo;
-use crate::sink::role::{Message, Recorded, Role};
+use crate::sink::role::{Recorded, Role};
 
 /// Returns the error that clap stops with for `tool -h`, which holds the
 /// help page.
@@ -62,34 +59,5 @@ fn a_help_page_keeps_clap_styles_when_the_sink_wants_styles_for_the_result() {
         recorded.texts()[0].1.contains('\u{1b}'),
         "{:?}",
         recorded.texts()
-    );
-}
-
-#[test]
-fn the_echo_of_a_picked_run_delivers_as_an_echo_message() {
-    let mut recorded = Recorded::default();
-    let words = [OsString::from("books"), OsString::from("show")];
-
-    echo(&mut recorded, &Command::new("shelf"), &words);
-
-    assert_eq!(
-        recorded.texts(),
-        [(
-            Role::Message(Message::Echo),
-            "Running: shelf books show\n".to_owned()
-        )]
-    );
-}
-
-#[test]
-fn the_echo_of_a_picked_run_whose_words_hold_an_escaped_character_names_no_command() {
-    let mut recorded = Recorded::default();
-    let words = [OsString::from("books"), OsString::from("Emma\nby Austen")];
-
-    echo(&mut recorded, &Command::new("shelf"), &words);
-
-    assert_eq!(
-        recorded.texts()[0].1,
-        "Running the picked command, which holds a character that cannot be shown here.\n"
     );
 }

@@ -23,9 +23,6 @@ use crate::cli::{
 };
 pub use crate::cli::{Cli, TOOL};
 
-#[cfg(test)]
-mod tests;
-
 /// Every failure code that shelf declares, which shelf's tests pass to
 /// crumbkit-test's codes and recovery checks.
 pub const CODES: &[crumbkit::Code<'static>] = books::BooksError::CODES;

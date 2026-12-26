@@ -276,8 +276,7 @@ suite, and the [checks docs] describe its inputs.
 ## Where to go next
 
 - A `show` command that takes many ids returns a [`Batch`], which holds a
-  row or a failure for each id, and [`fetch_each`] runs the lookups
-  ([output docs]).
+  row or a failure for each id ([output docs]).
 - The output budget caps the bytes that one run prints ([output budget docs]).
 - A command that changes something declares its effects, and takes
   [`DryRun`] and [`Yes`] ([effects docs]).
@@ -292,7 +291,6 @@ suite, and the [checks docs] describe its inputs.
   crumbkit.
 
 [`Batch`]: ../crates/crumbkit/src/batch.rs
-[`fetch_each`]: ../crates/crumbkit/src/fetch.rs
 [`DryRun`]: ../crates/crumbkit/src/output/dry_run.rs
 [`Yes`]: ../crates/crumbkit/src/output/confirm.rs
 [ADR-0001]: decisions/api/failures/0001-error-model.md

@@ -25,9 +25,9 @@ Detection changes only these:
   under `NO_COLOR` ([parsing](../parsing/README.md#refused-command-lines)).
 - `Run::progress_allowed` is true only when `--json` is off and standard
   error is a terminal ([output](README.md#following-the-callers-format)).
-- A picker and `Run::confirm` ask only when standard input and standard
-  error are terminals and no agent is detected
-  ([effects](../effects/README.md), [pickers](../effects/pickers.md)).
+- `Run::confirm` asks only when standard input and standard error are
+  terminals and no agent is detected
+  ([effects](../effects/README.md), [questions](../effects/questions.md)).
 - A text table that `finish` prints fits the width of the terminal that
   standard output is, as [the table's width](#the-tables-width) describes.
 - A text table that `finish` prints shows its cells' styles when standard

@@ -6,6 +6,18 @@ the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Breaking
+
+- crumbkit: pickers are removed: `crumbkit::pick`, `Tool::picker`,
+  `Tool::get_picker`, `Leaf::choices`, `Leaf::get_choices`,
+  `Observer::picked` and `Printed::Failure`. A missing required argument is
+  always refused. `NoInput` stays.
+- crumbkit: `Expect` and `fetch_each` are removed. crumbkit-test drops
+  `Rule::Expect` and `Rule::ExpectFlag`, so delete any opt-out that names
+  them.
+- crumbkit: `complete_to`, `complete_with`, `complete_with_words` and
+  `declare_completion_variable` are private. `complete` is unchanged.
+
 ## [0.9.1](https://github.com/crumbkit/crumbkit/compare/v0.9.0...v0.9.1) - 2026-12-25
 
 ### Added

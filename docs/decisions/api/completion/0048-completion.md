@@ -1,7 +1,7 @@
 # ADR-0048. Shell completion
 
 - Date: 2026-10-12
-- Status: accepted
+- Status: amended by ADR-0293
 
 ## Context
 

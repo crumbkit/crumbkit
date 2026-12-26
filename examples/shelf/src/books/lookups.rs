@@ -24,12 +24,10 @@ pub(super) struct Lookups {
 }
 
 impl Lookups {
-    /// Adds the lookups of one chunk, whose results `found` holds.
-    pub(super) fn add(&mut self, found: &[Result<Book, BooksError>]) {
-        for result in found {
-            self.looked_up += 1;
-            self.missing += u64::from(result.is_err());
-        }
+    /// Adds one lookup, whose result is `found`.
+    pub(super) fn add(&mut self, found: &Result<Book, BooksError>) {
+        self.looked_up += 1;
+        self.missing += u64::from(found.is_err());
     }
 }
 

@@ -7,13 +7,11 @@ use std::num::NonZeroUsize;
 use clap::{Args, Parser, Subcommand};
 use crumbkit::commands::{COMMANDS_LIST, CommandsList};
 use crumbkit::help::{Effects, Example, Help, Leaf};
-use crumbkit::pick::{Choices, Menu};
 use crumbkit::schemas::{SCHEMAS_LIST, SCHEMAS_SHOW, SchemasList, SchemasShow};
-use crumbkit::{DryRun, Expect, NoInput, Page, Tool, ViewFlags, Yes};
+use crumbkit::{DryRun, NoInput, Page, Tool, ViewFlags, Yes};
 
 use crate::lists::{
     ENTRIES_EXPORT, ENTRIES_LIST, ENTRIES_SET, ENTRIES_STREAM, LISTS_LIST, LISTS_SHOW, WHERE,
-    choices,
 };
 
 /// Keep reading lists, and print the entries of each.
@@ -33,20 +31,11 @@ pub struct Cli {
     pub(crate) no_input: NoInput,
 }
 
-/// The menu that asks a person at a terminal which list to read, when
-/// `entries list`, `entries stream` or `entries export` names none.
-static MENU: Menu = Menu::new();
-
-/// The source of the names of reading's lists, which the menu offers for
-/// `--list`.
-const LISTS: &[Choices] = &[Choices::new("list", choices)];
-
 /// The leaves of reading's static commands and its root verb `where`. reading
 /// gives no command goal headings, so `reading -h` lists `where` under the
 /// `Verbs` heading and every other command, including the command of each
 /// reading list, under `Commands`. `crate::tool` adds a leaf for each list's
-/// commands at run time. A person at a terminal who leaves out `--list` picks a
-/// list from the menu.
+/// commands at run time.
 pub const TOOL: Tool = Tool::new().help(Help::new().root_verbs(
         &["where"],
         "People ask where their lists are kept, and the directory belongs to no one list.",
@@ -57,8 +46,7 @@ pub const TOOL: Tool = Tool::new().help(Help::new().root_verbs(
             "Print the first page of the to-read list",
         )])
         .effects(Effects::read_only())
-        .document(ENTRIES_LIST)
-        .choices(LISTS),
+        .document(ENTRIES_LIST),
     Leaf::new(&["entries", "stream"])
         .examples(&[
             Example::new(
@@ -71,8 +59,7 @@ pub const TOOL: Tool = Tool::new().help(Help::new().root_verbs(
             ),
         ])
         .effects(Effects::read_only())
-        .stream(ENTRIES_STREAM)
-        .choices(LISTS),
+        .stream(ENTRIES_STREAM),
     Leaf::new(&["entries", "export"])
         .examples(&[
             Example::new(&["--list", "to-read"], "Print the file of the to-read list"),
@@ -82,8 +69,7 @@ pub const TOOL: Tool = Tool::new().help(Help::new().root_verbs(
             ),
         ])
         .effects(Effects::read_only())
-        .document(ENTRIES_EXPORT)
-        .choices(LISTS),
+        .document(ENTRIES_EXPORT),
     Leaf::new(&["entries", "set"])
         .examples(&[
             Example::new(
@@ -92,8 +78,6 @@ pub const TOOL: Tool = Tool::new().help(Help::new().root_verbs(
                     "to-read",
                     "--position",
                     "2",
-                    "--expect",
-                    "Wuthering Heights",
                     "--dry-run",
                     "Mary Barton",
                 ],
@@ -105,8 +89,6 @@ pub const TOOL: Tool = Tool::new().help(Help::new().root_verbs(
                     "to-read",
                     "--position",
                     "6",
-                    "--expect",
-                    "none",
                     "--yes",
                     "Emma",
                 ],
@@ -167,7 +149,7 @@ pub const TOOL: Tool = Tool::new().help(Help::new().root_verbs(
         .examples(&[Example::new(&[], "Print the directory that holds reading's lists")])
         .effects(Effects::read_only())
         .document(WHERE),
-])).picker(&MENU);
+]));
 
 /// The resources of reading's static grammar, and its root verb `where`.
 #[derive(Debug, Subcommand)]
@@ -296,10 +278,6 @@ pub(crate) struct EntriesSet {
     /// The title of the book
     #[arg(value_name = "TITLE", value_parser = title)]
     pub(crate) title: String,
-
-    /// The title that the entry has now, which is the entry's version.
-    #[command(flatten)]
-    pub(crate) expect: Expect,
 
     /// Print the entry that the command would write, and write nothing.
     #[command(flatten)]

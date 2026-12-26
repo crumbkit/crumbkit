@@ -298,7 +298,7 @@ fn to_read(dir: &tempfile::TempDir) -> io::Result<String> {
 const TO_READ: &str = "# Books to read next\nNorth and South\nWuthering Heights\nThe Moonstone\nDracula\nLittle Women\n";
 
 #[test]
-fn entries_set_replaces_the_entry_when_the_expected_title_matches() -> io::Result<()> {
+fn entries_set_replaces_the_entry_at_the_position() -> io::Result<()> {
     let copy = copy_of_lists()?;
     let dir = copy.path().to_string_lossy().into_owned();
 
@@ -311,8 +311,6 @@ fn entries_set_replaces_the_entry_when_the_expected_title_matches() -> io::Resul
             "to-read",
             "--position",
             "2",
-            "--expect",
-            "Wuthering Heights",
             "--yes",
             "Mary Barton",
         ],
@@ -327,7 +325,7 @@ fn entries_set_replaces_the_entry_when_the_expected_title_matches() -> io::Resul
 }
 
 #[test]
-fn entries_set_with_expect_none_appends_an_entry_after_the_last() -> io::Result<()> {
+fn entries_set_one_past_the_last_appends_an_entry_after_the_last() -> io::Result<()> {
     let copy = copy_of_lists()?;
     let dir = copy.path().to_string_lossy().into_owned();
 
@@ -340,68 +338,12 @@ fn entries_set_with_expect_none_appends_an_entry_after_the_last() -> io::Result<
             "to-read",
             "--position",
             "6",
-            "--expect",
-            "none",
             "--yes",
             "Emma",
         ],
     )?
     .success();
     assert_eq!(to_read(&copy)?, format!("{TO_READ}Emma\n"));
-    Ok(())
-}
-
-#[test]
-fn entries_set_fails_with_a_conflict_and_changes_nothing_when_the_title_differs() -> io::Result<()>
-{
-    let copy = copy_of_lists()?;
-    let dir = copy.path().to_string_lossy().into_owned();
-
-    reading(
-        &dir,
-        &[
-            "entries",
-            "set",
-            "--list",
-            "to-read",
-            "--position",
-            "2",
-            "--expect",
-            "Emma",
-            "--yes",
-            "Mary Barton",
-        ],
-    )?
-    .code(1)
-    .stdout_eq("")
-    .stderr_eq(file!["golden/entries-set-conflict.stderr"]);
-    assert_eq!(to_read(&copy)?, TO_READ);
-    Ok(())
-}
-
-#[test]
-fn entries_set_with_expect_none_fails_with_a_conflict_when_the_entry_exists() -> io::Result<()> {
-    let copy = copy_of_lists()?;
-    let dir = copy.path().to_string_lossy().into_owned();
-
-    reading(
-        &dir,
-        &[
-            "entries",
-            "set",
-            "--list",
-            "to-read",
-            "--position",
-            "5",
-            "--expect",
-            "none",
-            "--yes",
-            "Emma",
-        ],
-    )?
-    .code(1)
-    .stdout_eq("");
-    assert_eq!(to_read(&copy)?, TO_READ);
     Ok(())
 }
 
@@ -429,48 +371,6 @@ fn entries_set_on_a_dry_run_prints_the_entry_and_the_dry_run_line_on_standard_er
     .stderr_eq("This was a dry run, so nothing changed.\n");
     assert_eq!(to_read(&copy)?, TO_READ);
     Ok(())
-}
-
-#[test]
-fn entries_set_refuses_an_empty_expect_and_admits_its_twin_with_a_title() {
-    let examples = Examples::new(env!("CARGO_BIN_EXE_reading"), "").env(&[("READING_DIR", LISTS)]);
-
-    // The twin differs from the refused command line in the value of
-    // `--expect` alone, and it runs on a dry run, so the empty value is the
-    // reason for the refusal (TEST-1).
-    let refused = check_twin(
-        &reading::command(&reading::lists_in(Path::new(LISTS))),
-        &reading::TOOL,
-        &examples,
-        &Failing::new(
-            codes::CLI_USAGE,
-            &[
-                "entries",
-                "set",
-                "--list",
-                "to-read",
-                "--position",
-                "1",
-                "--expect",
-                "",
-                "--dry-run",
-                "Emma",
-            ],
-        ),
-        &[
-            "entries",
-            "set",
-            "--list",
-            "to-read",
-            "--position",
-            "1",
-            "--expect",
-            "North and South",
-            "--dry-run",
-            "Emma",
-        ],
-    );
-    OutputAssert::new(refused).code(2).stdout_eq("");
 }
 
 #[test]

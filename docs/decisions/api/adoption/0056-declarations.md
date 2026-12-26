@@ -1,7 +1,7 @@
 # ADR-0056. Declarations
 
 - Date: 2026-10-13
-- Status: amended by ADR-0060, ADR-0078, ADR-0165, ADR-0180, ADR-0186 and ADR-0218
+- Status: amended by ADR-0060, ADR-0078, ADR-0165, ADR-0180, ADR-0186, ADR-0218 and ADR-0293
 
 ## Context
 

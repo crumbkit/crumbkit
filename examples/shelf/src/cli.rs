@@ -11,7 +11,6 @@ use crumbkit::completion::{
     CompletionPrint,
 };
 use crumbkit::help::{Effects, Example, Goal, Group, Help, Leaf, Scope, Topic};
-use crumbkit::pick::{Choices, Menu};
 use crumbkit::schemas::{SCHEMAS_LIST, SCHEMAS_SHOW, SchemasList, SchemasShow};
 use crumbkit::tool::RefusalContext;
 use crumbkit::{Call, DryRun, NoInput, Page, Tool, ViewFlags, Yes};
@@ -24,7 +23,7 @@ use crumbkit_usage::{
 use schemars::JsonSchema;
 use serde::Serialize;
 
-use crate::books::{self, BOOKS_LIST, BOOKS_REMOVE, BOOKS_SHOW, BOOKS_SUMMARIZE, MOST_IDS};
+use crate::books::{BOOKS_LIST, BOOKS_REMOVE, BOOKS_SHOW, BOOKS_SUMMARIZE, MOST_IDS};
 
 #[cfg(test)]
 mod tests;
@@ -58,14 +57,6 @@ pub struct Cli {
     pub(crate) no_input: NoInput,
 }
 
-/// The menu that asks a person at a terminal which books to show, when
-/// `shelf books show` names no ids and no `--from` file.
-static MENU: Menu = Menu::new();
-
-/// The source of the books on the shelf, which the menu offers for the ids
-/// of `shelf books show`.
-const BOOK_IDS: &[Choices] = &[Choices::new("ids", books::choices)];
-
 /// Returns the recovery of a refused `shelf books show`: `shelf books list`,
 /// which prints the ids it takes. The refusal offers `shelf books show -h`
 /// as its first alternative. A line that types ids beside `--from` returns
@@ -89,141 +80,136 @@ fn list_books(context: &RefusalContext<'_>) -> Vec<Call> {
 /// its examples, and the `--help` of a leaf that prints rows describes their
 /// columns. `shelf help catalogue` prints `cli/catalogue.txt`. `shelf -h` names
 /// the person's aliases that expand, which differ between machines, so shelf's
-/// tests opt out of crumbkit's rule against that. A person at a terminal who
-/// leaves out the ids of `shelf books show` picks books from the menu, and a
-/// refused `shelf books show` recovers with `shelf books list`, except when it
-/// types ids beside `--from`.
-pub const TOOL: Tool = Tool::new()
-    .help(
-        Help::new()
-            .groups(&[Group::new(
-                &[],
-                &[
-                    Goal::new("Browse the catalogue", &["books"]),
-                    Goal::new("Explore the commands", &["commands", "schemas"]),
-                    Goal::new("Review how shelf is used", &["self"]),
-                    Goal::new("Install shelf's skill", &["skills"]),
-                    Goal::new("Set up shell completion", &["completion"]),
-                ],
-            )
-            .compact()])
-            .leaves(&[
-                Leaf::new(&["books", "list"])
-                    .examples(&[
-                        Example::new(&[], "Print the first page of books"),
-                        Example::new(&["--all"], "Print every book"),
-                    ])
-                    .effects(Effects::read_only())
-                    .document(BOOKS_LIST),
-                Leaf::new(&["books", "show"])
-                    .examples(&[Example::new(&["2", "5"], "Show books 2 and 5")])
-                    .effects(Effects::read_only())
-                    .document(BOOKS_SHOW)
-                    .choices(BOOK_IDS)
-                    .refusal_alternatives(list_books),
-                Leaf::new(&["books", "summarize"])
-                    .examples(&[
-                        Example::new(&[], "Summarize the whole catalogue"),
-                        Example::new(&["2", "5"], "Summarize books 2 and 5"),
-                    ])
-                    .effects(Effects::read_only())
-                    .document(BOOKS_SUMMARIZE),
-                Leaf::new(&["books", "remove"])
-                    .examples(&[
-                        Example::new(
-                            &["2", "--dry-run"],
-                            "Print the book that removing book 2 would remove",
-                        ),
-                        Example::new(&["2", "--yes"], "Remove book 2 without asking"),
-                    ])
-                    .notes(&["A removed book no longer appears in list or show."])
-                    .effects(Effects::destructive().idempotent().all_or_none())
-                    .document(BOOKS_REMOVE),
-                Leaf::new(&["commands", "list"])
-                    .examples(&[
-                        Example::new(&[], "List every command"),
-                        Example::new(
-                            &["books"],
-                            "List the books command and the commands below it",
-                        ),
-                        Example::new(
-                            &["books", "list", "--json", "--full"],
-                            "Print books list with its arguments, examples and columns as JSON",
-                        ),
-                    ])
-                    .effects(Effects::read_only())
-                    .document(COMMANDS_LIST),
-                Leaf::new(&["schemas", "list"])
-                    .examples(&[Example::new(&[], "List every document that shelf prints")])
-                    .effects(Effects::read_only())
-                    .document(SCHEMAS_LIST),
-                Leaf::new(&["schemas", "show"])
-                    .examples(&[Example::new(
-                        &["shelf/books-list/v1"],
-                        "Print the JSON Schema of the document that books list prints",
-                    )])
-                    .effects(Effects::read_only())
-                    .document(SCHEMAS_SHOW),
-                crumbkit_usage::self_usage_leaf!(&["self", "usage"], "shelf", "SHELF_USAGE_LOG")
-                    .examples(SELF_USAGE_EXAMPLES),
-                Leaf::new(&["self", "figures", "list"])
-                    .examples(&[
-                        Example::new(
-                            &[],
-                            "Print the figures of each command over the last 7 days",
-                        ),
-                        Example::new(
-                            &["--log", "usage.jsonl"],
-                            "Print the figures of the commands in a copy of the usage log",
-                        ),
-                    ])
-                    .effects(Effects::read_only())
-                    .document(SELF_FIGURES_LIST),
-                Leaf::new(&["self", "runs", "list"])
-                    .examples(SELF_RUNS_LIST_EXAMPLES)
-                    .effects(Effects::read_only())
-                    .document(SELF_RUNS_LIST),
-                Leaf::new(&["self", "runs", "export"])
-                    .examples(SELF_RUNS_EXPORT_EXAMPLES)
-                    .effects(Effects::read_only())
-                    .stream(SELF_RUNS_EXPORT),
-                SkillsCommand::install_leaf(&["skills", "install"]),
-                SkillsCommand::check_leaf(&["skills", "check"]),
-                SkillsCommand::print_leaf(&["skills", "print"]),
-                Leaf::new(&["completion", "install"])
-                    .examples(&[
-                        Example::new(&["--shell", "fish"], "Install shelf's completion for fish"),
-                        Example::new(
-                            &["--shell", "zsh", "--force"],
-                            "Install it for zsh, replacing a file or a link that install did not write",
-                        ),
-                    ])
-                    .effects(Effects::additive().idempotent())
-                    .document(COMPLETION_INSTALL),
-                Leaf::new(&["completion", "check"])
-                    .examples(&[Example::new(
-                        &["--shell", "zsh"],
-                        "Report zsh's completion file when it is missing or differs",
-                    )])
-                    .effects(Effects::read_only())
-                    .document(COMPLETION_CHECK),
-                Leaf::new(&["completion", "print"])
-                    .examples(&[Example::new(
-                        &["--shell", "fish"],
-                        "Print the registration script for fish",
-                    )])
-                    .effects(Effects::read_only())
-                    .document(COMPLETION_PRINT),
-            ])
-            .topics(&[Topic::new(
-                "catalogue",
-                "Where shelf's books come from and how their ids work",
-                include_str!("cli/catalogue.txt"),
-            )])
-            .aliases(alias_names)
-            .alias_scope(Scope::All),
-    )
-    .picker(&MENU);
+/// tests opt out of crumbkit's rule against that. A refused `shelf books show`
+/// recovers with `shelf books list`, except when it types ids beside `--from`.
+pub const TOOL: Tool = Tool::new().help(
+    Help::new()
+        .groups(&[Group::new(
+            &[],
+            &[
+                Goal::new("Browse the catalogue", &["books"]),
+                Goal::new("Explore the commands", &["commands", "schemas"]),
+                Goal::new("Review how shelf is used", &["self"]),
+                Goal::new("Install shelf's skill", &["skills"]),
+                Goal::new("Set up shell completion", &["completion"]),
+            ],
+        )
+        .compact()])
+        .leaves(&[
+            Leaf::new(&["books", "list"])
+                .examples(&[
+                    Example::new(&[], "Print the first page of books"),
+                    Example::new(&["--all"], "Print every book"),
+                ])
+                .effects(Effects::read_only())
+                .document(BOOKS_LIST),
+            Leaf::new(&["books", "show"])
+                .examples(&[Example::new(&["2", "5"], "Show books 2 and 5")])
+                .effects(Effects::read_only())
+                .document(BOOKS_SHOW)
+                .refusal_alternatives(list_books),
+            Leaf::new(&["books", "summarize"])
+                .examples(&[
+                    Example::new(&[], "Summarize the whole catalogue"),
+                    Example::new(&["2", "5"], "Summarize books 2 and 5"),
+                ])
+                .effects(Effects::read_only())
+                .document(BOOKS_SUMMARIZE),
+            Leaf::new(&["books", "remove"])
+                .examples(&[
+                    Example::new(
+                        &["2", "--dry-run"],
+                        "Print the book that removing book 2 would remove",
+                    ),
+                    Example::new(&["2", "--yes"], "Remove book 2 without asking"),
+                ])
+                .notes(&["A removed book no longer appears in list or show."])
+                .effects(Effects::destructive().idempotent().all_or_none())
+                .document(BOOKS_REMOVE),
+            Leaf::new(&["commands", "list"])
+                .examples(&[
+                    Example::new(&[], "List every command"),
+                    Example::new(
+                        &["books"],
+                        "List the books command and the commands below it",
+                    ),
+                    Example::new(
+                        &["books", "list", "--json", "--full"],
+                        "Print books list with its arguments, examples and columns as JSON",
+                    ),
+                ])
+                .effects(Effects::read_only())
+                .document(COMMANDS_LIST),
+            Leaf::new(&["schemas", "list"])
+                .examples(&[Example::new(&[], "List every document that shelf prints")])
+                .effects(Effects::read_only())
+                .document(SCHEMAS_LIST),
+            Leaf::new(&["schemas", "show"])
+                .examples(&[Example::new(
+                    &["shelf/books-list/v1"],
+                    "Print the JSON Schema of the document that books list prints",
+                )])
+                .effects(Effects::read_only())
+                .document(SCHEMAS_SHOW),
+            crumbkit_usage::self_usage_leaf!(&["self", "usage"], "shelf", "SHELF_USAGE_LOG")
+                .examples(SELF_USAGE_EXAMPLES),
+            Leaf::new(&["self", "figures", "list"])
+                .examples(&[
+                    Example::new(
+                        &[],
+                        "Print the figures of each command over the last 7 days",
+                    ),
+                    Example::new(
+                        &["--log", "usage.jsonl"],
+                        "Print the figures of the commands in a copy of the usage log",
+                    ),
+                ])
+                .effects(Effects::read_only())
+                .document(SELF_FIGURES_LIST),
+            Leaf::new(&["self", "runs", "list"])
+                .examples(SELF_RUNS_LIST_EXAMPLES)
+                .effects(Effects::read_only())
+                .document(SELF_RUNS_LIST),
+            Leaf::new(&["self", "runs", "export"])
+                .examples(SELF_RUNS_EXPORT_EXAMPLES)
+                .effects(Effects::read_only())
+                .stream(SELF_RUNS_EXPORT),
+            SkillsCommand::install_leaf(&["skills", "install"]),
+            SkillsCommand::check_leaf(&["skills", "check"]),
+            SkillsCommand::print_leaf(&["skills", "print"]),
+            Leaf::new(&["completion", "install"])
+                .examples(&[
+                    Example::new(&["--shell", "fish"], "Install shelf's completion for fish"),
+                    Example::new(
+                        &["--shell", "zsh", "--force"],
+                        "Install it for zsh, replacing a file or a link that install did not write",
+                    ),
+                ])
+                .effects(Effects::additive().idempotent())
+                .document(COMPLETION_INSTALL),
+            Leaf::new(&["completion", "check"])
+                .examples(&[Example::new(
+                    &["--shell", "zsh"],
+                    "Report zsh's completion file when it is missing or differs",
+                )])
+                .effects(Effects::read_only())
+                .document(COMPLETION_CHECK),
+            Leaf::new(&["completion", "print"])
+                .examples(&[Example::new(
+                    &["--shell", "fish"],
+                    "Print the registration script for fish",
+                )])
+                .effects(Effects::read_only())
+                .document(COMPLETION_PRINT),
+        ])
+        .topics(&[Topic::new(
+            "catalogue",
+            "Where shelf's books come from and how their ids work",
+            include_str!("cli/catalogue.txt"),
+        )])
+        .aliases(alias_names)
+        .alias_scope(Scope::All),
+);
 
 crumbkit_skills::skills_command!(
     /// The commands for shelf's agent skill.

@@ -7,7 +7,6 @@ use std::ffi::OsString;
 
 use clap::{ArgMatches, Command, FromArgMatches};
 
-use super::pick;
 use crate::Tool;
 use crate::help::Leaf;
 use crate::output::{dry_run, fields};
@@ -41,7 +40,7 @@ pub(super) fn attempt<C: FromArgMatches>(
 ) -> Result<Attempt<C>, clap::Error> {
     let mut matches = command.try_get_matches_from_mut(args)?;
     crate::events::parsed(command, &matches);
-    let no_input = pick::no_input(&matches);
+    let no_input = crate::no_input::typed(&matches);
     let (path, level) = deepest(command, &matches);
     let dry_run = dry_run::typed(level);
     let view = refusal(level, &path, tool);
@@ -113,4 +112,12 @@ fn unknown_field(view: &View, leaf: &Leaf) -> Option<Refusal> {
     // the caller passed `--fields`.
     let names = view.names()?;
     fields::unknown_field_in(&leaf.get_document()?.row_schema(), names)
+}
+
+/// Returns the words that clap parses: the root's name and `words`. clap
+/// took the program name from the first parse.
+pub(super) fn args(command: &Command, words: &[OsString]) -> Vec<OsString> {
+    std::iter::once(OsString::from(command.get_name()))
+        .chain(words.iter().cloned())
+        .collect()
 }

@@ -15,7 +15,6 @@ use self::help_word::{ask_for_help, has_topics, print_topic, topic_page, without
 use self::lines::add_help_lines;
 use self::message::{command_line_refusal, names_group};
 use self::page::print_page;
-use self::pick::{Picking, Step};
 use self::reach::reach;
 use self::walk::{help_word, program_stem, walk};
 use crate::{Run, Sink, Spelling, Tool};
@@ -26,7 +25,6 @@ mod help_word;
 mod lines;
 mod message;
 pub(crate) mod page;
-pub(crate) mod pick;
 pub(crate) mod reach;
 mod refused;
 mod stop;
@@ -294,8 +292,7 @@ pub fn parse_to<C: CommandFactory + FromArgMatches>(
 /// it builds its command at run time, so `command` differs from what `C`
 /// derives. With a sink from [`Sink::standard`], it reads terminals as
 /// [`parse`] does: help carries clap's colours when standard output is a
-/// terminal and the tool record detects terminals, and the picker reads the
-/// process's standard input and writes to its standard error.
+/// terminal and the tool record detects terminals.
 /// [`Unparsed::print`] then prints what it returned:
 ///
 /// ```no_run
@@ -401,10 +398,8 @@ where
 /// Parses `args` against `command` as [`parse_to`] describes, and returns a
 /// refusal unprinted. `standard` says that `sink` is over the process's
 /// standard streams, as [`Sink::standard`] makes it: help for a styled sink
-/// then prints through clap's `Error::print`, and the tool record's picker
-/// reads the process's standard input and writes to its standard error.
-/// Otherwise help goes to the sink's output writer, and the picker uses the
-/// sink's input and error writer.
+/// then prints through clap's `Error::print`. Otherwise help goes to the
+/// sink's output writer.
 fn read<C, I, T, O, E, R>(
     sink: &mut Sink<O, E, R>,
     mut command: Command,
@@ -430,7 +425,7 @@ where
     // allocates no copy.
     let mut typed: Option<Vec<OsString>> = None;
     // The words that the getters read, which only a run that answers `help`
-    // or picks copies (ADR-0136).
+    // copies (ADR-0136).
     let mut caller: Option<Vec<OsString>> = None;
     // crumbkit answers `help` itself. clap propagates the setting to every
     // subcommand, so no `Commands:` list shows clap's `help` line, and
@@ -474,35 +469,8 @@ where
     add_help_lines(&mut command, tool, has_topics, at_root, &path, long_help);
 
     // `Run::confirm` repeats the typed words, so they outlive parsing.
-    let mut words = args.get(1..).unwrap_or_default().to_vec();
-    let mut parsed = attempt::<C>(&mut command, args, tool);
-    // A command line that leaves out a required argument can have it
-    // picked, one argument at a time, and parses again after each pick.
-    if let Some(picker) = pick::picker(tool) {
-        let mut picking = Picking::new(picker, standard);
-        let mut picked = 0;
-        while let Err(error) = &parsed
-            && pick::wanted(error)
-        {
-            typed.get_or_insert_with(|| words.clone());
-            caller.get_or_insert_with(|| words.clone());
-            match picking.pick(sink, &mut command, tool, &mut words, json, spelling) {
-                Step::Picked => picked += 1,
-                Step::Refuse => break,
-                Step::Stop(code) => {
-                    let words = caller.unwrap_or(words);
-                    let stop = Stop::new(Printed::Failure, code, json, command, tool, path, words);
-                    return Err(Unparsed::Stopped(stop));
-                }
-            }
-            let args = pick::args(&command, &words);
-            parsed = attempt::<C>(&mut command, args, tool);
-        }
-        if picked > 0 && parsed.is_ok() {
-            pick::echo(sink, &command, &words);
-            crate::events::picked(picked);
-        }
-    }
+    let words = args.get(1..).unwrap_or_default().to_vec();
+    let parsed = attempt::<C>(&mut command, args, tool);
     let error = match parsed {
         Ok(Attempt {
             parsed,
@@ -565,7 +533,7 @@ fn group_help<C: FromArgMatches>(
     }
     let mut asked = words.to_vec();
     asked.push(OsString::from("-h"));
-    let args = pick::args(command, &asked);
+    let args = attempt::args(command, &asked);
     // The probe parses a copy, because a parse that clap refuses leaves the
     // command in a state that words the refusal of the original line wrongly.
     match attempt::<C>(&mut command.clone(), args, tool) {

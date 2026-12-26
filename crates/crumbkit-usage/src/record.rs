@@ -123,6 +123,9 @@ pub(super) struct Run {
     pub(super) alias: bool,
     /// How many missing arguments a picker filled in before the command line
     /// parsed. It is present only when a picker filled one in.
+    //
+    // crumbkit no longer has pickers, so only lines that an older crumbkit
+    // wrote carry it. The field stays so that those lines still validate.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[schemars(with = "usize")]
     pub(super) picked: Option<usize>,

@@ -2,7 +2,7 @@
 //! gives `--dry-run`, `--yes` and `--no-input` one meaning in every tool.
 
 use clap::{Arg, Command};
-use crumbkit::help::{Effects, Items, Leaf};
+use crumbkit::help::{Items, Leaf};
 use crumbkit::{Shape, Tool};
 
 use crate::allow::{Allow, Allowances, Rule, words};
@@ -13,13 +13,11 @@ use crate::tree;
 mod tests;
 
 /// The rules of the effects check that a tool can opt out of.
-const RULES: [Rule; 7] = [
+const RULES: [Rule; 5] = [
     Rule::Effects,
     Rule::DryRun,
     Rule::Yes,
     Rule::NoInput,
-    Rule::Expect,
-    Rule::ExpectFlag,
     Rule::Items,
 ];
 
@@ -29,9 +27,6 @@ const CRUMBKIT_DRY_RUN: &str = "crumbkit_dry_run";
 
 /// The id that `crumbkit::NoInput` gives its `--no-input`.
 const CRUMBKIT_NO_INPUT: &str = "crumbkit_no_input";
-
-/// The id that `crumbkit::Expect` gives its `--expect`.
-const CRUMBKIT_EXPECT: &str = "crumbkit_expect";
 
 /// Checks that every leaf in the tree of `command` declares its effects in
 /// `tool`, and that `--dry-run`, `--yes` and `--no-input` sit where crumbkit's
@@ -56,19 +51,11 @@ const CRUMBKIT_EXPECT: &str = "crumbkit_expect";
 ///   unless an opt-out from [`Rule::Yes`] covers it, because
 ///   `Run::confirm` fails without a terminal unless the caller passes
 ///   `--yes`;
-/// - a tool that can ask a question, because `tool` has a picker or a
-///   command has an argument with the long name `--yes`, without the
+/// - a tool that can ask a question, because a command has an argument
+///   with the long name `--yes`, without the
 ///   `--no-input` of `crumbkit::NoInput` at the root, unless an opt-out
 ///   from [`Rule::NoInput`] names the root, because a script or an agent
 ///   then has no way to say that nobody can answer;
-/// - a leaf whose effects are [`Effects::replacing`] without the `--expect`
-///   of `crumbkit::Expect`, unless an opt-out from [`Rule::Expect`] covers
-///   it, because two writers can then lose each other's changes;
-/// - an argument anywhere in the tree with the long name `--expect` that
-///   `crumbkit::Expect` did not add, unless an opt-out from
-///   [`Rule::ExpectFlag`] covers its command;
-/// - crumbkit's `--expect` on a read-only leaf, which has nothing to guard.
-///   This rule has no opt-out;
 /// - a leaf that writes, takes many values in a visible positional
 ///   argument, and declares neither [`Effects::all_or_none`] nor
 ///   [`Effects::per_item`], unless an opt-out from [`Rule::Items`] covers
@@ -76,7 +63,7 @@ const CRUMBKIT_EXPECT: &str = "crumbkit_expect";
 /// - a leaf that declares [`Effects::per_item`] and whose document is not a
 ///   `Batch`, a `Prose` or a stream, which are the documents that report a
 ///   failure for each item. This rule has no opt-out;
-/// - an opt-out from one of the seven rules above that names no command or
+/// - an opt-out from one of the five rules above that names no command or
 ///   excuses no problem.
 ///
 /// An opt-out covers the command it names and every command below it, and
@@ -114,7 +101,6 @@ const CRUMBKIT_EXPECT: &str = "crumbkit_expect";
 ///
 /// [`Leaf`]: crumbkit::help::Leaf
 /// [`Leaf::effects`]: crumbkit::help::Leaf::effects
-/// [`Effects::replacing`]: crumbkit::help::Effects::replacing
 /// [`Effects::all_or_none`]: crumbkit::help::Effects::all_or_none
 /// [`Effects::per_item`]: crumbkit::help::Effects::per_item
 pub fn check_effects(command: &Command, tool: &Tool, allow: &[Allow]) {
@@ -122,7 +108,7 @@ pub fn check_effects(command: &Command, tool: &Tool, allow: &[Allow]) {
     let command = &*expanded;
     let mut allowances = Allowances::new(allow, &RULES);
     let mut problems = Vec::new();
-    let mut asks = tool.get_picker().is_some();
+    let mut asks = false;
     for visit in tree::walk(command) {
         let path = visit.path();
         let below = visit.below();
@@ -158,7 +144,6 @@ pub fn check_effects(command: &Command, tool: &Tool, allow: &[Allow]) {
                 ));
             }
         }
-        check_expect(node, path, effects, &mut allowances, &mut problems);
         if let Some(leaf) = leaf {
             check_items(node, path, leaf, &mut allowances, &mut problems);
         }
@@ -194,45 +179,6 @@ fn leaf_of<'a>(tool: &'a Tool, below: &str) -> Option<&'a Leaf> {
         .get_leaves()
         .iter()
         .find(|leaf| leaf.path().iter().copied().eq(words(below)))
-}
-
-/// Adds to `problems` each `--expect` rule that `node`, at `path`, breaks
-/// with `effects`, the effects of its leaf or `None` for a branch or a
-/// leaf without effects.
-fn check_expect(
-    node: &Command,
-    path: &str,
-    effects: Option<Effects>,
-    allowances: &mut Allowances<'_>,
-    problems: &mut Vec<String>,
-) {
-    let below = below_of(path);
-    let mut takes_expect = false;
-    for arg in node.get_arguments() {
-        if arg.get_long() != Some("expect") {
-            continue;
-        }
-        if arg.get_id() == CRUMBKIT_EXPECT {
-            takes_expect = true;
-            if effects.is_some_and(|effects| effects.is_read_only()) {
-                problems.push(format!(
-                    "{path}: the command is read-only and takes crumbkit's `--expect`, which has nothing to guard"
-                ));
-            }
-        } else if !allowances.excuses(Rule::ExpectFlag, below) {
-            problems.push(format!(
-                "{path}: the command has its own `--expect`, and crumbkit's `Expect` gives that flag one meaning in every tool"
-            ));
-        }
-    }
-    if effects.is_some_and(|effects| effects.is_replacing())
-        && !takes_expect
-        && !allowances.excuses(Rule::Expect, below)
-    {
-        problems.push(format!(
-            "{path}: the command replaces existing data and has no `--expect` from crumbkit's `Expect`, so two writers can lose each other's changes"
-        ));
-    }
 }
 
 /// Adds to `problems` each rule about many items that `node`, at `path`,
