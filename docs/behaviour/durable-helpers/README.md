@@ -1,10 +1,11 @@
 # Durable file helpers
 
 This page covers the helpers of the crumbkit-durable crate that go with
-a write. [Durable files](../durable-files.md) covers replacing, creating
-and locking a file. The rustdoc of
-[`link_target`](../../../crates/crumbkit-durable/src/link.rs) describes
-the item.
+a write or a lock. [Durable files](../durable-files.md) covers replacing,
+creating and locking a file. The rustdoc of
+[`link_target`](../../../crates/crumbkit-durable/src/link.rs) and
+[`private_dir`](../../../crates/crumbkit-durable/src/private_dir.rs)
+describes each item.
 
 ## Following a path's links
 
@@ -49,3 +50,40 @@ links that Windows resolves fails here. The tests there cover only paths
 that are not links, because creating a symbolic link needs a privilege.
 
 Why: ADR-0299.
+
+## Making a private directory
+
+A tool that keeps a socket or a file that holds a secret puts it in a
+directory that only the tool's user can use, and calls
+`private_dir(path)` before it uses the directory.
+
+`private_dir` makes `path` when nothing is there, with mode 0700 less
+the umask on Unix. It makes no parent, so a missing parent fails with
+`NotFound`. Then, for a directory it made and one that was already there
+alike, it reads `path` with one `lstat`, which does not follow a link at
+`path`:
+
+- Something that is not a directory, a symbolic link included, fails
+  with `NotADirectory`.
+- On Unix, a directory that the process's effective user does not own
+  fails with `PermissionDenied` and a message that names the owner's
+  uid.
+- On Unix, a directory whose mode gives its group or other users any
+  access fails with `PermissionDenied` and a message that names the
+  mode.
+
+A directory that fails is left as it is. Its mode is not narrowed and
+nothing in it is removed, because a directory that others could use may
+already hold their files.
+
+The directories above `path` are not checked, and `path` is read once,
+when the function runs. Another user who can write to a directory above
+`path` can move the checked directory away or put a link in its place
+before the tool uses it, so a tool should call it only for a path whose
+directories above it no other user can write.
+
+On Windows it checks only that `path` is a directory and not a link or a
+junction. The owner and the access list are not checked, and a new
+directory takes its access list from its parent.
+
+Why: ADR-0307.

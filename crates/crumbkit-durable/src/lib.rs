@@ -17,6 +17,7 @@
 //! [ADR-0286]: https://github.com/crumbkit/crumbkit/blob/main/docs/decisions/api/effects/0286-a-durable-write-takes-its-bytes-from-a-fill-step.md
 //! [ADR-0291]: https://github.com/crumbkit/crumbkit/blob/main/docs/decisions/api/effects/0291-a-durable-create-links-a-synced-file-to-a-new-name.md
 //! [ADR-0299]: https://github.com/crumbkit/crumbkit/blob/main/docs/decisions/api/effects/0299-a-tool-finds-the-file-a-link-leads-to-for-a-write.md
+//! [ADR-0307]: https://github.com/crumbkit/crumbkit/blob/main/docs/decisions/api/effects/private-directories/0307-a-tool-makes-a-directory-that-only-its-owner-can-use.md
 //! [durable files docs]: https://github.com/crumbkit/crumbkit/blob/main/docs/behaviour/durable-files.md
 #![doc = include_str!("../README.md")]
 

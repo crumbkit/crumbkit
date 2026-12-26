@@ -22,6 +22,10 @@ the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   passed through `Git::env`.
 - crumbkit-durable: `link_target(path)` follows a path's symbolic links, at
   most 40, to the file a write should replace to keep the link.
+- crumbkit-durable: `private_dir(path)` makes a directory when it is
+  missing, then checks it. It refuses anything that is not a directory, a
+  link included, and on Unix a directory that another user owns or that
+  others can use.
 
 ## [0.9.1](https://github.com/crumbkit/crumbkit/compare/v0.9.0...v0.9.1) - 2026-12-25
 

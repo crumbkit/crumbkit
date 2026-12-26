@@ -41,8 +41,7 @@ old file's bits, exact only for the writer's one-link file.
 [`write_atomically`] writes the bytes to a new temporary file beside the
 target, syncs that file to disk, renames it over the target, and on Unix
 syncs the target's directory, so the rename survives a power loss. The
-temporary file is `.<name>.<pid>.<n>.tmp`, and a taken name is skipped
-and left alone.
+temporary file is `.<name>.<pid>.<n>.tmp`, and a taken name is skipped.
 [`write_atomically_with`] takes the same steps with a `fill` closure that
 writes the bytes in parts, and returns the closure's own error unchanged.
 [`create_atomically`] links in place of the rename, so it fails with
@@ -50,7 +49,8 @@ writes the bytes in parts, and returns the closure's own error unchanged.
 
 A symbolic link at the target is never followed and never lends its
 bits. [`link_target`] follows a path's symbolic links, at most 40, so a
-write keeps a link. No function creates a directory.
+write keeps a link. [`private_dir`] makes a missing directory and
+checks it, on Unix for its owner and mode.
 
 A failure returns a [`WriteError`] that names the failed step.
 A failure before the directory sync leaves the target unchanged and removes
@@ -67,8 +67,8 @@ the path, and opens the path again when another program replaced or removed
 it. While no other program replaces or removes the file, two holders never
 both hold different files. The crate never removes a lock file, and
 [`PathLock::still_current`] tells a holder that another program did. A
-failure returns a [`LockError`], which is `Busy` when the wait ends. A
-taken lock reports how long its acquire took through [`PathLock::waited`].
+failure returns a [`LockError`], which is `Busy` when the wait ends.
+[`PathLock::waited`] says how long the acquire took.
 
 The owner check applies to root too. Every acquire fails on a mount that
 reports one owner for every file, such as NFS with `all_squash`, and for
@@ -76,8 +76,8 @@ root on NFS with `root_squash`. Keep lock files on a local file system.
 
 ## Platforms
 
-Linux is tested on every pull request, macOS on each push to `main`, and
-Windows each night.
+Linux is tested on each pull request, macOS on each push to `main`,
+Windows nightly.
 On Windows the `Mode` is ignored, so the file inherits its directory's
 access list, and the directory is not synced, because NTFS journals the
 rename. A lock file there cannot be removed or replaced while it is open,
@@ -85,7 +85,8 @@ so the identity check does not run. Other Unix systems build but are
 untested, and network file systems are out of scope.
 
 The [durable files docs] describe the lifecycles, and [ADR-0221],
-[ADR-0222], [ADR-0285], [ADR-0286], [ADR-0291] and [ADR-0299] record why.
+[ADR-0222], [ADR-0285], [ADR-0286], [ADR-0291], [ADR-0299] and [ADR-0307]
+record why.
 
 ## License
 
@@ -96,6 +97,7 @@ option.
 [`write_atomically_with`]: src/write.rs
 [`create_atomically`]: src/create.rs
 [`link_target`]: src/link.rs
+[`private_dir`]: src/private_dir.rs
 [`Mode`]: src/write.rs
 [`WriteError`]: src/write.rs
 [`PathLock::acquire`]: src/lock.rs

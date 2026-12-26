@@ -9,9 +9,10 @@ use crate::platform::{self, Caller};
 #[cfg(test)]
 mod tests;
 
-/// Makes the directory `path` when nothing is there, and checks that the
-/// directory at `path` is one that only the process's user can use, such
-/// as the directory of a socket that holds a secret.
+/// Makes the directory `path` when nothing is there, then checks that
+/// `path` is a directory and, on Unix, that the process's effective user
+/// owns it and its group and other users have no access. A tool uses it
+/// for the directory that holds a socket or a file with a secret in it.
 ///
 /// It makes only `path` itself, never a parent, with mode 0700 less the
 /// umask on Unix. Then, for a directory it made and one that was already
