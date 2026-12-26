@@ -2,7 +2,7 @@
 
 - Date: 2026-12-26
 - Status: accepted
-- Supersedes: ADR-0043, apart from `NoInput`, and ADR-0047, ADR-0048, ADR-0056 and ADR-0218, which it amends
+- Supersedes: ADR-0043, apart from `NoInput` and who can answer a question, and ADR-0047, ADR-0048, ADR-0056 and ADR-0218, which it amends
 - Missed: ADR-0043, ADR-0047 and ADR-0218 each added a public feature for a need that no tool had yet, and none of them asked whether a second repository would use it.
 
 ## Context
