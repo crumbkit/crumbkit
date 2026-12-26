@@ -19,11 +19,17 @@ the file does not exist yet.
 - `link_target(path)` returns the path a write should replace. It
   checks `path` with `lstat`, reads each symbolic link and goes on with
   the path it names, relative to the link's directory unless absolute,
-  and returns the first path that is no link, or the missing path of a
+  and returns the first path that is not a link, or the missing path of a
   link that leads nowhere, so the write creates it.
 - It follows at most 40 links, the number Linux follows, and a 41st
   fails with the operating system's error for too many links, `ELOOP` on
-  Unix, so a loop of links fails as a lookup through it would.
+  Unix and `ERROR_CANT_RESOLVE_FILENAME` on Windows, so a loop of links
+  fails as a lookup through it would.
+- On Unix it follows only a link that the caller's effective user or
+  root owns, and fails with `PermissionDenied` for any other link in the
+  chain. A person's link often leads into a directory that others share,
+  and a link that another user planted there would otherwise choose
+  which of the person's files the write replaces.
 - An `lstat` that fails other than with `NotFound`, and a failed
   `readlink`, return their error, so a tool does not write to a path it
   could not check.
@@ -37,7 +43,9 @@ the file does not exist yet.
 A tool keeps a person's link with one call before the write. The links
 are read when the call runs, so a program that replaces a link before
 the write changes the file the write reaches, and the rustdoc tells a
-tool to follow links only in directories that other users cannot write.
+tool to call it only when the chain passes through no directory that
+other users can write. A link that another user owns is refused. On
+Windows the owner is not checked.
 
 Considered: a `Mode` or a flag on `write_atomically` that follows the
 link, which would make every write decide and would put the read of the

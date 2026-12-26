@@ -148,3 +148,16 @@ const ERROR_CANT_RESOLVE_FILENAME: i32 = 1921;
 pub(crate) fn too_many_links() -> io::Error {
     io::Error::from_raw_os_error(ERROR_CANT_RESOLVE_FILENAME)
 }
+
+/// Does nothing, because Windows does not check who owns a symbolic link.
+#[expect(
+    clippy::unnecessary_wraps,
+    reason = "the Unix form of this function refuses a link that another user owns"
+)]
+pub(crate) fn check_link_owner(
+    _metadata: &std::fs::Metadata,
+    _link: &Path,
+    _caller: Caller,
+) -> io::Result<()> {
+    Ok(())
+}

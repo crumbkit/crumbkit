@@ -10,11 +10,11 @@ mod windows;
 
 #[cfg(unix)]
 pub(crate) use unix::{
-    Bits, Caller, Identity, bits, check_owner, file_identity, open_lock, open_new, path_identity,
-    set_bits, sync_directory, too_many_links,
+    Bits, Caller, Identity, bits, check_link_owner, check_owner, file_identity, open_lock,
+    open_new, path_identity, set_bits, sync_directory, too_many_links,
 };
 #[cfg(windows)]
 pub(crate) use windows::{
-    Bits, Caller, Identity, bits, check_owner, file_identity, open_lock, open_new, path_identity,
-    set_bits, sync_directory, too_many_links,
+    Bits, Caller, Identity, bits, check_link_owner, check_owner, file_identity, open_lock,
+    open_new, path_identity, set_bits, sync_directory, too_many_links,
 };
