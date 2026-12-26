@@ -9,9 +9,8 @@ Eleven crates across the public crumbverse repositories each hold their own
 `clock.rs`, the one module that their `clippy.toml` lets read the clock.
 The copies differ in small ways. One adds a duration to `Instant::now()`
 and panics when the duration is too long for an `Instant`, where another
-caps the deadline at a century. Some return the time since an instant with
-a saturating subtraction and others with one that panics. Each copy also
-repeats the same `#[expect]` reasons.
+caps the deadline at a century. Each copy also repeats the same `#[expect]`
+reasons.
 
 ## Decision
 
@@ -31,8 +30,11 @@ repeats the same `#[expect]` reasons.
 
 An adopting tool's `clippy.toml` refuses the clock reads in its own code,
 and the reads inside crumbkit-clock are outside its lint, so the tool needs
-no `#[expect]` for them. A tool that needs to control time in its tests
-still needs a clock it can replace, which the free functions do not give.
+no `#[expect]` for them. The first version of crumbkit-clock is published
+by hand before the change merges, because crates.io trusted publishing
+cannot publish a crate's first version. A tool that needs to control time
+in its tests still needs a clock it can replace, which the free functions
+do not give.
 
 Considered: a `Deadline` type, which only one public crate would use; a
 crate that also holds a clock trait from the start, which is a separate

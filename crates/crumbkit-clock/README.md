@@ -1,9 +1,9 @@
 # crumbkit-clock
 
-crumbkit-clock is the one place where a tool reads the clock. A tool's
-`clippy.toml` refuses `Instant::now`, `SystemTime::now` and `thread::sleep`
-everywhere, and the tool calls these functions instead, so no module of its
-own reads the time ([ADR-0295]).
+crumbkit-clock is the one place where a tool reads the clock. A tool that
+adopts it refuses `Instant::now`, `SystemTime::now` and `thread::sleep` in
+its `clippy.toml` and calls these functions instead, so no module of its own
+reads the time ([ADR-0295]).
 
 - [`now`] reads the monotonic clock, and [`wall`] reads the wall clock.
 - [`since`] gives the time since an earlier instant, and [`left`] gives the
