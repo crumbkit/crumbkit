@@ -34,14 +34,25 @@ fn check_slug(text: &str) -> Result<(), BadSlug> {
 
 crate::text_type!(Slug, BadSlug, check_slug);
 
-/// A label of at most four bytes, whose check is a closure and whose text
-/// accessor is visible to the crate.
-#[derive(Debug, PartialEq, Eq)]
-pub(crate) struct Label(String);
+/// A label type defined in a module of its own, so the tests call its
+/// `as_str` from outside that module, which only the visibility written
+/// before the type's name allows.
+mod labels {
+    /// A label of at most four bytes, whose check is a closure and whose
+    /// text accessor is visible to the crate.
+    #[derive(Debug, PartialEq, Eq)]
+    pub(crate) struct Label(String);
 
-crate::text_type!(pub(crate) Label, &'static str, |text| {
-    if text.len() <= 4 { Ok(()) } else { Err("a label holds at most four bytes") }
-});
+    crate::text_type!(pub(crate) Label, &'static str, |text| {
+        if text.len() <= 4 {
+            Ok(())
+        } else {
+            Err("a label holds at most four bytes")
+        }
+    });
+}
+
+use labels::Label;
 
 fn refused(text: &str) -> BadSlug {
     BadSlug {

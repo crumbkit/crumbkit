@@ -18,7 +18,9 @@ mod tests;
 /// builds the private field. It writes:
 ///
 /// - `as_str(&self) -> &str`, with the visibility written before `Type`,
-///   such as `pub` or `pub(crate)`, or private when none is written;
+///   such as `pub` or `pub(crate)`, or private when none is written. A
+///   private or `pub(crate)` accessor that nothing calls draws the
+///   `dead_code` warning;
 /// - `TryFrom<String>`, `TryFrom<&str>` and `FromStr`, which run `check`
 ///   and return its error unchanged;
 /// - `From<Type> for String`;

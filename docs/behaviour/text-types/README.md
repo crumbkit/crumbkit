@@ -19,7 +19,8 @@ type of the check's error and a check of type
 `fn(&str) -> Result<(), Error>`. It writes:
 
 - `as_str(&self) -> &str`, with the visibility written before `Type`, and
-  private when none is written;
+  private when none is written. A private or crate-visible accessor that
+  nothing calls draws the `dead_code` warning;
 - `TryFrom<String>`, `TryFrom<&str>` and `FromStr`, which run the check and
   return its error unchanged, so the type's error text stays the caller's;
 - `From<Type> for String`;
