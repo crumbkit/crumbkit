@@ -25,16 +25,17 @@ the file does not exist yet.
   fails with the operating system's error for too many links, `ELOOP` on
   Unix and `ERROR_CANT_RESOLVE_FILENAME` on Windows, so a loop of links
   fails as a lookup through it would.
-- On Unix it follows only a link that the caller's effective user or
-  root owns, and fails with `PermissionDenied` for any other link in the
-  chain. A person's link often leads into a directory that others share,
-  and a link that another user planted there would otherwise choose
-  which of the person's files the write replaces.
+- On Unix it checks the owner of each link it reads, which is the last
+  component of the path it was given or of a path a link names, and
+  fails with `PermissionDenied` when neither the caller's effective user
+  nor root owns it. Root is trusted because system links such as `/var`
+  on macOS belong to root. Links in the directories above that last
+  component are left to the write and not checked.
 - An `lstat` that fails other than with `NotFound`, and a failed
   `readlink`, return their error, so a tool does not write to a path it
   could not check.
-- Only the last component is read, and the result is not canonical, so
-  it fits a file that does not exist yet.
+- The result is not canonical, so it fits a file that does not exist
+  yet.
 - `write_atomically` itself does not change. A write follows a link only
   when the tool asks with `link_target`.
 
@@ -44,8 +45,10 @@ A tool keeps a person's link with one call before the write. The links
 are read when the call runs, so a program that replaces a link before
 the write changes the file the write reaches, and the rustdoc tells a
 tool to call it only when the chain passes through no directory that
-other users can write. A link that another user owns is refused. On
-Windows the owner is not checked.
+other users can write. Calling it only for such a path is the only
+protection against another user who puts a directory link in a directory
+they can write, or moves a link there. On Windows the owner is not
+checked.
 
 Considered: a `Mode` or a flag on `write_atomically` that follows the
 link, which would make every write decide and would put the read of the

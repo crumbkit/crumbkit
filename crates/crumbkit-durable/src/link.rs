@@ -26,21 +26,20 @@ pub(crate) const LINKS: u32 = 40;
 /// which a write then creates. A path that is not a link comes back
 /// unchanged.
 ///
-/// On Unix it follows only a link that the process's effective user or
-/// root owns, so a link that another user planted anywhere in the chain,
-/// such as in a shared directory that a person's link leads into, never
-/// chooses the file. On Windows the owner is not checked, and a directory
-/// junction counts as a link.
+/// On Unix it checks the owner of each link it reads, which is the last
+/// component of `path` or of a path a link names, and follows the link
+/// only when the process's effective user or root owns it. On Windows the
+/// owner is not checked, and a directory junction counts as a link.
 ///
-/// Only the last component of each path is checked. Links in the
-/// directories above it stay in the result, and the result is not made
-/// absolute or canonical.
-///
-/// The links are read once, when the function runs. A program that
-/// replaces a link between this call and the write that follows changes
-/// which file the write reaches, so a tool should call this only for a
-/// path whose chain of links passes through no directory that other users
-/// can write.
+/// Links in the directories above that last component are not read or
+/// checked: they stay in the result, and the write follows them. The
+/// result is not made absolute or canonical. The links are read once,
+/// when the function runs, and a program that replaces one before the
+/// write changes which file the write reaches. A user who can write to a
+/// directory that the path or one of its links passes through can choose
+/// the file, by putting a directory link in it or by moving a link into
+/// or out of it. A tool should therefore call this only for a path whose
+/// chain of links passes through no directory that other users can write.
 ///
 /// # Errors
 ///
