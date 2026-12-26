@@ -45,11 +45,11 @@ pub(crate) const LINKS: u32 = 40;
 ///
 /// Returns the operating system's error of an `lstat` that fails other
 /// than with `NotFound`, such as `NotADirectory` for a path below a
-/// regular file, and of a `readlink` that fails. A link that another user
-/// owns fails on Unix with `PermissionDenied` and a message that names the
-/// link and its owner's uid. A 41st link fails with
-/// the operating system's error for too many links: `ELOOP` on Unix, and
-/// `ERROR_CANT_RESOLVE_FILENAME` on Windows.
+/// regular file, and of a `readlink` that fails. On Unix, a link it reads
+/// that neither the process's effective user nor root owns fails with
+/// `PermissionDenied` and a message that names the link and its owner's
+/// uid. A 41st link fails with the operating system's error for too many
+/// links: `ELOOP` on Unix, and `ERROR_CANT_RESOLVE_FILENAME` on Windows.
 pub fn link_target(path: &Path) -> io::Result<PathBuf> {
     link_target_as(path, platform::Caller::current())
 }
