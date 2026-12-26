@@ -27,8 +27,7 @@ Why: ADR-0221, ADR-0222.
 3. It syncs the temporary file to disk, which is `F_FULLFSYNC` on macOS.
 4. It renames the temporary file over `path`.
 5. On Unix it syncs `path`'s directory, so the rename itself survives a
-   power loss. A bare file name, such as `commands.md`, means the current
-   directory.
+   power loss. A bare file name means the current directory.
 
 `write_atomically_with(path, mode, fill)` takes the same steps, with
 `fill` writing step 2's bytes into the open temporary file in parts, and

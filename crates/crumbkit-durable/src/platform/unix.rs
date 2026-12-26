@@ -141,6 +141,24 @@ impl Caller {
     }
 }
 
+/// Fails with `PermissionDenied` when the symbolic link `link`, whose
+/// `lstat` gave `metadata`, belongs to a user other than `caller` and
+/// root, naming `link` and the owner's uid.
+pub(crate) fn check_link_owner(metadata: &Metadata, link: &Path, caller: Caller) -> io::Result<()> {
+    let owner = metadata.uid();
+    if owner == caller.0 || owner == 0 {
+        return Ok(());
+    }
+    Err(io::Error::new(
+        io::ErrorKind::PermissionDenied,
+        format!(
+            "{} is a symbolic link owned by user {owner}, not user {} or root",
+            link.display(),
+            caller.0
+        ),
+    ))
+}
+
 /// Fails with `PermissionDenied` when the open lock file belongs to a user
 /// other than `caller`, naming `path` and the owner's uid.
 pub(crate) fn check_owner(file: &File, path: &Path, caller: Caller) -> io::Result<()> {
@@ -187,4 +205,10 @@ pub(crate) fn path_identity(path: &Path) -> io::Result<Option<Identity>> {
         Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(None),
         Err(error) => Err(error),
     }
+}
+
+/// Returns the error that the kernel gives a lookup through too many
+/// symbolic links, `ELOOP`.
+pub(crate) fn too_many_links() -> io::Error {
+    io::Error::from_raw_os_error(rustix::io::Errno::LOOP.raw_os_error())
 }

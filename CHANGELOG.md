@@ -19,6 +19,8 @@ the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - crumbkit-process: the `git` feature's `Git` runs git with byte limits,
   a deadline and variables that make git's and ssh's password questions
   fail at once.
+- crumbkit-durable: `link_target(path)` follows a path's symbolic links, at
+  most 40, to the file a write should replace to keep the link.
 
 ## [0.9.1](https://github.com/crumbkit/crumbkit/compare/v0.9.0...v0.9.1) - 2026-12-25
 
