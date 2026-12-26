@@ -41,22 +41,23 @@ old file's bits, exact only for the writer's one-link file.
 [`write_atomically`] writes the bytes to a new temporary file beside the
 target, syncs that file to disk, renames it over the target, and on Unix
 syncs the target's directory, so the rename survives a power loss. The
-temporary file is `.<name>.<pid>.<n>.tmp`, and a taken name, such as one
-a crash left, is skipped and left alone.
+temporary file is `.<name>.<pid>.<n>.tmp`, and a taken name is skipped
+and left alone.
 [`write_atomically_with`] takes the same steps with a `fill` closure that
 writes the bytes in parts, and returns the closure's own error unchanged.
 [`create_atomically`] links in place of the rename, so it fails with
 `AlreadyExists` when anything is at the target.
 
 A symbolic link at the target is never followed and never lends its
-bits. No function creates a directory.
+bits. [`link_target`] follows a path's symbolic links, at most 40, so a
+write keeps a link. No function creates a directory.
 
 A failure returns a [`WriteError`] that names the failed step.
 A failure before the directory sync leaves the target unchanged and removes
 the temporary file. After a failed directory sync the target holds the
 new bytes, but after a power loss may hold the old. A directory sync
-that fails with `EINVAL`, `ENOTSUP` or `ENOSYS` counts as done, because
-some SMB and FUSE mounts cannot sync a directory.
+that fails with `EINVAL`, `ENOTSUP` or `ENOSYS`, as on some SMB and FUSE
+mounts, counts as done.
 
 [`PathLock::acquire`] creates the lock file with `0600` when it is absent,
 refuses a symbolic link and a file that another user owns on Unix, and
@@ -70,8 +71,8 @@ failure returns a [`LockError`], which is `Busy` when the wait ends. A
 taken lock reports how long its acquire took through [`PathLock::waited`].
 
 The owner check applies to root too. Every acquire fails on a mount that
-reports one owner for every file, such as NFS with `all_squash`, or CIFS or
-FUSE with `uid=`, and for root on NFS with `root_squash`. Keep lock files on
+reports one owner for every file, such as NFS with `all_squash`, and for root on
+NFS with `root_squash`. Keep lock files on
 a local file system.
 
 ## Platforms
@@ -84,8 +85,8 @@ rename. A lock file there cannot be removed or replaced while it is open,
 so the identity check does not run. Other Unix systems build but are
 untested, and network file systems are out of scope.
 
-The [durable files docs] describe the temporary file's and the lock's
-lifecycles, and [ADR-0221], [ADR-0222], [ADR-0285], [ADR-0286] and [ADR-0291] record why.
+The [durable files docs] describe the lifecycles, and [ADR-0221],
+[ADR-0222], [ADR-0285], [ADR-0286], [ADR-0291] and [ADR-0299] record why.
 
 ## License
 
@@ -95,6 +96,7 @@ option.
 [`write_atomically`]: src/write.rs
 [`write_atomically_with`]: src/write.rs
 [`create_atomically`]: src/create.rs
+[`link_target`]: src/link.rs
 [`Mode`]: src/write.rs
 [`WriteError`]: src/write.rs
 [`PathLock::acquire`]: src/lock.rs
