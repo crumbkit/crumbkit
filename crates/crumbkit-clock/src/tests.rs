@@ -17,6 +17,7 @@ fn the_wall_clock_reads_a_time_after_2020() {
 
 #[test]
 fn a_wait_too_long_for_an_instant_gives_a_deadline_a_century_ahead() {
+    assert_eq!(FURTHEST, Duration::from_secs(100 * 365 * 86_400));
     let before = now();
     let deadline = deadline_in(Duration::MAX);
     let after = now();

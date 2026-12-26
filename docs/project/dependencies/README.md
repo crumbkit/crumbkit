@@ -57,6 +57,7 @@ Why: ADR-0003, ADR-0001, ADR-0284, ADR-0043.
 | crumbkit-usage | The usage log's dependencies: siphasher, etcetera, jiff and signal-hook, and getrandom on Windows, which proptest already brings into the lock file, because Windows has no `/dev/urandom`. The crate is separate, so only a tool that keeps the log builds them. |
 | crumbkit-signal | libc with no default features on Unix, which signal-hook already brings into the lock file. crumbkit-usage and crumbkit-process's `forward` feature depend on it (ADR-0273). |
 | crumbkit-durable | rustix's `fs` feature on Unix, for `O_NOFOLLOW` and `O_NONBLOCK`, new outside the workspace. |
+| crumbkit-clock | Nothing in the default build. The `jiff` feature adds jiff with `std`, which crumbkit-usage already builds (ADR-0295). |
 | crumbkit-client | serde alone in the default build, so Board's board-types can re-export its failure types. The `envelope` feature adds serde_json with `raw_value`, and `run` adds crumbkit-process. |
 | crumbkit-test's `contracts` | jsonschema with no default features, at a version from 0.58.5 to 0.61, which brings about 50 crates, such as regex, fancy-regex, referencing and num, into the lock file. The feature is off by default, so only a tool that checks a reader of another tool's documents builds them. |
 | crumbkit-skills | No new dependency. The crate is separate, so only a tool with an agent skill builds its commands. |
@@ -64,7 +65,7 @@ Why: ADR-0003, ADR-0001, ADR-0284, ADR-0043.
 
 Why: ADR-0003, ADR-0001, ADR-0016, ADR-0027, ADR-0029, ADR-0030, ADR-0033,
 ADR-0042, ADR-0043, ADR-0048, ADR-0102, ADR-0171, ADR-0172,
-ADR-0192, ADR-0240, ADR-0264, ADR-0284.
+ADR-0192, ADR-0240, ADR-0264, ADR-0284, ADR-0295.
 
 ## MSRV and toolchain
 
