@@ -425,6 +425,32 @@ fn standard_output_past_its_limit_stops_the_child() {
 }
 
 #[test]
+fn standard_output_that_passes_its_limit_after_the_child_exits_ends_over_the_limit() {
+    // The child alone is in scope, so the run leaves the writer that it
+    // started in the background to print during the drain.
+    let limit = Capture::whole(1024);
+
+    let finished = run_sh(
+        "(sleep 0.2; head -c 4096 /dev/zero) & exit 0",
+        &kept().stdout(limit).scope(Scope::Child),
+    );
+
+    assert_eq!(finished.outcome(), Outcome::Ended(Status::Code(0)));
+    assert!(finished.stdout().over_limit());
+    assert_eq!(finished.ended(), Outcome::Stopped(StopReason::OverLimit));
+}
+
+#[test]
+fn standard_output_past_its_limit_into_a_sink_ends_as_the_child_exited() {
+    let limit = Capture::whole(1024).over(OverLimit::Sink);
+
+    let finished = run_sh("head -c 300000 /dev/zero", &kept().stdout(limit));
+
+    assert!(finished.stdout().over_limit());
+    assert_eq!(finished.ended(), Outcome::Ended(Status::Code(0)));
+}
+
+#[test]
 fn standard_output_past_its_limit_into_a_sink_is_read_to_its_end() {
     let limit = Capture::whole(1024).over(OverLimit::Sink);
 

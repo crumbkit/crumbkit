@@ -7,7 +7,10 @@ use std::time::Duration;
 use zeroize::Zeroizing;
 
 use super::Captured;
-use crate::{Outcome, Status};
+use crate::{Outcome, Status, StopReason};
+
+#[cfg(test)]
+mod tests;
 
 /// How a run's child ended and what the run kept of its output.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -19,9 +22,47 @@ pub struct ChildFinished {
     pub(super) first_stdout: Option<Duration>,
     pub(super) survivors: bool,
     pub(super) overdue: bool,
+    /// An output stream whose [`OverLimit`](crate::OverLimit) is `Stop`
+    /// passed its limit, before or after the child exited.
+    pub(super) over_limit: bool,
 }
 
 impl ChildFinished {
+    /// Returns the end of a run that started no child, because its cancel
+    /// was already cancelled.
+    pub(super) fn cancelled() -> Self {
+        Self {
+            outcome: Outcome::Stopped(StopReason::Cancelled),
+            status: None,
+            stdout: Captured::default(),
+            stderr: Captured::default(),
+            first_stdout: None,
+            survivors: false,
+            overdue: false,
+            over_limit: false,
+        }
+    }
+
+    /// Returns how the run ended for a caller that needs all of the output
+    /// it asked to keep: the [`outcome`](Self::outcome), except that an
+    /// exit counts as [`Stopped(OverLimit)`](StopReason::OverLimit) when an
+    /// output stream whose [`OverLimit`](crate::OverLimit) is `Stop` passed
+    /// its limit.
+    ///
+    /// A child can exit before the run notices that its output passed the
+    /// limit, or a process that holds the pipe can print past it after the
+    /// child exited, so [`outcome`](Self::outcome) is then an exit while
+    /// the kept output is cut short. A timeout and a cancel stay as they
+    /// are, and a stream with [`OverLimit::Sink`](crate::OverLimit::Sink)
+    /// never counts.
+    #[must_use]
+    pub const fn ended(&self) -> Outcome {
+        match self.outcome {
+            Outcome::Ended(_) if self.over_limit => Outcome::Stopped(StopReason::OverLimit),
+            outcome => outcome,
+        }
+    }
+
     /// Returns how the child ended.
     #[must_use]
     pub const fn outcome(&self) -> Outcome {
