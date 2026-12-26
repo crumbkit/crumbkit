@@ -3,6 +3,8 @@
 A `crumbkit_process::run` follows one child from its start to its reap.
 `RunOptions::overdue(at, report)` adds one state, overdue, in which the run
 has reported a child that outlived a time and goes on waiting.
+[Git runs](git.md) describes the `git` feature's runner, which runs git
+through `run`.
 
 States:
 
