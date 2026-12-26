@@ -124,8 +124,9 @@ pub(crate) fn open_lock(path: &Path) -> io::Result<File> {
         .open(path)
 }
 
-/// The user that a lock file's owner, and the owner of a file that
-/// `Mode::Keep` replaces, is compared with.
+/// The user that a lock file's owner, the owner of a file that
+/// `Mode::Keep` replaces, and a private directory's owner are compared
+/// with.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct Caller(u32);
 

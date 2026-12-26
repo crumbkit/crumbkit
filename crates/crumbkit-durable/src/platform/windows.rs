@@ -93,8 +93,8 @@ pub(crate) fn open_lock(path: &Path) -> io::Result<File> {
         .open(path)
 }
 
-/// The user a lock file's owner is compared with, which Windows never
-/// checks.
+/// The user a lock file's owner and a private directory's owner are
+/// compared with, which Windows never checks.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct Caller;
 

@@ -39,11 +39,12 @@ in its own words.
 One call replaces three of the four copies. The fourth runs as root on
 behalf of another user. It checks the directory against that user's uid
 and never creates it. `private_dir` compares the owner only with the
-effective user, so the fourth keeps its own check. When the tool that narrowed a wide mode moves to
-`private_dir`, it will get an error instead and must tell the person
-what to do. The directories above `path` are not checked and `path` is
-read once, so the rustdoc tells a tool to call it only for a path whose
-directories above it no other user can write.
+effective user, so the fourth keeps its own check. When the tool that
+narrowed a wide mode moves to `private_dir`, it will get an error
+instead and must tell the person what to do. The directories above
+`path` are not checked and `path` is read once, so the rustdoc tells a
+tool to call it only for a path whose directories above it no other user
+can write.
 
 Considered: narrowing the mode in place, which hides that others could
 already have used the directory; making missing parents with 0700,
