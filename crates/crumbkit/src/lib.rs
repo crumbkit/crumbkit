@@ -92,6 +92,7 @@ mod tool_name;
 pub mod trace;
 #[cfg(test)]
 mod twins;
+mod units;
 mod view;
 
 pub use crate::age::Age;
@@ -141,6 +142,7 @@ pub use crate::style::Style;
 pub use crate::text::{TomlProblem, toml_problem};
 pub use crate::text::{hex, line_of};
 pub use crate::tool::Tool;
+pub use crate::units::{Size, parse_duration};
 // The failure model, the codes, the calls and the names that compile without
 // clap live in crumbkit-codes, and crumbkit re-exports each at the path it had
 // before the split, so a tool's imports do not change (ADR-0284).
