@@ -26,7 +26,7 @@ mod tests;
 /// version, a topic, a completion answer, and a failure document in JSON
 /// form. Every message about the run goes to the error writer: a refusal,
 /// the text form of a failure, a note, the dry-run line, a question, a
-/// picker's echo, a debug build's warning and the report of a failed write.
+/// debug build's warning and the report of a failed write.
 ///
 /// [`finish`](crate::finish) writes to the process's standard streams. Tests
 /// build a sink over in-memory writers and pass it to
@@ -75,8 +75,7 @@ pub struct Sink<O, E, I = Empty> {
     styled_errors: bool,
     /// Whether the writers are the process's standard streams, which only
     /// `Sink::standard` sets. Help for a styled sink then prints
-    /// through clap's `Error::print`, and a picker uses the process's
-    /// streams.
+    /// through clap's `Error::print`.
     standard: bool,
     /// The number of columns that a text table in the result fits, or
     /// `None` when it prints unfitted (ADR-0121).
@@ -386,17 +385,6 @@ impl<O: Write, E: Write, I> Sink<O, E, I> {
         let _ = self.message(Message::Prompt, question);
         &mut self.input
     }
-
-    /// Returns the sink's input and the writer of a prompt, which a picker
-    /// writes its question to while it reads the answer. The tool can bring
-    /// its own picker, which escapes what it writes itself.
-    pub(crate) fn dialogue(&mut self) -> (&mut I, &mut dyn Write) {
-        let writer: &mut dyn Write = match writer_of(Role::Message(Message::Prompt)) {
-            Writer::Output => &mut self.out,
-            Writer::Error => &mut self.err,
-        };
-        (&mut self.input, writer)
-    }
 }
 
 impl<O: Write, E: Write, I> Deliver for Sink<O, E, I> {
@@ -481,7 +469,7 @@ impl Sink<StdoutLock<'static>, Stderr, StdinLock<'static>> {
     /// standard input, which is interactive when standard input and standard
     /// error are both terminals and no coding agent runs the tool (ADR-0043).
     /// Only a question reads standard input, so only
-    /// [`Run::confirm`](crate::Run::confirm) and a picker lock it, and
+    /// [`Run::confirm`](crate::Run::confirm) locks it, and
     /// a run that asks nothing leaves it unlocked and detects no agent.
     pub(crate) fn standard_with_input() -> Self {
         let Sink { out, err, .. } = Sink::standard();

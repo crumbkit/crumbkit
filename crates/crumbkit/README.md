@@ -126,7 +126,7 @@ The [behaviour docs] describe each part.
 - Failures: [`Failure`], [`Recovery`], [`Code`], [`CodeBuf`],
   [`Spelling`] and [`Error`].
 - Parsing and help: [`parse`], [`help`] and [`Call`].
-- Listings for agents and lookups: [`commands`], [`schemas`], [`fetch_each`].
+- Listings for agents: [`commands`] and [`schemas`].
 - The `miette` feature: [`Failure`]'s `diagnostic` and `miette::Report` into [`Error`].
 - Run reports, usage log and tracing: [`events`], [crumbkit-usage], [`trace`].
 - Handing the terminal to another program: [crumbkit-child].
@@ -164,7 +164,6 @@ Licensed under Apache-2.0 or MIT, at your option.
 [`Call`]: src/call.rs
 [`commands`]: src/commands.rs
 [`schemas`]: src/schemas.rs
-[`fetch_each`]: src/fetch.rs
 [`events`]: src/events.rs
 [crumbkit-usage]: ../crumbkit-usage/README.md
 [crumbkit-child]: ../crumbkit-child/README.md

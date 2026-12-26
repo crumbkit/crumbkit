@@ -23,4 +23,4 @@ Examples:
           Write shelf's reference to its docs/commands.md
 
 Effects: destructive, idempotent, open-world, runs a program the caller names.
-Writes: replaces existing data, without a version check.
+Writes: replaces existing data.

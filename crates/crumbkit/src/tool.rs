@@ -14,13 +14,12 @@ pub use crate::output::declared::Output;
 
 use crate::ToolName;
 use crate::help::Help;
-use crate::pick::Picker;
 
 #[cfg(test)]
 mod tests;
 
 /// What a tool declares to crumbkit, once, as a `const`. It holds the
-/// [`Help`], [`Failures`] and [`Output`] records and the picker.
+/// [`Help`], [`Failures`] and [`Output`] records.
 /// A `Tool` is `Send` and `Sync`, so it can also be a `static` that a tool
 /// passes by reference to other threads.
 ///
@@ -75,9 +74,6 @@ pub struct Tool {
     failures: Failures,
     /// What the tool declares about what a run prints.
     output: Output,
-    /// The picker that asks a person for a missing argument, or `None` when
-    /// `parse` refuses every command line that leaves one out.
-    picker: Option<&'static dyn Picker>,
 }
 
 impl Tool {
@@ -89,7 +85,6 @@ impl Tool {
             help: Help::new(),
             failures: Failures::new(),
             output: Output::new(),
-            picker: None,
         }
     }
 
@@ -160,34 +155,6 @@ impl Tool {
                 .copied()
                 .unwrap_or_else(|| command.get_name()),
         )
-    }
-
-    /// Sets the picker that asks a person for the value of a missing
-    /// required argument, such as [`Menu`](crate::pick::Menu) (ADR-0043).
-    ///
-    /// When clap refuses a command line because it leaves out a required
-    /// argument of a leaf, [`parse`](crate::parse) asks the picker to pick the
-    /// argument's values from its possible values, or else from the source that
-    /// the leaf's [`Leaf::choices`](crate::help::Leaf::choices) names. It asks only when a person can
-    /// answer: standard input and standard error are terminals, no coding agent
-    /// runs the tool, the caller did not pass `--no-input`, and the tool record
-    /// keeps terminal detection on
-    /// ([`tool::Output::without_terminal_detection`](crate::tool::Output::without_terminal_detection)).
-    /// It then adds the picked values to the command line, prints the whole
-    /// command line on standard error after `Running:`, and parses again.
-    /// Without a picker, or when it cannot ask, `parse` refuses the command
-    /// line as clap does.
-    #[must_use]
-    pub const fn picker(mut self, picker: &'static dyn Picker) -> Self {
-        self.picker = Some(picker);
-        self
-    }
-
-    /// Returns the picker that [`Tool::picker`] set, or `None`. The name
-    /// has clap's `get_` prefix, because `picker` is the builder method.
-    #[must_use]
-    pub const fn get_picker(&self) -> Option<&'static dyn Picker> {
-        self.picker
     }
 }
 

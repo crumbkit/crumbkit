@@ -647,7 +647,7 @@ pub struct Effects {
 pub struct Writes {
     /// Whether the command replaces existing data.
     pub replaces: bool,
-    /// Whether the command takes crumbkit's `--expect`.
+    /// Whether an older crumbkit tool took crumbkit's `--expect`; new tools write `false`.
     pub expect: bool,
     /// `all_or_none`, `per_item`, or `None` when the tool declares neither.
     pub items: Option<String>,

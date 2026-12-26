@@ -54,7 +54,7 @@ no arguments on a command that the tool gives to `Command::defer`.
 | --- | --- |
 | [`check_names`](../../../crates/crumbkit-test/src/names.rs) | Help shows one name for every visible command and argument: no visible alias and no flag name on a command. |
 | [`check_grammar`](../../../crates/crumbkit-test/src/grammar.rs) | Every visible command is a resource or a verb in the form `<tool> <resource> <verb>`, resources are dashed lowercase words, and no command below the root, hidden or visible, is named `help`. |
-| [`check_effects`](../../../crates/crumbkit-test/src/effects.rs) | Every visible leaf declares its effects, and `--dry-run`, `--yes`, `--no-input` and `--expect` sit where crumbkit puts them. |
+| [`check_effects`](../../../crates/crumbkit-test/src/effects.rs) | Every visible leaf declares its effects, and `--dry-run`, `--yes` and `--no-input` sit where crumbkit puts them. |
 | [`check_listings`](../../../crates/crumbkit-test/src/listings.rs) | Every `list` command has `--limit` and `--all`, and every `show` command takes 1 to 100 ids. |
 | [`check_filters`](../../../crates/crumbkit-test/src/filters.rs) | An option that takes many values accepts them both repeated and separated by commas, with one value per use. |
 | [`check_help`](../../../crates/crumbkit-test/src/help.rs) | The tool record's goal headings, leaves, columns and topics match the command tree, and each visible leaf has an example that clap accepts. |

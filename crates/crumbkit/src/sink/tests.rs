@@ -9,7 +9,7 @@ use super::role::{Deliver as _, Message, Role};
 use super::{ColorVariables, Sink, clicolor_off, color_forced, color_off, term_dumb, wants_styles};
 
 /// Every kind of message, so a test covers each one.
-const KINDS: [Message; 9] = [
+const KINDS: [Message; 8] = [
     Message::Refusal,
     Message::RefusalHelp,
     Message::Failure,
@@ -17,7 +17,6 @@ const KINDS: [Message; 9] = [
     Message::DebugWarning,
     Message::DryRun,
     Message::Prompt,
-    Message::Echo,
     Message::FailedWrite,
 ];
 
@@ -32,7 +31,6 @@ const fn listed(kind: Message) {
         | Message::DebugWarning
         | Message::DryRun
         | Message::Prompt
-        | Message::Echo
         | Message::FailedWrite => {}
     }
 }
@@ -373,21 +371,6 @@ fn a_borrowed_sink_writes_to_the_writers_of_the_sink_it_borrows() {
     borrowed.message(Message::Note, &line("note")).unwrap();
 
     assert_eq!((out, err), (b"rows\n".to_vec(), b"note\n".to_vec()));
-}
-
-#[test]
-fn the_prompt_writer_is_the_error_writer() {
-    let (mut out, mut err) = (Vec::new(), Vec::new());
-    let mut sink = Sink::with_input(&mut out, &mut err, &b"y\n"[..], true);
-
-    let (input, prompt) = sink.dialogue();
-    write!(prompt, "Remove? [y/N] ").unwrap();
-    let mut answer = String::new();
-    io::BufRead::read_line(input, &mut answer).unwrap();
-
-    assert!(sink.is_interactive());
-    assert_eq!(answer, "y\n");
-    assert_eq!((out, err), (Vec::new(), b"Remove? [y/N] ".to_vec()));
 }
 
 /// A writer that takes `room` bytes and then takes none.

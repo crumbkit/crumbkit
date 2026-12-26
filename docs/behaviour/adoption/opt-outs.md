@@ -59,9 +59,7 @@ rule's page gives its reason.
 | `Effects` | `effects/declared` | a visible leaf declares no effects ([effects](../effects/README.md)) |
 | `DryRun` | `effects/dry-run` | a tool keeps its own `--dry-run` |
 | `Yes` | `effects/yes` | a destructive command has no `--yes` |
-| `NoInput` | `effects/no-input` | a tool that can ask a question has no `--no-input` at its root ([pickers](../effects/pickers.md#turning-questions-off)) |
-| `Expect` | `effects/expect` | a replacing leaf has no `--expect` ([write guards](../effects/write-guards.md)) |
-| `ExpectFlag` | `effects/expect-flag` | a command has its own `--expect` |
+| `NoInput` | `effects/no-input` | a tool that can ask a question has no `--no-input` at its root ([questions](../effects/questions.md#turning-questions-off)) |
 | `Items` | `effects/items` | a leaf that writes many items declares neither `all_or_none` nor `per_item` |
 | `ShellExitCode` | `exit-codes/shell-code` | a tool declares a single exit code from 126 to 128 or from 160 to 255 ([exit codes](../failures/exit-codes.md#checks)) |
 | `SharedExit` | `exit-codes/shared-exit` | a tool declares the exit code 1 or 2 |

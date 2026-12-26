@@ -6,7 +6,7 @@ use std::path::Path;
 
 use crumbkit::{Document, Error, Run};
 
-use super::{EntriesError, Entry, every_entry, file, is_entry};
+use super::{EntriesError, Entry, file, is_entry};
 use crate::cli::EntriesSet;
 
 /// The document that `reading entries set` prints: the entry that the run
@@ -24,24 +24,20 @@ pub(crate) const ENTRIES_SET: Document<Entry> = Document::new(
 /// which [`Run::is_dry_run`] reports, it returns the same entry and writes
 /// nothing.
 ///
-/// The version that `--expect` names is the title that the entry has now,
-/// and `--expect none` requires that the position is one past the last
-/// entry. The function checks it and then asks for confirmation with
-/// [`Run::confirm`], so a conflict comes before the question.
+/// The function asks for confirmation with [`Run::confirm`] before it
+/// writes. It checks no version, so a write by another process since the
+/// caller read the list is replaced.
 ///
 /// # Errors
 ///
 /// Returns `EntriesError::NotFound` when `dir` holds no such list,
 /// `EntriesError::Unreadable` when its file cannot be read or written,
 /// `EntriesError::OutOfRange` when the position is more than one past the
-/// last entry, the conflict of `Expect::check`, and the failures of
-/// [`Run::confirm`].
+/// last entry, and the failures of [`Run::confirm`].
 //
-// RUST-10: a title is a weak version, because two edits can leave an entry
-// with the title it had, and a real tool would compare a revision number or
-// an ETag that changes on every write. The function also reads the file,
-// checks the version and writes the file in three steps without a lock, so
-// a write by another process between the check and the write is lost.
+// RUST-10: the function reads the file and writes it in two steps without a
+// lock, so a write by another process between the two is lost. A real tool
+// would compare a revision number or an ETag before it writes.
 pub(crate) fn set(run: &mut Run, dir: Option<&Path>, args: &EntriesSet) -> Result<Entry, Error> {
     let dry_run = run.is_dry_run();
     let name = args.list.as_str();
@@ -67,8 +63,6 @@ pub(crate) fn set(run: &mut Run, dir: Option<&Path>, args: &EntriesSet) -> Resul
         .into());
     }
     let line = entries.get(position - 1).copied();
-    let current = line.map(|line| lines[line].trim());
-    args.expect.check(current, every_entry(name))?;
     run.confirm(
         args.yes,
         &format!("Write entry {position} of the {name} list?"),

@@ -21,7 +21,7 @@ crumbkit's behaviour.
 | `Failures` | `crumbkit::tool::Failures` | Exit codes, the refusal alternatives and the refusal hint. |
 | `Output` | `crumbkit::tool::Output` | The output budget, the JSON layout and terminal detection. |
 
-`Tool::picker` sits on `Tool`. `crumbkit::Run` is the handle of one run, and
+`crumbkit::Run` is the handle of one run, and
 `crumbkit::tool::Output` is the record that declares what a tool prints.
 
 Why: ADR-0180, ADR-0184.
@@ -83,9 +83,8 @@ crumbkit-usage both depend on crumbkit.
 - The trace context and the `tracing` feature need no wiring beyond that and
   a subscriber the tool installs
   ([trace context](../usage-log/trace-context.md)).
-- A tool lets a person pick missing values with one `Tool::picker` line, a
-  `Leaf::choices` line for each argument whose values come from a source, and
-  `NoInput` flattened at its root ([pickers](../effects/pickers.md)).
+- A tool that asks questions flattens `NoInput` at its root
+  ([questions](../effects/questions.md)).
 - A tool with aliases passes its arguments through `Aliases::expand` and
   passes the `Command` that `expand` read to `try_parse_to` ([aliases](../parsing/aliases.md)).
 
@@ -95,13 +94,9 @@ The first segment of a code names the component that owns the code, so a
 crate keeps its codes in whatever binary includes it. In a tool built from
 one crate, the component and the tool have the same name.
 
-`show` accepts many ids and returns a `Batch`.
-[`fetch_each`](../../../crates/crumbkit/src/fetch.rs) runs a per-id lookup on
-a bounded number of scoped threads for a tool whose backend has no batch
-lookup. crumbkit has no default worker count, so each tool chooses one. An
-async tool uses its own bounded stream, because `fetch_each` blocks the
-calling thread, and a tool that needs rate limits or retries writes its own
-loop.
+`show` accepts many ids and returns a `Batch`. A tool whose backend has no
+batch lookup runs its own per-id lookups and pushes each result, so it
+chooses its own threads, rate limits and retries.
 
 Why: ADR-0015.
 
@@ -164,8 +159,7 @@ published version ([releases](../../project/releases.md)).
   kind and builder methods for the settings, and an enum names a closed
   choice, such as `OverLimit`.
 - Enums that may grow are `#[non_exhaustive]`, and adopter-implemented
-  traits, such as `Picker`, gain only methods with defaults. `Answer` is
-  `#[non_exhaustive]`.
+  traits gain only methods with defaults.
 - Failure codes are never reused.
 - The keys of `#[failure(...)]` and the code the derive writes for them are
   public API, as [deriving `Failure`](../failures/derive.md) states.

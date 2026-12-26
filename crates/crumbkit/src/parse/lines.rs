@@ -9,7 +9,6 @@ use clap::builder::StyledStr;
 use clap::builder::styling::Style;
 
 use crate::Tool;
-use crate::expect;
 use crate::help::{self, Effects, Leaf, ViewFlag, leaf, topic};
 
 /// Adds crumbkit's help lines to the root and to each command on `path`, and
@@ -91,7 +90,7 @@ pub(super) fn add_help_lines(
             .collect();
         apply_groups(node, tool, &path[..depth], header, literal);
         let sections = match at_leaf {
-            Some(leaf) => leaf_sections(leaf, node, &text, long_help, header, literal),
+            Some(leaf) => leaf_sections(leaf, &text, long_help, header, literal),
             None => Sections::default(),
         };
         let topics = if path[..depth] == *root {
@@ -245,13 +244,11 @@ struct Sections {
     long_note: Option<&'static str>,
 }
 
-/// Returns the sections of `leaf`, whose command is `node` and whose
-/// command line starts with `text`:
+/// Returns the sections of `leaf`, whose command line starts with `text`:
 /// its examples and notes in `-h` and `--help`, and in `--help` the sections that
 /// describe its columns when `long_help` is set.
 fn leaf_sections(
     leaf: &Leaf,
-    node: &Command,
     text: &str,
     long_help: bool,
     header: Style,
@@ -278,9 +275,7 @@ fn leaf_sections(
                 }
             }),
         effects: leaf.get_effects().map(Effects::line),
-        writes: leaf
-            .get_effects()
-            .and_then(|effects| effects.writes_line(expect::takes_expect(node))),
+        writes: leaf.get_effects().and_then(Effects::writes_line),
         output: leaf.output_line(),
         text: leaf.text_help_line(),
         children: leaf.children_help_line(),

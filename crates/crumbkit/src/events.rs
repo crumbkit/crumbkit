@@ -78,17 +78,9 @@ pub trait Observer: Sync {
         let _ = (command, args, spelling);
     }
 
-    /// clap accepted the command line against `command` into `matches`. A
-    /// picker can make this happen more than once in a run, once for each
-    /// command line that parses.
+    /// clap accepted the command line against `command` into `matches`.
     fn parsed(&self, command: &Command, matches: &ArgMatches) {
         let _ = (command, matches);
-    }
-
-    /// A picker filled in `count` missing arguments before the command line
-    /// parsed.
-    fn picked(&self, count: usize) {
-        let _ = count;
     }
 
     /// `parse` printed help for the command at `path` below `command`, the
@@ -107,9 +99,8 @@ pub trait Observer: Sync {
         let _ = refused;
     }
 
-    /// `parse` ended the run with `exit` after it printed the version, after
-    /// a picker's source failed, or after the refusal of a view flag
-    /// printed.
+    /// `parse` ended the run with `exit` after it printed the version or
+    /// after the refusal of a view flag printed.
     fn exited(&self, exit: u8) {
         let _ = exit;
     }
@@ -406,9 +397,7 @@ pub(crate) static TYPED: AtomicBool = AtomicBool::new(false);
 ///
 /// - `observe` returns [`Observing::Completing`] and installs nothing when
 ///   the run answers a shell's completion request, because a Tab press is
-///   no run of the tool (ADR-0048). The completion variable is `COMPLETE`,
-///   or the name that the tool passed to `declare_completion_variable` or
-///   `complete_with` before it called `observe`.
+///   no run of the tool (ADR-0048). The completion variable is `COMPLETE`.
 /// - It returns [`Observing::Full`] and installs nothing when four
 ///   observers are installed.
 /// - It returns [`Observing::InstalledLate`] when it installed the observer
@@ -547,13 +536,6 @@ pub(crate) fn typed(command: &Command, args: &[OsString], spelling: Spelling) {
 pub(crate) fn parsed(command: &Command, matches: &ArgMatches) {
     for observer in observers() {
         observer.parsed(command, matches);
-    }
-}
-
-/// Reports [`Observer::picked`].
-pub(crate) fn picked(count: usize) {
-    for observer in observers() {
-        observer.picked(count);
     }
 }
 

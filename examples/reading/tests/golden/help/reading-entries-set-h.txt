@@ -6,18 +6,17 @@ Arguments:
   <TITLE>  The title of the book
 
 Options:
-      --list <NAME>       The name of the reading list, such as to-read
-      --position <N>      The entry's position from 1, where one past the last appends
-      --expect <VERSION>  Fail with a conflict unless the target is at VERSION, or does not exist when VERSION is none
-      --dry-run           Report what the command would change, and change nothing
-      --yes               Proceed without asking for confirmation
-  -h, --help              Print help (see more with '--help')
+      --list <NAME>   The name of the reading list, such as to-read
+      --position <N>  The entry's position from 1, where one past the last appends
+      --dry-run       Report what the command would change, and change nothing
+      --yes           Proceed without asking for confirmation
+  -h, --help          Print help (see more with '--help')
 
 Examples:
-  reading entries set --list to-read --position 2 --expect 'Wuthering Heights' --dry-run 'Mary Barton'
-  reading entries set --list to-read --position 6 --expect none --yes Emma
+  reading entries set --list to-read --position 2 --dry-run 'Mary Barton'
+  reading entries set --list to-read --position 6 --yes Emma
 
 Effects: destructive, not idempotent, closed-world.
-Writes: replaces existing data; --expect <VERSION> fails with a conflict when the data changed.
+Writes: replaces existing data.
 Global flags: --json, --fields <FIELD>, --full, --no-input. `reading entries set --help` describes them.
 Next: reading entries set --help explains each column.

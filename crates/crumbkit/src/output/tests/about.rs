@@ -9,7 +9,7 @@ use clap::{Args, Command, Parser};
 
 use crate::commands::CommandsList;
 use crate::schemas::{SchemasList, SchemasShow};
-use crate::{DryRun, Expect, NoInput, Page, ViewFlags, Yes};
+use crate::{DryRun, NoInput, Page, ViewFlags, Yes};
 
 /// The root that `Described` describes with a doc comment.
 #[derive(Parser)]
@@ -37,7 +37,6 @@ fn a_root_without_a_doc_comment_takes_no_description_from_the_flags_it_flattens(
         ("NoInput", NoInput::augment_args(Command::new("tool"))),
         ("DryRun", DryRun::augment_args(Command::new("tool"))),
         ("Yes", Yes::augment_args(Command::new("tool"))),
-        ("Expect", Expect::augment_args(Command::new("tool"))),
     ];
 
     for (name, root) in &roots {

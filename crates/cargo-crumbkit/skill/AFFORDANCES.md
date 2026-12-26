@@ -116,7 +116,6 @@ runs. `check_recoveries` finds that case when a test provokes the failure.
 | `Row::LINE`, `Line` | A custom line in `println!` | One format per row, no table | as `row-shape` | 0.1, `Line` 0.5 | `row-shape` |
 | `Row::WHOLE` | A second serialiser for JSON | A tool writes full JSON by hand | as `row-shape` | 0.1 | `row-shape` |
 | `Batch`, `Batch::note` | A loop that stops at the first failed id | `show` takes one id, or uses `?` in a per-id loop | `ids?:\s*Vec<` | 0.1 | `batch-lookup` |
-| `fetch_each` | A hand-written thread pool of lookups | `thread::scope` around per-id calls | `thread::scope` | 0.1 | `batch-lookup` |
 | `Run::room`, `Room::has_room` | Fetching rows that will be cut | Read: a batch with a slow fetch | as `batch-lookup` | 0.1 | `batch-lookup` |
 | `Prose`, `Prose::note` | `println!` of a sentence | A handler prints a sentence result | as `bytes-prose` | 0.1 | `bytes-prose` |
 | `escaped` | Own escaping of control characters in prose | A tool replaces control characters in a value before it prints it | Read: a file name or a title printed in prose | 0.6.11 | `bytes-prose` |
@@ -139,13 +138,11 @@ runs. `check_recoveries` finds that case when a test provokes the failure.
 | Affordance | Replaces | Smell | Search | Since | Criterion |
 | --- | --- | --- | --- | --- | --- |
 | `Effects::read_only`, `additive`, `destructive`, `idempotent`, `open_world`, `runs_program`, `Leaf::effects` | A description of what a command changes | A leaf has no `.effects(` | `Leaf::new` | 0.1, `runs_program` 0.6.0 | `effects-declared` |
-| `Effects::all_or_none`, `per_item` | A sentence about partial writes | A multi-item write declares neither | as `effects-declared` | 0.1 | `effects-declared` |
+| `Effects::replacing`, `all_or_none`, `per_item` | A sentence about overwrites or partial writes | A multi-item write declares neither | as `effects-declared` | 0.1 | `effects-declared` |
 | `DryRun`, `Run::is_dry_run` | Own `--dry-run` | A bool field `dry_run` | `dry_run:\s*bool` | 0.1 | `dry-run` |
 | `Yes`, `Run::confirm`, `Run::confirm_lines` | Own `--yes` and a stdin prompt | A bool field `yes`, `read_line` on stdin | `yes:\s*bool` `read_line` `Confirm::new` | 0.1, `Run::confirm_lines` 0.6.11 | `confirm-yes` |
 | `NoInput`, `Run::no_input` | Own `--no-input` | A bool field `no_input` | `no_input:\s*bool` | 0.1, `Run::no_input` 0.2.0 | `confirm-yes` |
 | `agent::detect`, `agent::Agent` | is-ai-agent as a dependency, or reading agent variables | `is_ai_agent::` or an environment read of `AGENT` or `CLAUDECODE` | `is_ai_agent` `"AGENT"` `"AI_AGENT"` `CLAUDECODE` | 0.6.10 | `agent-detect` |
-| `Expect`, `Expect::check`, `Expect::conflict`, `Effects::replacing` | A hand-written compare-and-swap | A write compares a stored version | `expect:\s*Option` `if_match` `expected_version` | 0.1 | `expect-guard` |
-| `Tool::picker`, `pick::Menu`, `Picker`, `Leaf::choices`, `Choices`, `pick::from_rows` | Prompting for a missing argument | A prompt library or a loop over choices | `dialoguer` `inquire::` `Select::new` | 0.1 | `picker` |
 
 ## Help and reference
 
@@ -165,7 +162,7 @@ runs. `check_recoveries` finds that case when a test provokes the failure.
 | `Help::file_formats`, `FileFormat` | Config format described in prose | A TOML config with no served schema | `toml::from_str` | 0.2.0, 0.1 as `Guide::documents` | `agent-commands` |
 | `crumbkit_aliases::Aliases`, `Source`, `file`, `AliasesList` | Own alias file | Code reads a user's alias map before parsing | `aliases\.toml` | 0.1 | `aliases-completion` |
 | Hidden clap aliases, under `check_names` | `visible_alias` | Help shows two names | `visible_alias` | 0.1 | `aliases-completion` |
-| `complete` feature, `complete`, `complete_with`, `complete_with_words`, `declare_completion_variable` | `clap_complete::generate` | A static completion subcommand | `clap_complete` | 0.1 | `aliases-completion` |
+| `complete` feature, `complete` | `clap_complete::generate` | A static completion subcommand | `clap_complete` | 0.1 | `aliases-completion` |
 | `cargo crumbkit docs`, `check_command_reference`, `crumbkit_markdown::render` | A hand-kept command reference | A CLI document edited by hand, `clap_markdown` | `clap_markdown` | 0.1 | `command-reference` |
 | `cargo crumbkit weigh`, `--usage` | Guessing what help costs | Read: no recorded weight for a tool with big help | Read CI config | 0.1 | `convention-suite` |
 

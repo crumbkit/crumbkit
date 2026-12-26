@@ -95,10 +95,6 @@ impl Observer for Recording {
         see(format!("parsed {}", path.join(" ")));
     }
 
-    fn picked(&self, count: usize) {
-        see(format!("picked {count}"));
-    }
-
     fn helped(&self, command: &Command, path: &[String], long: bool, exit: u8) {
         let page = if long { "long" } else { "short" };
         see(format!(

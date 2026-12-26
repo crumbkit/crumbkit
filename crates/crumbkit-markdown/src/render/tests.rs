@@ -300,7 +300,7 @@ fn the_writes_line_follows_the_effects_line_and_words_the_guards_as_help_does() 
 
     assert!(
         reference.text().contains(
-            "\n\nEffects: destructive, not idempotent, closed-world.\n\nWrites: replaces existing data; --expect <VERSION> fails with a conflict when the data changed; applies all items or none.\n"
+            "\n\nEffects: destructive, not idempotent, closed-world.\n\nWrites: replaces existing data; applies all items or none.\n"
         ),
         "{}",
         reference.text()

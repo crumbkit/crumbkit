@@ -46,9 +46,8 @@ crumbkit-derive = { workspace = true, optional = true }
 # unicode-width, so the caret underline lines up after wide characters
 # (ADR-0016). miette already depends on it.
 unicode-width = { workspace = true, optional = true }
-# is-ai-agent tells whether a coding agent runs the tool, so neither a
-# picker nor `Run::confirm` asks it a question (ADR-0043). It has no
-# dependencies.
+# is-ai-agent tells whether a coding agent runs the tool, so
+# `Run::confirm` asks it no question (ADR-0043). It has no dependencies.
 is-ai-agent = { workspace = true }
 # jiff writes an `Age` field's time in JSON as RFC 3339 with milliseconds,
 # the form of the usage log's record.

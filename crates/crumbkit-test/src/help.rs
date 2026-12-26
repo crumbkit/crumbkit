@@ -80,9 +80,6 @@ mod tests;
 /// - a leaf that declares a document and also that its command prints no
 ///   result, because help and `parse` then follow the document and ignore
 ///   the declaration;
-/// - a leaf's [`Choices`](crumbkit::pick::Choices) whose argument id names
-///   no argument of the leaf's command, because a picker then never offers
-///   them;
 /// - a leaf note (`Leaf::notes`) that is empty or holds a line break,
 ///   because help prints each note on one indented line;
 /// - a leaf column whose name is not a field of the leaf's row type, such
@@ -352,14 +349,6 @@ fn check_leaves(
             }
         }
         document::check_document(&text, leaf, command, allowances, problems);
-        for choices in leaf.get_choices() {
-            let id = choices.arg();
-            if !node.get_arguments().any(|arg| arg.get_id() == id) {
-                problems.push(format!(
-                    "{text}: the choices for `{id}` name no argument of the command, so a picker never offers them"
-                ));
-            }
-        }
         check_columns(&text, leaf, problems);
         check_line(&text, leaf, problems);
         children::check_children(&text, leaf, problems);

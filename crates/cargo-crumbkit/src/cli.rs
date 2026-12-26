@@ -172,19 +172,9 @@ pub const ALLOW: &[Allow] = &[
         "docs refreshes the reference that it renders from the tool's commands, as a person or CI asks it to, so a question before each write would stop every refresh and confirm nothing a rerun cannot restore.",
     ),
     Allow::new(
-        Rule::Expect,
-        "crumbkit docs",
-        "docs renders the whole reference from the tool's commands, so two writers write the same text and the file has no version for --expect to compare.",
-    ),
-    Allow::new(
         Rule::Yes,
         "crumbkit tool-skill draft",
         "draft rewrites only the sections between the crumbkit:generated markers and keeps the rest of the file, and --check writes nothing, so there is nothing for --yes to confirm.",
-    ),
-    Allow::new(
-        Rule::Expect,
-        "crumbkit tool-skill draft",
-        "draft renders each generated section from the tool's commands and usage and keeps the text outside the markers, so a person's edits survive and the file has no version for --expect to compare.",
     ),
 ];
 

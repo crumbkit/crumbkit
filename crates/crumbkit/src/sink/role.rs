@@ -26,8 +26,8 @@ pub(crate) enum Message {
     /// The help page of a group that a refused command line stopped at,
     /// which prints in place of the refusal's lines (ADR-0118).
     RefusalHelp,
-    /// The text form of a failure: the run's, a picker source's, a batch
-    /// entry's or a streamed one.
+    /// The text form of a failure: the run's, a batch entry's or a streamed
+    /// one.
     Failure,
     /// A line that describes a result or a stream: a listing's footer or
     /// empty note, the cut line, the note of the rows that report a
@@ -39,11 +39,8 @@ pub(crate) enum Message {
     DebugWarning,
     /// The line that marks a dry run.
     DryRun,
-    /// The question of `Run::confirm` or of a picker, which a person
-    /// answers.
+    /// The question of `Run::confirm`, which a person answers.
     Prompt,
-    /// The `Running:` line of a run whose arguments a picker filled in.
-    Echo,
     /// The report that the result could not be written.
     FailedWrite,
 }

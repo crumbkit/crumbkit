@@ -1,6 +1,6 @@
 //! Tests for the row that `commands list` prints for one command.
 
-use clap::{Args as _, Command};
+use clap::Command;
 use serde_json::{Value, json};
 
 use super::CommandRow;
@@ -48,17 +48,17 @@ fn a_row_holds_null_effects_when_no_leaf_declares_them() {
 }
 
 #[test]
-fn a_row_holds_the_writes_of_a_replacing_leaf_and_whether_the_command_takes_expect() {
+fn a_row_holds_the_writes_of_a_replacing_leaf_with_expect_false() {
     const TOOL: Tool = Tool::new()
         .help(Help::new().leaves(&[
             Leaf::new(&["books", "remove"]).effects(Effects::replacing().all_or_none()),
         ]));
-    let command = crate::Expect::augment_args(Command::new("remove"));
-    let with_expect = CommandRow::new("shelf", &["books", "remove"], &command, None, &TOOL, false);
+    let command = Command::new("remove").arg(clap::Arg::new("crumbkit_expect").long("expect"));
+    let with_flag = CommandRow::new("shelf", &["books", "remove"], &command, None, &TOOL, false);
 
     assert_eq!(
-        serde_json::to_value(with_expect).unwrap()["writes"],
-        json!({"replaces": true, "expect": true, "items": "all_or_none"})
+        serde_json::to_value(with_flag).unwrap()["writes"],
+        json!({"replaces": true, "expect": false, "items": "all_or_none"})
     );
     assert_eq!(
         row(&TOOL)["writes"],
