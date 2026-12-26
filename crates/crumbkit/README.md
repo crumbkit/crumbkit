@@ -113,8 +113,8 @@ fn main() -> ExitCode {
 ```
 
 Enums and rows with a hand-written `Serialize` or other `Row` items write
-`impl Row`. The [tutorial] builds a tool step by step, and shelf's
-[golden files] show a fuller one.
+`impl Row`. The [tutorial] builds a tool, and shelf's [golden files] show a
+fuller one.
 
 ## Where to read more
 
@@ -123,6 +123,7 @@ The [behaviour docs] describe each part.
 - Output: [`Run`], [`finish`], [`Row`], [`Document`], [`Listing`],
   [`Page`], [`Batch`] and [`Prose`].
 - Value types of your own: [`Shown`] and [`Elapsed`].
+- Text: `hex`, `line_of`, and `toml_problem` with the `toml` feature.
 - Failures: [`Failure`], [`Recovery`], [`Code`], [`CodeBuf`],
   [`Spelling`] and [`Error`].
 - Parsing and help: [`parse`], [`help`] and [`Call`].
@@ -131,8 +132,7 @@ The [behaviour docs] describe each part.
 - Run reports, usage log and tracing: [`events`], [crumbkit-usage], [`trace`].
 - Handing the terminal to another program: [crumbkit-child].
 - The `color` feature: help in clap's styles for a styled [`Sink`].
-- The `complete` feature: shell completion through `crumbkit::complete`,
-  which a minor release may change.
+- The `complete` feature: shell completion through `crumbkit::complete`.
 - Tests that check a tool against these conventions: [crumbkit-test].
 - The `interrupt` feature: `crumbkit::interrupt`, which stops a batch on Ctrl-C.
 - The `derive` feature: `#[derive(Failure)]` and `#[derive(Row)]`
