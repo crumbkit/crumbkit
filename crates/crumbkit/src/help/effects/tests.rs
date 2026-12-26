@@ -573,32 +573,28 @@ fn a_read_only_effect_refuses_a_write_guard() {
 }
 
 #[test]
-fn the_writes_line_names_each_guard_and_says_when_a_replacing_write_has_no_version_check() {
+fn the_writes_line_names_each_guard() {
     let lines = [
-        Effects::replacing().writes_line(true),
-        Effects::replacing().writes_line(false),
-        Effects::additive().writes_line(true),
-        Effects::destructive().all_or_none().writes_line(false),
-        Effects::replacing().per_item().writes_line(true),
+        Effects::replacing().writes_line(),
+        Effects::destructive().all_or_none().writes_line(),
+        Effects::replacing().per_item().writes_line(),
     ];
 
     assert_eq!(
         lines.map(Option::unwrap_or_default),
         [
-            "Writes: replaces existing data; --expect <VERSION> fails with a conflict when the data changed.",
-            "Writes: replaces existing data, without a version check.",
-            "Writes: --expect <VERSION> fails with a conflict when the data changed.",
+            "Writes: replaces existing data.",
             "Writes: applies all items or none.",
-            "Writes: replaces existing data; --expect <VERSION> fails with a conflict when the data changed; reports each item and exits 1 when any item fails.",
+            "Writes: replaces existing data; reports each item and exits 1 when any item fails.",
         ]
     );
 }
 
 #[test]
 fn a_read_only_command_or_a_write_without_guards_has_no_writes_line() {
-    assert_eq!(Effects::read_only().writes_line(false), None);
-    assert_eq!(Effects::additive().writes_line(false), None);
-    assert_eq!(Effects::destructive().writes_line(false), None);
+    assert_eq!(Effects::read_only().writes_line(), None);
+    assert_eq!(Effects::additive().writes_line(), None);
+    assert_eq!(Effects::destructive().writes_line(), None);
 }
 
 /// The tool record of `tree()`, whose leaf replaces data and applies all its
@@ -611,7 +607,7 @@ const REPLACING: Tool = Tool::new().help(
 
 #[test]
 fn both_help_pages_print_the_writes_line_after_the_effects_line() {
-    let expected = "Effects: destructive, not idempotent, closed-world.\nWrites: replaces existing data, without a version check; applies all items or none.\n";
+    let expected = "Effects: destructive, not idempotent, closed-world.\nWrites: replaces existing data; applies all items or none.\n";
     for flag in ["-h", "--help"] {
         let page = help(&REPLACING, &["tool", "planets", "remove", flag]);
 

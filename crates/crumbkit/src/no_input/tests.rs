@@ -42,11 +42,27 @@ fn the_flag_serializes_as_an_object_with_no_input() {
     assert_eq!(json, r#"{"no_input":false}"#);
 }
 
+/// A tool whose root does not take `--no-input` and whose subcommand does,
+/// so the flag is only in the subcommand's matches.
+#[derive(Parser)]
+#[command(name = "tool")]
+struct Nested {
+    #[command(subcommand)]
+    command: NestedCommands,
+}
+
+#[derive(Subcommand)]
+enum NestedCommands {
+    Remove {
+        #[command(flatten)]
+        no_input: NoInput,
+    },
+}
+
 #[test]
-fn typed_finds_no_input_after_a_subcommand_and_reports_its_absence() {
-    let matches = |args: &[&str]| Tool::command().try_get_matches_from(args).unwrap();
+fn typed_finds_no_input_in_a_subcommand_s_matches_and_reports_its_absence() {
+    let matches = |args: &[&str]| Nested::command().try_get_matches_from(args).unwrap();
 
     assert!(typed(&matches(&["tool", "remove", "--no-input"])));
-    assert!(typed(&matches(&["tool", "--no-input", "remove"])));
     assert!(!typed(&matches(&["tool", "remove"])));
 }

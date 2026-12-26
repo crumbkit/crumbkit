@@ -17,6 +17,6 @@ Examples:
   reading entries set --list to-read --position 6 --yes Emma
 
 Effects: destructive, not idempotent, closed-world.
-Writes: replaces existing data, without a version check.
+Writes: replaces existing data.
 Global flags: --json, --fields <FIELD>, --full, --no-input. `reading entries set --help` describes them.
 Next: reading entries set --help explains each column.

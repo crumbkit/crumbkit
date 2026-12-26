@@ -36,8 +36,9 @@ compatibility. The pickers alone were about 1,600 lines with their tests.
 - `Expect` and crumbkit-test's `Rule::Expect` and `Rule::ExpectFlag` are
   removed. `check_effects` no longer asks a replacing leaf for `--expect`,
   and a tool's own `--expect` needs no opt-out. `Effects::replacing` and the
-  `version::conflict` code stay. Help no longer prints the `--expect` clause
-  of the `Writes:` line, and `commands list` keeps the `expect` field of
+  `version::conflict` code stay. Help prints `Writes: replaces existing
+  data.` and says nothing about a version check, because crumbkit cannot
+  know whether a tool has one, and `commands list` keeps the `expect` field of
   `writes`, always `false`, so the row keeps its `v1` id.
 - `fetch_each` is removed. A tool that looks up one key per call pushes each
   result into its `Batch`.

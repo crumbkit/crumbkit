@@ -33,5 +33,5 @@ Examples:
           Open the finished list in nano
 
 Effects: destructive, not idempotent, open-world, runs a program the caller names.
-Writes: replaces existing data, without a version check.
+Writes: replaces existing data.
 Exit code: the command passes on the exit code of the editor.
