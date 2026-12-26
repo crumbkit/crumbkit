@@ -1,9 +1,11 @@
-//! Choosing a file's permission bits, creating a file with them, syncing a directory, and opening and
-//! identifying a lock file, on Unix.
+//! Choosing a file's permission bits, creating a file with them, syncing a directory, opening and
+//! identifying a lock file, and making and checking a private directory, on Unix.
 
 use std::fs::{self, File, Metadata, OpenOptions};
 use std::io;
-use std::os::unix::fs::{MetadataExt as _, OpenOptionsExt as _, PermissionsExt as _};
+use std::os::unix::fs::{
+    DirBuilderExt as _, MetadataExt as _, OpenOptionsExt as _, PermissionsExt as _,
+};
 use std::path::Path;
 
 use crate::Mode;
@@ -122,8 +124,10 @@ pub(crate) fn open_lock(path: &Path) -> io::Result<File> {
         .open(path)
 }
 
-/// The user that a lock file's owner, and the owner of a file that
-/// `Mode::Keep` replaces, is compared with.
+/// The user that crumbkit-durable compares these owners with: a lock
+/// file's owner, the owner of a file that `Mode::Keep` replaces, a private
+/// directory's owner, and the owner of a symbolic link that `link_target`
+/// reads, where a link that root owns is also accepted.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct Caller(u32);
 
@@ -211,4 +215,33 @@ pub(crate) fn path_identity(path: &Path) -> io::Result<Option<Identity>> {
 /// symbolic links, `ELOOP`.
 pub(crate) fn too_many_links() -> io::Error {
     io::Error::from_raw_os_error(rustix::io::Errno::LOOP.raw_os_error())
+}
+
+/// Makes the directory `path`, and no parent, with mode 0700 less the
+/// umask.
+pub(crate) fn create_private_dir(path: &Path) -> io::Result<()> {
+    fs::DirBuilder::new().mode(0o700).create(path)
+}
+
+/// Fails with `PermissionDenied` when the directory `path`, whose `lstat`
+/// gave `metadata`, belongs to a user other than `caller`, or when its mode
+/// gives its group or other users any access, naming the owner or the mode.
+pub(crate) fn check_private_dir(
+    metadata: &Metadata,
+    path: &Path,
+    caller: Caller,
+) -> io::Result<()> {
+    let owner = metadata.uid();
+    let mode = metadata.mode() & 0o7777;
+    let fault = if owner != caller.0 {
+        format!("is owned by user {owner}, not user {}", caller.0)
+    } else if mode & 0o077 != 0 {
+        format!("has mode {mode:04o}, which lets other users use it")
+    } else {
+        return Ok(());
+    };
+    Err(io::Error::new(
+        io::ErrorKind::PermissionDenied,
+        format!("{} {fault}", path.display()),
+    ))
 }

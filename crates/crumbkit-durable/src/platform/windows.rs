@@ -93,8 +93,9 @@ pub(crate) fn open_lock(path: &Path) -> io::Result<File> {
         .open(path)
 }
 
-/// The user a lock file's owner is compared with, which Windows never
-/// checks.
+/// The user that the owners of a lock file, a file that `Mode::Keep`
+/// replaces, a private directory and a symbolic link are compared with on
+/// Unix. Windows never makes these comparisons.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct Caller;
 
@@ -157,6 +158,26 @@ pub(crate) fn too_many_links() -> io::Error {
 pub(crate) fn check_link_owner(
     _metadata: &std::fs::Metadata,
     _link: &Path,
+    _caller: Caller,
+) -> io::Result<()> {
+    Ok(())
+}
+
+/// Makes the directory `path`, and no parent, which takes its access list
+/// from its parent.
+pub(crate) fn create_private_dir(path: &Path) -> io::Result<()> {
+    std::fs::create_dir(path)
+}
+
+/// Does nothing, because Windows does not check a directory's owner or
+/// access list.
+#[expect(
+    clippy::unnecessary_wraps,
+    reason = "the Unix form of this function refuses a directory that others can use"
+)]
+pub(crate) fn check_private_dir(
+    _metadata: &std::fs::Metadata,
+    _path: &Path,
     _caller: Caller,
 ) -> io::Result<()> {
     Ok(())
