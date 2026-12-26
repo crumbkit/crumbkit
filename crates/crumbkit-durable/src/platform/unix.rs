@@ -188,3 +188,9 @@ pub(crate) fn path_identity(path: &Path) -> io::Result<Option<Identity>> {
         Err(error) => Err(error),
     }
 }
+
+/// Returns the error that the kernel gives a lookup through too many
+/// symbolic links, `ELOOP`.
+pub(crate) fn too_many_links() -> io::Error {
+    io::Error::from_raw_os_error(rustix::io::Errno::LOOP.raw_os_error())
+}
