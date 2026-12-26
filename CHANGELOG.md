@@ -11,6 +11,9 @@ the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - crumbkit-clock: a new crate that reads the monotonic clock and the wall
   clock, with saturating elapsed times and deadlines, so a tool needs no
   clock module of its own ([behaviour/clock]).
+- crumbkit-clock: the `Clock` trait and `SystemClock`, and `ManualClock`
+  behind the `testing` feature, which stands still until a test advances it
+  ([behaviour/clock]).
 
 ## [0.9.1](https://github.com/crumbkit/crumbkit/compare/v0.9.0...v0.9.1) - 2026-12-25
 
