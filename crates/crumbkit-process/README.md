@@ -72,7 +72,10 @@ the forwarder alone ends the tool and the log's line is its first clean-up.
 
 - [`run`] and [`RunOptions`] describe the one-shot run, its limits, deadline,
   cancel and scope, and [`Outcome`] how it ended. `ChildFinished::status`
-  gives the child's own status, which a stopped run has too.
+  gives the child's own status, which a stopped run has too, and
+  `Status::exit_status` gives it as the standard library's `ExitStatus`.
+  `ChildFinished::ended` counts an exit as over the limit when a stream
+  that stops the child passed its limit anyway.
 - [`Escalation`] lists the steps that stop the child, and [`forward`]
   forwards the tool's signals.
 - `RunOptions::overdue` reports a child that still runs at a time and keeps
