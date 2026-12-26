@@ -1,5 +1,6 @@
 //! The `git` feature: runs git so that git's password questions and ssh's
-//! askpass questions fail at once, within byte limits and a deadline.
+//! askpass questions fail at once, within byte limits and a deadline when
+//! the caller sets one.
 
 use std::ffi::{OsStr, OsString};
 use std::fmt;
@@ -120,7 +121,8 @@ impl Git {
     }
 
     /// Adds the variable `name` with `value`, such as `GIT_SSH_COMMAND`. A
-    /// variable of [`QUIET`] keeps its quiet value.
+    /// variable of [`QUIET`] keeps its quiet value, so a `GIT_ASKPASS` that
+    /// a tool passes here is replaced by the runner's `GIT_ASKPASS=false`.
     #[must_use]
     pub fn env(mut self, name: impl Into<OsString>, value: impl Into<OsString>) -> Self {
         self.env.push((name.into(), value.into()));

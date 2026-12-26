@@ -17,8 +17,9 @@ the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   limit when a stopping stream passed its limit, and `Status::exit_status()`
   gives the standard library's exit status.
 - crumbkit-process: the `git` feature's `Git` runs git with byte limits,
-  a deadline and variables that make git's and ssh's password questions
-  fail at once.
+  a deadline when the caller sets one, and variables that make git's and
+  ssh's password questions fail at once. They replace any of the same name
+  passed through `Git::env`.
 - crumbkit-durable: `link_target(path)` follows a path's symbolic links, at
   most 40, to the file a write should replace to keep the link.
 
