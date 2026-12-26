@@ -6,6 +6,8 @@ the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.9.2](https://github.com/crumbkit/crumbkit/compare/v0.9.1...v0.9.2) - 2026-12-26
+
 ### Added
 
 - crumbkit: `hex(bytes)` and `line_of(text, offset)`, and behind the new
