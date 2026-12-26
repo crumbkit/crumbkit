@@ -42,8 +42,8 @@ fn the_flag_serializes_as_an_object_with_no_input() {
     assert_eq!(json, r#"{"no_input":false}"#);
 }
 
-/// A tool whose root does not take `--no-input` and whose subcommand does,
-/// so the flag is only in the subcommand's matches.
+/// A tool whose root does not declare `--no-input` and whose subcommand
+/// does, so reading the flag from the root matches fails.
 #[derive(Parser)]
 #[command(name = "tool")]
 struct Nested {
