@@ -8,11 +8,10 @@ the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
-- crumbkit-process profile: KIT-PROC-1 no longer asks test code that starts
-  a child, such as a run of the built binary, for an `#[expect]` of
-  `disallowed_methods` when its crate root carries the line of
-  rust-standards' BASE-5. A test that names the `Child` type still carries
-  one of `disallowed_types`.
+- crumbkit-process profile: KIT-PROC-1 lets test code start a child without
+  a `disallowed_methods` `#[expect]` when its crate root carries the line of
+  rust-standards' BASE-5. Test code that names the `Child` type still needs
+  a `disallowed_types` `#[expect]`.
 
 ## [0.9.5](https://github.com/crumbkit/crumbkit/compare/v0.9.4...v0.9.5) - 2026-12-27
 
