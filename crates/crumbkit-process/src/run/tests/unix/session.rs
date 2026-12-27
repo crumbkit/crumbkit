@@ -17,10 +17,6 @@ use crate::{
 /// Returns a command whose child calls `setsid` and then runs `script` with
 /// `sh` in its place.
 fn in_session(script: &str) -> Command {
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "the tests build the commands that the crate runs"
-    )]
     let mut perl = Command::new("perl");
     perl.args([
         "-MPOSIX",

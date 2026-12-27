@@ -6,10 +6,6 @@ use super::read_capped;
 
 /// Writes `bytes` to `path` in place, as a file that a test sets up.
 fn put(path: &Path, bytes: &[u8]) {
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "the tests write the files that read_capped then reads"
-    )]
     fs::write(path, bytes).unwrap();
 }
 

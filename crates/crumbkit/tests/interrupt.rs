@@ -5,8 +5,7 @@
 #![expect(
     clippy::unwrap_used,
     clippy::panic,
-    clippy::disallowed_methods,
-    reason = "a test child unwraps its setup, panics when a signal fails to end it, and writes to the real standard streams that its parent reads"
+    reason = "a test child unwraps its setup and panics when a signal fails to end it"
 )]
 
 use std::os::unix::process::{CommandExt as _, ExitStatusExt as _};
@@ -24,19 +23,11 @@ const CHILD: &str = "CRUMBKIT_INTERRUPT_CHILD";
 
 /// Reports whether this process runs as a signal test's child.
 fn is_child() -> bool {
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "a signal test tells its child process to run through the environment"
-    )]
     std::env::var_os(CHILD).is_some()
 }
 
 /// Runs the test `name` again as the child and returns how it ended.
 fn run_child(name: &str) -> Output {
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "a signal test runs this test binary again as the child that receives the signal; the run has no deadline of its own (KIT-PROC-1)"
-    )]
     let mut child = Command::new(std::env::current_exe().unwrap());
     child
         .args(["--exact", name, "--nocapture", "--test-threads", "1"])

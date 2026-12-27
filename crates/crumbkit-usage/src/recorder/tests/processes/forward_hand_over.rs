@@ -17,19 +17,11 @@ use crate::testing::TempDir;
 
 /// Returns the state directory that the parent test gave this tool.
 fn state_home() -> PathBuf {
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "the tool finds the directory that its test named through the environment"
-    )]
     std::env::var_os("XDG_STATE_HOME").unwrap().into()
 }
 
 /// Returns a command that runs `script` with `sh`.
 fn sh(script: &str) -> Command {
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "the test builds the command that crumbkit hands the terminal to"
-    )]
     let mut sh = Command::new("sh");
     sh.args(["-c", script]);
     sh
@@ -38,24 +30,12 @@ fn sh(script: &str) -> Command {
 /// The tool's clean-up, which leaves a marker for the test to find.
 fn mark() {
     let state = state_home();
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "the tool's clean-up writes the marker that the test checks"
-    )]
     fs::create_dir_all(&state).unwrap();
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "the tool's clean-up writes the marker that the test checks"
-    )]
     fs::write(state.join("marker"), b"cleaned up\n").unwrap();
 }
 
 /// Ends this tool with `code`, which the parent test reads.
 fn exit(code: i32) -> ! {
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "the tool reports what happened through its exit code"
-    )]
     std::process::exit(code)
 }
 

@@ -4,11 +4,7 @@
 //! usage log that is much larger than a pipe holds, and reads the line that
 //! the run appended to `shelf/usage.jsonl` there.
 
-#![expect(
-    clippy::unwrap_used,
-    clippy::disallowed_methods,
-    reason = "The tests spawn the built binary and seed its log, and a failing helper should stop the test; each run of the binary ends by itself and has no deadline of its own (KIT-PROC-1)"
-)]
+#![expect(clippy::unwrap_used, reason = "a failing helper should stop the test")]
 
 use std::fs;
 use std::io::Read as _;

@@ -8,10 +8,6 @@ use rustix::process::{Pid, Signal, kill_process, test_kill_process};
 
 /// Returns a command that runs `script` with `sh`.
 pub(crate) fn sh(script: &str) -> Command {
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "the tests build the commands that the crate runs"
-    )]
     let mut sh = Command::new("sh");
     sh.args(["-c", script]);
     sh

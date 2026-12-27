@@ -81,10 +81,6 @@ impl TempDir {
     /// Writes `contents` to the file `name` in the directory.
     #[cfg(test)]
     pub(crate) fn write(&self, name: &str, contents: &str) {
-        #[expect(
-            clippy::disallowed_methods,
-            reason = "the temporary directory owns everything below it, and a test writes the files it starts from"
-        )]
         fs::write(self.path.join(name), contents).unwrap();
     }
 

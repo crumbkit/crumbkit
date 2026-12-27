@@ -25,29 +25,17 @@ fn sh(script: &str) -> process::Command {
 
 /// Reports whether this process runs as the tool of a signal test.
 fn is_tool() -> bool {
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "a signal test tells its tool process to run through the environment"
-    )]
     std::env::var_os(TOOL).is_some()
 }
 
 /// Ends the tool process of a signal test with `code`.
 fn exit_tool(code: ExitCode) -> ! {
     let number = if code == ExitCode::from(7) { 7 } else { 1 };
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "the tool process of a signal test reports the child's exit code through its own"
-    )]
     process::exit(number)
 }
 
 /// Runs the test named `test` of this test binary as the tool, in a new
 /// process group, and returns how it ended.
-#[expect(
-    clippy::disallowed_methods,
-    reason = "a signal test runs this test binary again as the tool, which ends when the test's signal reaches it; the run still has no deadline of its own if the signal never arrives"
-)]
 fn run_tool(test: &str) -> ExitStatus {
     let mut tool = command(std::env::current_exe().unwrap().to_str().unwrap());
     tool.args(["--exact", test, "--nocapture"])

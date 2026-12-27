@@ -365,10 +365,6 @@ fn records_edited_to_hold_other_text_are_left_out_and_counted() {
         assert_ne!(changed, with_field, "{field}");
         edited.push_str(&changed);
     }
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "this test owns its file writes, which edit the usage log"
-    )]
     fs::write(log(home), [line, edited].concat()).unwrap();
 
     let [text, json] = reports(home);

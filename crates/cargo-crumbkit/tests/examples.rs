@@ -75,10 +75,6 @@ fn every_example_in_the_tool_runs_prints_its_golden_output_and_keeps_its_output_
         .iter()
         .chain(&PLATFORM_PASSED)
         .filter_map(|&name| {
-            #[expect(
-                clippy::disallowed_methods,
-                reason = "the test owns its environment reads, which it passes on to weigh's cargo"
-            )]
             let value = std::env::var(name).ok()?;
             Some((name, value))
         })
@@ -113,10 +109,6 @@ fn build_shelf(env: &[(&str, &str)]) -> std::io::Result<std::process::Output> {
         .iter()
         .find(|(name, _)| *name == "CARGO")
         .map_or("cargo", |(_, value)| *value);
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "the test builds shelf before weigh's examples run; the build still has no deadline of its own (KIT-PROC-1)"
-    )]
     std::process::Command::new(cargo)
         .args(["build", "--workspace", "--bin", "shelf"])
         .env_clear()

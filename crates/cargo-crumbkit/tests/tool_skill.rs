@@ -39,10 +39,6 @@ fn check(args: &[&str]) -> std::io::Result<Output> {
 /// Runs `cargo crumbkit tool-skill check --bin shelf --skill <skill>` with
 /// `args` after it.
 fn check_path(skill: &str, args: &[&str]) -> std::io::Result<Output> {
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "the test runs the built binary as cargo runs a subcommand; the run ends by itself and still has no deadline of its own (KIT-PROC-1)"
-    )]
     Command::new(env!("CARGO_BIN_EXE_cargo-crumbkit"))
         .args([
             "crumbkit",
@@ -124,10 +120,6 @@ fn a_skill_folder_prints_the_failures_of_every_markdown_file_in_it_and_exits_1()
 
 #[test]
 fn every_command_line_of_cargo_crumbkit_s_own_skill_passes_tool_skill_check() {
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "the test runs the built binary as cargo runs a subcommand; the run ends by itself and still has no deadline of its own (KIT-PROC-1)"
-    )]
     let output = Command::new(env!("CARGO_BIN_EXE_cargo-crumbkit"))
         .args(["crumbkit", "tool-skill", "check", "--bin", "cargo-crumbkit"])
         .args(["--long"])
@@ -148,10 +140,6 @@ fn every_command_line_of_cargo_crumbkit_s_own_skill_passes_tool_skill_check() {
 /// Only the Unix tests write fixtures.
 #[cfg(unix)]
 fn write(path: impl AsRef<Path>, text: impl AsRef<[u8]>) -> std::io::Result<()> {
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "the test writes fixtures into its own temporary folder"
-    )]
     std::fs::write(path, text)
 }
 
@@ -159,10 +147,6 @@ fn write(path: impl AsRef<Path>, text: impl AsRef<[u8]>) -> std::io::Result<()> 
 /// test owns. Only the Unix tests make fixture folders.
 #[cfg(unix)]
 fn make_dir(path: impl AsRef<Path>) -> std::io::Result<()> {
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "the test creates fixtures in its own temporary folder"
-    )]
     std::fs::create_dir_all(path)
 }
 
@@ -181,10 +165,6 @@ fn built_shelf_folder() -> std::io::Result<PathBuf> {
 /// and `folder` as its current folder. `CARGO` names no program, so a run
 /// that tried to build a tool would fail.
 fn installed(args: &[&str], path: &OsStr, folder: &Path) -> std::io::Result<Output> {
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "the test runs the built binary as cargo runs a subcommand; the run ends by itself and still has no deadline of its own (KIT-PROC-1)"
-    )]
     Command::new(env!("CARGO_BIN_EXE_cargo-crumbkit"))
         .args(["crumbkit", "tool-skill", "check"])
         .args(args)
@@ -352,10 +332,6 @@ fn an_installed_tool_runs_once_in_the_current_folder_with_a_cleared_environment_
     write(&fake, script).unwrap();
     std::fs::set_permissions(&fake, std::fs::Permissions::from_mode(0o755)).unwrap();
 
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "the test runs the built binary as cargo runs a subcommand; the run ends by itself and still has no deadline of its own (KIT-PROC-1)"
-    )]
     let output = Command::new(env!("CARGO_BIN_EXE_cargo-crumbkit"))
         .args(["crumbkit", "tool-skill", "check", "--installed", "fake"])
         .args(["--skill", "SKILL.md"])

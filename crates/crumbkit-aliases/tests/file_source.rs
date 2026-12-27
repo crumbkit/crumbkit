@@ -17,10 +17,6 @@ fn tool() -> Command {
 }
 
 /// Writes `text` to a new aliases file under cargo's scratch directory.
-#[expect(
-    clippy::disallowed_methods,
-    reason = "the test writes the aliases file that the source reads"
-)]
 fn aliases_file(name: &str, text: &str) -> io::Result<PathBuf> {
     let dir = PathBuf::from(env!("CARGO_TARGET_TMPDIR"));
     fs::create_dir_all(&dir)?;

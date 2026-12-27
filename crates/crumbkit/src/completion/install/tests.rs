@@ -45,10 +45,6 @@ impl Home {
     /// The path of fish's completion file, with its folder created.
     fn fish_file(&self) -> PathBuf {
         let dir = self.path(".config/fish/completions");
-        #[expect(
-            clippy::disallowed_methods,
-            reason = "the test creates the completion directory that install finds"
-        )]
         fs::create_dir_all(&dir).unwrap();
         dir.join("shelf.fish")
     }
@@ -76,10 +72,6 @@ fn only(listing: &Listing<InstallRow>) -> &InstallRow {
 }
 
 fn write(path: &Path, text: &str) {
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "the tests write the files that install then finds"
-    )]
     fs::write(path, text).unwrap();
 }
 

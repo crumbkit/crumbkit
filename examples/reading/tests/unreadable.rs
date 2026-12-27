@@ -14,10 +14,6 @@ use snapbox::cmd::{Command, OutputAssert};
 ///
 /// Returns the I/O error of a temporary directory or file that cannot be
 /// created.
-#[expect(
-    clippy::disallowed_methods,
-    reason = "the test writes the fixture list into its own temporary directory"
-)]
 fn reading(name: &str, args: &[&str]) -> io::Result<OutputAssert> {
     let dir = tempfile::tempdir()?;
     std::fs::write(dir.path().join(format!("{name}.txt")), b"Emma\n\xff\n")?;

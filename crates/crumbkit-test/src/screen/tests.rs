@@ -334,10 +334,6 @@ mod runs {
 
     /// Writes a script that prints as many lines as its third argument
     /// says, and returns its directory and path.
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "the test writes the stand-in tool's script into its own temporary directory"
-    )]
     fn counting_script() -> (TempDir, String) {
         use std::os::unix::fs::PermissionsExt;
 

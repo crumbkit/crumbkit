@@ -24,10 +24,6 @@ fn files(dir: &TempDir) -> Vec<String> {
 /// Writes `bytes` as the key file in `dir`.
 fn write_key(dir: &TempDir, bytes: &[u8]) {
     create_dir(dir.path()).unwrap();
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "the test writes the key file that the usage log then reads"
-    )]
     fs::write(dir.path().join("usage.key"), bytes).unwrap();
 }
 

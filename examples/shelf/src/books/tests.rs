@@ -202,10 +202,6 @@ fn summarize_serializes_its_counts_and_the_years_of_the_books_it_found() {
 fn removed_books(ids: &str) -> (tempfile::TempDir, std::path::PathBuf) {
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("removed.txt");
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "this helper owns the tests' file writes, which set up the file of removed books"
-    )]
     std::fs::write(&path, ids).unwrap();
     (dir, path)
 }

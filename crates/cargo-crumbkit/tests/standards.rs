@@ -12,10 +12,6 @@
 //! an exception to KIT-7.
 
 #![cfg(test)]
-#![expect(
-    clippy::disallowed_methods,
-    reason = "the tests read the repository's declarations, as trew does, and run cargo metadata, which ends by itself and has no deadline of its own (KIT-PROC-1)"
-)]
 
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};

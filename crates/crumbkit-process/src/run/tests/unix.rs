@@ -79,10 +79,6 @@ fn held_until_marked(settings: RunOptions, name: &str) -> (RunOptions, String) {
     let settings = settings.around_spawn(move |spawn| {
         // A marker left by an earlier process with the same id would pass
         // the wait at once.
-        #[expect(
-            clippy::disallowed_methods,
-            reason = "the test removes a marker that an earlier run left"
-        )]
         let _ = std::fs::remove_file(&marker);
         let spawned = spawn.start()?;
         let give_up = after(10.0);
@@ -92,10 +88,6 @@ fn held_until_marked(settings: RunOptions, name: &str) -> (RunOptions, String) {
             }
             std::thread::sleep(Duration::from_millis(5));
         }
-        #[expect(
-            clippy::disallowed_methods,
-            reason = "the test removes the marker that its child created"
-        )]
         std::fs::remove_file(&marker)?;
         Ok(spawned)
     });
@@ -138,10 +130,6 @@ fn a_discarded_stream_keeps_nothing_and_has_no_first_byte() {
 
 #[test]
 fn a_program_that_cannot_start_is_a_start_error() {
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "the test builds a command whose program does not exist"
-    )]
     let missing = std::process::Command::new("crumbkit-process-test-no-such-program");
 
     let refused = run(missing, &kept()).unwrap_err();

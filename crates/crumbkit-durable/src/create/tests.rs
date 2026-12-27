@@ -21,10 +21,6 @@ fn names(directory: &Path) -> Vec<String> {
 
 /// Writes `text` to `path` in place, as a file that a test sets up.
 fn put(path: &Path, text: impl AsRef<[u8]>) {
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "the tests write the files that create_atomically then finds"
-    )]
     fs::write(path, text).unwrap();
 }
 

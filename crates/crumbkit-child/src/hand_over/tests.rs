@@ -169,10 +169,6 @@ fn a_windows_exit_code_above_255_that_ctrl_c_did_not_give_returns_1() {
 
 /// Returns a command that runs `program`.
 fn command(program: &str) -> process::Command {
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "the tests build the commands that crumbkit hands the terminal to"
-    )]
     process::Command::new(program)
 }
 

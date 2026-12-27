@@ -26,10 +26,6 @@ const DRAFTED: &str = concat!(
 
 /// Runs `cargo crumbkit skill <args>` and returns its output.
 fn skill<A: AsRef<OsStr>>(args: impl IntoIterator<Item = A>) -> std::io::Result<Output> {
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "the test runs the built binary as cargo runs a subcommand; the run ends by itself and still has no deadline of its own (KIT-PROC-1)"
-    )]
     Command::new(env!("CARGO_BIN_EXE_cargo-crumbkit"))
         .args(["crumbkit", "tool-skill"])
         .args(args)
@@ -97,10 +93,6 @@ fn a_draft_rewrites_only_the_generated_sections_and_keeps_the_hand_written_text(
     let stale = drafted
         .replace("<!-- Write here", &format!("{hand_written}<!-- Write here"))
         .replace("| Review how shelf is used |", "| Old heading |");
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "the test writes the skill file that the draft rewrites"
-    )]
     std::fs::write(&file, &stale).unwrap();
 
     let output = draft(&file, &[]).unwrap();
@@ -119,10 +111,6 @@ fn a_check_of_a_stale_file_names_the_section_writes_nothing_and_exits_1() {
     let stale = std::fs::read_to_string(DRAFTED)
         .unwrap()
         .replace("- `shelf books summarize`", "- `shelf books lend`");
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "the test writes the skill file that the check reads"
-    )]
     std::fs::write(&file, &stale).unwrap();
 
     let output = draft(&file, &["--usage", USAGE, "--check"]).unwrap();

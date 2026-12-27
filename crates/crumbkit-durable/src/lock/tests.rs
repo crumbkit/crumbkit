@@ -38,24 +38,14 @@ fn wait_in_thread(path: &Path) -> thread::JoinHandle<Result<PathLock, LockError>
 #[cfg(unix)]
 fn replace(directory: &Path, path: &Path) {
     let new = directory.join("new");
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "the test replaces the lock file as another program would"
-    )]
-    {
-        fs::write(&new, "").unwrap();
-        fs::rename(&new, path).unwrap();
-    }
+    fs::write(&new, "").unwrap();
+    fs::rename(&new, path).unwrap();
 }
 
 /// Removes the file at `path`, as another program that cleans up a lock
 /// file would.
 #[cfg(unix)]
 fn remove(path: &Path) {
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "the test removes the lock file as another program would"
-    )]
     fs::remove_file(path).unwrap();
 }
 
@@ -221,10 +211,6 @@ fn a_symbolic_link_at_the_lock_path_is_refused() {
 fn a_fifo_that_no_program_reads_is_refused_without_waiting() {
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("state.lock");
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "the test makes a FIFO with mkfifo, because rustix has no mkfifo on macOS, and mkfifo ends at once (KIT-PROC-1)"
-    )]
     let made = std::process::Command::new("mkfifo").arg(&path).status();
     assert!(made.unwrap().success());
 
@@ -248,15 +234,9 @@ fn a_held_lock_file_cannot_be_removed_or_replaced() {
     let new = dir.path().join("new");
     let held = PathLock::acquire(&path, later()).unwrap();
 
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "the test tries to remove and replace the lock file as another program would"
-    )]
-    {
-        fs::write(&new, "").unwrap();
-        assert!(fs::remove_file(&path).is_err());
-        assert!(fs::rename(&new, &path).is_err());
-    }
+    fs::write(&new, "").unwrap();
+    assert!(fs::remove_file(&path).is_err());
+    assert!(fs::rename(&new, &path).is_err());
     assert!(held.still_current().unwrap());
 }
 

@@ -184,10 +184,6 @@ const TESTS: [(&str, Test); 5] = [
 ];
 
 #[expect(
-    clippy::disallowed_methods,
-    reason = "this harness owns the variable that makes the binary run as the tool"
-)]
-#[expect(
     clippy::expect_used,
     clippy::print_stderr,
     clippy::print_stdout,

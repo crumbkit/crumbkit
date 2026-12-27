@@ -84,10 +84,6 @@ fn the_checked_in_command_reference_matches_the_help_of_the_built_binary() {
 /// exited while a process that it started still held its standard output or
 /// standard error open when `timeout` ended. Each problem starts with
 /// `line`.
-#[expect(
-    clippy::disallowed_methods,
-    reason = "the reference test runs the built binary under the timeout it is given and kills it when that ends, and the binary prints a page of reference text"
-)]
 fn run(line: &str, mut command: Command, timeout: Duration) -> Result<Ran, String> {
     let mut child = command
         .stdin(Stdio::null())
@@ -254,10 +250,6 @@ fn a_check_fails_a_missing_or_differing_reference() {
 #[cfg(unix)]
 #[test]
 fn a_run_that_outlasts_its_timeout_fails_with_its_command_line() {
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "the test runs a program that outlasts the timeout"
-    )]
     let mut command = Command::new("sleep");
     command.arg("30");
     let started = Instant::now();

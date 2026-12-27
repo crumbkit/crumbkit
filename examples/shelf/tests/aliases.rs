@@ -39,14 +39,8 @@ fn home() -> io::Result<TempDir> {
 fn home_with(aliases: &str) -> io::Result<TempDir> {
     let home = tempfile::tempdir()?;
     let config = home.path().join("config").join("shelf");
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "this helper owns the tests' file writes, which set up the aliases file"
-    )]
-    {
-        std::fs::create_dir_all(&config)?;
-        std::fs::write(config.join("aliases.toml"), aliases)?;
-    }
+    std::fs::create_dir_all(&config)?;
+    std::fs::write(config.join("aliases.toml"), aliases)?;
     Ok(home)
 }
 
