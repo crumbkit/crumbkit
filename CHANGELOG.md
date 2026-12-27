@@ -9,8 +9,8 @@ the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Added
 
 - crumbkit-test: `check_screen` (`Check::Screen`) fails an example whose
-  default text prints more than 22 rows of 80 columns, a list of rows, a
-  listing without `Page`, and a listing without the count line;
+  default text prints more than 22 rows of 80 columns. It also fails a list
+  of rows, a listing without `Page`, and a listing without the count line.
   `Rule::OneScreen` excuses a command ([behaviour/checks]).
 
 ### Changed

@@ -146,10 +146,10 @@ pub enum Rule {
     NoTwin,
     /// [`check_screen`](crate::check_screen): a command prints more than
     /// one screen by default, prints a list of rows, or prints a listing
-    /// without crumbkit's `Page` or without the count line. A command whose
-    /// rows something else bounds takes the opt-out, such as a document
-    /// that the caller names, a full-screen view, or a report on what the
-    /// caller named. Its id is `screen/one-screen`.
+    /// without crumbkit's `Page` or without the count line. A command takes
+    /// the opt-out when something else bounds its rows: it prints a document
+    /// that the caller names, it is a full-screen view, or it reports on what
+    /// the caller named. Its id is `screen/one-screen`.
     OneScreen,
 }
 

@@ -408,7 +408,8 @@ mod runs {
     }
 
     #[test]
-    fn a_listing_without_examples_or_with_only_full_form_ones_is_still_asked_for_its_count_line() {
+    fn a_listing_without_examples_or_with_only_full_form_or_unprovided_ones_is_still_asked_for_its_count_line()
+     {
         const BARE: Tool =
             Tool::new().help(Help::new().leaves(&[Leaf::new(&["-c"]).document(BOOKS)]));
         const FULL: Tool = Tool::new().help(
@@ -416,8 +417,13 @@ mod runs {
                 .document(BOOKS)
                 .examples(&[Example::new(&["--json"], "List")])]),
         );
+        const NEEDS: Tool = Tool::new().help(
+            Help::new().leaves(&[Leaf::new(&["-c"])
+                .document(BOOKS)
+                .examples(&[Example::new(ONE_ROW, "List").needs(&["network"])])]),
+        );
 
-        for tool in [&BARE, &FULL] {
+        for tool in [&BARE, &FULL, &NEEDS] {
             let problems = check(&sh(true), tool, &[]);
             assert_eq!(problems.len(), 1, "{problems:?}");
             assert!(

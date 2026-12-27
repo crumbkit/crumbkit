@@ -57,6 +57,13 @@ const REPORTS: &[&[&str]] = &[
     &["completion", "check"],
 ];
 
+/// The problem of a leaf whose document is a list of rows.
+const LIST: &str =
+    "prints a list, which cannot report its total; return a Listing and flatten crumbkit's Page";
+
+/// The problem of a listing whose command lacks crumbkit's `Page`.
+const NO_PAGE: &str = "prints a listing without crumbkit's Page flags `--limit` and `--all`";
+
 /// Checks that each command of `tool` prints at most one screen by default
 /// and that each list says what it leaves out, and panics, as a failed test
 /// assertion does, naming every command that does not.
@@ -183,12 +190,10 @@ fn check(
         let mut found = Vec::new();
         let counted = shape == Some(Shape::Listing) && pages(visit.command());
         match shape {
-            Some(Shape::List) => found.push(format!(
-                "{called}: prints a list, which cannot report its total; return a Listing and flatten crumbkit's Page"
-            )),
-            Some(Shape::Listing) if !pages(visit.command()) && !crumbkits(REPORTS) => found.push(format!(
-                "{called}: prints a listing without crumbkit's Page flags `--limit` and `--all`"
-            )),
+            Some(Shape::List) => found.push(format!("{called}: {LIST}")),
+            Some(Shape::Listing) if !pages(visit.command()) && !crumbkits(REPORTS) => {
+                found.push(format!("{called}: {NO_PAGE}"));
+            }
             _ => {}
         }
         let mut leaves_out = false;
