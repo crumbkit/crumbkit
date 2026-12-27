@@ -10,7 +10,7 @@ your own `main`, and you adopt only the parts you want.
 
 ## Crates
 
-The fifteen crates share one version, and their API
+The sixteen crates share one version, and their API
 reference is on [docs.rs](https://docs.rs/crumbkit). The crumbkit crate README's
 [Adding it](crates/crumbkit/README.md#adding-it) section shows the
 dependencies that a tool needs.
@@ -43,6 +43,8 @@ dependencies that a tool needs.
   crumbkit tool's JSON output and failure document into typed results.
 - [crumbkit-clock](crates/crumbkit-clock/README.md) reads the clock, so a
   tool's own code never does.
+- [crumbkit-value](crates/crumbkit-value/README.md) writes the conversions
+  of a text type that only a check builds.
 - [crumbkit-markdown](crates/crumbkit-markdown/README.md) writes a Markdown
   reference of every command.
 - [cargo-crumbkit](crates/cargo-crumbkit/README.md) is the
