@@ -68,6 +68,7 @@ each row. A handler that filtered its own rows would also filter the JSON.
 - [ADR-0212. A row type declares its problem as one value](0212-a-row-type-declares-its-problem-as-one-value.md)
 - [ADR-0242. A row answers whether it reports a problem through RowReports](0242-a-row-answers-whether-it-reports-a-problem-through-rowreports.md)
 - [ADR-0245. A row can report a warning that does not change the exit code](0245-a-row-can-report-a-warning-that-does-not-change-the-exit-code.md)
+- [ADR-0312. The default text of `schemas list` and `commands list` ends at its rows](0312-the-default-text-of-schemas-list-and-commands-list-ends-at-its-rows.md)
 
 ## Consequences
 

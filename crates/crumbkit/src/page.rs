@@ -16,7 +16,7 @@ use crate::{Listing, Row};
 mod tests;
 mod typed;
 
-pub(crate) use typed::{TEXT_ROWS, capped, every_one, every_row, paged};
+pub(crate) use typed::{TEXT_ROWS, capped, default_text, every_one, every_row};
 
 /// The help text of `--limit`, which the schema also uses as its description.
 const LIMIT_HELP: &str = "Print at most this many rows";

@@ -6,8 +6,7 @@ use clap::Command;
 
 use super::{CommandsList, LIST_PATH};
 use crate::listing::InPlace;
-use crate::page::{TEXT_ROWS, paged};
-use crate::view::{Table, View};
+use crate::page::{TEXT_ROWS, default_text};
 use crate::{Run, Tool};
 
 #[cfg(test)]
@@ -20,7 +19,7 @@ const WIDTH: usize = 80;
 /// prints the default text, and the caller typed no `PATH`, `--limit` or
 /// `--all`. Every other run prints one row for each command.
 pub(super) fn wanted(run: &Run, args: &CommandsList) -> bool {
-    args.path.is_empty() && *run.view() == View::Text(Table::Compact) && !paged(run.words())
+    args.path.is_empty() && default_text(run)
 }
 
 /// Returns the command whose subcommands are the groups: the tool's help

@@ -135,7 +135,7 @@ fn schemas_show_of_a_known_id_exits_with_0_and_prints_no_failure() {
 
 #[test]
 fn schemas_list_names_schemas_show_through_cargo_s_subcommand_as_its_next_step() {
-    let output = run(&["schemas", "list"]).unwrap();
+    let output = run(&["schemas", "list", "--long"]).unwrap();
     let stderr = String::from_utf8_lossy(&output.stderr);
 
     assert_eq!(output.status.code(), Some(0), "{stderr}");

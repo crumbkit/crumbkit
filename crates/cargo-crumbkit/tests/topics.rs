@@ -45,7 +45,7 @@ fn the_topics_line_of_cargo_crumbkit_s_help_names_a_command_that_prints_the_topi
 
 #[test]
 fn the_exit_code_note_of_commands_list_names_a_command_that_prints_the_topic() {
-    let list = run_as_cargo_does("cargo crumbkit commands list").unwrap();
+    let list = run_as_cargo_does("cargo crumbkit commands list --all").unwrap();
     let line = quoted(&list, "Exit codes:").unwrap();
 
     assert_eq!(line, "cargo crumbkit help exit-codes");
