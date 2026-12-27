@@ -1,6 +1,7 @@
 //! End-to-end tests of the failure for a list whose file cannot be read as
 //! UTF-8 text, whose alternative is a command that a person runs in a
 //! terminal.
+#![cfg_attr(test, allow(clippy::disallowed_methods, reason = "BASE-5: test code"))]
 
 use std::io;
 

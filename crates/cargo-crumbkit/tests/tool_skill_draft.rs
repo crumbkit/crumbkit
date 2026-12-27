@@ -1,5 +1,6 @@
 //! End-to-end tests of `tool-skill draft`, which build shelf and draft its skill
 //! file from shelf's commands and a fixture directory of exported usage.
+#![cfg_attr(test, allow(clippy::disallowed_methods, reason = "BASE-5: test code"))]
 
 use std::ffi::OsStr;
 use std::path::Path;

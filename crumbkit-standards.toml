@@ -119,7 +119,7 @@ checks = [
   "the KIT-PROC-1 entries of clippy.toml: std::process::Command::spawn, status and output, their tokio counterparts, and std::process::Child",
   "the deadline and output-limit tests in crates/cargo-crumbkit/src/cargo/tests.rs and src/tool/tests.rs",
 ]
-note = "cargo.rs builds the `cargo build` command and tool.rs the command of each run of the tool, and bounded.rs runs each through crumbkit_process::run with a deadline and a limit on standard output, in a process group of its own. lib.rs installs crumbkit-process's signal forwarder, so Ctrl-C reaches those groups. Each other start in the workspace carries an #[expect] whose reason says why it needs no limit or that it still lacks one."
+note = "cargo.rs builds the `cargo build` command and tool.rs the command of each run of the tool, and bounded.rs runs each through crumbkit_process::run with a deadline and a limit on standard output, in a process group of its own. lib.rs installs crumbkit-process's signal forwarder, so Ctrl-C reaches those groups. Each other start in the workspace's production code carries an #[expect] whose reason says why it needs no limit or that it still lacks one; test code needs none for the methods, as BASE-5 of rust-standards allows."
 
 [[binding]]
 rule = "KIT-SKILL-1"

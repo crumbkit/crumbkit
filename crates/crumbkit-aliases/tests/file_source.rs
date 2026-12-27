@@ -1,5 +1,6 @@
 //! A file source is read for every command line, so a personal key can start
 //! with a command.
+#![cfg_attr(test, allow(clippy::disallowed_methods, reason = "BASE-5: test code"))]
 
 use std::ffi::OsString;
 use std::fs;

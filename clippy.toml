@@ -16,6 +16,12 @@ allowed-duplicate-crates = ["windows-link", "syn"]
 
 # Each effect belongs to one module. That module suppresses this lint with
 # #[expect] and a reason, and the rest of the code stays free of the effect.
+# Test code needs no #[expect]: each crate root and integration test root
+# whose tests call these methods allows the lint under cfg(test), as BASE-5
+# of crumbkit/rust-standards says. crumbkit-test's library code, which other
+# crates' tests call, and code behind a `testing` feature are built without
+# cfg(test), so they keep their #[expect]s. The xtask has no such line, and
+# its tests keep their #[expect]s.
 disallowed-methods = [
     { path = "std::env::var", reason = "environment reads belong to the module that owns them; it suppresses this with #[expect] and a reason" },
     { path = "std::env::var_os", reason = "environment reads belong to the module that owns them; it suppresses this with #[expect] and a reason" },
@@ -44,8 +50,8 @@ disallowed-methods = [
     { path = "std::fs::File::try_lock_shared", reason = "lock through crumbkit_durable::PathLock" },
     # KIT-PROC-1: crumbkit_process::run starts every child, with a deadline,
     # an output limit and a process group. crumbkit-process and crumbkit-child
-    # implement the rule, and each start outside them says with #[expect]
-    # why it needs no limit or which change gives it one.
+    # implement the rule, and each start outside them and outside test code
+    # says with #[expect] why it needs no limit or which change gives it one.
     { path = "std::process::Command::spawn", reason = "run the child through crumbkit_process::run" },
     { path = "std::process::Command::status", reason = "run the child through crumbkit_process::run" },
     { path = "std::process::Command::output", reason = "run the child through crumbkit_process::run" },

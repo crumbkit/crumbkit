@@ -2,6 +2,7 @@
 //! with XDG directories in a temporary directory of its own, which is
 //! removed when the test ends, and reads the lines that the runs appended to
 //! `shelf/usage.jsonl` there (ADR-0029).
+#![cfg_attr(test, allow(clippy::disallowed_methods, reason = "BASE-5: test code"))]
 
 use std::fs;
 use std::path::Path;

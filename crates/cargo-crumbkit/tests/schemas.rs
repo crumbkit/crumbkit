@@ -4,6 +4,7 @@
 //!
 //! cargo passes the subcommand's name as the first argument, so each run
 //! starts with `crumbkit`, as `cargo-crumbkit crumbkit schemas list` does.
+#![cfg_attr(test, allow(clippy::disallowed_methods, reason = "BASE-5: test code"))]
 
 use serde_json::Value;
 

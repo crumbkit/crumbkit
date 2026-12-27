@@ -11,6 +11,7 @@
 //! The example of `cargo crumbkit docs` would write shelf's reference into
 //! the workspace, so cargo-crumbkit opts out of running it, and
 //! `tests/docs.rs` runs `docs` with a file in a temporary directory.
+#![cfg_attr(test, allow(clippy::disallowed_methods, reason = "BASE-5: test code"))]
 
 use cargo_crumbkit::{ALLOW, Cli, TOOL};
 use clap::CommandFactory as _;

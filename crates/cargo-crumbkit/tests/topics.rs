@@ -1,5 +1,6 @@
 //! End-to-end tests of the help topics: each command line that names a
 //! topic runs, as a caller types it, through the built binary.
+#![cfg_attr(test, allow(clippy::disallowed_methods, reason = "BASE-5: test code"))]
 
 mod support;
 

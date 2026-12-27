@@ -5,6 +5,7 @@
 //! the run appended to `shelf/usage.jsonl` there.
 
 #![expect(clippy::unwrap_used, reason = "a failing helper should stop the test")]
+#![cfg_attr(test, allow(clippy::disallowed_methods, reason = "BASE-5: test code"))]
 
 use std::fs;
 use std::io::Read as _;

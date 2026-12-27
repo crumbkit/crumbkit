@@ -3,6 +3,7 @@
 //! and compares its output with a golden file under `tests/golden/`
 //! (ADR-0004, ADR-0005). `SNAPSHOTS=overwrite cargo test` rewrites the
 //! golden files.
+#![cfg_attr(test, allow(clippy::disallowed_methods, reason = "BASE-5: test code"))]
 
 use std::io;
 use std::path::Path;

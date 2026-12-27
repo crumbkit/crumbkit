@@ -7,6 +7,7 @@
 //! `tests/golden/help/`, which crumbkit-test's `check_help_goldens` checks
 //! from a unit test. These tests read two of those files, to prove that the
 //! built binary prints the same pages.
+#![cfg_attr(test, allow(clippy::disallowed_methods, reason = "BASE-5: test code"))]
 
 use std::io;
 use std::path::Path;

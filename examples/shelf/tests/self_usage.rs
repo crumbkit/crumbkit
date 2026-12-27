@@ -9,6 +9,7 @@
 //! without snapbox's `raw`, which would turn the wildcard off. The JSON test
 //! reads a checked-in log instead, so its golden file holds every value and
 //! it compares with `raw`.
+#![cfg_attr(test, allow(clippy::disallowed_methods, reason = "BASE-5: test code"))]
 
 use std::fs;
 use std::path::Path;

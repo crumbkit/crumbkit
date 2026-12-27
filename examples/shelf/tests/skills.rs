@@ -1,6 +1,7 @@
 //! End-to-end tests of shelf's `skills` commands. Each test runs the built
 //! binary with `HOME` set to a temporary directory of its own, so no test
 //! installs into the user's home directory (ADR-0192).
+#![cfg_attr(test, allow(clippy::disallowed_methods, reason = "BASE-5: test code"))]
 
 use std::error::Error;
 use std::fs;

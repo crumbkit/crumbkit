@@ -7,6 +7,7 @@
     clippy::panic,
     reason = "a test child unwraps its setup and panics when a signal fails to end it"
 )]
+#![cfg_attr(test, allow(clippy::disallowed_methods, reason = "BASE-5: test code"))]
 
 use std::os::unix::process::{CommandExt as _, ExitStatusExt as _};
 use std::process::{Command, Output, Stdio};

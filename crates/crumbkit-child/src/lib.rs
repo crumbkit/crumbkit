@@ -9,6 +9,7 @@
 //! [child processes docs]: https://github.com/crumbkit/crumbkit/blob/main/docs/behaviour/output/child-processes.md
 //! [run observer docs]: https://github.com/crumbkit/crumbkit/blob/main/docs/behaviour/run-observer/README.md
 #![doc = include_str!("../README.md")]
+#![cfg_attr(test, allow(clippy::disallowed_methods, reason = "BASE-5: test code"))]
 
 pub mod codes;
 mod error;

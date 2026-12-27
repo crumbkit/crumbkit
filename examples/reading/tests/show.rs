@@ -1,6 +1,7 @@
 //! End-to-end tests of `reading lists show`, which prints the file of each
 //! list it names under a header. Each test runs the built binary with
 //! `READING_DIR` set to the fixture lists or to a temporary directory.
+#![cfg_attr(test, allow(clippy::disallowed_methods, reason = "BASE-5: test code"))]
 
 use std::io;
 use std::path::Path;

@@ -12,6 +12,7 @@
 //! an exception to KIT-7.
 
 #![cfg(test)]
+#![cfg_attr(test, allow(clippy::disallowed_methods, reason = "BASE-5: test code"))]
 
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};

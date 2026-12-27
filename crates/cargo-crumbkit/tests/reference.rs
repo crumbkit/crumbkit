@@ -6,6 +6,7 @@
 //! cargo-crumbkit's commands sit under `crumbkit`. This test runs
 //! `cargo-crumbkit crumbkit commands list --all --json --full` and renders
 //! the output with crumbkit-markdown, as that check does.
+#![cfg_attr(test, allow(clippy::disallowed_methods, reason = "BASE-5: test code"))]
 
 use std::fs;
 use std::io::Read;

@@ -2,6 +2,7 @@
 //! aliases file under an `XDG_CONFIG_HOME` in a temporary directory of its
 //! own, runs the built binary and
 //! checks its output (ADR-0027).
+#![cfg_attr(test, allow(clippy::disallowed_methods, reason = "BASE-5: test code"))]
 
 use std::io;
 use std::path::Path;

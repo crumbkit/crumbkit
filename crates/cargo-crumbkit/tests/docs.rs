@@ -1,5 +1,6 @@
 //! The end-to-end test of `docs`, which writes shelf's reference to a
 //! temporary file and compares it with the reference that shelf checks in.
+#![cfg_attr(test, allow(clippy::disallowed_methods, reason = "BASE-5: test code"))]
 
 use std::fs;
 use std::process::Command;

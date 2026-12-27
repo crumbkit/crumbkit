@@ -2,6 +2,7 @@
 //! file and a skill folder whose command lines fail against shelf's commands,
 //! build cargo crumbkit and check its own skill, and check skills against an
 //! installed shelf found on `PATH`.
+#![cfg_attr(test, allow(clippy::disallowed_methods, reason = "BASE-5: test code"))]
 
 use std::ffi::OsStr;
 use std::path::{Path, PathBuf};

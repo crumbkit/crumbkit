@@ -2,6 +2,7 @@
 //! built binary with a cleared environment and `HOME` set to a temporary
 //! directory of its own, so no test installs into the user's home directory
 //! (ADR-0195).
+#![cfg_attr(test, allow(clippy::disallowed_methods, reason = "BASE-5: test code"))]
 
 use std::fs;
 use std::path::Path;

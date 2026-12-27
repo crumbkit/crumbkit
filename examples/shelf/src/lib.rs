@@ -4,6 +4,7 @@
 //! The library holds the whole tool, and the `shelf` binary calls [`run`].
 //! It exports the parser and the tool record, so shelf's integration tests can
 //! pass them to crumbkit-test's checks beside the built binary.
+#![cfg_attr(test, allow(clippy::disallowed_methods, reason = "BASE-5: test code"))]
 
 mod books;
 mod cli;

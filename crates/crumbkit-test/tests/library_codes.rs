@@ -15,6 +15,7 @@
 //! answers the part of the standard harness's command line that cargo test
 //! and cargo nextest use: `--list` prints each test as `<name>: test`, and
 //! a name, with or without `--exact`, runs only the tests it selects.
+#![cfg_attr(test, allow(clippy::disallowed_methods, reason = "BASE-5: test code"))]
 
 use std::any::Any;
 use std::fmt;

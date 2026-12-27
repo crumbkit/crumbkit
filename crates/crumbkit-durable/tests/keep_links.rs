@@ -4,6 +4,7 @@
 //! test binary of its own, so no test outside it shares that umask, and
 //! every test in it sets the same value.
 #![cfg(unix)]
+#![cfg_attr(test, allow(clippy::disallowed_methods, reason = "BASE-5: test code"))]
 
 #[cfg(test)]
 mod tests {

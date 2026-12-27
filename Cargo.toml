@@ -262,7 +262,8 @@ rust_2018_idioms = { level = "warn", priority = -1 }
 all = { level = "warn", priority = -1 }
 pedantic = { level = "warn", priority = -1 }
 cargo = { level = "warn", priority = -1 }
-# A suppression uses #[expect] with a reason.
+# A suppression uses #[expect] with a reason. An inner cfg_attr(test, ...)
+# line at a crate root lets test code call disallowed methods.
 allow_attributes = "warn"
 allow_attributes_without_reason = "warn"
 # Code outside tests returns errors instead of panicking.

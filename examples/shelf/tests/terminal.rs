@@ -16,6 +16,7 @@
 //! and a newline.
 
 #![cfg(any(target_os = "linux", target_os = "macos"))]
+#![cfg_attr(test, allow(clippy::disallowed_methods, reason = "BASE-5: test code"))]
 
 use std::fs::File;
 use std::io::{self, ErrorKind, Read as _};

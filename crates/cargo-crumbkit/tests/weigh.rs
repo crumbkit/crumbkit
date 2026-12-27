@@ -1,6 +1,7 @@
 //! End-to-end tests of `weigh`: a failed build, whose cargo error `weigh`
 //! passes through to its own standard error, and the usage figures of a
 //! checked-in usage log of shelf.
+#![cfg_attr(test, allow(clippy::disallowed_methods, reason = "BASE-5: test code"))]
 
 use std::fs;
 use std::process::Command;

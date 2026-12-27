@@ -27,6 +27,7 @@
 //! [ADR-0216]: https://github.com/crumbkit/crumbkit/blob/main/docs/decisions/api/help/skill/0216-a-tool-mounts-its-skills-commands-from-crumbkit-skills.md
 //! [ADR-0233]: https://github.com/crumbkit/crumbkit/blob/main/docs/decisions/api/help/skill/0233-skills-help-names-the-tool.md
 #![doc = include_str!("../README.md")]
+#![cfg_attr(test, allow(clippy::disallowed_methods, reason = "BASE-5: test code"))]
 
 mod check;
 mod install;
