@@ -22,9 +22,23 @@ Why: ADR-0016, ADR-0210.
 
 ## The lines that describe a listing
 
-When a listing shows fewer rows than its total, or leaves out rows that the
-tool did not count, a footer says so and names `--all`. crumbkit owns the
-wording, and the tool supplies only the description.
+When the text of a listing shows fewer rows than its total, or leaves out
+rows that the tool did not count, a count line directly after the last row
+says how many it shows, the total and the command that prints the rest, such
+as ``4 of 6 books; `shelf books list --all` prints every one``. crumbkit owns
+the wording, and the tool supplies only the description. The command is the
+caller's own command line with `--all` in place of any `--limit`, or with
+`--all` added. A word that a message would not quote, as `Quoted` and
+`QuotedPath` decide, prints as `(not quoted)`, so a secret that the caller
+typed by mistake never reaches the line. A listing without a description
+leaves out the noun, as in ``4 of 6; `…` prints every one``.
+
+When the caller typed neither `--limit` nor `--all`, the text prints at most
+20 rows, or the page's own default when that is smaller, and the count line
+counts the rest. The default of `--limit` stays 25 unless the command names
+another, and `--json` keeps every row of the page, so a script that reads
+JSON sees the same rows as before. The help of `--limit` reads `Print at
+most this many rows; without it, text prints at most 20`.
 
 A listing may carry a summary, a note, a [long note](#a-note-for---long)
 and any number of [next steps](#next-steps). The
@@ -42,7 +56,7 @@ text only, and the next steps print in text and under `next` in the JSON
 document ([next steps in JSON](#next-steps-in-json)).
 
 On standard output, the text order is the summary, the header and the rows.
-On standard error, it is the footer or the empty note, the note of the rows
+On standard error, it is the count line or the empty note, the note of the rows
 that report a problem, the tool's note, the long note under `--long`, the
 lines of each next step and the dry-run line.
 [Output](../README.md#standard-output-and-standard-error) describes how these
@@ -60,7 +74,8 @@ characters as a table cell does. A line that starts with a label that crumbkit
 prints, `Next:`, `error:`, `usage:`, `key:`, `cause:`, `at:`, `help:`, `code:`
 or `url:`, prints after `note: `.
 
-Why: ADR-0016, ADR-0050, ADR-0077, ADR-0142, ADR-0158, ADR-0268, ADR-0271.
+Why: ADR-0016, ADR-0050, ADR-0077, ADR-0142, ADR-0158, ADR-0268, ADR-0271,
+ADR-0310.
 
 ## A listing with no rows
 
@@ -81,7 +96,7 @@ description.
 the document's own wording in one line. `self usage` prints
 `note: the usage log holds no findings`.
 
-- A page that holds no rows from a total above 0 prints the footer in place
+- A page that holds no rows from a total above 0 prints the count line in place
   of the note, and its summary in place of the header when it has one.
 - A listing that the output budget cut to no rows prints the cut line and no
   note ([budget](../budget/README.md#listings-and-lists)).
@@ -108,21 +123,20 @@ with `Listing::uncounted` or `Page::uncounted`. The reading example's
   whatever left rows out: the output budget, the page's limit or the tool.
   Every listing's JSON Schema marks `total` as optional.
 - A page that holds every row of its source, as with `--all`, has
-  `"truncated": false` and prints no footer, unless the output budget cut
-  it. A cut page has `"truncated": true` and prints the cut line.
-- While more rows exist, the footer gives no count and keeps `--all` as the
-  next step:
-  `Showing 4 books, and more match. --all shows every one.` It names the
-  bound when the page has one, and says `rows` when the listing has no
-  description.
+  `"truncated": false` and prints no count line, unless the output budget
+  cut it. A cut page has `"truncated": true` and prints the cut line.
+- While more rows exist, the count line gives no total and keeps `--all` as
+  the next step:
+  ``4 books, and more match; `shelf entries list --all` prints every one``.
+  It says `rows` when the listing has no description.
 - The output budget's cut line of such a listing also gives no count, as in
   `Showing 812 books, because output stops at 1048576 bytes.`
-- When the footer or the cut line of such a listing shows one row, it names
-  the row with the phrase that `Listing::singular` sets, as in `Showing 1
-  book, and more match.` A listing without one names the row with its
+- When the count line or the cut line of such a listing shows one row, it
+  names the row with the phrase that `Listing::singular` sets, as in `1
+  book, and more match`. A listing without one names the row with its
   description, or as `row` when it has no description. A counted listing's
-  footer reads `Showing 1 of 6 books.` and needs no singular.
-- A page with no rows and more rows after it prints the footer and no empty
+  count line reads `1 of 6 books` and needs no singular.
+- A page with no rows and more rows after it prints the count line and no empty
   note, as a counted page with no rows from a total above 0 does. A page
   with no rows and none after it prints the empty note, and its JSON
   document leaves out `total`.
@@ -150,17 +164,16 @@ nothing, and so does `Listing::capped` on a listing from
 
 - The JSON document leaves out `total` and holds `"truncated": true`,
   because the tool has no exact total. No other field marks the cap.
-- While the page shows fewer rows than the tool read, the footer gives the
-  rows read as a lower bound and says how many rows `--all` shows:
-  `Showing 20 of at least 100 records. --all shows 100 of them.` With a
-  bound on `--limit` it reads `Showing 20 of at least 100 records. --limit
-  takes up to 100, and --all shows 100 of them.`, and without a description
-  `Showing 20 of at least 100. --all shows 100 of them.`
-- When the page shows every row that the tool read, as with `--all`, the
-  footer reads `Showing 100 records, and more match.` and names no `--all`,
-  because `--all` shows nothing more. One row takes the singular, as in
-  `Showing 1 record, and more match.`, and a listing without a description
-  says `rows` or `row`.
+- While the text shows fewer rows than the tool read, the count line gives
+  the rows read as a lower bound and says how many rows `--all` prints:
+  ``20 of at least 100 records; `shelf records list --all` prints 100 of
+  them``, and without a description ``20 of at least 100; `…` prints 100 of
+  them``.
+- When the text shows every row that the tool read, as with `--all`, the
+  count line reads `100 records, and more match` and names no command,
+  because `--all` prints nothing more. One row takes the singular, as in
+  `1 record, and more match`, and a listing without a description says
+  `rows` or `row`.
 - The tool's note, summary and `Next:` line print as for any listing.
 - The output budget's cut line gives no count, as for a listing without a
   total: `Showing 812 records, because output stops at 1048576 bytes.`
@@ -197,11 +210,10 @@ line. clap reads `--limit -1` as the flag `-1` and refuses it as an
 unexpected argument, so only `--limit=-1` reaches the range sentence.
 
 The help of a bounded `--limit` reads `Print at most this many rows, up to
-100`, and the page's JSON Schema gives the limit a `maximum`. A listing built
-with `Page::first_of` or `Page::listing` carries the bound, and its footer
-reads `Showing 4 of 6 books. --limit takes up to 100, and --all shows every
-one.` A listing built with `Listing::from_all` or `Listing::new` has no bound
-and keeps the footer `Showing 4 of 6 books. --all shows every one.`
+100; without it, text prints at most 4` on shelf's `books list`, and the
+page's JSON Schema gives the limit a `maximum`. The count line does not name
+the bound, because the help does. `Listing::bounded` no longer changes the
+listing.
 
 Why: ADR-0050.
 
@@ -233,7 +245,7 @@ which answers as `PROBLEM` decides.
   page that the tool fetched, so crumbkit counts only that page's rows.
   OUTPUT-3 puts the rows that report a problem first, so such a page from a
   source with a problem holds at least one of them.
-- In text, a note on standard error counts the rows after the footer or empty
+- In text, a note on standard error counts the rows after the count line or empty
   note and before the tool's note:
   `note: 2 of the aliases report a problem, so the command exits with 1.` A
   run with a failure prints no such note.
@@ -286,9 +298,9 @@ listing's document makes the default text list only the rows that
   summary lines alone, with no header.
 - `--long` and `--fields` print every row, and `--json` holds every row
   unchanged.
-- The exit, the problem note, the footer, the tool's note, the `Next:`
+- The exit, the problem note, the count line, the tool's note, the `Next:`
   line and the empty note of a listing without rows do not change. No line
-  counts the rows that the text left out. The footer counts every row of
+  counts the rows that the text left out. The count line counts every row of
   the listing, and the output budget's cut line counts the printed rows
   against the listing's total.
 - The leaf offers `--long` even when its row type has no long columns.
@@ -324,8 +336,9 @@ caller's own step.
   summary line alone, and one without prints nothing on standard output.
   A listing that holds no rows keeps the rule of
   [a listing with no rows](#a-listing-with-no-rows).
-- The footer counts every row of the page, as in `Showing 3 of 5 items.
-  --all shows every one.`, although the text listed one of them. The empty
+- The count line counts every row of the page up to the text's 20, as in
+  ``3 of 5 items; `shelf items list --all` prints every one``, although the
+  text listed one of them. The empty
   note prints only for a listing that holds no rows. No line counts the
   rows that the text left out. The output budget's cut line counts the
   printed rows against the listing's total.

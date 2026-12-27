@@ -8,7 +8,7 @@ what each shape of result prints when it does not fit.
 
 The budget counts the bytes of the result as they print, indented when the tool
 record sets `JsonLayout::Pretty` ([JSON layout](../json-layout.md)). It counts
-the result alone, because the lines that describe it, such as the footer and the
+the result alone, because the lines that describe it, such as the count line and the
 cut line, print on standard error. The budget is 1 MiB (1048576 bytes) unless
 the tool sets another.
 
@@ -65,7 +65,7 @@ counts each row's [child lines](../shapes/README.md#rows-with-children).
 
 - In text, a line such as `Showing 812 of 5000 books, because output stops at
   1048576 bytes. Ask for less with --limit or --fields.` prints on standard
-  error in place of the footer. A listing names `--limit` only when its
+  error in place of the count line. A listing names `--limit` only when its
   command has it, as one that flattens `Page` does. A list, and a listing
   without `--limit`, names only `--fields`.
 - With `--json`, the document holds
