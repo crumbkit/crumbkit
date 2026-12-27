@@ -157,7 +157,7 @@ impl<R: Row> Listing<R> {
     /// problem exit and its notes count every such row although the page
     /// holds fewer. A listing from [`Listing::new`] or
     /// [`Listing::uncounted`] holds one page that the tool fetched, so
-    /// crumbkit counts only the rows of that page.
+    /// crumbkit counts only the rows of that page, and its notes say so.
     #[must_use]
     pub fn from_all(mut rows: Vec<R>, limit: Option<usize>) -> Self {
         let total = rows.len();
@@ -468,8 +468,8 @@ impl<R: Row, S: Serialize + fmt::Display + JsonSchema> crate::row::Sealed for Li
     }
 
     fn marks(&self) -> Marks {
-        self.marks
-            .unwrap_or_else(|| crate::row::problems::count(&self.rows))
+        let capped = self.at_least().is_some();
+        crate::row::problems::of_listing(self.marks, &self.rows, self.more(), capped)
     }
 }
 

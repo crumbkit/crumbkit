@@ -438,7 +438,7 @@ pub fn finish<T: Rows, E: AsFailure>(
 /// after the reader closed the pipe early. The exit reads every row that
 /// the result holds, including rows that the budget left unprinted, and a
 /// listing from `Listing::from_all` also counts the rows that its limit
-/// cut. In
+/// cut. A note on the rows of a source with more rows says `fetched`. In
 /// text, a note such as `note: 2 of the aliases report a problem, so the
 /// command exits with 1.` goes to the error writer after the count line and
 /// before the note of a listing, a batch or a prose result (ADR-0050).

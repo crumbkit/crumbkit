@@ -165,6 +165,24 @@ fn a_listing_cut_by_its_limit_counts_the_warnings_of_the_rows_it_cut() {
 }
 
 #[test]
+fn the_warning_note_of_a_listing_that_holds_one_page_of_more_rows_counts_only_the_rows_fetched() {
+    // The tool read one page of a source that holds more rows, so crumbkit
+    // cannot read the warnings of the rows after it.
+    let listing = Listing::uncounted(vec![warned("one")], true).described("checks");
+
+    let finished = finish_with(&[], CHECKS, listing);
+
+    assert_eq!(finished.code, ExitCode::SUCCESS);
+    assert!(
+        finished
+            .err
+            .ends_with("note: 1 of the checks fetched reports a warning.\n"),
+        "{}",
+        finished.err
+    );
+}
+
+#[test]
 fn a_listing_whose_rows_report_only_warnings_exits_with_0_after_the_reader_closed_the_pipe() {
     let mut err = Vec::new();
     let mut sink = Sink::new(Failing(std::io::ErrorKind::BrokenPipe), &mut err);

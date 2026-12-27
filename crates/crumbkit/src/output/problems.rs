@@ -91,29 +91,35 @@ pub(super) fn leaves_out(rule: Option<DefaultText>, shown: usize, held: usize) -
 /// the command exits with 1.`, with `rows` when there is no description.
 /// The text prints it on standard error when `problems` is more than 0 and
 /// the run has no failure.
-pub(super) fn note(problems: usize, description: Option<&str>) -> String {
-    let description = description.unwrap_or("rows");
+fn note(problems: usize, rows: &str) -> String {
     let verb = if problems == 1 { "reports" } else { "report" };
     let exit = exit::problem_rows();
-    format!(
-        "note: {problems} of the {description} {verb} a problem, so the command exits with {exit}."
-    )
+    format!("note: {problems} of the {rows} {verb} a problem, so the command exits with {exit}.")
 }
 
 /// Returns the note that says how many rows report a warning, such as
 /// `note: 2 of the aliases report a warning.`, with `rows` when there is no
 /// description. The text prints it on standard error when `warnings` is
 /// more than 0 and the run has no failure.
-pub(super) fn warning_note(warnings: usize, description: Option<&str>) -> String {
-    let description = description.unwrap_or("rows");
+fn warning_note(warnings: usize, rows: &str) -> String {
     let verb = if warnings == 1 { "reports" } else { "report" };
-    format!("note: {warnings} of the {description} {verb} a warning.")
+    format!("note: {warnings} of the {rows} {verb} a warning.")
 }
 
 /// Returns the notes that name `marks`, in order: the problem note, then the
-/// warning note, each only when its count is more than 0.
+/// warning note, each only when its count is more than 0. When the marks
+/// cover only the rows that the tool fetched from a source that holds more
+/// rows, each note names the rows as fetched, such as `note: 1 of the rules
+/// fetched reports a problem, so the command exits with 1.`, because
+/// crumbkit cannot count the rows that the tool did not fetch.
 pub(super) fn notes(marks: Marks, description: Option<&str>) -> Vec<String> {
-    let problems = (marks.problems > 0).then(|| note(marks.problems, description));
-    let warnings = (marks.warnings > 0).then(|| warning_note(marks.warnings, description));
+    let description = description.unwrap_or("rows");
+    let rows = if marks.page_only {
+        format!("{description} fetched")
+    } else {
+        description.to_owned()
+    };
+    let problems = (marks.problems > 0).then(|| note(marks.problems, &rows));
+    let warnings = (marks.warnings > 0).then(|| warning_note(marks.warnings, &rows));
     problems.into_iter().chain(warnings).collect()
 }
