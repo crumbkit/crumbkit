@@ -245,6 +245,9 @@ which answers as `PROBLEM` decides.
   the note include a problem row that the page does not show. A listing
   from `Listing::new`, `Page::listing` or `Listing::uncounted` holds one
   page that the tool fetched, so crumbkit counts only that page's rows.
+  When the source holds rows after that page, each note names the rows it
+  counts as shown, as in
+  `note: 1 of the rules shown reports a problem, so the command exits with 1.`
   OUTPUT-3 puts the rows that report a problem first, so such a page from a
   source with a problem holds at least one of them.
 - In text, a note on standard error counts the rows after the count line or empty
@@ -275,7 +278,9 @@ once, as its worse state.
   the tool's note:
   `note: 2 of the skills directories report a warning.` It prints in
   `finish`, for a headed batch and for a stream, and not for a run with a
-  failure. `Listing::from_all` counts the warning rows that its limit cut.
+  failure. `Listing::from_all` counts the warning rows that its limit cut,
+  and a page of a source that holds more rows names its rows as shown, as
+  the problem note does.
 - With `--json`, each row's own column holds the state, so nothing new
   prints.
 - The default text lists a row that reports a warning whatever

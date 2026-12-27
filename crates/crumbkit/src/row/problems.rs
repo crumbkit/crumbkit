@@ -15,6 +15,10 @@ pub struct Marks {
     pub(crate) problems: usize,
     /// The rows that report a warning and no problem.
     pub(crate) warnings: usize,
+    /// Whether the counts cover only the rows of one page that the tool
+    /// fetched from a source that holds more rows, so the notes say that
+    /// they count the rows shown.
+    pub(crate) page_only: bool,
 }
 
 impl Marks {
@@ -43,4 +47,15 @@ pub(crate) fn count<R: Row>(rows: &[R]) -> Marks {
         marks.add(row);
     }
     marks
+}
+
+/// Returns the marks of `rows`, as [`count`] does, for one page that a tool
+/// fetched: `more` says whether the source holds rows after the page, which
+/// crumbkit cannot read, so the counts then cover only the page's rows.
+#[must_use]
+pub(crate) fn count_page<R: Row>(rows: &[R], more: bool) -> Marks {
+    Marks {
+        page_only: more,
+        ..count(rows)
+    }
 }
