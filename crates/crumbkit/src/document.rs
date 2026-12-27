@@ -362,8 +362,8 @@ impl<R: Row, S> Document<Listing<R, S>> {
     /// is the summary lines alone, with no header. The count line, the
     /// empty note of a listing without rows, the note that counts the rows
     /// that report a problem and the exit do not change. `--long` and
-    /// `--fields` print every row, at most 20 without `--limit` or `--all`,
-    /// and `--json` holds every row unchanged. The option is the strictest
+    /// `--fields` print every row, up to the 20 rows of text of a command
+    /// with `--limit` and `--all`, and `--json` holds every row unchanged. The option is the strictest
     /// case of [`Row::in_default_text`]: the default text leaves out each
     /// row that reports no problem, whatever that method returns
     /// (ADR-0157).

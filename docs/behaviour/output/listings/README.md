@@ -37,8 +37,8 @@ leaves out the noun, as in ``4 of 6; `…` prints every one``. After a typed
 When the command takes `Page`'s `--limit` and `--all` and the caller typed
 neither, the text prints at most 20 rows, or the page's own default when
 that is smaller, and the count line counts the rest. A command without
-them prints every row, because its caller has no `--all` to ask for more. The default of `--limit` stays 25 unless the command names
-another, and `--json` keeps every row of the page, so a script that reads
+them prints every row, because its caller has no `--all` to ask for more.
+The default of `--limit` stays 25 unless the command names another, and `--json` keeps every row of the page, so a script that reads
 JSON sees the same rows as before. The help of `--limit` reads `Print at
 most this many rows; without it, text prints at most 20`.
 
@@ -298,8 +298,9 @@ listing's document makes the default text list only the rows that
   lines, the header and the rows that report a problem or a warning with
   their child lines. When no row reports either, standard output holds the
   summary lines alone, with no header.
-- `--long` and `--fields` print every row, at most 20 without `--limit`
-  or `--all`, and `--json` holds every row unchanged.
+- `--long` and `--fields` print every row, up to the 20 rows of text of a
+  command with `--limit` and `--all`, and `--json` holds every row
+  unchanged.
 - The exit, the problem note, the count line, the tool's note, the `Next:`
   line and the empty note of a listing without rows do not change. No line
   counts the rows that the text left out. The count line counts every row of
@@ -332,8 +333,9 @@ caller's own step.
   rows that report a problem first (OUTPUT-3). A limit and the output
   budget's cut keep the first rows of the listing, so with this order
   neither hides a listed row behind rows that the text leaves out.
-- `--long` and `--fields` print every row, at most 20 without `--limit`
-  or `--all`, and `--json` holds every row unchanged. A list, a batch, a single row and a stream print every row.
+- `--long` and `--fields` print every row, up to the 20 rows of text of a
+  command with `--limit` and `--all`, and `--json` holds every row
+  unchanged. A list, a batch, a single row and a stream print every row.
 - When the text lists no row, a listing with a summary line prints the
   summary line alone, and one without prints nothing on standard output.
   A listing that holds no rows keeps the rule of

@@ -152,8 +152,9 @@ pub trait Row: Serialize + JsonSchema {
     /// other row for which this returns true, and none of them when the
     /// listing's document is marked with
     /// [`Document::only_problems`](crate::Document::only_problems).
-    /// `--long` and `--fields` print every row, at most 20 without
-    /// `--limit` or `--all`, and `--json` holds every row unchanged. A list, a batch, a single row and a stream print
+    /// `--long` and `--fields` print every row, up to the 20 rows of text
+    /// of a command with `--limit` and `--all`, and `--json` holds every
+    /// row unchanged. A list, a batch, a single row and a stream print
     /// every row.
     ///
     /// A tool whose row type leaves rows out puts the rows that the default

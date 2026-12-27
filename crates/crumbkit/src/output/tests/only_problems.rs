@@ -400,9 +400,11 @@ fn a_shown_problem_field_is_judged_by_its_json_form_and_printed_as_its_text() {
 
 #[test]
 fn the_count_line_counts_the_20_rows_that_the_text_read_under_the_filter() {
+    // Rows 0 to 2 report a problem, and so does row 22, past the 20 rows
+    // that the text reads, so the text leaves it out.
     let checks = (0..30)
         .map(|index| {
-            let failing = index < 3;
+            let failing = index < 3 || index == 22;
             check(
                 if failing { "web" } else { "cli" },
                 &[(failing, "missing licence")],

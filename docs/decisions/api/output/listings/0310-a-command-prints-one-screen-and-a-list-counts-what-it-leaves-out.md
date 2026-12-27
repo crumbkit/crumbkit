@@ -34,7 +34,7 @@ had to rebuild the command line to see the rest.
   list` prints one row for each top-level group; `--all`, a typed
   `--limit` or a `PATH` prints one row for each command.
 - crumbkit-test's `check_screen`, which follows this change, fails an
-  example whose default text passes one screen and a list that leaves rows
+  example whose default text is longer than one screen and a list that leaves rows
   out without the count line. `Rule::OneScreen` excuses a command, and
   crumbkit's own document printers are excused without one.
 

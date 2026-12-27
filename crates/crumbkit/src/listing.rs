@@ -31,9 +31,9 @@ pub use no_summary::NoSummary;
 /// and more match; `shelf books list --all` prints every one`` for a
 /// listing without a total, or ``4 of at least 100 books; `shelf books list
 /// --all` prints 100 of them`` for a capped source ([`Listing::capped`]).
-/// Without `--limit` or `--all`, the text prints at most 20 rows. Then the
-/// note, under
-/// `--long` the long note, and then each next step ([`Listing::step`]), such
+/// When the command takes `--limit` and `--all` and the caller typed
+/// neither, the text prints at most 20 rows. Then the note, under `--long`
+/// the long note, and then each next step ([`Listing::step`]), such
 /// as the line `Next: Show books by id, up to 100 in one call.` followed by
 /// the command `  shelf books show <ID>...`. The JSON document holds the
 /// steps under `next`.
