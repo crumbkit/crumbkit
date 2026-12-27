@@ -1,17 +1,7 @@
-PATH                             ABOUT
-cargo                            Cargo subcommands for tools built with crumbkit
-cargo crumbkit                   Measure and explore tools built with crumbkit
-cargo crumbkit weigh             Measure the bytes that an agent reads on each path through a tool's help
-cargo crumbkit docs              Write a Markdown reference of every command of a tool to a file
-cargo crumbkit tool-skill        Draft and check a tool's agent skill
-cargo crumbkit tool-skill check  Check that every command line in a tool's skill names its real commands and flags
-cargo crumbkit tool-skill draft  Write the generated sections of a tool's SKILL.md from its commands and exported usage
-cargo crumbkit skills            Install cargo crumbkit's own skill
-cargo crumbkit skills install    Install cargo crumbkit's skills into each agent skills directory that exists
-cargo crumbkit skills check      Check that each installed copy of cargo crumbkit's skills matches this cargo crumbkit
-cargo crumbkit skills print      Print cargo crumbkit's skill
-cargo crumbkit commands          Explore cargo crumbkit's commands
-cargo crumbkit commands list     List a branch of cargo crumbkit's commands with their arguments, examples and columns
-cargo crumbkit schemas           Explore cargo crumbkit's JSON documents
-cargo crumbkit schemas list      List the JSON documents that cargo crumbkit prints, with a description of each
-cargo crumbkit schemas show      Print the JSON Schema of each document
+GROUP       COMMANDS  ABOUT
+weigh              1  Measure the bytes that an agent reads on each path throug…
+docs               1  Write a Markdown reference of every command of a tool to …
+tool-skill         2  Draft and check a tool's agent skill
+skills             3  Install cargo crumbkit's own skill
+commands           1  Explore cargo crumbkit's commands
+schemas            2  Explore cargo crumbkit's JSON documents

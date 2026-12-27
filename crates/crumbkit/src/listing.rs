@@ -3,14 +3,19 @@
 
 use std::fmt;
 
-use schemars::{JsonSchema, Schema, SchemaGenerator};
+use schemars::JsonSchema;
 use serde::{Serialize, Serializer};
 
 use crate::row::problems::Marks;
 use crate::{Lines, Row, Shape, Step};
 
+mod in_place;
+mod no_summary;
 #[cfg(test)]
 mod tests;
+
+pub(crate) use in_place::InPlace;
+pub use no_summary::NoSummary;
 
 /// One page of rows, the total number of rows that matched when the tool
 /// counted them, an optional phrase that names them, an optional summary, an optional note, an
@@ -21,12 +26,14 @@ mod tests;
 /// choose how many. `crumbkit::finish` prints the total under `total`
 /// in JSON, and `truncated`, which is true when the document leaves out
 /// rows. In text it prints the table on standard output, and then, on
-/// standard error, a footer when fewer rows are shown than the total, such
-/// as `Showing 4 of 6 books. --all shows every one.`, or `Showing 4 books,
-/// and more match. --all shows every one.` for a listing without a total,
-/// or `Showing 4 of at least 100 books. --all shows 100 of them.` for a
-/// listing from a capped source ([`Listing::capped`]), then the note, under
-/// `--long` the long note, and then each next step ([`Listing::step`]), such
+/// standard error, a count line when the text leaves rows out, such as
+/// ``4 of 6 books; `shelf books list --all` prints every one``, or ``4 books,
+/// and more match; `shelf books list --all` prints every one`` for a
+/// listing without a total, or ``4 of at least 100 books; `shelf books list
+/// --all` prints 100 of them`` for a capped source ([`Listing::capped`]).
+/// When the command takes `--limit` and `--all` and the caller typed
+/// neither, the text prints at most 20 rows. Then the note, under `--long`
+/// the long note, and then each next step ([`Listing::step`]), such
 /// as the line `Next: Show books by id, up to 100 in one call.` followed by
 /// the command `  shelf books show <ID>...`. The JSON document holds the
 /// steps under `next`.
@@ -58,30 +65,30 @@ pub struct Listing<R: Row, S = NoSummary> {
     /// a source that holds more, or neither when the tool did not count
     /// them. A count is at least `rows.len()`.
     total: Total,
-    /// The phrase that names the rows in the footer, such as `books`.
+    /// The phrase that names the rows in the count line, such as `books`.
     description: Option<String>,
-    /// The phrase that names one row in the footer and the cut line of a
+    /// The phrase that names one row in the count line and the cut line of a
     /// listing without a total, such as `book`.
     singular: Option<String>,
     /// The summary that the text output prints above the table and the
     /// JSON document holds under `summary`.
     summary: Option<S>,
     /// The line that the text output prints after the table and any
-    /// footer, such as the path of the file that the rows come from.
+    /// count line, such as the path of the file that the rows come from.
     note: Option<Lines>,
     /// The line that the text output prints after the note under `--long`
     /// only, such as how the figures of the rows were measured.
     long_note: Option<Lines>,
     /// The next steps that the output names, in order.
     steps: Vec<Step>,
-    /// The most rows that the command's `--limit` takes, which the footer
-    /// names, or `None` when `--limit` has no upper bound.
-    bound: Option<usize>,
     /// The numbers of rows that report a problem ([`Row::PROBLEM`]) and a
     /// warning ([`Row::WARNING`]) among every row that [`Listing::from_all`]
     /// was given, when its limit cut some of them and at least one of them
     /// reports either, or `None` when the listing counts the rows it holds.
     marks: Option<Marks>,
+    /// The text that crumbkit's own `commands list` prints in place of the
+    /// default text, with the line after it, or `None`.
+    in_place: Option<Box<InPlace>>,
 }
 
 impl<R: Row> Listing<R> {
@@ -111,8 +118,8 @@ impl<R: Row> Listing<R> {
             note: None,
             long_note: None,
             steps: Vec::new(),
-            bound: None,
             marks: None,
+            in_place: None,
         }
     }
 
@@ -122,10 +129,10 @@ impl<R: Row> Listing<R> {
     /// after these.
     ///
     /// The listing never has a total, whether or not more rows exist, so
-    /// its JSON document leaves out `total`. With more rows, its footer
-    /// reads `Showing 4 books, and more match. --all shows every one.` and
-    /// its document holds `"truncated": true`. Without more rows, it holds
-    /// every row of the source and prints no footer.
+    /// its JSON document leaves out `total`. With more rows, its count line
+    /// reads ``4 books, and more match; `shelf books list --all` prints every
+    /// one`` and its document holds `"truncated": true`. Without more rows,
+    /// it holds every row of the source and prints no count line.
     ///
     /// A handler learns `more` by fetching one row past the page, which
     /// `crumbkit::Page::uncounted` does, or from a source that says whether
@@ -172,7 +179,7 @@ impl<R: Row> Listing<R> {
 }
 
 impl<R: Row, S> Listing<R, S> {
-    /// Sets the phrase that names the rows in the text footer, such as
+    /// Sets the phrase that names the rows in the text count line, such as
     /// `books` or `books by author 4`. The JSON document leaves it out.
     ///
     /// The phrase is a `String`, because a tool often builds it at runtime
@@ -186,11 +193,11 @@ impl<R: Row, S> Listing<R, S> {
 
     /// Sets the phrase that names one row, such as `book` beside the
     /// description `books`. A listing without a total uses it when it shows
-    /// one row, so its footer reads `Showing 1 book, and more match. --all
-    /// shows every one.` and its cut line `Showing 1 book, because ...`.
-    /// Without it, such a listing names one row with its description, or as
-    /// `row` when it has none. A listing with a total never uses it, because
-    /// its footer counts against the total, as in `Showing 1 of 6 books.`
+    /// one row, so its count line reads ``1 book, and more match; `shelf
+    /// books list --all` prints every one`` and its cut line `Showing 1 book,
+    /// because ...`. Without it, such a listing names one row with its
+    /// description, or as `row` when it has none. A listing with a total
+    /// never uses it, because its count line counts against the total.
     #[must_use]
     pub fn singular(mut self, phrase: impl Into<String>) -> Self {
         self.singular = Some(phrase.into());
@@ -233,13 +240,13 @@ impl<R: Row, S> Listing<R, S> {
             note: self.note,
             long_note: self.long_note,
             steps: self.steps,
-            bound: self.bound,
             marks: self.marks,
+            in_place: self.in_place,
         }
     }
 
     /// Sets the note: the lines that the text output prints on standard error
-    /// after any footer and before any next step, such as `Aliases file:
+    /// after any count line and before any next step, such as `Aliases file:
     /// /home/ada/.config/shelf/aliases.toml`. A string is one line, and a list
     /// from [`Lines::new`] prints one line for each item. The text carries its
     /// own full stop when it needs one. The JSON document leaves it out, so a
@@ -270,7 +277,7 @@ impl<R: Row, S> Listing<R, S> {
     }
 
     /// Adds `step` after the steps already added. The text output prints each
-    /// step on standard error after the footer and the notes, in the order
+    /// step on standard error after the count line and the notes, in the order
     /// added: the line `Next: {sentence}`, then each of its commands indented
     /// by two spaces. The JSON document holds each step as an entry of
     /// `next`, as `{"text": {sentence}, "commands": [...]}` (ADR-0155,
@@ -303,16 +310,12 @@ impl<R: Row, S> Listing<R, S> {
 }
 
 impl<R: Row, S> Listing<R, S> {
-    /// Sets the most rows that the command's `--limit` takes, which the text
-    /// footer names, such as `Showing 4 of 6 books. --limit takes up to 100,
-    /// and --all shows every one.` The JSON document leaves it out.
-    ///
-    /// `crumbkit::Page::first_of` and `crumbkit::Page::listing` set it from
-    /// the page's bound, so a handler that builds its listing from the page
-    /// never calls it.
+    /// Returns the listing unchanged. It once set the most rows that the
+    /// command's `--limit` takes for the footer to name. The count line
+    /// that replaced the footer names no bound, because the help does.
     #[must_use]
-    pub const fn bounded(mut self, most: usize) -> Self {
-        self.bound = Some(most);
+    pub const fn bounded(self, most: usize) -> Self {
+        let _ = most;
         self
     }
 
@@ -323,11 +326,12 @@ impl<R: Row, S> Listing<R, S> {
     /// so a tool passes the answer of its own read.
     ///
     /// A capped listing has no exact total, so its JSON document leaves out
-    /// `total` and holds `"truncated": true` (ADR-0087). Its text footer
-    /// gives the total as a lower bound, such as `Showing 20 of at least 100
-    /// records. --all shows 100 of them.` When the listing shows every row
-    /// that the tool read, as with `--all`, its footer reads `Showing 100
-    /// records, and more match.`, because `--all` shows nothing more.
+    /// `total` and holds `"truncated": true` (ADR-0087). Its count line
+    /// gives the total as a lower bound, such as ``20 of at least 100
+    /// records; `shelf records list --all` prints 100 of them``. When the
+    /// text shows every row that the tool read, as with `--all`, the line
+    /// reads `100 records, and more match`, because `--all` shows nothing
+    /// more.
     ///
     /// It applies to a listing from [`Listing::new`], [`Listing::from_all`],
     /// `crumbkit::Page::listing` and `crumbkit::Page::first_of`. A listing
@@ -355,6 +359,13 @@ impl<R: Row, S> Listing<R, S> {
         self
     }
 
+    /// Returns the listing with `text` printed in place of its default
+    /// text, for crumbkit's own `commands list`.
+    pub(crate) fn in_place(mut self, text: InPlace) -> Self {
+        self.in_place = Some(Box::new(text));
+        self
+    }
+
     /// Returns the rows that the listing shows, in order. A tool's test
     /// reads the rows of the listing that its handler returned here.
     #[must_use]
@@ -366,7 +377,7 @@ impl<R: Row, S> Listing<R, S> {
     /// number that the tool read from a source that holds more
     /// ([`Listing::capped`]), or no count ([`Listing::uncounted`]).
     /// [`Total::exact`] returns the number of rows that matched, which the
-    /// footer and the JSON document's `total` give, or `None` for the
+    /// count line and the JSON document's `total` give, or `None` for the
     /// other two.
     #[must_use]
     pub const fn total(&self) -> Total {
@@ -452,8 +463,8 @@ impl<R: Row, S: Serialize + fmt::Display + JsonSchema> crate::row::Sealed for Li
         &self.steps
     }
 
-    fn limit_bound(&self) -> Option<usize> {
-        self.bound
+    fn in_place(&self) -> Option<&InPlace> {
+        self.in_place.as_deref()
     }
 
     fn marks(&self) -> Marks {
@@ -487,9 +498,9 @@ pub enum Total {
     /// The tool read this many rows from a source that holds more, so at
     /// least this many matched. [`Listing::capped`] gives it. The listing
     /// always leaves rows out. While it shows fewer rows than the tool
-    /// read, its text footer gives the count as a lower bound. When it
-    /// shows every row that the tool read, the footer gives no count, as
-    /// in `Showing 100 records, and more match.`
+    /// read, its count line gives the count as a lower bound. When it
+    /// shows every row that the tool read, the line names no command, as
+    /// in `100 records, and more match`.
     AtLeast(usize),
     /// The tool did not count the matching rows. [`Listing::uncounted`]
     /// gives it. `more` says whether the source holds rows after the
@@ -509,41 +520,5 @@ impl Total {
             Self::Exact(total) => Some(total),
             Self::AtLeast(_) | Self::Unknown { .. } => None,
         }
-    }
-}
-
-/// The summary type of a listing without a summary. It has no values, so a
-/// listing of this type never holds a summary.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum NoSummary {}
-
-impl Serialize for NoSummary {
-    fn serialize<S: Serializer>(&self, _: S) -> Result<S::Ok, S::Error> {
-        match *self {}
-    }
-}
-
-impl fmt::Display for NoSummary {
-    fn fmt(&self, _: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match *self {}
-    }
-}
-
-/// Describes `NoSummary` as the schema `false`, which no value matches,
-/// because a listing of this type never holds a summary. The schema is
-/// inline, so a generator returns `false` itself and adds no definition,
-/// and crumbkit's document schema leaves out a `summary` whose schema is
-/// `false`.
-impl JsonSchema for NoSummary {
-    fn inline_schema() -> bool {
-        true
-    }
-
-    fn schema_name() -> std::borrow::Cow<'static, str> {
-        "NoSummary".into()
-    }
-
-    fn json_schema(_: &mut SchemaGenerator) -> Schema {
-        Schema::from(false)
     }
 }

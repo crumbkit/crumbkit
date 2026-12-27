@@ -8,12 +8,14 @@ use serde::ser::{SerializeStruct, Serializer};
 use serde_json::Value;
 
 use super::Served;
-use crate::Row;
+use crate::{Line, Row};
 
 /// One document that the tool serves, as `schemas list` prints it.
 ///
-/// The text table shows the id, the kind, the form and the description, and `--long`
-/// adds the command lines that print the document.
+/// The default text prints each id on a line of its own. `--long` prints the
+/// table of the id, the kind, the form, the description and the command
+/// lines that print the document, and `--json` holds the same columns as
+/// before.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SchemaRow {
     // The `JsonSchema` impl below describes each field.
@@ -40,6 +42,7 @@ impl SchemaRow {
 impl Row for SchemaRow {
     const COLUMNS: &'static [&'static str] = &["id", "kind", "form", "description"];
     const LONG_COLUMNS: &'static [&'static str] = &["commands"];
+    const LINE: Option<Line<Self>> = Some(Line::new("<ID>", |row| Some(row.id.clone())));
 }
 
 /// Serializes the row as an object with every field.

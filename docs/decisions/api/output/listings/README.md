@@ -1,7 +1,7 @@
 # ADR-0050. Listings
 
 - Date: 2026-10-12
-- Status: amended by ADR-0077, ADR-0087, ADR-0096, ADR-0142, ADR-0153, ADR-0155, ADR-0158, ADR-0167 and ADR-0207
+- Status: amended by ADR-0077, ADR-0087, ADR-0096, ADR-0142, ADR-0153, ADR-0155, ADR-0158, ADR-0167, ADR-0207 and ADR-0310
 
 ## Context
 
@@ -51,6 +51,7 @@ for empty results, sources that cannot be counted, an upper bound on
 - [ADR-0207. A listing names its next steps only with `Listing::step`](0207-a-listing-names-its-next-steps-only-with-step.md)
 - [ADR-0210. A listing holds its total as one enum](0210-a-listing-holds-its-total-as-one-enum.md)
 - [ADR-0271. Notes and questions take their lines as a list](0271-notes-and-questions-take-their-lines-as-a-list.md)
+- [ADR-0310. A command prints one screen, and a list counts what it leaves out](0310-a-command-prints-one-screen-and-a-list-counts-what-it-leaves-out.md)
 
 ## Consequences
 

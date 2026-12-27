@@ -118,8 +118,8 @@ fn main() -> ExitCode {
 }
 ```
 
-`pantry jars list --limit 2` now ends with the footer
-`Showing 2 of 3 jars. --all shows every one.` on standard error.
+`pantry jars list --limit 2` now ends with the count line
+``2 of 3 jars; `pantry jars list --all` prints every one`` on standard error.
 [ADR-0015] says why a tool keeps its own `main`, and the [output docs]
 describe how a result prints.
 

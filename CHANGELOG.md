@@ -6,6 +6,18 @@ the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+
+- crumbkit: a listing's text prints at most 20 rows unless the caller typed
+  `--limit` or `--all`, on commands that take them, and a count line after
+  the rows names the command for the rest ([behaviour/output/listings]).
+- crumbkit: `schemas list` prints one id per line, and `--long` the full
+  table; `commands list` prints one row per top-level group, and `--all`
+  one row per command.
+- crumbkit: the help of `--limit` says how many rows text prints without
+  it, and `Listing::bounded` no longer changes the listing, because the
+  count line names no bound.
+
 ## [0.9.3](https://github.com/crumbkit/crumbkit/compare/v0.9.2...v0.9.3) - 2026-12-27
 
 ### Added

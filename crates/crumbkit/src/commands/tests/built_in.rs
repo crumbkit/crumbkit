@@ -7,6 +7,7 @@ use serde_json::Value;
 use super::{Book, row};
 use crate::commands::{COMMANDS_LIST, CommandsList, list};
 use crate::help::{Help, Leaf};
+use crate::view::{Selection, View};
 use crate::{Document, Run, Tool};
 
 /// A document that an add-on crate marks as its own, as crumbkit-usage
@@ -56,7 +57,9 @@ fn rows(doctor_hidden: bool) -> Value {
     let (_, matches) = matches.subcommand().unwrap();
     let (_, matches) = matches.subcommand().unwrap();
     let args = <CommandsList as clap::FromArgMatches>::from_arg_matches(matches).unwrap();
-    serde_json::to_value(list(&mut Run::of(command), &TOOL, &args).unwrap()).unwrap()
+    let mut run = Run::of(command);
+    run.set_view(View::Json(Selection::Columns));
+    serde_json::to_value(list(&mut run, &TOOL, &args).unwrap()).unwrap()
 }
 
 /// Returns the `built_in` of the row whose path is `path` among `rows`.

@@ -41,7 +41,7 @@ fn a_listings_footer_note_and_next_line_print_on_standard_error_and_standard_out
     assert_eq!(
         finished.err,
         "\
-Showing 2 of 8 planets. --all shows every one.
+2 of 8 planets; `tool list --all` prints every one
 Pluto is not a planet.
 Next: Show planets by name.
   tool show <NAME>...
@@ -102,7 +102,7 @@ fn a_reader_that_merges_the_two_streams_sees_the_notes_after_the_rows_because_st
 
     let text = String::from_utf8(merged.0.borrow().clone()).unwrap();
     assert!(
-        text.starts_with("NAME     MOONS\nMercury  0\nSaturn   274\nShowing 2 of 8"),
+        text.starts_with("NAME     MOONS\nMercury  0\nSaturn   274\n2 of 8"),
         "{text}"
     );
 }

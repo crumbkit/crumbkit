@@ -34,7 +34,7 @@ fn a_table_delivers_as_the_result_and_its_footer_as_a_note_after_it() {
         [Role::Result, Role::Message(Message::Note)]
     );
     assert!(
-        recorded.texts()[1].1.starts_with("Showing 2 of 8"),
+        recorded.texts()[1].1.starts_with("2 of 8"),
         "{:?}",
         recorded.texts()
     );

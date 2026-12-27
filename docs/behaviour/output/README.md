@@ -184,7 +184,7 @@ Why: ADR-0016, ADR-0049.
 ## Standard output and standard error
 
 In text, the lines that describe a result print on standard error, and
-standard output holds the result alone. These lines are a listing's footer,
+standard output holds the result alone. These lines are a listing's count line,
 its empty note, the note of the rows that report a problem, the tool's note
 of a listing, a batch or a prose result, a listing's long note under
 `--long`, the lines of each next step and the count of [steps that only the

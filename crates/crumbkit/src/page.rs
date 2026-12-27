@@ -14,6 +14,9 @@ use crate::{Listing, Row};
 
 #[cfg(test)]
 mod tests;
+mod typed;
+
+pub(crate) use typed::{TEXT_ROWS, capped, every_one, every_row, paged};
 
 /// The help text of `--limit`, which the schema also uses as its description.
 const LIMIT_HELP: &str = "Print at most this many rows";
@@ -37,8 +40,12 @@ const ALL_HELP: &str = "Print every row";
 /// It has no bound unless the command names one, as in `Page<10, 100>`. A
 /// larger value is refused before the handler runs, with a recovery that
 /// runs the caller's command with `--all` in place of `--limit`. The help
-/// of `--limit` and the footer of a listing that the page builds with
-/// [`Page::first_of`] or [`Page::listing`] name the bound (ADR-0050).
+/// of `--limit` names the bound (ADR-0050).
+///
+/// Without `--limit` or `--all`, the text of a listing prints at most 20
+/// rows, or `N` when it is smaller, and `--json` keeps every row of the
+/// page. The count line after the rows names the caller's command with
+/// `--all`.
 ///
 /// ```
 /// use clap::Parser;
@@ -123,11 +130,16 @@ impl<const N: usize, const MOST: usize> Page<N, MOST> {
     };
 
     /// Returns the help text of `--limit`, which names the bound when the
-    /// page has one, such as `Print at most this many rows, up to 100`.
+    /// page has one and the rows that text prints without the flag, such as
+    /// `Print at most this many rows, up to 100; without it, text prints at
+    /// most 20`, with `N` when it is smaller than 20.
     fn limit_help() -> String {
+        let text = N.min(TEXT_ROWS);
         match Self::bound() {
-            Some(most) => format!("{LIMIT_HELP}, up to {most}"),
-            None => LIMIT_HELP.to_owned(),
+            Some(most) => {
+                format!("{LIMIT_HELP}, up to {most}; without it, text prints at most {text}")
+            }
+            None => format!("{LIMIT_HELP}; without it, text prints at most {text}"),
         }
     }
 
@@ -162,27 +174,24 @@ impl<const N: usize, const MOST: usize> Page<N, MOST> {
 
     /// Returns a listing of the first rows of `rows` that the flags ask
     /// for, with the length of `rows` as the total, as
-    /// [`Listing::from_all`] does. The listing carries the page's bound, so
-    /// its footer names it, and it counts the rows that report a problem
+    /// [`Listing::from_all`] does. The listing counts the rows that report a problem
     /// among every row of `rows`, so a limit never hides one from the exit.
     #[must_use]
     pub fn first_of<R: Row>(&self, rows: Vec<R>) -> Listing<R> {
-        Self::carry(Listing::from_all(rows, self.limit()))
+        Listing::from_all(rows, self.limit())
     }
 
     /// Returns a listing of `rows` out of `total` matching rows, as
     /// [`Listing::new`] does, for a handler that fetched one page and
-    /// counted the matching rows itself. The listing carries the page's
-    /// bound, so its footer names it.
+    /// counted the matching rows itself.
     #[must_use]
     pub fn listing<R: Row>(&self, rows: Vec<R>, total: usize) -> Listing<R> {
-        Self::carry(Listing::new(rows, total))
+        Listing::new(rows, total)
     }
 
     /// Returns a listing of the first rows of `rows` that the flags ask for,
     /// for a source that the tool does not count, as
-    /// [`Listing::uncounted`] does. The listing carries the page's bound, so
-    /// its footer names it.
+    /// [`Listing::uncounted`] does.
     ///
     /// It reads at most one row past the limit, and that row tells it
     /// whether more rows exist, so an iterator over a log or a remote API
@@ -194,22 +203,14 @@ impl<const N: usize, const MOST: usize> Page<N, MOST> {
     #[must_use]
     pub fn uncounted<R: Row>(&self, rows: impl IntoIterator<Item = R>) -> Listing<R> {
         let Some(limit) = self.limit() else {
-            return Self::carry(Listing::uncounted(rows.into_iter().collect(), false));
+            return Listing::uncounted(rows.into_iter().collect(), false);
         };
         // `take` on a `Vec`'s iterator collects in place, so a `Vec` is not
         // copied.
         let mut rows: Vec<R> = rows.into_iter().take(limit.saturating_add(1)).collect();
         let more = rows.len() > limit;
         rows.truncate(limit);
-        Self::carry(Listing::uncounted(rows, more))
-    }
-
-    /// Returns `listing` with the page's bound, when it has one.
-    const fn carry<R: Row>(listing: Listing<R>) -> Listing<R> {
-        match Self::bound() {
-            Some(most) => listing.bounded(most),
-            None => listing,
-        }
+        Listing::uncounted(rows, more)
     }
 
     /// Returns the number of rows to print, or `None` when `--all` asks for

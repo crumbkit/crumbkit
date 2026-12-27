@@ -22,6 +22,7 @@ mod bytes;
 mod capped;
 mod characters;
 mod children;
+mod count_line;
 mod default_text;
 mod direct;
 mod empty;

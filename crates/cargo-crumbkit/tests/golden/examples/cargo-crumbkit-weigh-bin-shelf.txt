@@ -1,21 +1,21 @@
 PATH                      SHORT_HELP  OUTPUT  PATH_TOTAL
 shelf                     548         -       548
 shelf books               594         -       1142
-shelf books list          504         522     2168
+shelf books list          539         522     2203
 shelf books show          534         111     1787
 shelf books summarize     477         101     1720
 shelf books remove        776         114     2032
 shelf commands            367         -       915
-shelf commands list       702         3043    4660
+shelf commands list       738         3078    4731
 shelf schemas             424         -       972
-shelf schemas list        502         2579    4053
+shelf schemas list        603         491     2066
 shelf schemas show        484         3426    4882
 shelf self                468         -       1016
 shelf self usage          948         -       1964
 shelf self figures        390         -       1406
-shelf self figures list   977         -       2383
+shelf self figures list   1013        -       2419
 shelf self runs           440         -       1456
-shelf self runs list      962         -       2418
+shelf self runs list      998         -       2454
 shelf self runs export    851         54      2361
 shelf skills              473         -       1021
 shelf skills install      647         87      1755

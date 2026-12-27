@@ -4,7 +4,7 @@ Usage: reading entries list [OPTIONS] --list <NAME>
 
 Options:
       --list <NAME>  The name of the reading list, such as to-read
-      --limit <N>    Print at most this many rows [default: 3]
+      --limit <N>    Print at most this many rows; without it, text prints at most 3 [default: 3]
       --all          Print every row
   -h, --help         Print help (see more with '--help')
 

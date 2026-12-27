@@ -251,7 +251,7 @@ fn the_note_of_a_listing_cut_by_a_limit_counts_the_problem_rows_that_the_cut_lef
     assert_eq!(finished.code, ExitCode::FAILURE);
     assert_eq!(
         finished.err,
-        "Showing 1 of 3 checks. --all shows every one.\n\
+        "1 of 3 checks; `tool list --all` prints every one\n\
          note: 2 of the checks report a problem, so the command exits with 1.\n"
     );
 }

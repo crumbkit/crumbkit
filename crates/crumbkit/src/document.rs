@@ -359,11 +359,11 @@ impl<R: Row, S> Document<Listing<R, S>> {
     /// Without `--json`, `--long` or `--fields`, `crumbkit::finish` prints
     /// the summary lines, and then the table of the rows that report a
     /// problem, each with its child lines. When no row reports one, the text
-    /// is the summary lines alone, with no header. The footer, the empty note
-    /// of a listing without rows, the note that counts the rows that report
-    /// a problem and the exit do not change, and no line counts the rows
-    /// that the text leaves out. `--long` and `--fields` print every row,
-    /// and `--json` holds every row unchanged. The option is the strictest
+    /// is the summary lines alone, with no header. The count line, the
+    /// empty note of a listing without rows, the note that counts the rows
+    /// that report a problem and the exit do not change. `--long` and
+    /// `--fields` print every row, up to the 20 rows of text of a command
+    /// with `--limit` and `--all`, and `--json` holds every row unchanged. The option is the strictest
     /// case of [`Row::in_default_text`]: the default text leaves out each
     /// row that reports no problem, whatever that method returns
     /// (ADR-0157).

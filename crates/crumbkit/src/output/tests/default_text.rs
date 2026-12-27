@@ -268,7 +268,7 @@ fn the_footer_of_a_page_counts_every_row_of_the_page() {
     );
     assert_eq!(
         finished.err,
-        "Showing 3 of 5 items. --all shows every one.\n"
+        "3 of 5 items; `tool list --all` prints every one\n"
     );
 }
 

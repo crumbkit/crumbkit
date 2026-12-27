@@ -147,10 +147,13 @@ fn a_document_named_other_than_its_command_path_is_a_document_name_declaration()
         read(&dir, "opt-outs.txt"),
         "shelf has no opt-outs from the conventions.\n\
          \n\
-         shelf has 1 declaration, which needs no reason.\n\
+         shelf has 2 declarations, which need no reason.\n\
          \n\
          document-name: shelf books show\n\
-         \x20 Declares: The command prints shelf/book-show/v1, where its path gives the name books-show.\n"
+         \x20 Declares: The command prints shelf/book-show/v1, where its path gives the name books-show.\n\
+         \n\
+         text-line: shelf meta schemas\n\
+         \x20 Declares: The text prints each row as the line <ID> in place of a table row.\n"
     );
 }
 
