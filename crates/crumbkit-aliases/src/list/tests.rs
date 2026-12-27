@@ -26,6 +26,19 @@ fn output() -> Run {
     .unwrap()
 }
 
+/// Returns the handle of a run of `shelf aliases list` followed by
+/// `words`, so the count line names what the caller typed.
+fn typed(words: &[&str]) -> Run {
+    Run::new(
+        crumbkit::ViewFlags::new(),
+        crumbkit::DryRun::default(),
+        tree(),
+        &crumbkit::Tool::new(),
+        ["shelf", "aliases", "list"].iter().chain(words),
+    )
+    .unwrap()
+}
+
 /// Parses `words` after `shelf aliases list` into the command's arguments.
 fn args(words: &[&str]) -> AliasesList {
     let mut command = tree();
@@ -218,7 +231,7 @@ fn a_missing_file_lists_the_built_in_aliases_and_a_note_says_it_does_not_exist_y
     let aliases = Aliases::new().source(Source::file(Some(missing.clone())));
 
     let listing = aliases.listing(&tree(), &args(&["--limit", "1"]));
-    let finished = finish(output(), listing);
+    let finished = finish(typed(&["--limit", "1"]), listing);
 
     assert_eq!(
         finished.out,
@@ -227,7 +240,7 @@ fn a_missing_file_lists_the_built_in_aliases_and_a_note_says_it_does_not_exist_y
     assert_eq!(
         finished.err,
         format!(
-            "Showing 1 of 2 aliases. --all shows every one.\n\
+            "1 of 2 aliases; `shelf aliases list --all` prints every one\n\
              Aliases file: {}, which does not exist yet\n",
             missing.display()
         )
@@ -255,13 +268,13 @@ fn a_page_cut_by_a_limit_counts_every_alias_with_a_problem_in_its_note() {
     let text = "bad = 3\nbooks = [\"books\", \"show\", \"1\"]\n";
     let listing = personal(text).listing(&tree(), &args(&["--limit", "1"]));
 
-    let finished = finish(output(), listing);
+    let finished = finish(typed(&["--limit", "1"]), listing);
 
     assert_eq!(finished.code, ExitCode::FAILURE);
     assert_eq!(
         finished.err,
         format!(
-            "Showing 1 of 4 aliases. --all shows every one.\n\
+            "1 of 4 aliases; `shelf aliases list --all` prints every one\n\
              note: 2 of the aliases report a problem, so the command exits with 1.\n\
              Aliases file: {FILE}\n"
         )

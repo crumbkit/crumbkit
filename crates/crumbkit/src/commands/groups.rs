@@ -36,7 +36,10 @@ pub(super) fn table(root: &Command, total: usize, every: &str) -> InPlace {
         .filter(|command| !command.is_hide_set())
         .map(|command| {
             let under = below(command);
-            let about = command.get_about().map(ToString::to_string).unwrap_or_default();
+            let about = command
+                .get_about()
+                .map(ToString::to_string)
+                .unwrap_or_default();
             (command.get_name(), under.max(1), about)
         })
         .collect();

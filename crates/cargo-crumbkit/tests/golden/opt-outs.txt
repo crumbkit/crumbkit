@@ -51,7 +51,10 @@ path-budget/command: cargo crumbkit skills print
   Reason: skills print prints the whole embedded skill, and the path reads about 31,600 bytes, which an agent reads once to learn cargo crumbkit, so 32,000 bytes leaves room for small changes to the skill.
   Cost: An agent that finds and runs the command can read 24000 bytes more than the default, about 6000 tokens.
 
-cargo has 1 declaration, which needs no reason.
+cargo has 2 declarations, which need no reason.
 
 text-line: cargo crumbkit tool-skill check
   Declares: The text prints each row as the line <FILE>:<LINE>: <SPAN>: <REASON> in place of a table row.
+
+text-line: cargo crumbkit schemas list
+  Declares: The text prints each row as the line <ID> in place of a table row.

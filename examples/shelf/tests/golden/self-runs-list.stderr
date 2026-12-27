@@ -1,1 +1,1 @@
-Showing 5 of 11 runs. --all shows every one.
+5 of 11 runs; `shelf self runs list --log (not quoted) --since 100y --all` prints every one

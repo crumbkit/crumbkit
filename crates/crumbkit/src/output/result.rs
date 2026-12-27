@@ -13,7 +13,6 @@
 //! ADR-0128, ADR-0134). The same final write gives the table's cells their
 //! styles, which the budget does not count either (ADR-0150).
 
-use std::ffi::OsString;
 use std::io::{self, Write};
 
 use clap::Command;
@@ -90,7 +89,7 @@ pub(super) enum Answer {
 /// fetched prints those failures even when its rows fit. A single row or a prose
 /// result prints nothing, unless its document always prints its first
 /// answer, in which case it prints whole. After the result, the lines that
-/// describe it are delivered as a note: in text, a listing's footer or
+/// describe it are delivered as a note: in text, a listing's count line or
 /// empty note, the cut line, the note of the rows that report a problem,
 /// the tool's note and the `Next:` line, and with `--json`, the cut line
 /// of a document without the envelope (ADR-0050). A debug build's warning
@@ -431,7 +430,7 @@ impl<'a, T: Rows> Prepared<'a, T> {
     }
 
     /// Writes the lines that describe the result to `out`: in text, the cut
-    /// line, or else the footer and the empty note, then the note of the
+    /// line, or else the count line and the empty note, then the note of the
     /// rows that report a problem, the tool's note, under `--long` its long
     /// note, the `Next:` lines, and the count of the steps that only the JSON
     /// holds (ADR-0271); with `--json`, only the cut line of a document
@@ -452,7 +451,7 @@ impl<'a, T: Rows> Prepared<'a, T> {
         if let Some(cut) = cut {
             self.write_cut_line(out, shown, cut);
         } else {
-            listing::write_footer(out, value, self.count_line.0, &self.count_line.1);
+            listing::write_count_line(out, value, self.count_line.0, &self.count_line.1);
             listing::write_empty_note(out, value, self.document.empty_note());
         }
         for note in problems::notes(self.marks, value.description()) {

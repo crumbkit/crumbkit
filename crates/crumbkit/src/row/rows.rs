@@ -101,7 +101,7 @@ pub trait Sealed {
         None
     }
 
-    /// Returns the phrase that names one row in the text footer and cut
+    /// Returns the phrase that names one row in the count line and cut
     /// line of a listing without a total, such as `book`. Only a `Listing`
     /// returns one.
     fn singular(&self) -> Option<&str> {
@@ -115,7 +115,7 @@ pub trait Sealed {
     }
 
     /// Returns the lines that the text output prints on standard error after
-    /// the result and any footer, and before any failure. A `Listing`, a
+    /// the result and any count line, and before any failure. A `Listing`, a
     /// `Batch` and a `Prose` return one when the tool set it.
     fn note(&self) -> Option<&Lines> {
         None

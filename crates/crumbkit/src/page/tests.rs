@@ -7,7 +7,6 @@ use serde::Serialize;
 use serde_json::json;
 
 use super::{LimitAbove, Page};
-use crate::row::Sealed as _;
 use crate::{Listing, Row, Total};
 
 /// A shelf, the row type of the listings that a page builds.
@@ -337,20 +336,13 @@ fn first_of_keeps_the_first_page_and_carries_the_bound() {
 }
 
 #[test]
-fn listing_keeps_the_rows_and_the_total_and_carries_the_bound() {
+fn listing_keeps_the_rows_and_the_total() {
     let page = shelves(&[]).unwrap();
 
     let listing = page.listing(rows(2), 40);
 
-    assert_eq!(listing.limit_bound(), Some(10));
+    assert_eq!(listing.rows().len(), 2);
     assert_eq!(listing.total(), Total::Exact(40));
-}
-
-#[test]
-fn a_listing_from_an_unbounded_page_has_no_bound() {
-    let page = books(&[]).unwrap();
-
-    assert_eq!(page.first_of(rows(1)).limit_bound(), None);
 }
 
 #[test]

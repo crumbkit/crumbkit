@@ -106,10 +106,9 @@ pub(crate) enum Form {
 /// books that the file at `removed` names, as [`read_removed`] reads it.
 ///
 /// The catalogue is a constant in memory, so this builds every book and
-/// keeps the first page with `Page::first_of`, which also gives the listing
-/// the bound of `--limit` for its footer. When every book was removed, the
-/// listing ends with a step that deletes the file of removed books with `rm`
-/// and lists the books again.
+/// keeps the first page with `Page::first_of`. When every book was
+/// removed, the listing ends with a step that deletes the file of removed
+/// books with `rm` and lists the books again.
 ///
 /// # Errors
 ///

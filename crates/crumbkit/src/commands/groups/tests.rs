@@ -7,7 +7,8 @@ use super::table;
 /// commands with the root.
 fn shelf(groups: usize) -> Command {
     (0..groups).fold(Command::new("shelf"), |root, index| {
-        let mut group = Command::new(format!("group{index:02}")).about(format!("Work with group {index}"));
+        let mut group =
+            Command::new(format!("group{index:02}")).about(format!("Work with group {index}"));
         let leaves = if index + 1 == groups { 1 } else { 2 };
         for leaf in 0..leaves {
             group = group.subcommand(Command::new(format!("leaf{leaf}")));
@@ -58,7 +59,11 @@ fn a_top_level_command_without_a_group_counts_as_1() {
 fn a_hidden_command_and_everything_below_it_are_left_out() {
     let root = Command::new("shelf")
         .subcommand(Command::new("books").subcommand(Command::new("list")))
-        .subcommand(Command::new("secret").hide(true).subcommand(Command::new("list")));
+        .subcommand(
+            Command::new("secret")
+                .hide(true)
+                .subcommand(Command::new("list")),
+        );
 
     let place = table(&root, 3, "shelf commands list --all");
 

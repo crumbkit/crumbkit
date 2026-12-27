@@ -226,8 +226,20 @@ fn the_output_budget_shows_the_same_rows_with_and_without_styles() {
         Listing::new(rows, 60).described("services")
     };
 
-    let styled = finish_into(built(&tool, &[]), SERVICE_LISTING, listing(), true, None);
-    let plain = finish_into(built(&tool, &[]), SERVICE_LISTING, listing(), false, None);
+    let styled = finish_into(
+        built(&tool, &["--all"]),
+        SERVICE_LISTING,
+        listing(),
+        true,
+        None,
+    );
+    let plain = finish_into(
+        built(&tool, &["--all"]),
+        SERVICE_LISTING,
+        listing(),
+        false,
+        None,
+    );
 
     assert_eq!(strip(&styled.out), plain.out);
     assert_eq!(styled.err, plain.err);

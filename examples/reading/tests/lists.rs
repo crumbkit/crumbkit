@@ -55,13 +55,16 @@ fn a_list_command_prints_the_entries_of_its_list_as_json() -> io::Result<()> {
 }
 
 #[test]
-fn entries_list_with_a_limit_reads_only_the_page_so_its_footer_gives_no_count() -> io::Result<()> {
+fn entries_list_with_a_limit_reads_only_the_page_so_its_count_line_gives_no_count() -> io::Result<()>
+{
     reading(
         LISTS,
         &["entries", "list", "--list", "to-read", "--limit", "2"],
     )?
     .success()
-    .stderr_eq("Showing 2 entries, and more match. --all shows every one.\n");
+    .stderr_eq(
+        "2 entries, and more match; `reading entries list --list to-read --all` prints every one\n",
+    );
     Ok(())
 }
 
@@ -72,7 +75,9 @@ fn entries_list_with_a_limit_of_1_names_the_one_entry_in_the_singular() -> io::R
         &["entries", "list", "--list", "to-read", "--limit", "1"],
     )?
     .success()
-    .stderr_eq("Showing 1 entry, and more match. --all shows every one.\n");
+    .stderr_eq(
+        "1 entry, and more match; `reading entries list --list to-read --all` prints every one\n",
+    );
     Ok(())
 }
 

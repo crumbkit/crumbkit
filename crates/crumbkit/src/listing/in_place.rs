@@ -7,8 +7,11 @@
 /// Only crumbkit's own `commands list` builds one, for its table of
 /// groups. The JSON document never holds it, because the command builds
 /// it only for a run that prints the default text.
+//
+// The struct is `pub` in a private module, so the sealed `Rows` trait can
+// return it while no caller outside crumbkit can name it.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) struct InPlace {
+pub struct InPlace {
     /// The lines that print on standard output, each ended with a line
     /// feed.
     pub(crate) text: String,

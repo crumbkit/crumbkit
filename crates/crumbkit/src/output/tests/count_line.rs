@@ -67,15 +67,18 @@ fn the_count_line_keeps_the_other_words_that_the_caller_typed() {
 
 #[test]
 fn the_count_line_withholds_a_typed_value_that_a_message_would_not_quote() {
-    let command = Cli::command().mut_subcommand("list", |list| {
-        list.arg(Arg::new("owner").long("owner"))
-    });
+    let command =
+        Cli::command().mut_subcommand("list", |list| list.arg(Arg::new("owner").long("owner")));
     let output = parse_against(command, &["--owner", "doe@example.org"]);
     let listing = Listing::new(planets(2), 8).described("planets");
 
     let finished = finish_output(output, PLANET_LISTING, listing);
 
-    assert!(!finished.err.contains("doe@example.org"), "{}", finished.err);
+    assert!(
+        !finished.err.contains("doe@example.org"),
+        "{}",
+        finished.err
+    );
     assert_eq!(
         finished.err,
         "2 of 8 planets; `tool list --owner (not quoted) --all` prints every one\n"
@@ -124,7 +127,9 @@ fn the_count_line_of_a_capped_listing_gives_the_lower_bound_and_the_rows_that_al
 
 #[test]
 fn the_count_line_of_a_capped_listing_that_shows_every_row_it_read_names_no_command() {
-    let listing = Listing::new(planets(3), 3).capped(true).described("records");
+    let listing = Listing::new(planets(3), 3)
+        .capped(true)
+        .described("records");
 
     let finished = finish_with(&["--all"], PLANET_LISTING, listing);
 

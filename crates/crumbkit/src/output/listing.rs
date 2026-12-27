@@ -50,7 +50,7 @@ pub(super) fn in_place<T: Rows>(value: &T, text: bool) -> Option<String> {
 /// when the text shows every row that the tool read. A listing that prints
 /// text in place of its rows writes that text's own line. Otherwise it
 /// writes nothing.
-pub(super) fn write_footer<T: Rows>(out: &mut Printable, value: &T, shown: usize, every: &str) {
+pub(super) fn write_count_line<T: Rows>(out: &mut Printable, value: &T, shown: usize, every: &str) {
     if let Some(place) = value.in_place() {
         if let Some(end) = &place.end {
             out.line(format_args!("{end}"));
@@ -77,16 +77,15 @@ pub(super) fn write_footer<T: Rows>(out: &mut Printable, value: &T, shown: usize
     }
     // An uncounted listing whose source holds no more rows holds every row,
     // so its rows are its total.
-    match value.total().or_else(|| (!value.more()).then_some(held)) {
-        Some(total) => out.line(format_args!(
+    if let Some(total) = value.total().or_else(|| (!value.more()).then_some(held)) {
+        out.line(format_args!(
             "{shown} of {total}{noun}; `{every}` prints every one"
-        )),
-        None => {
-            let start = counted(shown, value.description(), value.singular());
-            out.line(format_args!(
-                "{start}, and more match; `{every}` prints every one"
-            ));
-        }
+        ));
+    } else {
+        let start = counted(shown, value.description(), value.singular());
+        out.line(format_args!(
+            "{start}, and more match; `{every}` prints every one"
+        ));
     }
 }
 

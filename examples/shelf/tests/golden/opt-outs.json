@@ -65,6 +65,11 @@
     },
     {
       "declaration": "text-line",
+      "applies_to": "shelf schemas list",
+      "declares": "The text prints each row as the line <ID> in place of a table row."
+    },
+    {
+      "declaration": "text-line",
       "applies_to": "shelf self runs export",
       "declares": "The text prints each row as the line <RUN>  <COMMAND>  <EXIT>  [after a gap] in place of a table row."
     }

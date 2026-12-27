@@ -220,7 +220,8 @@ impl JsonSchema for CommandsList {
 /// against the tool's command, so it has no next step when the tool hides
 /// or lacks `commands list`.
 pub fn list(run: &mut Run, tool: &Tool, args: &CommandsList) -> Result<Listing<CommandRow>, Error> {
-    let grouped = groups::wanted(run, args).then(|| page::every_one(run.command_tree().get_name(), run.words()));
+    let grouped = groups::wanted(run, args)
+        .then(|| page::every_one(run.command_tree().get_name(), run.words()));
     let root = run.command();
     let mut node = root;
     let mut path = Vec::new();
@@ -256,9 +257,11 @@ pub fn list(run: &mut Run, tool: &Tool, args: &CommandsList) -> Result<Listing<C
     let mut visits = Vec::new();
     visit(node, None, path, tool, &mut visits);
     let total = visits.len();
-    let note = exit::note(&tool.get_help().invocation(root), tool);
+    let exits = exit::note(&tool.get_help().invocation(root), tool);
     if let Some(every) = grouped {
-        return Ok(Listing::new(Vec::new(), 0).in_place(groups::table(root, total, &every)).note(note));
+        return Ok(Listing::new(Vec::new(), 0)
+            .in_place(groups::table(root, total, &every))
+            .note(exits));
     }
     let shown = args.page.limit().unwrap_or(total);
     let rows = visits
@@ -275,7 +278,7 @@ pub fn list(run: &mut Run, tool: &Tool, args: &CommandsList) -> Result<Listing<C
             )
         })
         .collect();
-    Ok(Listing::new(rows, total).described("commands").note(note))
+    Ok(Listing::new(rows, total).described("commands").note(exits))
 }
 
 /// One visible command of the branch, with what its row needs to know.

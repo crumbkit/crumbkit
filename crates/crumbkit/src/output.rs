@@ -177,7 +177,6 @@ impl Run {
     }
 
     /// Returns the words that the caller typed after the program name.
-    #[cfg(test)]
     pub(crate) fn words(&self) -> &[OsString] {
         &self.words
     }

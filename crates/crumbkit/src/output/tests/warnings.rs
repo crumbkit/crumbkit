@@ -159,7 +159,7 @@ fn a_listing_cut_by_its_limit_counts_the_warnings_of_the_rows_it_cut() {
     assert_eq!(finished.code, ExitCode::SUCCESS);
     assert_eq!(
         finished.err,
-        "Showing 1 of 3 checks. --all shows every one.\n\
+        "1 of 3 checks; `tool list --all` prints every one\n\
          note: 2 of the checks report a warning.\n"
     );
 }

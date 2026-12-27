@@ -164,7 +164,7 @@ pub trait Row: Serialize + JsonSchema {
     ///
     /// When the default text leaves out every row, a listing with a summary
     /// line prints the summary line alone, and one without prints nothing
-    /// on standard output. The footer counts every row of the page, the
+    /// on standard output. The count line counts every row of the page, the
     /// empty note prints only for a listing that holds no rows, and no line
     /// counts the rows that the text left out. The help says nothing about
     /// these rows, because it cannot know which rows the method leaves out,

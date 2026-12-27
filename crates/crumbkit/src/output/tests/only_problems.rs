@@ -308,7 +308,7 @@ fn the_footer_of_a_page_counts_every_row_of_the_listing_under_the_filter() {
     assert!(
         finished
             .err
-            .starts_with("Showing 2 of 5 checks. --all shows every one.\n"),
+            .starts_with("2 of 5 checks; `tool list --all` prints every one\n"),
         "{}",
         finished.err
     );

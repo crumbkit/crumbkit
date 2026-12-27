@@ -7,7 +7,7 @@ Options:
           The name of the reading list, such as to-read
 
       --limit <N>
-          Print at most this many rows
+          Print at most this many rows; without it, text prints at most 3
           
           [default: 3]
 

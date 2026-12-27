@@ -94,7 +94,7 @@ mod tests;
 /// [`example_golden_name`] names it after the example's command line, such
 /// as `shelf-books-list.txt`, `shelf-books-list-all.txt` and
 /// `shelf-books-show-2-5.txt`. A run that writes to standard error, such as
-/// a listing's footer and `Next:` line, also has a golden file of its
+/// a listing's count line and `Next:` line, also has a golden file of its
 /// standard error, named with `.stderr` in place of `.txt`, such as
 /// `shelf-books-list.stderr`. A run that writes nothing there has no such
 /// file (ADR-0005).

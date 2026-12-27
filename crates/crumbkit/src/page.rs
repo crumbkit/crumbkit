@@ -136,7 +136,9 @@ impl<const N: usize, const MOST: usize> Page<N, MOST> {
     fn limit_help() -> String {
         let text = N.min(TEXT_ROWS);
         match Self::bound() {
-            Some(most) => format!("{LIMIT_HELP}, up to {most}; without it, text prints at most {text}"),
+            Some(most) => {
+                format!("{LIMIT_HELP}, up to {most}; without it, text prints at most {text}")
+            }
             None => format!("{LIMIT_HELP}; without it, text prints at most {text}"),
         }
     }

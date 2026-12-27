@@ -3,7 +3,7 @@
 
 use std::fmt;
 
-use schemars::{JsonSchema, Schema, SchemaGenerator};
+use schemars::JsonSchema;
 use serde::{Serialize, Serializer};
 
 use crate::row::problems::Marks;
@@ -74,7 +74,7 @@ pub struct Listing<R: Row, S = NoSummary> {
     /// JSON document holds under `summary`.
     summary: Option<S>,
     /// The line that the text output prints after the table and any
-    /// footer, such as the path of the file that the rows come from.
+    /// count line, such as the path of the file that the rows come from.
     note: Option<Lines>,
     /// The line that the text output prints after the note under `--long`
     /// only, such as how the figures of the rows were measured.
@@ -246,7 +246,7 @@ impl<R: Row, S> Listing<R, S> {
     }
 
     /// Sets the note: the lines that the text output prints on standard error
-    /// after any footer and before any next step, such as `Aliases file:
+    /// after any count line and before any next step, such as `Aliases file:
     /// /home/ada/.config/shelf/aliases.toml`. A string is one line, and a list
     /// from [`Lines::new`] prints one line for each item. The text carries its
     /// own full stop when it needs one. The JSON document leaves it out, so a
@@ -277,7 +277,7 @@ impl<R: Row, S> Listing<R, S> {
     }
 
     /// Adds `step` after the steps already added. The text output prints each
-    /// step on standard error after the footer and the notes, in the order
+    /// step on standard error after the count line and the notes, in the order
     /// added: the line `Next: {sentence}`, then each of its commands indented
     /// by two spaces. The JSON document holds each step as an entry of
     /// `next`, as `{"text": {sentence}, "commands": [...]}` (ADR-0155,
@@ -311,8 +311,8 @@ impl<R: Row, S> Listing<R, S> {
 
 impl<R: Row, S> Listing<R, S> {
     /// Returns the listing unchanged. It once set the most rows that the
-    /// command's `--limit` takes for the footer to name. The count line no
-    /// longer names the bound, because the help of `--limit` does.
+    /// command's `--limit` takes for the footer to name. The count line
+    /// that replaced the footer names no bound, because the help does.
     #[must_use]
     pub const fn bounded(self, most: usize) -> Self {
         let _ = most;

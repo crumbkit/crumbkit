@@ -9,11 +9,12 @@ the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Changed
 
 - crumbkit: without `--limit` or `--all`, a listing's text prints at most
-  20 rows, and a count line after the rows names the command that prints
-  the rest, such as ``20 of 34 schemas; `shelf schemas list --all` prints
-  every one``. JSON keeps every row ([behaviour/output/listings]).
-- crumbkit: `schemas list` prints one id per line, and `commands list` one
-  row per top-level group; `--long` and `--all` print the full tables.
+  20 rows, and a count line after them names the command for the rest,
+  such as ``20 of 34 schemas; `shelf schemas list --all` prints every
+  one`` ([behaviour/output/listings]).
+- crumbkit: `schemas list` prints one id per line, and `--long` the full
+  table; `commands list` prints one row per top-level group, and `--all`
+  one row per command.
 
 ## [0.9.3](https://github.com/crumbkit/crumbkit/compare/v0.9.2...v0.9.3) - 2026-12-27
 

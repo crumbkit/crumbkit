@@ -34,7 +34,10 @@ fn every_one_adds_all_at_the_end() {
 #[test]
 fn every_one_puts_all_in_place_of_a_limit_and_its_value() {
     assert_eq!(
-        every_one("shelf", &words(&["books", "list", "--limit", "5", "--long"])),
+        every_one(
+            "shelf",
+            &words(&["books", "list", "--limit", "5", "--long"])
+        ),
         "shelf books list --all --long"
     );
     assert_eq!(
@@ -54,7 +57,10 @@ fn every_one_adds_all_before_a_double_dash() {
 #[test]
 fn every_one_keeps_a_path_that_a_message_would_quote() {
     assert_eq!(
-        every_one("shelf", &words(&["books", "list", "--from", "lists/old.txt"])),
+        every_one(
+            "shelf",
+            &words(&["books", "list", "--from", "lists/old.txt"])
+        ),
         "shelf books list --from lists/old.txt --all"
     );
 }
@@ -62,11 +68,17 @@ fn every_one_keeps_a_path_that_a_message_would_quote() {
 #[test]
 fn every_one_withholds_a_value_that_a_message_would_not_quote() {
     assert_eq!(
-        every_one("shelf", &words(&["books", "list", "--owner", "op://vault/item"])),
+        every_one(
+            "shelf",
+            &words(&["books", "list", "--owner", "op://vault/item"])
+        ),
         "shelf books list --owner (not quoted) --all"
     );
     assert_eq!(
-        every_one("shelf", &words(&["books", "list", "--owner=doe@example.org"])),
+        every_one(
+            "shelf",
+            &words(&["books", "list", "--owner=doe@example.org"])
+        ),
         "shelf books list (not quoted) --all"
     );
 }

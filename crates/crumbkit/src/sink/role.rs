@@ -29,7 +29,7 @@ pub(crate) enum Message {
     /// The text form of a failure: the run's, a picker source's, a batch
     /// entry's or a streamed one.
     Failure,
-    /// A line that describes a result or a stream: a listing's footer or
+    /// A line that describes a result or a stream: a listing's count line or
     /// empty note, the cut line, the note of the rows that report a
     /// problem, the tool's note, the `Next:` line (ADR-0050) and the note
     /// that `--long` or `--full` adds nothing to the JSON (ADR-0149).

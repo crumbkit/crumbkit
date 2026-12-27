@@ -117,6 +117,11 @@
       "declares": "The text prints each row as the line <NAME>: <ABOUT> in place of a table row."
     },
     {
+      "declaration": "text-line",
+      "applies_to": "reading schemas list",
+      "declares": "The text prints each row as the line <ID> in place of a table row."
+    },
+    {
       "declaration": "document-name",
       "applies_to": "reading finished list",
       "declares": "The command prints reading/entries-list/v1, where its path gives the name finished-list."

@@ -78,7 +78,7 @@ Saturn   274
     assert_eq!(finished.out, expected);
     assert_eq!(
         finished.err,
-        "Showing 2 of 8. --all shows every one.\nPlanets from the 2006 definition.\n"
+        "2 of 8; `tool list --all` prints every one\nPlanets from the 2006 definition.\n"
     );
 }
 
@@ -231,7 +231,7 @@ fn a_page_with_a_summary_and_no_rows_from_a_larger_total_prints_the_summary_and_
     assert_eq!(finished.out, "3 planets around the Sun.\n");
     assert_eq!(
         finished.err,
-        "Showing 0 of 3 planets. --all shows every one.\n"
+        "0 of 3 planets; `tool list --all` prints every one\n"
     );
 }
 
