@@ -80,6 +80,7 @@ mod reference;
 mod released;
 mod runs;
 mod schemas;
+mod screen;
 // The shell check runs sh, bash, zsh and fish, which Windows does not have.
 #[cfg(unix)]
 mod shells;
@@ -120,6 +121,7 @@ pub use crate::recoveries::{
 pub use crate::reference::check_command_reference;
 pub use crate::released::check_released_shapes;
 pub use crate::schemas::check_schema_goldens;
+pub use crate::screen::check_screen;
 #[cfg(unix)]
 pub use crate::shells::{EVERY_SHELL_VARIABLE, check_shell_words};
 pub use crate::sizes::{Budgets, check_help_sizes};

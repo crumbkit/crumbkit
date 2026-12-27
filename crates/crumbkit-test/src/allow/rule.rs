@@ -144,6 +144,11 @@ pub enum Rule {
     /// it. Its id is `twins/no-twin`, and its opt-out, made with
     /// [`Allow::untwinned`](crate::Allow::untwinned), names the refused command line.
     NoTwin,
+    /// [`check_screen`](crate::check_screen): a command prints more than
+    /// one screen by default, or is a list without crumbkit's count line,
+    /// such as a document that the caller names or a full-screen view. Its
+    /// id is `screen/one-screen`.
+    OneScreen,
 }
 
 impl Rule {
@@ -182,6 +187,7 @@ impl Rule {
             Self::ProseCommand => "recoveries/prose-command",
             Self::MessageValue => "recoveries/message-value",
             Self::NoTwin => "twins/no-twin",
+            Self::OneScreen => "screen/one-screen",
         }
     }
 
@@ -285,6 +291,10 @@ impl Rule {
             Self::MessageValue => &["An agent must take the value out of the failure's message."],
             Self::NoTwin => &[
                 "No test shows which word of the command line causes the failure, so a test of the refusal can pass while the command fails for another reason.",
+            ],
+            Self::OneScreen => &[
+                "A person at an 80 by 24 terminal must scroll back to read the start of the output.",
+                "An agent reads every row into its context, and a list cut short without its count line makes a missing row look absent.",
             ],
         }
     }

@@ -285,6 +285,7 @@ impl<'a> Suite<'a> {
             // cargo runs an integration test in its package's root, so `.`
             // names the package whose `src/` the check reads.
             Check::ProcessStarts => crate::check_process_starts("."),
+            Check::Screen => crate::check_screen(command, tool, examples(), self.allow),
         }
     }
 

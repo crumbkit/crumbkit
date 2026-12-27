@@ -1,0 +1,272 @@
+//! The one-screen check, which fails a command whose default text is longer
+//! than one screen of 24 rows of 80 columns, and a list that leaves rows
+//! out without saying so (ADR-0310).
+
+use std::path::Path;
+use std::time::Duration;
+
+use clap::Command;
+use crumbkit::help::LeafDocument;
+use crumbkit::{Shape, Tool};
+
+use crate::allow::{Allow, Allowances, Rule};
+use crate::examples::{Examples, example_golden_name, read_stdin, setup_problem};
+use crate::help::command_line;
+use crate::runs::{self, Place, TIMEOUT, WorkDir, Xdg};
+use crate::tree;
+
+mod count;
+#[cfg(test)]
+mod tests;
+
+use count::{is_count_line, rows};
+
+/// The rows of one screen that a command's output may use: 24 rows, less
+/// the typed command line and the next prompt.
+const SCREEN_ROWS: usize = 22;
+
+/// The flags that ask for output in full, whose examples the check does not
+/// measure (ADR-0138, ADR-0140).
+const FULL_FORM: &[&str] = &[
+    "--all", "--long", "--verbose", "--fields", "--json", "--follow", "--help",
+];
+
+/// The paths below the root of crumbkit's own commands that print a
+/// document that the caller named, which the check never measures.
+const DOCUMENTS: &[&[&str]] = &[
+    &["schemas", "show"],
+    &["skills", "print"],
+    &["completion", "print"],
+];
+
+/// Checks that each command of `tool` prints at most one screen by default
+/// and that each list says what it leaves out, and panics, as a failed test
+/// assertion does, naming every command that does not.
+///
+/// One screen is 24 rows of 80 columns, of which a command may use 22,
+/// because the typed command line and the next prompt take two. Each line
+/// of standard output and standard error counts its characters, without
+/// colour codes, divided by 80 and rounded up, and at least one row.
+///
+/// The check does three things:
+///
+/// - It runs each example of the tool record whose words hold none of
+///   `--all`, `--long`, `--verbose`, `--fields`, `--json`, `--follow` and
+///   `--help`, and fails a run that prints more than 22 rows, a failed run
+///   and a `-h` page included.
+/// - It fails a leaf whose document is a list of rows
+///   ([`Shape::List`]), which cannot report its total, and a leaf whose
+///   document is a [`Shape::Listing`] and whose command lacks crumbkit's
+///   `Page` flags `--limit` and `--all`.
+/// - For each listing leaf, it runs each example that does not ask for
+///   the full form with `--json --limit 1`, and, for each run whose document
+///   leaves rows out, runs the example with `--limit 1` and requires that
+///   the first line on standard error is the count line, such as
+///   ``1 of 6 books; `shelf books list --all` prints every one``. A listing
+///   leaf none of whose examples leaves rows out fails, because the check
+///   cannot see its count line: its examples' fixture needs at least 2 rows.
+///
+/// An [`Allow`] from [`Rule::OneScreen`] in `allow` excuses the command it
+/// names and every command below it, such as a document that the caller
+/// names or a full-screen view. crumbkit's own `schemas show`, `skills
+/// print` and `completion print` are excused without one. An opt-out that
+/// names no command or excuses nothing fails. The check skips the examples
+/// that `examples` skips through [`Rule::Examples`] and
+/// [`Allow::example`](crate::Allow::example), and each example that needs
+/// a precondition that [`Examples::provides`](crate::Examples::provides)
+/// does not list.
+///
+/// ```no_run
+/// use clap::Command;
+/// use crumbkit::Tool;
+/// use crumbkit_test::{Allow, Examples, Rule};
+///
+/// const ALLOW: &[Allow] =
+///     &[Allow::new(Rule::OneScreen, "top", "A full-screen view redraws to the terminal's size.")];
+/// // In an integration test, the binary is `env!("CARGO_BIN_EXE_shelf")`.
+/// const EXAMPLES: Examples<'_> = Examples::new("/path/to/shelf", "tests/golden/examples");
+///
+/// let shelf = Command::new("shelf").subcommand(Command::new("top"));
+///
+/// crumbkit_test::check_screen(&shelf, &Tool::new(), &EXAMPLES, ALLOW);
+/// ```
+///
+/// # Panics
+///
+/// Panics when a command breaks a rule above, when a run cannot start, or
+/// when the check cannot create a run's XDG directories. The message lists
+/// each problem on its own line under the line `these commands print more
+/// than one screen or leave rows out unsaid:`.
+pub fn check_screen(command: &Command, tool: &Tool, examples: &Examples<'_>, allow: &[Allow]) {
+    let expanded = tree::expanded(command);
+    let command = &*expanded;
+    let mut allowances = Allowances::new(allow, &[Rule::OneScreen]);
+    let problems = check(command, tool, examples, &mut allowances, TIMEOUT);
+    allowances.report(
+        command,
+        "these commands print more than one screen or leave rows out unsaid",
+        problems,
+    );
+}
+
+/// Runs [`check_screen`] with `timeout` for each run, and returns its
+/// problems.
+fn check(
+    command: &Command,
+    tool: &Tool,
+    examples: &Examples<'_>,
+    allowances: &mut Allowances<'_>,
+    timeout: Duration,
+) -> Vec<String> {
+    if let Some(problem) = setup_problem(examples) {
+        return vec![problem];
+    }
+    let mut skips = Allowances::new(examples.opt_outs(), &[Rule::Examples]);
+    let visits = tree::walk(command);
+    let mut problems = Vec::new();
+    for leaf in tool.get_help().get_leaves() {
+        let path = leaf.path();
+        let below = path.join(" ");
+        let Some(visit) = visits.iter().find(|visit| visit.below() == below) else {
+            continue;
+        };
+        if skips.excuses(Rule::Examples, &below) || DOCUMENTS.contains(&path) {
+            continue;
+        }
+        let called = crate::allow::command_line(command, &below);
+        let shape = leaf.get_document().and_then(LeafDocument::shape);
+        let mut found = Vec::new();
+        match shape {
+            Some(Shape::List) => found.push(format!(
+                "{called}: prints a list, which cannot report its total; return a Listing and flatten crumbkit's Page"
+            )),
+            Some(Shape::Listing) if !pages(visit.command()) => found.push(format!(
+                "{called}: prints a listing without crumbkit's Page flags `--limit` and `--all`"
+            )),
+            _ => {}
+        }
+        let mut leaves_out = false;
+        for example in leaf.get_examples() {
+            let words = example.words();
+            let line = command_line(&called, words);
+            if skips.excuses_example(&below, words) || !examples.missing(example.get_needs()).is_empty()
+            {
+                continue;
+            }
+            if words.iter().any(|word| full_form(word)) {
+                continue;
+            }
+            let stdin = match read_stdin(Path::new(examples.goldens()), &example_golden_name(&line)) {
+                Ok(stdin) => stdin,
+                Err(problem) => {
+                    problems.push(format!("{line}: {problem}"));
+                    continue;
+                }
+            };
+            let args: Vec<&str> = path.iter().chain(words).copied().collect();
+            let ran = match run(examples, &args, stdin.as_deref(), timeout) {
+                Ok(ran) => ran,
+                Err(problem) => {
+                    problems.push(format!("{line}: {problem}"));
+                    continue;
+                }
+            };
+            let printed = rows(&ran.0) + rows(&ran.1);
+            if printed > SCREEN_ROWS {
+                found.push(format!(
+                    "{line}: prints {printed} rows, and one screen holds {SCREEN_ROWS} rows of 80 columns"
+                ));
+            }
+            if shape == Some(Shape::Listing) {
+                match count_line(examples, &args, stdin.as_deref(), timeout) {
+                    Ok(Some(problem)) => found.push(format!("{line}: {problem}")),
+                    Ok(None) => leaves_out = true,
+                    Err(Skipped) => {}
+                }
+            }
+        }
+        if shape == Some(Shape::Listing) && !leaves_out {
+            found.push(format!(
+                "{called}: no example leaves rows out with `--limit 1`, so the check cannot read its count line; give it an example whose fixture holds at least 2 rows"
+            ));
+        }
+        if !found.is_empty() && !allowances.excuses(Rule::OneScreen, &below) {
+            problems.extend(found);
+        }
+    }
+    problems
+}
+
+/// Reports whether `command` takes crumbkit's `Page` flags: `--limit`,
+/// which takes a value, and `--all`.
+fn pages(command: &Command) -> bool {
+    let long = |name: &str| {
+        command
+            .get_arguments()
+            .find(|arg| arg.get_long() == Some(name))
+    };
+    long("limit").is_some_and(tree::takes_values) && long("all").is_some()
+}
+
+/// Reports whether `word` asks for the full form, as `--fields=name` does.
+fn full_form(word: &str) -> bool {
+    let flag = word.split_once('=').map_or(word, |(flag, _)| flag);
+    FULL_FORM.contains(&flag)
+}
+
+/// The mark of a run of an example whose document leaves no rows out with
+/// `--limit 1`, or that did not run to its end, so it shows no count line.
+struct Skipped;
+
+/// Runs `args` with `--json --limit 1`, and, when the document leaves rows
+/// out, with `--limit 1`, and returns the problem of its count line, or
+/// `None` when its first line on standard error is one.
+fn count_line(
+    examples: &Examples<'_>,
+    args: &[&str],
+    stdin: Option<&[u8]>,
+    timeout: Duration,
+) -> Result<Option<String>, Skipped> {
+    let limited: Vec<&str> = args.iter().copied().chain(["--limit", "1"]).collect();
+    let mut json = limited.clone();
+    json.push("--json");
+    let (stdout, _) = run(examples, &json, stdin, timeout).map_err(|_| Skipped)?;
+    let truncated = runs::documents(&stdout)
+        .first()
+        .is_some_and(|document| document["truncated"] == true);
+    if !truncated {
+        return Err(Skipped);
+    }
+    let (_, stderr) = run(examples, &limited, stdin, timeout).map_err(|_| Skipped)?;
+    let first = stderr.lines().next().unwrap_or_default();
+    Ok((!is_count_line(first)).then(|| {
+        format!(
+            "with `--limit 1`, the first line on standard error is not the count line, such as ``1 of 6 books; `shelf books list --all` prints every one``: {first:?}"
+        )
+    }))
+}
+
+/// Runs the binary of `examples` once with `args` and `stdin` in fresh XDG
+/// directories, in the working directory of `examples` or a new copy of its
+/// fresh fixture, and returns its standard output and standard error.
+fn run(
+    examples: &Examples<'_>,
+    args: &[&str],
+    stdin: Option<&[u8]>,
+    timeout: Duration,
+) -> Result<(String, String), String> {
+    let xdg = Xdg::new("screen", examples.xdg_fixture())?;
+    let work = WorkDir::new("screen-dir", examples.working_dir())?;
+    let place = Place {
+        dir: work.path(),
+        stdin,
+        env: &[],
+    };
+    match runs::run(examples.binary(), examples.variables(), &xdg, args, place, timeout)? {
+        runs::Ran::Exited(output) => Ok((
+            String::from_utf8_lossy(&output.stdout).into_owned(),
+            String::from_utf8_lossy(&output.stderr).into_owned(),
+        )),
+        runs::Ran::Stopped => Err(runs::stopped(timeout)),
+    }
+}
