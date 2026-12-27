@@ -153,6 +153,7 @@ checks](end-to-end.md) describes how each run is isolated and timed.
 | --- | --- |
 | [`check_examples`](../../../crates/crumbkit-test/src/examples.rs) | Every example in the tool record's leaves exits with code 0 and prints the output in its golden files. |
 | [`check_output_budget`](../../../crates/crumbkit-test/src/output_budget.rs) | Each `--json` example, and each text example of a headed leaf, keeps the output budget's contract when its budget is half the bytes it prints. |
+| [`check_screen`](../../../crates/crumbkit-test/src/screen.rs) | Each example that does not ask for the full form prints at most 22 rows of 80 columns, and each listing takes `Page` and ends its rows with the count line when it leaves rows out. |
 | [`check_command_reference`](../../../crates/crumbkit-test/src/reference.rs) | The checked-in Markdown command reference matches the one written from the binary's `commands list`. |
 | [`check_twin`](../../../crates/crumbkit-test/src/twins.rs) | A refused command line fails with its code, and a line that differs from it by one word succeeds. |
 | [`check_twins`](../../../crates/crumbkit-test/src/twins/coverage.rs) | Every declared code has a twin, an untwinned opt-out or an entry in the unprovoked list. |
@@ -163,4 +164,4 @@ describe the last three in more detail, and [Code coverage](coverage/README.md)
 says how the last two require each declared code to be covered. [Golden files](golden-files.md) lists
 the golden files that the checks keep.
 
-Why: ADR-0005, ADR-0053.
+Why: ADR-0005, ADR-0053, ADR-0310.
