@@ -15,6 +15,11 @@ reads the time ([ADR-0295]).
 - `timestamp`, behind the `jiff` feature, reads the wall clock as a
   `jiff::Timestamp`.
 
+Code whose tests need to move time, such as a library that keeps ages,
+takes a [`Clock`] ([ADR-0296]). [`SystemClock`] reads the system's clocks,
+and `ManualClock`, behind the `testing` feature, stands still until a test
+advances it, so no test sleeps.
+
 The crate depends only on the standard library, and on jiff with the `jiff`
 feature.
 
@@ -23,7 +28,12 @@ feature.
 ```toml
 [dependencies]
 crumbkit-clock = "0.9"
+
+[dev-dependencies]
+crumbkit-clock = { version = "0.9", features = ["testing"] }
 ```
+
+The `[dev-dependencies]` line is needed only for `ManualClock`.
 
 ## Example
 
@@ -40,3 +50,4 @@ while !ready() && crumbkit_clock::left(deadline) > Duration::ZERO {
 ```
 
 [ADR-0295]: https://github.com/crumbkit/crumbkit/blob/main/docs/decisions/api/clock/0295-the-clock-crate.md
+[ADR-0296]: https://github.com/crumbkit/crumbkit/blob/main/docs/decisions/api/clock/0296-a-clock-trait-and-a-manual-clock.md

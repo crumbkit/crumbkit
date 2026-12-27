@@ -17,6 +17,10 @@ include = ["src/**/*.rs", "README.md", "LICENSE-APACHE", "LICENSE-MIT"]
 [features]
 # `jiff` adds `timestamp`, which reads the wall clock as a `jiff::Timestamp`.
 jiff = ["dep:jiff"]
+# `testing` adds `ManualClock`, which a crate's tests move by hand. A crate
+# turns it on in `[dev-dependencies]` alone, so its release build has no
+# clock that stands still.
+testing = []
 
 [dependencies]
 # jiff gives `timestamp` its type, for a tool that writes RFC 3339 times. It

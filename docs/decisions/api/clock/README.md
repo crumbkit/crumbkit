@@ -12,3 +12,4 @@ clock that a tool's tests move by hand.
 ## Children
 
 - [ADR-0295. The clock crate](0295-the-clock-crate.md)
+- [ADR-0296. A clock trait and a manual clock](0296-a-clock-trait-and-a-manual-clock.md)

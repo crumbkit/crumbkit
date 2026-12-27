@@ -33,3 +33,17 @@ Why: ADR-0295.
   as a `jiff::Timestamp`.
 
 Why: ADR-0295.
+
+## A clock that tests move
+
+- The `Clock` trait has `now()` and `wall()`, which return the same two
+  readings as the free functions. It needs `Send`, `Sync` and `Debug`, so a
+  server can share an `Arc<dyn Clock>` between threads.
+- `SystemClock` implements it with `now()` and `wall()`.
+- `ManualClock`, behind the `testing` feature, starts at the system time
+  and moves only when a test calls `advance(by)`, which moves both readings
+  by `by`. Clones share one time. An advance past what an `Instant` or a
+  `SystemTime` can hold, or past about 584 years in all, leaves the clock
+  where it was.
+
+Why: ADR-0296.
