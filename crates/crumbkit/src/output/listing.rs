@@ -1,7 +1,8 @@
 //! The lines that describe a listing in text: the summary lines, which print
 //! on standard output above the table, and the lines that print on standard
-//! error after the table, which are the footer of a listing cut short, the
-//! note of a listing with no matching rows and the next step.
+//! error after the table, which are the count line of a listing whose text
+//! leaves rows out, the note of a listing with no matching rows and the next
+//! step.
 
 use clap::Command;
 
@@ -18,78 +19,91 @@ pub(super) fn leaves_out<T: Rows>(value: &T) -> bool {
 }
 
 /// Returns whether `value` is a listing with no matching rows: it holds no
-/// rows, and its source holds none that it leaves out.
+/// rows, its source holds none that it leaves out, and it prints no text in
+/// place of its rows.
 pub(super) fn matches_none<T: Rows>(value: &T) -> bool {
-    T::SHAPE == Shape::Listing && value.rows().is_empty() && !value.more()
+    T::SHAPE == Shape::Listing
+        && value.rows().is_empty()
+        && !value.more()
+        && value.in_place().is_none()
 }
 
-/// Writes the footer line that describes the table when `value` is a listing
-/// that leaves out rows. A listing with a total gives the count, such as
-/// `Showing 4 of 6 books. --all shows every one.`, and a listing without one
-/// says that more match, such as `Showing 4 books, and more match. --all
-/// shows every one.`, with `rows` when it has no description. Such a
-/// listing names one shown row with its singular, as in `Showing 1 book,
-/// and more match.`, or as `row` when it has no description. A listing
-/// whose `--limit` has a bound names it, as in `Showing 4 of 6 books.
-/// --limit takes up to 100, and --all shows every one.` A listing from a
-/// capped source writes [`write_capped_footer`]'s line. Otherwise it writes
-/// nothing.
-pub(super) fn write_footer<T: Rows>(out: &mut Printable, value: &T) {
-    if !leaves_out(value) {
+/// Returns the text that `value` prints in place of its default text, when
+/// the run prints text.
+pub(super) fn in_place<T: Rows>(value: &T, text: bool) -> Option<String> {
+    value
+        .in_place()
+        .filter(|_| text)
+        .map(|place| place.text.clone())
+}
+
+/// Writes the count line, which ends the rows of a listing whose text
+/// leaves rows out: `value` shows `shown` of its rows, and `every` is the
+/// command line that prints every row (ADR-0050, ADR-0130).
+///
+/// A counted listing writes ``2 of 8 books; `shelf books list --all` prints
+/// every one``, without the noun when it has no description. A listing
+/// without a total writes ``2 books, and more match; `…` prints every
+/// one``, which names one shown row with its singular, or `row` when it has
+/// no description. A listing from a capped source writes ``20 of at least
+/// 100 records; `…` prints 100 of them``, or `100 records, and more match`
+/// when the text shows every row that the tool read. A listing that prints
+/// text in place of its rows writes that text's own line. Otherwise it
+/// writes nothing.
+pub(super) fn write_footer<T: Rows>(out: &mut Printable, value: &T, shown: usize, every: &str) {
+    if let Some(place) = value.in_place() {
+        if let Some(end) = &place.end {
+            out.line(format_args!("{end}"));
+        }
         return;
     }
+    let held = value.rows().len();
+    if T::SHAPE != Shape::Listing || !(value.more() || shown < held) {
+        return;
+    }
+    let noun = value
+        .description()
+        .map_or_else(String::new, |many| format!(" {many}"));
     if let Some(read) = value.at_least() {
-        write_capped_footer(out, value, read);
+        if shown >= read {
+            let start = counted(shown, value.description(), value.singular());
+            out.line(format_args!("{start}, and more match"));
+        } else {
+            out.line(format_args!(
+                "{shown} of at least {read}{noun}; `{every}` prints {read} of them"
+            ));
+        }
         return;
     }
-    let total = value.total();
-    let start = shown_start(
-        value.rows().len(),
-        total,
-        value.description(),
-        value.singular(),
-    );
-    let more = if total.is_none() {
-        ", and more match"
-    } else {
-        ""
-    };
-    match value.limit_bound() {
-        Some(most) => out.line(format_args!(
-            "{start}{more}. --limit takes up to {most}, and --all shows every one."
+    // An uncounted listing whose source holds no more rows holds every row,
+    // so its rows are its total.
+    match value.total().or_else(|| (!value.more()).then_some(held)) {
+        Some(total) => out.line(format_args!(
+            "{shown} of {total}{noun}; `{every}` prints every one"
         )),
-        None => out.line(format_args!("{start}{more}. --all shows every one.")),
+        None => {
+            let start = counted(shown, value.description(), value.singular());
+            out.line(format_args!(
+                "{start}, and more match; `{every}` prints every one"
+            ));
+        }
     }
 }
 
-/// Writes the footer of a listing from a capped source, whose tool read
-/// `read` rows and whose source holds more (ADR-0130). While the page
-/// shows fewer than `read` rows, it gives `read` as a lower bound and says
-/// how many rows `--all` shows, as in `Showing 20 of at least 100 records.
-/// --all shows 100 of them.`, and names the bound of `--limit` when it has
-/// one. When the page shows every row that the tool read, `--all` shows
-/// nothing more, so the footer reads `Showing 100 records, and more
-/// match.`, with the singular or `rows` as a listing without a total uses.
-fn write_capped_footer<T: Rows>(out: &mut Printable, value: &T, read: usize) {
-    let shown = value.rows().len();
-    if shown >= read {
-        let start = shown_start(shown, None, value.description(), value.singular());
-        out.line(format_args!("{start}, and more match."));
-        return;
-    }
-    let start = match value.description() {
-        Some(description) => format!("Showing {shown} of at least {read} {description}"),
-        None => format!("Showing {shown} of at least {read}"),
+/// Returns `shown` with the noun of that many rows: the singular for one
+/// row when the listing has one, `row` for one row without a description,
+/// and the description or `rows` otherwise, as in `1 book` or `4 rows`.
+fn counted(shown: usize, description: Option<&str>, singular: Option<&str>) -> String {
+    let noun = match (shown, singular, description) {
+        (1, Some(one), _) => one,
+        (1, None, None) => "row",
+        (_, _, Some(many)) => many,
+        (_, _, None) => "rows",
     };
-    match value.limit_bound() {
-        Some(most) => out.line(format_args!(
-            "{start}. --limit takes up to {most}, and --all shows {read} of them."
-        )),
-        None => out.line(format_args!("{start}. --all shows {read} of them.")),
-    }
+    format!("{shown} {noun}")
 }
 
-/// Returns the start of the footer and of the cut line: `Showing {shown} of
+/// Returns the start of the cut line: `Showing {shown} of
 /// {total} {description}`, with no description when there is none, or
 /// `Showing {shown} {description}` without a total, with `rows` when there
 /// is no description. Without a total, one shown row takes `singular`, or

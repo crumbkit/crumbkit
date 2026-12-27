@@ -39,6 +39,9 @@ use crate::{Code, Document, Row, Rows, Shape, Spelling, codes};
 mod batch;
 pub(super) mod headed;
 mod rerun;
+mod settings;
+
+use settings::Settings;
 
 /// What [`write_result`] printed of a result.
 #[derive(Debug)]
@@ -148,51 +151,6 @@ pub(super) fn write_result<T: Rows>(
     )
 }
 
-/// The settings of a run that a result prints with, borrowed apart from the
-/// command tree, so that a write reads them while it renders a call against
-/// the tree.
-struct Settings<'a> {
-    /// The view that the view flags selected.
-    view: &'a View,
-    /// The words that the caller typed after the program name.
-    words: &'a [OsString],
-    /// Whether the run is a dry run.
-    dry_run: bool,
-    /// The layout of a whole JSON document.
-    layout: JsonLayout,
-    /// The most bytes that the run prints on standard output.
-    budget: usize,
-    /// The number of columns that the sink gives the result, which a text
-    /// table fits, or `None` when the table prints unfitted.
-    width: Option<usize>,
-    /// Whether the sink wants styles for the result, which a text table's
-    /// cells then carry (ADR-0150).
-    styled: bool,
-}
-
-impl<'a> Settings<'a> {
-    /// Borrows the settings of `output` and, apart from them, its command
-    /// tree, with the `width` that the sink gives the result and whether
-    /// the sink wants the result `styled`.
-    fn split(output: &'a mut Run, width: Option<usize>, styled: bool) -> (Self, &'a mut Command) {
-        let settings = Self {
-            view: &output.view,
-            words: &output.words,
-            dry_run: output.dry_mode,
-            layout: output.json_layout,
-            budget: output.budget,
-            width,
-            styled,
-        };
-        (settings, &mut output.command)
-    }
-
-    /// Reports whether the caller asked for JSON with `--json`.
-    const fn is_json(&self) -> bool {
-        self.view.is_json()
-    }
-}
-
 /// Writes a result that is not bytes in text, as [`write_result`] does.
 /// `command` is the tool's command, which the `Next:` line and the failure
 /// of a batch's left-out keys render their calls against.
@@ -227,7 +185,7 @@ fn write_rows<T: Rows>(
     // (ADR-0138, ADR-0157). `Row::PROBLEM` decides which before the
     // text mode starts, so a problem field of a shown value is judged by
     // its JSON form.
-    let rule = problems::DefaultText::of(&document, settings.view);
+    let rule = problems::DefaultText::of(&document, settings.view, settings.words);
     let shown: Vec<&T::Row> = problems::shown(value.rows(), rule).collect();
     let serialize = || values(&columns, shown.into_iter());
     let values = if settings.is_json() {
@@ -347,6 +305,9 @@ struct Prepared<'a, T> {
     /// default text of a listing, the rows that it lists, and otherwise
     /// every row (ADR-0138, ADR-0157).
     rows: usize,
+    /// The rows that the count line counts as shown, and the command line
+    /// that prints every row.
+    count_line: (usize, String),
 }
 
 impl<'a, T: Rows> Prepared<'a, T> {
@@ -365,7 +326,7 @@ impl<'a, T: Rows> Prepared<'a, T> {
             Some(prose) if text => Some(prose::text(prose)?),
             _ => None,
         };
-        let rule = problems::DefaultText::of(&document, settings.view);
+        let rule = problems::DefaultText::of(&document, settings.view, settings.words);
         // The rows that print, filtered once for the lines, the children,
         // the styles and the count.
         let shown: Vec<&T::Row> = problems::shown(value.rows(), rule).collect();
@@ -382,6 +343,7 @@ impl<'a, T: Rows> Prepared<'a, T> {
             .summary()
             .filter(|_| text)
             .map(ToString::to_string)
+            .or_else(|| listing::in_place(value, text))
             .filter(|summary| !summary.is_empty())
             .map(listing::summary_lines);
         // A listing that holds no rows to print prints no header when its
@@ -422,6 +384,10 @@ impl<'a, T: Rows> Prepared<'a, T> {
             next,
             marks,
             rows,
+            count_line: (
+                problems::DefaultText::counted(rule, value.rows().len()),
+                settings.every.clone(),
+            ),
         })
     }
 
@@ -486,7 +452,7 @@ impl<'a, T: Rows> Prepared<'a, T> {
         if let Some(cut) = cut {
             self.write_cut_line(out, shown, cut);
         } else {
-            listing::write_footer(out, value);
+            listing::write_footer(out, value, self.count_line.0, &self.count_line.1);
             listing::write_empty_note(out, value, self.document.empty_note());
         }
         for note in problems::notes(self.marks, value.description()) {

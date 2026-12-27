@@ -302,12 +302,15 @@ fn most_returns_the_bound_or_none_without_one() {
 }
 
 #[test]
-fn the_help_of_a_bounded_limit_names_the_bound() {
+fn the_help_of_limit_names_the_bound_and_the_rows_that_text_prints_without_it() {
     assert_eq!(
         limit_help("shelves"),
-        "Print at most this many rows, up to 10"
+        "Print at most this many rows, up to 10; without it, text prints at most 4"
     );
-    assert_eq!(limit_help("books"), "Print at most this many rows");
+    assert_eq!(
+        limit_help("books"),
+        "Print at most this many rows; without it, text prints at most 20"
+    );
 }
 
 #[test]

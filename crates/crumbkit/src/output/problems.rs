@@ -7,37 +7,64 @@
 //! leaves the exit code alone (ADR-0245). The `row::problems` module counts
 //! which rows report either.
 
+use std::ffi::OsString;
+
+use crate::page::{TEXT_ROWS, paged};
 use crate::row::problems::Marks;
 use crate::view::{Table, View};
 use crate::{Document, Row, RowReports, Rows, Shape, exit};
 
-/// The rule that picks the rows that the default text of a listing lists
-/// (ADR-0138, ADR-0157, ADR-0245): each row that reports a problem or a
-/// warning, and each other row whose `Row::in_default_text` is true unless
-/// the document lists only the rows that report a problem or a warning.
+/// The rule that picks the rows that the text of a listing lists
+/// (ADR-0138, ADR-0157, ADR-0245): in the default text, each row that
+/// reports a problem or a warning, and each other row whose
+/// `Row::in_default_text` is true unless the document lists only the rows
+/// that report a problem or a warning; and, when the caller typed neither
+/// `--limit` nor `--all`, at most [`TEXT_ROWS`] of them in any text view.
 #[derive(Clone, Copy)]
 pub(super) struct DefaultText {
+    /// Whether the view is the default text, which filters the rows.
+    filter: bool,
     /// Whether the document is marked with [`Document::only_problems`].
     only_problems: bool,
+    /// The most rows that the text lists.
+    cap: usize,
 }
 
 impl DefaultText {
-    /// Returns the rule of `document` in `view`, or `None` when the text
-    /// lists every row: the result is not a listing, or `view` is not the
-    /// compact text table, because the caller passed `--json`, `--long` or
-    /// `--fields`.
-    pub(super) fn of<T: Rows>(document: &Document<T>, view: &View) -> Option<Self> {
-        (T::SHAPE == Shape::Listing && *view == View::Text(Table::Compact)).then(|| Self {
-            only_problems: document.lists_only_problems(),
+    /// Returns the rule of `document` in `view` for a run whose caller
+    /// typed `words`, or `None` when the text lists every row: the result
+    /// is not a listing, or the run prints JSON, or the view is not the
+    /// default text and the caller typed `--limit` or `--all`.
+    pub(super) fn of<T: Rows>(
+        document: &Document<T>,
+        view: &View,
+        words: &[OsString],
+    ) -> Option<Self> {
+        let filter = *view == View::Text(Table::Compact);
+        let cap = if paged(words) { usize::MAX } else { TEXT_ROWS };
+        (T::SHAPE == Shape::Listing && !view.is_json() && (filter || cap < usize::MAX)).then(|| {
+            Self {
+                filter,
+                only_problems: filter && document.lists_only_problems(),
+                cap,
+            }
         })
     }
 
-    /// Reports whether the default text lists `row`. `Row::in_default_text`
-    /// is asked first, because its default answers without the work that
+    /// Returns how many of `held` rows the count line counts as shown: every
+    /// row of the page up to the cap, whichever rows the filter lists.
+    pub(super) fn counted(rule: Option<Self>, held: usize) -> usize {
+        rule.map_or(held, |rule| held.min(rule.cap))
+    }
+
+    /// Reports whether the text lists `row`. `Row::in_default_text` is
+    /// asked first, because its default answers without the work that
     /// `Row::PROBLEM` and `Row::WARNING` can do, such as serializing the
     /// problem field.
     fn lists<R: Row>(self, row: &R) -> bool {
-        if self.only_problems {
+        if !self.filter {
+            true
+        } else if self.only_problems {
             row.reports_problem() || row.reports_warning()
         } else {
             row.in_default_text() || row.reports_problem() || row.reports_warning()
@@ -46,10 +73,11 @@ impl DefaultText {
 }
 
 /// Returns the rows of `rows` that the text prints: the rows that `rule`
-/// lists, or every row when there is no rule.
+/// lists, up to its cap, or every row when there is no rule.
 pub(super) fn shown<R: Row>(rows: &[R], rule: Option<DefaultText>) -> impl Iterator<Item = &R> {
     rows.iter()
         .filter(move |row| rule.is_none_or(|rule| rule.lists(*row)))
+        .take(rule.map_or(usize::MAX, |rule| rule.cap))
 }
 
 /// Reports whether a text that prints `shown` of the `held` rows of a
