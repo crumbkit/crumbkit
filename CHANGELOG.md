@@ -6,6 +6,8 @@ the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.9.5](https://github.com/crumbkit/crumbkit/compare/v0.9.4...v0.9.5) - 2026-12-27
+
 ### Changed
 
 - crumbkit: the default text of `schemas list` and `commands list` ends at
