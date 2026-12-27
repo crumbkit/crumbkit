@@ -3,6 +3,7 @@
 //! and compares its output with a golden file under `tests/golden/`
 //! (ADR-0004, ADR-0005). `SNAPSHOTS=overwrite cargo test` rewrites the
 //! golden files.
+#![cfg_attr(test, allow(clippy::disallowed_methods, reason = "BASE-5: test code"))]
 
 use std::io;
 use std::path::Path;
@@ -220,10 +221,6 @@ fn edit_opens_the_list_in_the_editor_that_visual_names_and_returns_its_exit_code
         "#!/bin/sh\nprintf '%s\\n' \"$@\" > '{}'\nexit 3\n",
         opened.display()
     );
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "the test writes the editor script that reading runs"
-    )]
     fs::write(&editor, script)?;
     fs::set_permissions(&editor, fs::Permissions::from_mode(0o755))?;
     let visual = format!("{} --wait", editor.display());
@@ -251,10 +248,6 @@ fn edit_runs_the_program_after_the_double_dash_in_place_of_visual_and_returns_it
         "#!/bin/sh\nprintf '%s\\n' \"$@\" > '{}'\nexit 4\n",
         opened.display()
     );
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "the test writes the editor script that reading runs"
-    )]
     fs::write(&editor, script)?;
     fs::set_permissions(&editor, fs::Permissions::from_mode(0o755))?;
     let program = editor.display().to_string();
@@ -281,10 +274,6 @@ fn edit_runs_the_program_after_the_double_dash_in_place_of_visual_and_returns_it
 fn copy_of_lists() -> io::Result<tempfile::TempDir> {
     let copy = tempfile::tempdir()?;
     for name in ["finished.txt", "to-read.txt"] {
-        #[expect(
-            clippy::disallowed_methods,
-            reason = "the test copies a fixture into its own temporary directory"
-        )]
         std::fs::copy(Path::new(LISTS).join(name), copy.path().join(name))?;
     }
     Ok(copy)
@@ -544,10 +533,6 @@ fn entries_set_fails_when_the_position_is_more_than_one_past_the_last_entry() ->
 /// Returns the I/O error of a directory or a file that cannot be created.
 fn empty_list() -> io::Result<tempfile::TempDir> {
     let dir = tempfile::tempdir()?;
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "this helper writes the list file that the empty-list tests read"
-    )]
     std::fs::write(dir.path().join("empty.txt"), "# Nothing yet\n\n")?;
     Ok(dir)
 }

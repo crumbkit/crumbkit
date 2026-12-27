@@ -15,10 +15,6 @@ use crate::{Mode, write_atomically};
 
 /// Writes `text` to `path` in place, as a file that a test sets up.
 fn put(path: &Path, text: &str) {
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "the tests write the files that link_target then finds"
-    )]
     fs::write(path, text).unwrap();
 }
 

@@ -280,10 +280,6 @@ fn a_cargo_subcommand_runs_with_its_subcommand_word_first_as_cargo_runs_it() {
     // where `/bin/echo` is a multicall binary that reads its own name.
     let dir = tempfile::tempdir().unwrap();
     let binary = dir.path().join("cargo-shelf");
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "the test writes the script that stands for a cargo subcommand"
-    )]
     std::fs::write(&binary, "#!/bin/sh\necho \"$@\"\n").unwrap();
     std::fs::set_permissions(&binary, std::fs::Permissions::from_mode(0o755)).unwrap();
     let tool = Tool::new(&binary, &std::env::temp_dir()).unwrap();
@@ -313,10 +309,6 @@ fn each_run_happens_in_the_current_folder_so_a_tool_reads_the_folder_it_was_chec
 /// Writes `text` to the file at `path`, for a fixture that the test owns.
 #[cfg(unix)]
 fn write(path: impl AsRef<Path>, text: impl AsRef<[u8]>) {
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "the test writes fixtures into its own temporary folder"
-    )]
     std::fs::write(path, text).unwrap();
 }
 
@@ -324,20 +316,12 @@ fn write(path: impl AsRef<Path>, text: impl AsRef<[u8]>) {
 /// test owns.
 #[cfg(unix)]
 fn make_dir(path: impl AsRef<Path>) {
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "the test creates fixtures in its own temporary folder"
-    )]
     std::fs::create_dir_all(path).unwrap();
 }
 
 /// Returns the canonical path of the test's current folder.
 #[cfg(unix)]
 fn current_dir() -> std::path::PathBuf {
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "the test compares the tool's folder with its own"
-    )]
     std::env::current_dir().unwrap().canonicalize().unwrap()
 }
 

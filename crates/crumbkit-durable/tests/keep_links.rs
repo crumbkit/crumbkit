@@ -4,6 +4,7 @@
 //! test binary of its own, so no test outside it shares that umask, and
 //! every test in it sets the same value.
 #![cfg(unix)]
+#![cfg_attr(test, allow(clippy::disallowed_methods, reason = "BASE-5: test code"))]
 
 #[cfg(test)]
 mod tests {
@@ -20,20 +21,12 @@ mod tests {
 
     /// Writes `text` to `path` in place and gives it exactly `bits`.
     fn put(path: &Path, text: &str, bits: u32) {
-        #[expect(
-            clippy::disallowed_methods,
-            reason = "the tests write the files that write_atomically then finds"
-        )]
         fs::write(path, text).unwrap();
         fs::set_permissions(path, fs::Permissions::from_mode(bits)).unwrap();
     }
 
     /// Makes `link` a second name of the file at `original`.
     fn hard_link(original: &Path, link: &Path) {
-        #[expect(
-            clippy::disallowed_methods,
-            reason = "the tests give a file a second name to plant a hard link"
-        )]
         fs::hard_link(original, link).unwrap();
     }
 

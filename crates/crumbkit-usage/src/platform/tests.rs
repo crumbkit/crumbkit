@@ -17,10 +17,6 @@ fn a_byte_read_at_an_offset_is_the_byte_at_that_offset() {
     let dir = TempDir::new("read-byte-at");
     create_dir(dir.path()).unwrap();
     let path = dir.path().join("bytes");
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "the test writes the file whose bytes it then reads"
-    )]
     fs::write(&path, b"abc\n").unwrap();
     let file = File::open(&path).unwrap();
 

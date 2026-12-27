@@ -138,9 +138,5 @@ fn a_report_that_panics_stops_and_reaps_the_child_and_returns_an_error() {
     assert!(started.elapsed() < Duration::from_secs(5));
     let pid = pid_in(&std::fs::read(&path).unwrap());
     assert!(gone(pid));
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "the test removes the file that its child wrote"
-    )]
     std::fs::remove_file(path).unwrap();
 }

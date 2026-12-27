@@ -1,6 +1,7 @@
 //! End-to-end tests of `reading lists show`, which prints the file of each
 //! list it names under a header. Each test runs the built binary with
 //! `READING_DIR` set to the fixture lists or to a temporary directory.
+#![cfg_attr(test, allow(clippy::disallowed_methods, reason = "BASE-5: test code"))]
 
 use std::io;
 use std::path::Path;
@@ -50,10 +51,6 @@ fn reading(dir: &str, args: &[&str]) -> io::Result<OutputAssert> {
 /// Returns the I/O error of a directory or a file that cannot be created.
 fn latin_list() -> io::Result<tempfile::TempDir> {
     let dir = tempfile::tempdir()?;
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "the test writes its own list into a temporary directory that it owns"
-    )]
     std::fs::write(dir.path().join("latin.txt"), LATIN_1)?;
     Ok(dir)
 }

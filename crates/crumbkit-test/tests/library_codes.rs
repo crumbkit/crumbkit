@@ -15,6 +15,7 @@
 //! answers the part of the standard harness's command line that cargo test
 //! and cargo nextest use: `--list` prints each test as `<name>: test`, and
 //! a name, with or without `--exact`, runs only the tests it selects.
+#![cfg_attr(test, allow(clippy::disallowed_methods, reason = "BASE-5: test code"))]
 
 use std::any::Any;
 use std::fmt;
@@ -183,10 +184,6 @@ const TESTS: [(&str, Test); 5] = [
     ),
 ];
 
-#[expect(
-    clippy::disallowed_methods,
-    reason = "this harness owns the variable that makes the binary run as the tool"
-)]
 #[expect(
     clippy::expect_used,
     clippy::print_stderr,

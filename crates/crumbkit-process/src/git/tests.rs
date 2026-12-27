@@ -146,10 +146,6 @@ mod runs {
     /// inheriting the tool's environment.
     #[test]
     fn the_child_keeps_the_tools_environment() {
-        #[expect(
-            clippy::disallowed_methods,
-            reason = "the test compares the child's variable with the one the test runner set"
-        )]
         let expected = std::env::var_os("CARGO_MANIFEST_DIR").unwrap();
         let ran = sh()
             .run(["-c", r#"printf %s "$CARGO_MANIFEST_DIR""#])

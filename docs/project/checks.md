@@ -15,7 +15,9 @@ job runs each check.
   crumbkit-signal, whose lint tables copy `[workspace.lints]` with
   `unsafe_code` at `deny`, for its one read-only `sigaction` call.
 - A suppressed lint carries `#[expect]` and a reason (RUST-3). The reason
-  records why, and `#[expect]` warns when the lint stops firing.
+  records why, and `#[expect]` warns when the lint stops firing. An inner
+  `cfg_attr(test, allow(...))` line at a crate root lets test code call the
+  methods `clippy.toml` bans.
 - `clippy.toml` confines each effect to the module that owns it (RUST-4),
   so the rest of the code takes a writer or a value and its tests run in
   memory.

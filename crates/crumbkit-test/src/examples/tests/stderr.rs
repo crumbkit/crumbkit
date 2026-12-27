@@ -50,10 +50,6 @@ fn golden_files_that_hold_an_examples_standard_error_pass() {
 fn a_standard_error_without_a_golden_file_fails_the_check() {
     let dir = TempDir::new("examples-stderr-missing").unwrap();
     run(&NOTED, &examples(&dir), Action::Overwrite);
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "the test owns its temporary directory and removes the golden file it checks for"
-    )]
     fs::remove_file(dir.path().join(NOTED_ERR)).unwrap();
 
     assert_eq!(

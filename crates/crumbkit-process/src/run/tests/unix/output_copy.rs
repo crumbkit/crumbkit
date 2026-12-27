@@ -73,10 +73,6 @@ fn a_copy_that_panics_lets_the_child_run_to_its_end_and_fails_the_run() {
 
     assert!(matches!(refused, RunError::Run(_)), "{refused:?}");
     assert!(path.exists());
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "the test removes the file that its child wrote"
-    )]
     std::fs::remove_file(path).unwrap();
 }
 
@@ -129,10 +125,6 @@ fn a_copy_that_blocks_past_the_drain_grace_still_gets_the_end_of_the_output() {
     let seen = seen.lock().unwrap();
     assert_eq!(seen.len(), 20_000);
     assert_eq!(seen.last(), Some(&b'x'));
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "the test removes the file that its child wrote"
-    )]
     std::fs::remove_file(marker).unwrap();
 }
 

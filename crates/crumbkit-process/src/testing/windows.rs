@@ -9,10 +9,6 @@ use std::time::{Duration, Instant};
 /// Returns a command that runs `script` with `cmd`. The script is passed
 /// as it is, so its quotes reach `cmd` unchanged.
 pub(crate) fn cmd(script: &str) -> Command {
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "the tests build the commands that the crate runs"
-    )]
     let mut cmd = Command::new("cmd");
     cmd.raw_arg("/C").raw_arg(script);
     cmd
@@ -49,10 +45,6 @@ pub(crate) fn pid_in(bytes: &[u8]) -> u32 {
 
 /// Returns true when the process `pid` is running, as `tasklist` sees it.
 fn alive(pid: u32) -> bool {
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "the tests ask tasklist whether a process is running, and tasklist ends at once (KIT-PROC-1)"
-    )]
     let listed = Command::new("tasklist")
         .raw_arg(format!("/FI \"PID eq {pid}\" /NH /FO CSV"))
         .output()
@@ -74,9 +66,5 @@ pub(crate) fn gone(pid: u32) -> bool {
 
 /// Removes the file at `path` that a grandchild created.
 pub(crate) fn remove(path: &Path) {
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "the tests remove the files that their grandchildren created"
-    )]
     let _ = std::fs::remove_file(path);
 }

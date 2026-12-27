@@ -45,10 +45,6 @@ impl TempDir {
 
 impl Drop for TempDir {
     fn drop(&mut self) {
-        #[expect(
-            clippy::disallowed_methods,
-            reason = "the temporary directory owns its path, and deletes it when the value drops"
-        )]
         let _ = std::fs::remove_dir_all(&self.path);
     }
 }

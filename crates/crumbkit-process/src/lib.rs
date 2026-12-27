@@ -12,6 +12,7 @@
 //! [ADR-0174]: https://github.com/crumbkit/crumbkit/blob/main/docs/decisions/api/processes/0174-stopped-run-keeps-child-status.md
 //! [processes docs]: https://github.com/crumbkit/crumbkit/blob/main/docs/behaviour/processes.md
 #![doc = include_str!("../README.md")]
+#![cfg_attr(test, allow(clippy::disallowed_methods, reason = "BASE-5: test code"))]
 
 mod cancel;
 mod escalation;

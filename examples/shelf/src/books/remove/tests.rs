@@ -142,10 +142,6 @@ fn without_a_state_directory_remove_fails_and_list_skips_nothing() {
 fn a_file_of_removed_books_with_a_line_that_is_not_an_id_fails_to_read() {
     let dir = tempfile::tempdir().unwrap();
     let file = dir.path().join("removed.txt");
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "the test sets up a damaged file of removed books"
-    )]
     std::fs::write(&file, "2\nx\n").unwrap();
 
     let error = read_removed(Some(&file)).unwrap_err();

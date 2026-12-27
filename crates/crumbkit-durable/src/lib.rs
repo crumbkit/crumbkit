@@ -22,6 +22,7 @@
 //! [ADR-0309]: https://github.com/crumbkit/crumbkit/blob/main/docs/decisions/api/file-reads/0309-a-tool-reads-a-whole-file-only-when-it-fits-a-limit.md
 //! [durable files docs]: https://github.com/crumbkit/crumbkit/blob/main/docs/behaviour/durable-files.md
 #![doc = include_str!("../README.md")]
+#![cfg_attr(test, allow(clippy::disallowed_methods, reason = "BASE-5: test code"))]
 
 mod create;
 mod link;

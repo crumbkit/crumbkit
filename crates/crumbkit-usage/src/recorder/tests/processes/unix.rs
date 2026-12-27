@@ -125,18 +125,10 @@ fn the_hand_over_test_s_child_hands_the_terminal_to_a_child_that_ctrl_c_ends() {
         &["editing".into()],
         Spelling::COLONS,
     );
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "the test builds the command that crumbkit hands the terminal to"
-    )]
     let mut shell = std::process::Command::new("sh");
     shell.args(["-c", "kill -INT 0; sleep 5"]);
     let code = crumbkit_child::hand_over(super::bare_output(), shell);
     let number = if code == ExitCode::from(130) { 130 } else { 1 };
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "the child of the hand-over test reports the tool's exit code through its own"
-    )]
     std::process::exit(number);
 }
 
@@ -167,19 +159,11 @@ fn the_late_hand_over_test_s_child_raises_sigint_after_its_child_exits() {
     }
     let _log = start();
     typed(&Command::new("late"), &["late".into()], Spelling::COLONS);
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "the test builds the command that crumbkit hands the terminal to"
-    )]
     let mut shell = std::process::Command::new("sh");
     shell.args(["-c", "exit 0"]);
     let _ = crumbkit_child::hand_over(super::bare_output(), shell);
     signal_hook::low_level::raise(signal_hook::consts::SIGINT).unwrap();
     std::thread::sleep(Duration::from_millis(200));
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "the child of the late hand-over test shows that it outlived SIGINT through its exit code"
-    )]
     std::process::exit(0);
 }
 
@@ -315,15 +299,7 @@ fn the_listens_test_s_child_reads_what_the_log_took() {
 /// Runs the test `name` of this test binary as a child under sh, which
 /// ignores SIGINT before it runs the binary, with the log's state in
 /// `state`, and returns how the child ended.
-#[expect(
-    clippy::disallowed_methods,
-    reason = "the test runs this test binary again under sh, which ignores SIGINT; the run still has no deadline of its own"
-)]
 fn run_with_sigint_ignored(name: &str, state: &TempDir) -> std::process::ExitStatus {
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "the test runs this test binary again under sh, which ignores SIGINT"
-    )]
     let mut child = std::process::Command::new("sh");
     child
         .args(["-c", "trap '' INT; exec \"$0\" \"$@\""])
