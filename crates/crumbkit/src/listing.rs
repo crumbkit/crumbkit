@@ -468,8 +468,8 @@ impl<R: Row, S: Serialize + fmt::Display + JsonSchema> crate::row::Sealed for Li
     }
 
     fn marks(&self) -> Marks {
-        self.marks
-            .unwrap_or_else(|| crate::row::problems::count_page(&self.rows, self.more()))
+        let capped = self.at_least().is_some();
+        crate::row::problems::of_listing(self.marks, &self.rows, self.more(), capped)
     }
 }
 

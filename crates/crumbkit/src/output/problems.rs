@@ -108,14 +108,14 @@ fn warning_note(warnings: usize, rows: &str) -> String {
 
 /// Returns the notes that name `marks`, in order: the problem note, then the
 /// warning note, each only when its count is more than 0. When the marks
-/// cover only one page of a source that holds more rows, each note names
-/// the rows as shown, such as `note: 1 of the rules shown reports a
-/// problem, so the command exits with 1.`, because crumbkit cannot count
-/// the rows that the tool did not fetch.
+/// cover only the rows that the tool fetched from a source that holds more
+/// rows, each note names the rows as fetched, such as `note: 1 of the rules
+/// fetched reports a problem, so the command exits with 1.`, because
+/// crumbkit cannot count the rows that the tool did not fetch.
 pub(super) fn notes(marks: Marks, description: Option<&str>) -> Vec<String> {
     let description = description.unwrap_or("rows");
     let rows = if marks.page_only {
-        format!("{description} shown")
+        format!("{description} fetched")
     } else {
         description.to_owned()
     };

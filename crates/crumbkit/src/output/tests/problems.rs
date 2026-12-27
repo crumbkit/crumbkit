@@ -257,7 +257,7 @@ fn the_note_of_a_listing_cut_by_a_limit_counts_the_problem_rows_that_the_cut_lef
 }
 
 #[test]
-fn the_note_of_a_listing_that_holds_one_page_of_more_rows_counts_only_the_rows_shown() {
+fn the_note_of_a_listing_that_holds_one_page_of_more_rows_counts_only_the_rows_fetched() {
     // The tool fetched one page and counted five matching rows, so crumbkit
     // cannot read the problem rows of the other four.
     let listing = Listing::new(vec![broken("one")], 5).described("checks");
@@ -268,7 +268,28 @@ fn the_note_of_a_listing_that_holds_one_page_of_more_rows_counts_only_the_rows_s
     assert_eq!(
         finished.err,
         "1 of 5 checks; `tool list --all` prints every one\n\
-         note: 1 of the checks shown reports a problem, so the command exits with 1.\n"
+         note: 1 of the checks fetched reports a problem, so the command exits with 1.\n"
+    );
+}
+
+#[test]
+fn the_note_of_a_capped_listing_counts_the_problem_rows_that_the_tool_fetched() {
+    // The tool read three rows of a source that holds more, and its limit
+    // cut two of them.
+    let rows = vec![broken("one"), broken("two"), passing("three")];
+    let listing = Listing::from_all(rows, Some(1))
+        .capped(true)
+        .described("checks");
+
+    let finished = finish_with(&[], CHECKS, listing);
+
+    assert_eq!(finished.code, ExitCode::FAILURE);
+    assert!(
+        finished.err.ends_with(
+            "note: 2 of the checks fetched report a problem, so the command exits with 1.\n"
+        ),
+        "{}",
+        finished.err
     );
 }
 
