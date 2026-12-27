@@ -7,10 +7,23 @@ use std::time::{Duration, SystemTime};
 use clap::{CommandFactory, Parser};
 use serde_json::json;
 
-use super::{CallerRuns, CodeRuns, FindingRow, SelfUsage, UsageSummary, report_from};
+use super::{CallerRuns, CodeRuns, FindingRow, Selection, SelfUsage, UsageSummary, report_page};
 use crate::testing::{line, marked_log, named_tool, now, selection, tree, without_flightdeck};
 use crumbkit::Tool;
 use crumbkit::tool::{Exit, Failures};
+
+mod page;
+
+/// Returns every finding in `log` for the runs in `selection`, as
+/// `self usage --all` lists them.
+fn report_from(
+    tool_name: &clap::Command,
+    tool: &Tool,
+    log: Option<impl std::io::BufRead>,
+    selection: &Selection,
+) -> crumbkit::Listing<FindingRow, UsageSummary> {
+    report_page(tool_name, tool, log, selection, None)
+}
 
 /// Returns the summary of `runs` runs by people, in `sessions` sessions,
 /// since 30 September 2026, with `skipped` skipped records.
@@ -386,10 +399,10 @@ fn since_defaults_to_7_days_and_takes_jiff_s_friendly_durations() {
     ];
     let default = Cli::try_parse_from(["tool"]).unwrap();
 
-    assert_eq!(default.args.since, SpanFieldwise(Span::new().days(7)));
+    assert_eq!(default.args.log.since, SpanFieldwise(Span::new().days(7)));
     for (text, span) in accepted {
         let parsed = Cli::try_parse_from(["tool", "--since", text]).unwrap();
-        assert_eq!(parsed.args.since, SpanFieldwise(span), "{text}");
+        assert_eq!(parsed.args.log.since, SpanFieldwise(span), "{text}");
     }
 }
 
@@ -430,8 +443,8 @@ fn log_names_a_file_to_read_in_place_of_the_tool_s_own_log() {
     let default = Cli::try_parse_from(["tool"]).unwrap();
     let named = Cli::try_parse_from(["tool", "--log", "copy.jsonl"]).unwrap();
 
-    assert_eq!(default.args.log, None);
-    assert_eq!(named.args.log, Some(PathBuf::from("copy.jsonl")));
+    assert_eq!(default.args.log.log, None);
+    assert_eq!(named.args.log.log, Some(PathBuf::from("copy.jsonl")));
 }
 
 #[test]
@@ -557,9 +570,10 @@ fn exclude_program_takes_repeats_and_commas_and_refuses_a_name_that_is_no_progra
     let commas = Cli::try_parse_from(["tool", "--exclude-program", "flightdeck,weigh"]).unwrap();
     let refused = Cli::try_parse_from(["tool", "--exclude-program", "Flight Deck"]);
 
-    assert_eq!(none.args.exclude_program, []);
+    assert_eq!(none.args.log.exclude_program, []);
     assert_eq!(
         two.args
+            .log
             .exclude_program
             .iter()
             .map(crate::program::Program::as_str)

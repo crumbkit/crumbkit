@@ -21,3 +21,4 @@ tests and fuzzing, and performance budgets.
 - [ADR-0232. SNAPSHOTS=overwrite is safe with parallel test processes](0232-overwrite-is-safe-with-parallel-test-processes.md)
 - [ADR-0006. Property tests and fuzzing](0006-property-tests-and-fuzzing.md)
 - [ADR-0008. Performance budgets](0008-performance-budgets-and-benchmarks.md)
+- [ADR-0311. crumbkit's report commands need no Page, and a command that reports on what the caller named takes an opt-out](0311-crumbkit-s-report-commands-need-no-page.md)

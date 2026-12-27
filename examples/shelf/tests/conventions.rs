@@ -24,6 +24,11 @@ const ALLOW: &[Allow] = &[
     Allow::new(Rule::Examples, "self figures list", DAILY),
     Allow::new(Rule::Examples, "self runs list", DAILY),
     Allow::new(
+        Rule::OneScreen,
+        "books remove",
+        "books remove prints one row for each id that the caller typed, so the caller bounds its rows.",
+    ),
+    Allow::new(
         Rule::PersonalAliases,
         "",
         "A person who runs shelf by hand sees the aliases they wrote on the root's help, and the help checks print it without them.",

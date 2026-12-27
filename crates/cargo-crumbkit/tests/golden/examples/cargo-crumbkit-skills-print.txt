@@ -292,6 +292,8 @@ binary name. The window is 14 days unless the request names another.
 <bin> commands list --json --full
 ```
 
+Add `--all` to `self usage` from crumbkit-usage 0.9.4 on, whose JSON
+otherwise holds only the first 25 rows.
 `--fields` asks `self runs list` for only the fields the Method reads.
 Leave out `lock_ms` before crumbkit-usage 0.6.0, which refuses the name.
 When the document's `truncated` is true or it holds `cut`, the output

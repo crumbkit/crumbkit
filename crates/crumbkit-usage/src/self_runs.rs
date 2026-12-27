@@ -37,7 +37,7 @@ use schemars::JsonSchema;
 use serde::Serialize;
 
 use super::report::Entry;
-use super::self_usage::{ContextFilter, Selection, SelfUsage, UsageSummary, open, summarize};
+use super::self_usage::{ContextFilter, Selection, UsageLog, UsageSummary, open, summarize};
 use crumbkit::{Document, Listing, Page, Run, Tool};
 
 #[cfg(test)]
@@ -55,8 +55,9 @@ pub const SELF_RUNS_LIST: Document<Listing<RunRow, UsageSummary>> = Document::ne
 )
 .built_in();
 
-/// The arguments of `<tool> self runs list`: the arguments of
-/// [`SelfUsage`], and how many rows to print.
+/// The arguments of `<tool> self runs list`: the flags of
+/// `self usage` that choose the runs it reads, the contexts to keep, and
+/// how many rows to print.
 #[derive(Args, Clone, Debug, PartialEq, Eq)]
 // The doc comment is rustdoc, and clap would copy it into the help of a
 // command without a description of its own.
@@ -64,7 +65,7 @@ pub const SELF_RUNS_LIST: Document<Listing<RunRow, UsageSummary>> = Document::ne
 pub struct SelfRuns {
     /// How far back to read and which log to read.
     #[command(flatten)]
-    usage: SelfUsage,
+    usage: UsageLog,
 
     /// Which contexts to keep.
     #[command(flatten)]

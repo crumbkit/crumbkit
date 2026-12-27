@@ -105,4 +105,6 @@ checks! { $
     /// [`check_process_starts`](crate::check_process_starts), on the package
     /// where cargo runs the test.
     ProcessStarts => every_child_process_has_a_limit_or_says_why_it_has_none,
+    /// [`check_screen`](crate::check_screen).
+    Screen => every_command_prints_one_screen_and_every_list_counts_what_it_leaves_out,
 }

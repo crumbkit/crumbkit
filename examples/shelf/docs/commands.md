@@ -297,6 +297,8 @@ Report the patterns in shelf's usage log where callers waste effort
 - `--since <DURATION>`: How far back to read the usage log, such as 12h, 7d or 2w. Default: `7d`.
 - `--log <FILE>`: Read this usage log instead of the tool's own
 - `--exclude-program <NAME>`: Leave out the runs that a program with this name marked, such as a test runner. Takes more than one value.
+- `--limit <N>`: Print at most this many rows; without it, text prints at most 20. Default: `25`.
+- `--all`: Print every row
 
 ### Examples
 

@@ -72,6 +72,7 @@ rule's page gives its reason.
 | `ProseCommand` | `recoveries/prose-command` | a failure with a declared code writes one of the tool's commands as text in its advice |
 | `MessageValue` | `recoveries/message-value` | a failure with a declared code holds a caller's value or a path in its message that no field carries |
 | `NoTwin` | `twins/no-twin` | no single word of a command line causes a declared code |
+| `OneScreen` | `screen/one-screen` | something other than `Page` bounds a command's rows. It prints a document that the caller named, it is a full-screen view, or it prints one row for each thing that the caller named, such as each id typed ([checks](../checks/README.md)) |
 
 An opt-out made with `Allow::untwinned` from `Rule::NoTwin` names the failing
 line in place of a command path, `check_twins` runs that line, and
