@@ -2,9 +2,9 @@
 
 This page covers `<tool> commands list [PATH]...`, which lists one branch of
 a tool's command tree with each command's arguments, examples and columns,
-so an agent loads a subtree in one call instead of reading its help page by
-page. [`crumbkit::commands`](../../../crates/crumbkit/src/commands.rs)
-describes `CommandsList` and how a tool mounts it.
+so an agent loads a subtree in one call instead of paging through help.
+[`crumbkit::commands`](../../../crates/crumbkit/src/commands.rs) describes
+`CommandsList` and how a tool mounts it.
 
 ## Mounting the command
 
@@ -99,14 +99,15 @@ row the same way.
 - `built_in` is `true` for a command that crumbkit provides
   ([built-in commands](built-in/README.md)).
 
-The text table shows only each command's path and about text, because the
-nested lists would print as compact JSON in a table cell, and it ends with a
-note that names every code and `<tool> help exit-codes`. `--json --full`
-prints the arguments, examples, columns, exit codes and goals. The schema of the
+The text table shows only each path and about text, because nested lists
+would print as compact JSON in a cell, and ends with a note naming every
+code and `<tool> help exit-codes`. The default text prints no note.
+`--json --full` prints the arguments, examples, columns, exit codes and
+goals. The schema of the
 `<tool>/commands-list/v1` document is checked in
 ([schemas](../schemas/README.md)). `commands list` prints only crumbkit's two
 formats, and crumbkit-markdown writes a Markdown [reference](reference.md)
 from its JSON document.
 
 Why: ADR-0026, ADR-0016, ADR-0037, ADR-0039, ADR-0041, ADR-0047, ADR-0064,
-ADR-0065, ADR-0103, ADR-0120, ADR-0168, ADR-0169, ADR-0198.
+ADR-0065, ADR-0103, ADR-0120, ADR-0168, ADR-0169, ADR-0198, ADR-0312.

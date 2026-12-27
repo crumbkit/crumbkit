@@ -1,7 +1,7 @@
 # ADR-0310. A command prints one screen, and a list counts what it leaves out
 
 - Date: 2026-12-27
-- Status: amended by ADR-0311
+- Status: amended by ADR-0311 and ADR-0312
 - Supersedes: ADR-0050, ADR-0130 and ADR-0210, which it amends
 
 ## Context

@@ -220,6 +220,7 @@ impl JsonSchema for CommandsList {
 /// against the tool's command, so it has no next step when the tool hides
 /// or lacks `commands list`.
 pub fn list(run: &mut Run, tool: &Tool, args: &CommandsList) -> Result<Listing<CommandRow>, Error> {
+    let plain = page::default_text(run);
     let grouped = groups::wanted(run, args)
         .then(|| page::every_one(run.command_tree().get_name(), run.words()));
     let root = run.command();
@@ -257,7 +258,6 @@ pub fn list(run: &mut Run, tool: &Tool, args: &CommandsList) -> Result<Listing<C
     let mut visits = Vec::new();
     visit(node, None, path, tool, &mut visits);
     let total = visits.len();
-    let exits = exit::note(&tool.get_help().invocation(root), tool);
     let shown = args.page.limit().unwrap_or(total);
     let rows = visits
         .iter()
@@ -273,10 +273,11 @@ pub fn list(run: &mut Run, tool: &Tool, args: &CommandsList) -> Result<Listing<C
             )
         })
         .collect();
-    let listing = Listing::new(rows, total).described("commands").note(exits);
+    let listing = Listing::new(rows, total).described("commands");
     Ok(match grouped {
         Some(every) => listing.in_place(groups::table(groups::base(root, tool), total, &every)),
-        None => listing,
+        None if plain => listing,
+        None => listing.note(exit::note(&tool.get_help().invocation(root), tool)),
     })
 }
 

@@ -6,6 +6,13 @@ the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+
+- crumbkit: the default text of `schemas list` and `commands list` ends at
+  its last row or its count line, without the `Next:` step or the exit-codes
+  note. `--all`, `--long`, `--fields` and a typed `--limit` still print
+  them.
+
 ## [0.9.4](https://github.com/crumbkit/crumbkit/compare/v0.9.3...v0.9.4) - 2026-12-27
 
 ### Added

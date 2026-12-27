@@ -8,7 +8,8 @@ use std::path::Path;
 use clap::Command;
 
 use crate::help::quote;
-use crate::{Quoted, QuotedPath};
+use crate::view::{Table, View};
+use crate::{Quoted, QuotedPath, Run};
 
 #[cfg(test)]
 mod tests;
@@ -30,6 +31,12 @@ const WITHHELD: &str = "(not quoted)";
 // does not read as the flag.
 pub(crate) fn paged(words: &[OsString]) -> bool {
     options(words).any(|word| word == "--all" || word == "--limit" || word.starts_with("--limit="))
+}
+
+/// Reports whether `run` prints a listing's default text: the compact text
+/// table, with neither `--limit` nor `--all` typed.
+pub(crate) fn default_text(run: &Run) -> bool {
+    *run.view() == View::Text(Table::Compact) && !paged(run.words())
 }
 
 /// Reports whether the text of a listing stops at [`TEXT_ROWS`] for a run

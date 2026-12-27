@@ -8,7 +8,7 @@ shelf books remove        776         114     2032
 shelf commands            367         -       915
 shelf commands list       738         3078    4731
 shelf schemas             424         -       972
-shelf schemas list        603         491     2066
+shelf schemas list        603         416     1991
 shelf schemas show        484         3426    4882
 shelf self                468         -       1016
 shelf self usage          1107        -       2123

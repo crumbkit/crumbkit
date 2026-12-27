@@ -15,6 +15,7 @@ use crate::{Document, Error, Listing, Row, Run, Sink, Tool, finish_to};
 mod after_double_dash;
 mod arguments;
 mod built_in;
+mod default_text;
 mod exits;
 mod goals;
 mod no_result;
@@ -624,10 +625,7 @@ commands         1  Explore the commands
 ";
     assert_eq!(finished.code, ExitCode::SUCCESS);
     assert_eq!(finished.out, expected);
-    assert_eq!(
-        finished.err,
-        "Exit codes: 0, 1 and 2 apply to every command. `shelf help exit-codes` describes them.\n"
-    );
+    assert_eq!(finished.err, "");
 }
 
 #[test]
