@@ -41,3 +41,4 @@ its trace context.
 - [ADR-0240. Interrupts](interrupts/README.md)
 - [ADR-0265. Reading](reading/README.md)
 - [ADR-0308. File reads](file-reads/README.md)
+- [ADR-0294. Clock](clock/README.md)

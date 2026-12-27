@@ -1,0 +1,42 @@
+# crumbkit-clock
+
+crumbkit-clock is the one place where a tool reads the clock. A tool that
+adopts it refuses `Instant::now`, `SystemTime::now` and `thread::sleep` in
+its `clippy.toml` and calls these functions instead, so no module of its own
+reads the time ([ADR-0295]).
+
+- [`now`] reads the monotonic clock, and [`wall`] reads the wall clock.
+- [`since`] gives the time since an earlier instant, and [`left`] gives the
+  time left before a deadline. Both are zero when the instant is on the
+  other side of now, and neither panics.
+- [`deadline_in`] gives the deadline a wait from now. A wait too long for
+  an `Instant`, such as `Duration::MAX`, gives a deadline a century ahead.
+- [`pause`] sleeps between two polls of a source that gives no event.
+- `timestamp`, behind the `jiff` feature, reads the wall clock as a
+  `jiff::Timestamp`.
+
+The crate depends only on the standard library, and on jiff with the `jiff`
+feature.
+
+## Adding it
+
+```toml
+[dependencies]
+crumbkit-clock = "0.9"
+```
+
+## Example
+
+```rust
+use std::time::Duration;
+
+// `ready` stands for a check of a source that gives no event, such as
+// whether a port accepts a connection.
+let ready = || true;
+let deadline = crumbkit_clock::deadline_in(Duration::from_secs(5));
+while !ready() && crumbkit_clock::left(deadline) > Duration::ZERO {
+    crumbkit_clock::pause(Duration::from_millis(50));
+}
+```
+
+[ADR-0295]: https://github.com/crumbkit/crumbkit/blob/main/docs/decisions/api/clock/0295-the-clock-crate.md

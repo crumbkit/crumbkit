@@ -1,0 +1,32 @@
+[package]
+name = "crumbkit-clock"
+description = "Read the monotonic clock and the wall clock through one crate, with saturating elapsed times and deadlines"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+readme = "README.md"
+keywords = ["clock", "time", "deadline", "instant"]
+categories = ["date-and-time"]
+include = ["src/**/*.rs", "README.md", "LICENSE-APACHE", "LICENSE-MIT"]
+
+# The crate depends on no other crumbkit crate, so any tool, including one
+# that does not use crumbkit, can read the clock through it (ADR-0295).
+
+[features]
+# `jiff` adds `timestamp`, which reads the wall clock as a `jiff::Timestamp`.
+jiff = ["dep:jiff"]
+
+[dependencies]
+# jiff gives `timestamp` its type, for a tool that writes RFC 3339 times. It
+# is optional, so a tool that reads only `Instant` and `SystemTime` builds no
+# jiff.
+jiff = { workspace = true, optional = true }
+
+[package.metadata.docs.rs]
+all-features = true
+rustdoc-args = ["--cfg", "docsrs"]
+
+[lints]
+workspace = true
