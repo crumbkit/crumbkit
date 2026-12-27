@@ -31,11 +31,13 @@ caller's own command line with `--all` in place of any `--limit`, or with
 `--all` added. A word that a message would not quote, as `Quoted` and
 `QuotedPath` decide, prints as `(not quoted)`, so a secret that the caller
 typed by mistake never reaches the line. A listing without a description
-leaves out the noun, as in ``4 of 6; `…` prints every one``.
+leaves out the noun, as in ``4 of 6; `…` prints every one``. After a typed
+`--all`, the line stops before the command, as in `2 of 8 books`.
 
-When the caller typed neither `--limit` nor `--all`, the text prints at most
-20 rows, or the page's own default when that is smaller, and the count line
-counts the rest. The default of `--limit` stays 25 unless the command names
+When the command takes `Page`'s `--limit` and `--all` and the caller typed
+neither, the text prints at most 20 rows, or the page's own default when
+that is smaller, and the count line counts the rest. A command without
+them prints every row, because its caller has no `--all` to ask for more. The default of `--limit` stays 25 unless the command names
 another, and `--json` keeps every row of the page, so a script that reads
 JSON sees the same rows as before. The help of `--limit` reads `Print at
 most this many rows; without it, text prints at most 20`.
@@ -296,8 +298,8 @@ listing's document makes the default text list only the rows that
   lines, the header and the rows that report a problem or a warning with
   their child lines. When no row reports either, standard output holds the
   summary lines alone, with no header.
-- `--long` and `--fields` print every row, and `--json` holds every row
-  unchanged.
+- `--long` and `--fields` print every row, at most 20 without `--limit`
+  or `--all`, and `--json` holds every row unchanged.
 - The exit, the problem note, the count line, the tool's note, the `Next:`
   line and the empty note of a listing without rows do not change. No line
   counts the rows that the text left out. The count line counts every row of
@@ -330,8 +332,8 @@ caller's own step.
   rows that report a problem first (OUTPUT-3). A limit and the output
   budget's cut keep the first rows of the listing, so with this order
   neither hides a listed row behind rows that the text leaves out.
-- `--long` and `--fields` print every row, and `--json` holds every row
-  unchanged. A list, a batch, a single row and a stream print every row.
+- `--long` and `--fields` print every row, at most 20 without `--limit`
+  or `--all`, and `--json` holds every row unchanged. A list, a batch, a single row and a stream print every row.
 - When the text lists no row, a listing with a summary line prints the
   summary line alone, and one without prints nothing on standard output.
   A listing that holds no rows keeps the rule of

@@ -28,6 +28,16 @@ pub(super) fn matches_none<T: Rows>(value: &T) -> bool {
         && value.in_place().is_none()
 }
 
+/// Returns the rows of `value` that a run that prints `text` may print:
+/// none when its text prints in place of them, and otherwise every row.
+pub(super) fn printed<T: Rows>(value: &T, text: bool) -> &[T::Row] {
+    if text && value.in_place().is_some() {
+        &[]
+    } else {
+        value.rows()
+    }
+}
+
 /// Returns the text that `value` prints in place of its default text, when
 /// the run prints text.
 pub(super) fn in_place<T: Rows>(value: &T, text: bool) -> Option<String> {
@@ -47,10 +57,16 @@ pub(super) fn in_place<T: Rows>(value: &T, text: bool) -> Option<String> {
 /// one``, which names one shown row with its singular, or `row` when it has
 /// no description. A listing from a capped source writes ``20 of at least
 /// 100 records; `…` prints 100 of them``, or `100 records, and more match`
-/// when the text shows every row that the tool read. A listing that prints
-/// text in place of its rows writes that text's own line. Otherwise it
-/// writes nothing.
-pub(super) fn write_count_line<T: Rows>(out: &mut Printable, value: &T, shown: usize, every: &str) {
+/// when the text shows every row that the tool read. When `every` is
+/// `None`, because the caller typed `--all`, the line stops before the
+/// command. A listing that prints text in place of its rows writes that
+/// text's own line. Otherwise it writes nothing.
+pub(super) fn write_count_line<T: Rows>(
+    out: &mut Printable,
+    value: &T,
+    shown: usize,
+    every: Option<&str>,
+) {
     if let Some(place) = value.in_place() {
         if let Some(end) = &place.end {
             out.line(format_args!("{end}"));
@@ -68,24 +84,27 @@ pub(super) fn write_count_line<T: Rows>(out: &mut Printable, value: &T, shown: u
         if shown >= read {
             let start = counted(shown, value.description(), value.singular());
             out.line(format_args!("{start}, and more match"));
-        } else {
+        } else if let Some(every) = every {
             out.line(format_args!(
                 "{shown} of at least {read}{noun}; `{every}` prints {read} of them"
             ));
+        } else {
+            out.line(format_args!("{shown} of at least {read}{noun}"));
         }
         return;
     }
     // An uncounted listing whose source holds no more rows holds every row,
     // so its rows are its total.
-    if let Some(total) = value.total().or_else(|| (!value.more()).then_some(held)) {
-        out.line(format_args!(
-            "{shown} of {total}{noun}; `{every}` prints every one"
-        ));
-    } else {
-        let start = counted(shown, value.description(), value.singular());
-        out.line(format_args!(
-            "{start}, and more match; `{every}` prints every one"
-        ));
+    let start = match value.total().or_else(|| (!value.more()).then_some(held)) {
+        Some(total) => format!("{shown} of {total}{noun}"),
+        None => format!(
+            "{}, and more match",
+            counted(shown, value.description(), value.singular())
+        ),
+    };
+    match every {
+        Some(every) => out.line(format_args!("{start}; `{every}` prints every one")),
+        None => out.line(format_args!("{start}")),
     }
 }
 

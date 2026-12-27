@@ -282,7 +282,7 @@ fn finish_accepts_long_with_json_for_a_row_type_that_does_not_print_whole() {
 }
 
 #[test]
-fn the_footer_of_a_page_counts_every_row_of_the_listing_under_the_filter() {
+fn the_count_line_of_a_page_counts_every_row_of_the_listing_under_the_filter() {
     let page = Listing::new(
         vec![
             check("web", &[(true, "missing licence")]),
@@ -396,4 +396,28 @@ fn a_shown_problem_field_is_judged_by_its_json_form_and_printed_as_its_text() {
 
     assert_eq!(finished.code, ExitCode::from(1));
     assert_eq!(finished.out, "NAME  FAULT\ndb    down\n");
+}
+
+#[test]
+fn the_count_line_counts_the_20_rows_that_the_text_read_under_the_filter() {
+    let checks = (0..30)
+        .map(|index| {
+            let failing = index < 3;
+            check(
+                if failing { "web" } else { "cli" },
+                &[(failing, "missing licence")],
+            )
+        })
+        .collect();
+
+    let finished = finish_with(&[], CHECKS, tallied(checks));
+
+    assert_eq!(finished.out.matches("error: missing licence").count(), 3);
+    assert!(
+        finished
+            .err
+            .starts_with("20 of 30 checks; `tool list --all` prints every one\n"),
+        "{}",
+        finished.err
+    );
 }

@@ -184,8 +184,9 @@ fn write_rows<T: Rows>(
     // (ADR-0138, ADR-0157). `Row::PROBLEM` decides which before the
     // text mode starts, so a problem field of a shown value is judged by
     // its JSON form.
-    let rule = problems::DefaultText::of(&document, settings.view, settings.words);
-    let shown: Vec<&T::Row> = problems::shown(value.rows(), rule).collect();
+    let rule = problems::DefaultText::of(&document, settings.view, settings.capped);
+    let printed = listing::printed(value, !settings.is_json());
+    let shown: Vec<&T::Row> = problems::shown(printed, rule).collect();
     let serialize = || values(&columns, shown.into_iter());
     let values = if settings.is_json() {
         serialize()?
@@ -306,7 +307,7 @@ struct Prepared<'a, T> {
     rows: usize,
     /// The rows that the count line counts as shown, and the command line
     /// that prints every row.
-    count_line: (usize, String),
+    count_line: (usize, Option<String>),
 }
 
 impl<'a, T: Rows> Prepared<'a, T> {
@@ -325,10 +326,10 @@ impl<'a, T: Rows> Prepared<'a, T> {
             Some(prose) if text => Some(prose::text(prose)?),
             _ => None,
         };
-        let rule = problems::DefaultText::of(&document, settings.view, settings.words);
+        let rule = problems::DefaultText::of(&document, settings.view, settings.capped);
         // The rows that print, filtered once for the lines, the children,
         // the styles and the count.
-        let shown: Vec<&T::Row> = problems::shown(value.rows(), rule).collect();
+        let shown: Vec<&T::Row> = problems::shown(listing::printed(value, text), rule).collect();
         let rows = shown.len();
         let spaced = children::spaced::<T::Row>(settings.view);
         let lines = if lines::chosen::<T::Row>(settings.view) {
@@ -451,7 +452,7 @@ impl<'a, T: Rows> Prepared<'a, T> {
         if let Some(cut) = cut {
             self.write_cut_line(out, shown, cut);
         } else {
-            listing::write_count_line(out, value, self.count_line.0, &self.count_line.1);
+            listing::write_count_line(out, value, self.count_line.0, self.count_line.1.as_deref());
             listing::write_empty_note(out, value, self.document.empty_note());
         }
         for note in problems::notes(self.marks, value.description()) {

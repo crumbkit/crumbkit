@@ -81,3 +81,24 @@ fn a_long_about_text_is_cut_to_fit_80_columns() {
     assert_eq!(row.chars().count(), 80);
     assert!(row.ends_with('…'), "{row}");
 }
+
+#[test]
+fn the_groups_of_a_tool_with_a_help_root_are_the_commands_below_that_root() {
+    const TOOL: crate::Tool = crate::Tool::new().help(crate::help::Help::new().root(&["crumbkit"]));
+    let root = Command::new("cargo").subcommand(
+        Command::new("crumbkit")
+            .subcommand(Command::new("commands").subcommand(Command::new("list")))
+            .subcommand(Command::new("weigh").about("Weigh a tool")),
+    );
+
+    let place = table(
+        super::base(&root, &TOOL),
+        3,
+        "cargo crumbkit commands list --all",
+    );
+
+    assert_eq!(
+        place.text,
+        "GROUP     COMMANDS  ABOUT\ncommands         1\nweigh            1  Weigh a tool\n"
+    );
+}

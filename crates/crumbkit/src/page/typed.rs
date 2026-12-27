@@ -5,6 +5,8 @@
 use std::ffi::OsString;
 use std::path::Path;
 
+use clap::Command;
+
 use crate::help::quote;
 use crate::{Quoted, QuotedPath};
 
@@ -28,6 +30,28 @@ const WITHHELD: &str = "(not quoted)";
 // does not read as the flag.
 pub(crate) fn paged(words: &[OsString]) -> bool {
     options(words).any(|word| word == "--all" || word == "--limit" || word.starts_with("--limit="))
+}
+
+/// Reports whether the text of a listing stops at [`TEXT_ROWS`] for a run
+/// of `command` with `words`: the command that the words name takes
+/// [`Page`](crate::Page)'s `--limit` and `--all`, and the caller typed
+/// neither. A listing of a command without them prints every row, because
+/// its caller has no `--all` to ask for the rest.
+pub(crate) fn capped(command: &Command, words: &[OsString]) -> bool {
+    let path = crate::command_path(command, words);
+    let leaf = path
+        .iter()
+        .try_fold(command, |node, name| node.find_subcommand(name));
+    let takes =
+        |id: &str| leaf.is_some_and(|leaf| leaf.get_arguments().any(|arg| arg.get_id() == id));
+    takes("limit") && takes("all") && !paged(words)
+}
+
+/// Returns the command line that prints every row, as [`every_one`] builds
+/// it, or `None` when the caller already typed `--all`, so the count line
+/// never names `--all` twice.
+pub(crate) fn every_row(name: &str, words: &[OsString]) -> Option<String> {
+    (!options(words).any(|word| word == "--all")).then(|| every_one(name, words))
 }
 
 /// Returns the text of the words before any `--`, with a word that is not

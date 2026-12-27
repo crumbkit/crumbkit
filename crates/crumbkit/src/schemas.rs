@@ -209,7 +209,7 @@ pub fn list(run: &mut Run, tool: &Tool, args: &SchemasList) -> Result<Listing<Sc
     Ok(args
         .page
         .first_of(rows)
-        .described("documents")
+        .described("schemas")
         .step(Step::new("Print the JSON Schema of each document.").call(show)))
 }
 

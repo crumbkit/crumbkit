@@ -225,3 +225,25 @@ fn json_keeps_every_row_of_the_page_without_limit_or_all() {
     assert_eq!(document["truncated"], true);
     assert_eq!(finished.err, "");
 }
+
+#[test]
+fn text_of_a_command_without_limit_and_all_prints_every_row_and_no_count_line() {
+    use clap::Args as _;
+    let command = crate::ViewFlags::augment_args(clap::Command::new("tool"))
+        .subcommand(clap::Command::new("list"));
+    let output = parse_against(command, &[]);
+
+    let finished = finish_output(output, PLANET_LISTING, Listing::from_all(planets(30), None));
+
+    assert_eq!(rows_below_header(&finished.out), 30);
+    assert_eq!(finished.err, "");
+}
+
+#[test]
+fn the_count_line_after_a_typed_all_names_no_command() {
+    let listing = Listing::new(planets(2), 8).described("planets");
+
+    let finished = finish_with(&["--all"], PLANET_LISTING, listing);
+
+    assert_eq!(finished.err, "2 of 8 planets\n");
+}

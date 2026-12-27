@@ -7,9 +7,7 @@
 //! leaves the exit code alone (ADR-0245). The `row::problems` module counts
 //! which rows report either.
 
-use std::ffi::OsString;
-
-use crate::page::{TEXT_ROWS, paged};
+use crate::page::TEXT_ROWS;
 use crate::row::problems::Marks;
 use crate::view::{Table, View};
 use crate::{Document, Row, RowReports, Rows, Shape, exit};
@@ -31,17 +29,13 @@ pub(super) struct DefaultText {
 }
 
 impl DefaultText {
-    /// Returns the rule of `document` in `view` for a run whose caller
-    /// typed `words`, or `None` when the text lists every row: the result
-    /// is not a listing, or the run prints JSON, or the view is not the
-    /// default text and the caller typed `--limit` or `--all`.
-    pub(super) fn of<T: Rows>(
-        document: &Document<T>,
-        view: &View,
-        words: &[OsString],
-    ) -> Option<Self> {
+    /// Returns the rule of `document` in `view` for a run whose text stops
+    /// at [`TEXT_ROWS`] when `capped`, or `None` when the text lists every
+    /// row: the result is not a listing, or the run prints JSON, or the
+    /// view is not the default text and the text is not `capped`.
+    pub(super) fn of<T: Rows>(document: &Document<T>, view: &View, capped: bool) -> Option<Self> {
         let filter = *view == View::Text(Table::Compact);
-        let cap = if paged(words) { usize::MAX } else { TEXT_ROWS };
+        let cap = if capped { TEXT_ROWS } else { usize::MAX };
         (T::SHAPE == Shape::Listing && !view.is_json() && (filter || cap < usize::MAX)).then(|| {
             Self {
                 filter,
@@ -72,12 +66,15 @@ impl DefaultText {
     }
 }
 
-/// Returns the rows of `rows` that the text prints: the rows that `rule`
-/// lists, up to its cap, or every row when there is no rule.
+/// Returns the rows of `rows` that the text prints: of the rows up to the
+/// cap of `rule`, those that it lists, or every row when there is no rule.
+/// The cap comes first, so the count line counts exactly the rows that the
+/// text read; the rows that report a problem sort first (OUTPUT-3), so the
+/// cap keeps them.
 pub(super) fn shown<R: Row>(rows: &[R], rule: Option<DefaultText>) -> impl Iterator<Item = &R> {
     rows.iter()
-        .filter(move |row| rule.is_none_or(|rule| rule.lists(*row)))
         .take(rule.map_or(usize::MAX, |rule| rule.cap))
+        .filter(move |row| rule.is_none_or(|rule| rule.lists(*row)))
 }
 
 /// Reports whether a text that prints `shown` of the `held` rows of a

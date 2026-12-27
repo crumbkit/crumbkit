@@ -637,3 +637,11 @@ fn all_prints_one_row_for_each_command_in_text() {
     assert!(finished.out.starts_with("PATH "), "{}", finished.out);
     assert_eq!(finished.out.lines().count(), 7);
 }
+
+#[test]
+fn the_default_text_run_still_returns_the_rows_of_the_branch() {
+    let listing = list(&mut typed(&[]), &TOOL, &args(&[])).unwrap();
+
+    let rows = serde_json::to_value(listing).unwrap();
+    assert_eq!(paths(&rows).len(), 6, "{rows}");
+}

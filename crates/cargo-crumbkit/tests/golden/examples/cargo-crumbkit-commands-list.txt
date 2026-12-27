@@ -1,2 +1,7 @@
-GROUP     COMMANDS  ABOUT
-crumbkit        14  Measure and explore tools built with crumbkit
+GROUP       COMMANDS  ABOUT
+weigh              1  Measure the bytes that an agent reads on each path throug…
+docs               1  Write a Markdown reference of every command of a tool to …
+tool-skill         2  Draft and check a tool's agent skill
+skills             3  Install cargo crumbkit's own skill
+commands           1  Explore cargo crumbkit's commands
+schemas            2  Explore cargo crumbkit's JSON documents

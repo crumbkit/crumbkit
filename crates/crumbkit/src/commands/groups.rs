@@ -4,11 +4,11 @@
 
 use clap::Command;
 
-use super::CommandsList;
-use crate::Run;
+use super::{CommandsList, LIST_PATH};
 use crate::listing::InPlace;
 use crate::page::{TEXT_ROWS, paged};
 use crate::view::{Table, View};
+use crate::{Run, Tool};
 
 #[cfg(test)]
 mod tests;
@@ -21,6 +21,16 @@ const WIDTH: usize = 80;
 /// `--all`. Every other run prints one row for each command.
 pub(super) fn wanted(run: &Run, args: &CommandsList) -> bool {
     args.path.is_empty() && *run.view() == View::Text(Table::Compact) && !paged(run.words())
+}
+
+/// Returns the command whose subcommands are the groups: the tool's help
+/// root, such as `cargo crumbkit` for a cargo subcommand, or else `root`.
+pub(super) fn base<'a>(root: &'a Command, tool: &Tool) -> &'a Command {
+    tool.get_help()
+        .root_for(root, LIST_PATH)
+        .iter()
+        .try_fold(root, |node, name| node.find_subcommand(name))
+        .unwrap_or(root)
 }
 
 /// Returns the table of the top-level groups of `root`: a header, then

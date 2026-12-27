@@ -6,7 +6,7 @@ use clap::Command;
 
 use super::super::Run;
 use super::super::layout::JsonLayout;
-use crate::page::every_one;
+use crate::page::{capped, every_row};
 use crate::view::View;
 
 /// The settings of a run that a result prints with, borrowed apart from the
@@ -17,6 +17,9 @@ pub(super) struct Settings<'a> {
     pub(super) view: &'a View,
     /// The words that the caller typed after the program name.
     pub(super) words: &'a [OsString],
+    /// Whether the text of a listing stops at `TEXT_ROWS`: the command takes
+    /// `--limit` and `--all`, and the caller typed neither.
+    pub(super) capped: bool,
     /// Whether the run is a dry run.
     pub(super) dry_run: bool,
     /// The layout of a whole JSON document.
@@ -31,8 +34,8 @@ pub(super) struct Settings<'a> {
     pub(super) styled: bool,
     /// The command line that prints every row of a listing, which its
     /// count line names: the caller's own with `--all` in place of any
-    /// `--limit`.
-    pub(super) every: String,
+    /// `--limit`, or `None` when the caller typed `--all`.
+    pub(super) every: Option<String>,
 }
 
 impl<'a> Settings<'a> {
@@ -44,10 +47,11 @@ impl<'a> Settings<'a> {
         width: Option<usize>,
         styled: bool,
     ) -> (Self, &'a mut Command) {
-        let every = every_one(output.command.get_name(), &output.words);
+        let every = every_row(output.command.get_name(), &output.words);
         let settings = Self {
             view: &output.view,
             words: &output.words,
+            capped: capped(&output.command, &output.words),
             dry_run: output.dry_mode,
             layout: output.json_layout,
             budget: output.budget,

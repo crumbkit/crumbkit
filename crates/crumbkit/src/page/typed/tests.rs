@@ -1,6 +1,8 @@
 use std::ffi::OsString;
 
-use super::{every_one, paged};
+use clap::{Arg, ArgAction, Command};
+
+use super::{capped, every_one, every_row, paged};
 
 fn words(text: &[&str]) -> Vec<OsString> {
     text.iter().map(OsString::from).collect()
@@ -80,5 +82,46 @@ fn every_one_withholds_a_value_that_a_message_would_not_quote() {
             &words(&["books", "list", "--owner=doe@example.org"])
         ),
         "shelf books list (not quoted) --all"
+    );
+}
+
+/// Returns a tool whose `books list` takes `--limit` and `--all` and whose
+/// `books show` takes neither.
+fn shelf() -> Command {
+    Command::new("shelf").subcommand(
+        Command::new("books")
+            .subcommand(
+                Command::new("list")
+                    .arg(Arg::new("limit").long("limit"))
+                    .arg(Arg::new("all").long("all").action(ArgAction::SetTrue)),
+            )
+            .subcommand(Command::new("show")),
+    )
+}
+
+#[test]
+fn the_text_stops_at_20_rows_only_for_a_command_that_takes_limit_and_all() {
+    assert!(capped(&shelf(), &words(&["books", "list"])));
+    assert!(!capped(&shelf(), &words(&["books", "show"])));
+}
+
+#[test]
+fn the_text_of_a_command_that_the_caller_paged_does_not_stop_at_20_rows() {
+    assert!(!capped(&shelf(), &words(&["books", "list", "--all"])));
+    assert!(!capped(
+        &shelf(),
+        &words(&["books", "list", "--limit", "30"])
+    ));
+}
+
+#[test]
+fn a_command_line_that_holds_all_names_no_command_that_prints_every_row() {
+    assert_eq!(
+        every_row("shelf", &words(&["books", "list", "--all"])),
+        None
+    );
+    assert_eq!(
+        every_row("shelf", &words(&["books", "list"])).as_deref(),
+        Some("shelf books list --all")
     );
 }

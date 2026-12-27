@@ -258,11 +258,6 @@ pub fn list(run: &mut Run, tool: &Tool, args: &CommandsList) -> Result<Listing<C
     visit(node, None, path, tool, &mut visits);
     let total = visits.len();
     let exits = exit::note(&tool.get_help().invocation(root), tool);
-    if let Some(every) = grouped {
-        return Ok(Listing::new(Vec::new(), 0)
-            .in_place(groups::table(root, total, &every))
-            .note(exits));
-    }
     let shown = args.page.limit().unwrap_or(total);
     let rows = visits
         .iter()
@@ -278,7 +273,11 @@ pub fn list(run: &mut Run, tool: &Tool, args: &CommandsList) -> Result<Listing<C
             )
         })
         .collect();
-    Ok(Listing::new(rows, total).described("commands").note(exits))
+    let listing = Listing::new(rows, total).described("commands").note(exits);
+    Ok(match grouped {
+        Some(every) => listing.in_place(groups::table(groups::base(root, tool), total, &every)),
+        None => listing,
+    })
 }
 
 /// One visible command of the branch, with what its row needs to know.

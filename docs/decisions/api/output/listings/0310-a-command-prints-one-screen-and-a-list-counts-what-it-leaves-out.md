@@ -19,26 +19,24 @@ had to rebuild the command line to see the rest.
 - One screen is 22 rows of 80 columns, because the typed command line and
   the next prompt take two of 24. A line takes its characters, without
   colour codes, divided by 80 and rounded up, and at least one row.
-- When the caller typed neither `--limit` nor `--all`, a listing's text
-  prints at most 20 rows, or the page's own default when that is smaller.
-  `Page` keeps its default of 25, and `--json` keeps every row of the page.
-  The help of `--limit` says so.
-- The count line replaces the footer in every tool and stays on standard
-  error, directly after the last row: ``<shown> of <total> <noun>;
-  `<command> --all` prints every one``. A capped or uncounted listing
-  writes the forms that the listings behaviour page gives. The command is
-  the caller's own, with `--all` in place of any `--limit`, and a word that
-  a message would not quote prints as `(not quoted)`. The line no longer
-  names the bound of `--limit`, and `Listing::bounded` no longer changes
-  the listing.
+- When a command takes `Page`'s `--limit` and `--all` and the caller typed
+  neither, a listing's text prints at most 20 rows, or the page's own
+  default when that is smaller. `Page` keeps its default of 25, and
+  `--json` keeps every row of the page.
+- The count line replaces the footer in every tool, on standard error
+  directly after the last row: ``<shown> of <total> <noun>; `<command>
+  --all` prints every one``. The command is the caller's own, with `--all`
+  in place of any `--limit`, and a word that a message would not quote
+  prints as `(not quoted)`. After a typed `--all` the line names no
+  command. The line names no bound of `--limit`, so `Listing::bounded`
+  no longer changes the listing.
 - `schemas list` prints one id on each line in its compact text. `commands
-  list` prints one row for each top-level group with the number of
-  commands under it; `--all`, a typed `--limit` or a `PATH` prints one row
-  for each command. The group table adds no public feature.
-- crumbkit-test's `check_screen` fails an example whose default text passes
-  one screen and a list that leaves rows out without the count line.
-  `Rule::OneScreen` excuses a command, and crumbkit's own document printers
-  are excused without one.
+  list` prints one row for each top-level group; `--all`, a typed
+  `--limit` or a `PATH` prints one row for each command.
+- crumbkit-test's `check_screen`, which follows this change, fails an
+  example whose default text passes one screen and a list that leaves rows
+  out without the count line. `Rule::OneScreen` excuses a command, and
+  crumbkit's own document printers are excused without one.
 
 ## Consequences
 
