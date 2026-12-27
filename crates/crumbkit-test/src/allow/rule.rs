@@ -145,9 +145,11 @@ pub enum Rule {
     /// [`Allow::untwinned`](crate::Allow::untwinned), names the refused command line.
     NoTwin,
     /// [`check_screen`](crate::check_screen): a command prints more than
-    /// one screen by default, or is a list without crumbkit's `Page` or
-    /// count line, such as a document that the caller names or a
-    /// full-screen view. Its id is `screen/one-screen`.
+    /// one screen by default, prints a list of rows, or prints a listing
+    /// without crumbkit's `Page` or without the count line. A command whose
+    /// rows something else bounds takes the opt-out, such as a document
+    /// that the caller names, a full-screen view, or a report on what the
+    /// caller named. Its id is `screen/one-screen`.
     OneScreen,
 }
 

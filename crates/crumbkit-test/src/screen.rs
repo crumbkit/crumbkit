@@ -37,16 +37,16 @@ const FULL_FORM: &[&str] = &[
     "--help",
 ];
 
-/// The paths below the root of crumbkit's own commands that print a
-/// document that the caller named, which the check never measures.
+/// The ends of the paths of crumbkit's own commands that print a document
+/// that the caller named, which the check never measures.
 const DOCUMENTS: &[&[&str]] = &[
     &["schemas", "show"],
     &["skills", "print"],
     &["completion", "print"],
 ];
 
-/// The paths below the root of crumbkit's own commands that report what
-/// they did or found, in one row for each shell or for each skill and
+/// The ends of the paths of crumbkit's own commands that report what they
+/// did or found, in one row for each shell or for each skill and
 /// skills folder. The tool's own shells and skills bound those rows, so the
 /// check does not ask these commands for `Page`, and it still measures
 /// their examples (ADR-0311).
@@ -82,25 +82,39 @@ const REPORTS: &[&[&str]] = &[
 ///   `--limit 1` and requires that
 ///   the first line on standard error is the count line, such as
 ///   ``1 of 6 books; `shelf books list --all` prints every one``. A listing
-///   leaf none of whose examples leaves rows out fails, because the check
-///   cannot see its count line: its examples' fixture needs at least 2 rows.
+///   leaf none of whose run examples leaves rows out fails, because the
+///   check cannot see its count line, unless opt-outs skip every one of its
+///   examples, as the paragraphs below describe.
 ///
 /// An [`Allow`] from [`Rule::OneScreen`] in `allow` excuses the command it
-/// names and every command below it, such as a document that the caller
-/// names, a full-screen view, or a command that reports on what the caller
-/// named, whose rows the caller's words bound. crumbkit's own `schemas
-/// show`, `skills print` and `completion print` are excused without one.
-/// crumbkit's own `skills install`, `skills check`, `completion install`
-/// and `completion check` need no `Page` and no opt-out, because each
-/// reports what it did or found in one row for each shell or for each
-/// skill and skills folder, and the tool's own shells and skills bound
-/// those rows. The check still fails their examples that print more than
-/// 22 rows. An opt-out that
-/// names no command or excuses nothing fails. The check skips the examples
-/// that `examples` skips through [`Rule::Examples`] and
-/// [`Allow::example`](crate::Allow::example), and each example that needs
-/// a precondition that [`Examples::provides`](crate::Examples::provides)
-/// does not list.
+/// names and every command below it. A command takes one when its rows
+/// are bounded some other way: it prints a document that the caller
+/// names, it is a full-screen view, or it reports on what the caller
+/// named, so the caller's words bound its rows. An opt-out that names no
+/// command or excuses nothing fails.
+///
+/// crumbkit's own commands that print a document the caller named,
+/// `schemas show`, `skills print` and `completion print`, are never
+/// measured. crumbkit's own `skills install`, `skills check`,
+/// `completion install` and `completion check` need no `Page` and no
+/// opt-out, because each reports what it did or found in one row for each
+/// shell or for each skill and skills folder, and the tool's own shells
+/// and skills bound those rows. The check still fails their examples that
+/// print more than 22 rows. The check knows each of these commands by the
+/// end of its path and by its document being one of crumbkit's own, so a
+/// tool's own command at the same path gets no excuse, and crumbkit's
+/// command mounted below another name, such as `crumbkit skills install`,
+/// keeps it.
+///
+/// The check skips the examples that `examples` skips through
+/// [`Rule::Examples`] and [`Allow::example`](crate::Allow::example), and
+/// each example that needs a precondition that
+/// [`Examples::provides`](crate::Examples::provides) does not list. The
+/// list and `Page` checks still run on a command whose examples it skips.
+/// When those opt-outs skip every example of a listing, the check does not
+/// ask it for the count line, because no example runs that could show it.
+/// A listing with no examples, or whose examples ask for the full form or
+/// need a precondition that is not provided, is still asked for it.
 ///
 /// ```no_run
 /// use clap::Command;
@@ -156,9 +170,14 @@ fn check(
         let Some(visit) = visits.iter().find(|visit| visit.below() == below) else {
             continue;
         };
-        if skips.excuses(Rule::Examples, &below) || DOCUMENTS.contains(&path) {
+        let built_in = leaf
+            .get_document()
+            .is_some_and(|document| document.document().is_built_in());
+        let crumbkits = |paths: &[&[&str]]| built_in && paths.iter().any(|end| path.ends_with(end));
+        if crumbkits(DOCUMENTS) {
             continue;
         }
+        let skipped = skips.excuses(Rule::Examples, &below);
         let called = crate::allow::command_line(command, &below);
         let shape = leaf.get_document().and_then(LeafDocument::shape);
         let mut found = Vec::new();
@@ -167,21 +186,23 @@ fn check(
             Some(Shape::List) => found.push(format!(
                 "{called}: prints a list, which cannot report its total; return a Listing and flatten crumbkit's Page"
             )),
-            Some(Shape::Listing) if !pages(visit.command()) && !REPORTS.contains(&path) => found.push(format!(
+            Some(Shape::Listing) if !pages(visit.command()) && !crumbkits(REPORTS) => found.push(format!(
                 "{called}: prints a listing without crumbkit's Page flags `--limit` and `--all`"
             )),
             _ => {}
         }
         let mut leaves_out = false;
+        let mut opted_out = 0;
         for example in leaf.get_examples() {
             let words = example.words();
             let line = command_line(&called, words);
-            if skips.excuses_example(&below, words)
-                || !examples.missing(example.get_needs()).is_empty()
-            {
+            if skipped || skips.excuses_example(&below, words) {
+                opted_out += 1;
                 continue;
             }
-            if words.iter().any(|word| full_form(word)) {
+            if !examples.missing(example.get_needs()).is_empty()
+                || words.iter().any(|word| full_form(word))
+            {
                 continue;
             }
             let stdin = match read_stdin(Path::new(examples.goldens()), &example_golden_name(&line))
@@ -211,9 +232,11 @@ fn check(
                 found.extend(problem.map(|problem| format!("{line}: {problem}")));
             }
         }
-        if counted && !leaves_out {
+        let every_example_opted_out =
+            !leaf.get_examples().is_empty() && opted_out == leaf.get_examples().len();
+        if counted && !leaves_out && !every_example_opted_out {
             found.push(format!(
-                "{called}: no example leaves rows out with `--limit 1`, so the check cannot read its count line; give it an example whose fixture holds at least 2 rows"
+                "{called}: no example that the check runs leaves rows out with `--limit 1`, so the check cannot read its count line; add an example that types neither `--limit` nor a full-form flag, needs no precondition that the suite lacks, and whose fixture holds at least 2 rows"
             ));
         }
         if !found.is_empty() && !allowances.excuses(Rule::OneScreen, &below) {

@@ -128,9 +128,21 @@ mod runs {
 
     /// Runs the check as [`check`] does, with `binary` as the tool's binary.
     fn check_binary(binary: &str, command: &Command, tool: &Tool, allow: &[Allow]) -> Vec<String> {
+        check_skipping(binary, command, tool, allow, &[])
+    }
+
+    /// Runs the check as [`check_binary`] does, with `skip` as the
+    /// opt-outs of the examples.
+    fn check_skipping(
+        binary: &str,
+        command: &Command,
+        tool: &Tool,
+        allow: &[Allow],
+        skip: &[Allow],
+    ) -> Vec<String> {
         let goldens = TempDir::new("screen-goldens").unwrap();
         let dir = goldens.path().display().to_string();
-        let examples = Examples::new(binary, &dir);
+        let examples = Examples::new(binary, &dir).allow(skip);
         let mut allowances = Allowances::new(allow, &[Rule::OneScreen]);
         let mut problems = super::super::check(
             command,
@@ -177,7 +189,12 @@ mod runs {
         const ALLOW: &[Allow] = &[Allow::new(Rule::OneScreen, "-c", "A full-screen view.")];
 
         assert_eq!(check(&sh(false), &LONG, ALLOW), Vec::<String>::new());
-        assert_eq!(check(&sh(false), &SHORT, ALLOW).len(), 1);
+        let unused = check(&sh(false), &SHORT, ALLOW);
+        assert_eq!(unused.len(), 1, "{unused:?}");
+        assert!(
+            unused[0].contains("`screen/one-screen` for `sh -c` excuses no problem"),
+            "{unused:?}"
+        );
     }
 
     #[test]
@@ -253,7 +270,7 @@ mod runs {
 
         assert_eq!(problems.len(), 1, "{problems:?}");
         assert!(
-            problems[0].contains("no example leaves rows out"),
+            problems[0].contains("no example that the check runs leaves rows out"),
             "{problems:?}"
         );
     }
@@ -283,16 +300,16 @@ mod runs {
             Tool::new().help(
                 Help::new().leaves(&[
                     Leaf::new(&["skills", "install"])
-                        .document(BOOKS)
+                        .document(OWN)
                         .examples(&[Example::new($rows, "Install")]),
                     Leaf::new(&["skills", "check"])
-                        .document(BOOKS)
+                        .document(OWN)
                         .examples(&[Example::new($rows, "Check")]),
                     Leaf::new(&["completion", "install"])
-                        .document(BOOKS)
+                        .document(OWN)
                         .examples(&[Example::new($rows, "Install")]),
                     Leaf::new(&["completion", "check"])
-                        .document(BOOKS)
+                        .document(OWN)
                         .examples(&[Example::new($rows, "Check")]),
                 ]),
             )
@@ -348,5 +365,131 @@ mod runs {
                 .all(|problem| problem.contains("prints 23 rows")),
             "{long:?}"
         );
+    }
+
+    /// The examples' opt-out of `sh -c`, as a tool skips an example whose
+    /// output changes every day.
+    const SKIP: &[Allow] = &[Allow::new(Rule::Examples, "-c", "The output names today.")];
+
+    #[test]
+    fn an_examples_opt_out_skips_the_examples_and_keeps_the_page_check() {
+        const TOOL: Tool = Tool::new().help(
+            Help::new().leaves(&[Leaf::new(&["-c"])
+                .document(BOOKS)
+                .examples(&[Example::new(TWENTY_THREE, "List")])]),
+        );
+
+        let problems = check_skipping("/bin/sh", &sh(false), &TOOL, &[], SKIP);
+
+        assert_eq!(problems.len(), 1, "{problems:?}");
+        assert!(
+            problems[0].contains("without crumbkit's Page flags"),
+            "{problems:?}"
+        );
+    }
+
+    #[test]
+    fn a_listing_whose_every_example_is_opted_out_is_not_asked_for_its_count_line() {
+        const TOOL: Tool = Tool::new().help(
+            Help::new().leaves(&[Leaf::new(&["-c"])
+                .document(BOOKS)
+                .examples(&[Example::new(ONE_ROW, "List")])]),
+        );
+        const ONE: &[Allow] = &[Allow::example("-c", ONE_ROW, "The output names today.")];
+
+        assert_eq!(
+            check_skipping("/bin/sh", &sh(true), &TOOL, &[], SKIP),
+            Vec::<String>::new()
+        );
+        assert_eq!(
+            check_skipping("/bin/sh", &sh(true), &TOOL, &[], ONE),
+            Vec::<String>::new()
+        );
+    }
+
+    #[test]
+    fn a_listing_without_examples_or_with_only_full_form_ones_is_still_asked_for_its_count_line() {
+        const BARE: Tool =
+            Tool::new().help(Help::new().leaves(&[Leaf::new(&["-c"]).document(BOOKS)]));
+        const FULL: Tool = Tool::new().help(
+            Help::new().leaves(&[Leaf::new(&["-c"])
+                .document(BOOKS)
+                .examples(&[Example::new(&["--json"], "List")])]),
+        );
+
+        for tool in [&BARE, &FULL] {
+            let problems = check(&sh(true), tool, &[]);
+            assert_eq!(problems.len(), 1, "{problems:?}");
+            assert!(
+                problems[0].contains("no example that the check runs leaves rows out"),
+                "{problems:?}"
+            );
+        }
+    }
+
+    /// A built-in document, as crumbkit marks its own commands' documents.
+    const OWN: Document<Listing<Book>> =
+        Document::new("crumbkit", "books", 1, "The books.").built_in();
+
+    /// Returns a command with `path` below `tool`.
+    fn at(path: &[&'static str]) -> Command {
+        path.iter()
+            .rev()
+            .fold(None::<Command>, |below, name| {
+                let command = Command::new(*name);
+                Some(match below {
+                    Some(below) => command.subcommand(below),
+                    None => command,
+                })
+            })
+            .map_or_else(
+                || Command::new("tool"),
+                |top| Command::new("tool").subcommand(top),
+            )
+    }
+
+    #[test]
+    fn crumbkits_document_commands_are_never_measured_and_a_tools_own_one_is() {
+        const BUILT_IN: Tool = Tool::new().help(
+            Help::new().leaves(&[Leaf::new(&["schemas", "show"])
+                .document(OWN)
+                .examples(&[Example::new(&["23"], "Show")])]),
+        );
+        const OWN_TOOL: Tool = Tool::new().help(
+            Help::new().leaves(&[Leaf::new(&["schemas", "show"])
+                .document(BOOKS)
+                .examples(&[Example::new(&["23"], "Show")])]),
+        );
+        let (_dir, tool) = counting_script();
+
+        let built_in = check_binary(&tool, &at(&["schemas", "show"]), &BUILT_IN, &[]);
+        let own = check_binary(&tool, &at(&["schemas", "show"]), &OWN_TOOL, &[]);
+
+        assert_eq!(built_in, Vec::<String>::new());
+        assert!(
+            own.iter().any(|problem| problem.contains("prints 23 rows")),
+            "{own:?}"
+        );
+    }
+
+    #[test]
+    fn a_tools_own_command_at_a_report_path_needs_page_and_crumbkits_mounted_one_does_not() {
+        const OWN_TOOL: Tool = Tool::new().help(
+            Help::new().leaves(&[Leaf::new(&["skills", "install"])
+                .document(BOOKS)
+                .examples(&[Example::new(&["--json"], "Install")])]),
+        );
+        const MOUNTED: Tool = Tool::new().help(
+            Help::new().leaves(&[Leaf::new(&["crumbkit", "skills", "install"])
+                .document(OWN)
+                .examples(&[Example::new(&["--json"], "Install")])]),
+        );
+
+        let own = check(&at(&["skills", "install"]), &OWN_TOOL, &[]);
+        let mounted = check(&at(&["crumbkit", "skills", "install"]), &MOUNTED, &[]);
+
+        assert_eq!(own.len(), 1, "{own:?}");
+        assert!(own[0].contains("without crumbkit's Page flags"), "{own:?}");
+        assert_eq!(mounted, Vec::<String>::new());
     }
 }

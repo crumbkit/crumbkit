@@ -9,9 +9,9 @@ the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Added
 
 - crumbkit-test: `check_screen` (`Check::Screen`) fails an example whose
-  default text passes 22 rows of 80 columns, a list without `Page`, and a
-  listing without the count line; `Rule::OneScreen` excuses a command
-  ([behaviour/checks]).
+  default text prints more than 22 rows of 80 columns, a list of rows, a
+  listing without `Page`, and a listing without the count line;
+  `Rule::OneScreen` excuses a command ([behaviour/checks]).
 
 ### Changed
 
@@ -24,6 +24,8 @@ the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - crumbkit: the help of `--limit` says how many rows text prints without
   it, and `Listing::bounded` no longer changes the listing, because the
   count line names no bound.
+- crumbkit-usage: `self usage` takes `--limit` and `--all`, and its `--json`
+  prints the first 25 rows with the total unless the caller types `--all`.
 
 ## [0.9.3](https://github.com/crumbkit/crumbkit/compare/v0.9.2...v0.9.3) - 2026-12-27
 
