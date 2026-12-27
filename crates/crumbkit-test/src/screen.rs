@@ -28,7 +28,13 @@ const SCREEN_ROWS: usize = 22;
 /// The flags that ask for output in full, whose examples the check does not
 /// measure (ADR-0138, ADR-0140).
 const FULL_FORM: &[&str] = &[
-    "--all", "--long", "--verbose", "--fields", "--json", "--follow", "--help",
+    "--all",
+    "--long",
+    "--verbose",
+    "--fields",
+    "--json",
+    "--follow",
+    "--help",
 ];
 
 /// The paths below the root of crumbkit's own commands that print a
@@ -58,9 +64,10 @@ const DOCUMENTS: &[&[&str]] = &[
 ///   ([`Shape::List`]), which cannot report its total, and a leaf whose
 ///   document is a [`Shape::Listing`] and whose command lacks crumbkit's
 ///   `Page` flags `--limit` and `--all`.
-/// - For each listing leaf, it runs each example that does not ask for
-///   the full form with `--json --limit 1`, and, for each run whose document
-///   leaves rows out, runs the example with `--limit 1` and requires that
+/// - For each listing leaf that takes `Page`, it runs each example that
+///   does not ask for the full form with `--json --limit 1`, and, for
+///   each run whose document leaves rows out, runs the example with
+///   `--limit 1` and requires that
 ///   the first line on standard error is the count line, such as
 ///   ``1 of 6 books; `shelf books list --all` prints every one``. A listing
 ///   leaf none of whose examples leaves rows out fails, because the check
@@ -136,6 +143,7 @@ fn check(
         let called = crate::allow::command_line(command, &below);
         let shape = leaf.get_document().and_then(LeafDocument::shape);
         let mut found = Vec::new();
+        let counted = shape == Some(Shape::Listing) && pages(visit.command());
         match shape {
             Some(Shape::List) => found.push(format!(
                 "{called}: prints a list, which cannot report its total; return a Listing and flatten crumbkit's Page"
@@ -149,14 +157,16 @@ fn check(
         for example in leaf.get_examples() {
             let words = example.words();
             let line = command_line(&called, words);
-            if skips.excuses_example(&below, words) || !examples.missing(example.get_needs()).is_empty()
+            if skips.excuses_example(&below, words)
+                || !examples.missing(example.get_needs()).is_empty()
             {
                 continue;
             }
             if words.iter().any(|word| full_form(word)) {
                 continue;
             }
-            let stdin = match read_stdin(Path::new(examples.goldens()), &example_golden_name(&line)) {
+            let stdin = match read_stdin(Path::new(examples.goldens()), &example_golden_name(&line))
+            {
                 Ok(stdin) => stdin,
                 Err(problem) => {
                     problems.push(format!("{line}: {problem}"));
@@ -177,15 +187,17 @@ fn check(
                     "{line}: prints {printed} rows, and one screen holds {SCREEN_ROWS} rows of 80 columns"
                 ));
             }
-            if shape == Some(Shape::Listing) {
+            if counted {
                 match count_line(examples, &args, stdin.as_deref(), timeout) {
-                    Ok(Some(problem)) => found.push(format!("{line}: {problem}")),
-                    Ok(None) => leaves_out = true,
+                    Ok(problem) => {
+                        leaves_out = true;
+                        found.extend(problem.map(|problem| format!("{line}: {problem}")));
+                    }
                     Err(Skipped) => {}
                 }
             }
         }
-        if shape == Some(Shape::Listing) && !leaves_out {
+        if counted && !leaves_out {
             found.push(format!(
                 "{called}: no example leaves rows out with `--limit 1`, so the check cannot read its count line; give it an example whose fixture holds at least 2 rows"
             ));
@@ -262,7 +274,14 @@ fn run(
         stdin,
         env: &[],
     };
-    match runs::run(examples.binary(), examples.variables(), &xdg, args, place, timeout)? {
+    match runs::run(
+        examples.binary(),
+        examples.variables(),
+        &xdg,
+        args,
+        place,
+        timeout,
+    )? {
         runs::Ran::Exited(output) => Ok((
             String::from_utf8_lossy(&output.stdout).into_owned(),
             String::from_utf8_lossy(&output.stderr).into_owned(),

@@ -26,8 +26,12 @@ fn colour_codes_take_no_columns() {
 
 #[test]
 fn each_form_of_the_count_line_is_a_count_line() {
-    assert!(is_count_line("2 of 8 books; `shelf books list --all` prints every one"));
-    assert!(is_count_line("2 of 8; `shelf books list --all` prints every one"));
+    assert!(is_count_line(
+        "2 of 8 books; `shelf books list --all` prints every one"
+    ));
+    assert!(is_count_line(
+        "2 of 8; `shelf books list --all` prints every one"
+    ));
     assert!(is_count_line(
         "2 of at least 100 records; `shelf records list --all` prints 100 of them"
     ));
@@ -39,8 +43,12 @@ fn each_form_of_the_count_line_is_a_count_line() {
 
 #[test]
 fn the_footer_that_the_count_line_replaced_is_not_a_count_line() {
-    assert!(!is_count_line("Showing 2 of 8 books. --all shows every one."));
-    assert!(!is_count_line("2 of 8 books; `shelf books list` prints every one"));
+    assert!(!is_count_line(
+        "Showing 2 of 8 books. --all shows every one."
+    ));
+    assert!(!is_count_line(
+        "2 of 8 books; `shelf books list` prints every one"
+    ));
     assert!(!is_count_line("note: no books match"));
     assert!(!is_count_line(""));
 }
@@ -119,17 +127,28 @@ mod runs {
         let dir = goldens.path().display().to_string();
         let examples = Examples::new("/bin/sh", &dir);
         let mut allowances = Allowances::new(allow, &[Rule::OneScreen]);
-        let mut problems = super::super::check(command, tool, &examples, &mut allowances, crate::runs::TIMEOUT);
+        let mut problems = super::super::check(
+            command,
+            tool,
+            &examples,
+            &mut allowances,
+            crate::runs::TIMEOUT,
+        );
         allowances.finish(command, &mut problems);
         problems
     }
 
     #[test]
     fn an_example_that_prints_23_rows_fails_and_one_that_prints_22_passes() {
-        const LONG: Tool = Tool::new()
-            .help(Help::new().leaves(&[Leaf::new(&["-c"]).examples(&[Example::new(TWENTY_THREE, "Count")])]));
-        const SHORT: Tool = Tool::new()
-            .help(Help::new().leaves(&[Leaf::new(&["-c"]).examples(&[Example::new(TWENTY_TWO, "Count")])]));
+        const LONG: Tool =
+            Tool::new()
+                .help(Help::new().leaves(&[
+                    Leaf::new(&["-c"]).examples(&[Example::new(TWENTY_THREE, "Count")]),
+                ]));
+        const SHORT: Tool = Tool::new().help(
+            Help::new()
+                .leaves(&[Leaf::new(&["-c"]).examples(&[Example::new(TWENTY_TWO, "Count")])]),
+        );
 
         let long = check(&sh(false), &LONG, &[]);
         let short = check(&sh(false), &SHORT, &[]);
@@ -141,10 +160,15 @@ mod runs {
 
     #[test]
     fn an_opt_out_excuses_a_long_command_and_an_unused_one_fails() {
-        const LONG: Tool = Tool::new()
-            .help(Help::new().leaves(&[Leaf::new(&["-c"]).examples(&[Example::new(TWENTY_THREE, "Count")])]));
-        const SHORT: Tool = Tool::new()
-            .help(Help::new().leaves(&[Leaf::new(&["-c"]).examples(&[Example::new(TWENTY_TWO, "Count")])]));
+        const LONG: Tool =
+            Tool::new()
+                .help(Help::new().leaves(&[
+                    Leaf::new(&["-c"]).examples(&[Example::new(TWENTY_THREE, "Count")]),
+                ]));
+        const SHORT: Tool = Tool::new().help(
+            Help::new()
+                .leaves(&[Leaf::new(&["-c"]).examples(&[Example::new(TWENTY_TWO, "Count")])]),
+        );
         const ALLOW: &[Allow] = &[Allow::new(Rule::OneScreen, "-c", "A full-screen view.")];
 
         assert_eq!(check(&sh(false), &LONG, ALLOW), Vec::<String>::new());
@@ -153,61 +177,97 @@ mod runs {
 
     #[test]
     fn a_listing_that_ends_its_rows_with_the_count_line_passes() {
-        const TOOL: Tool = Tool::new().help(Help::new().leaves(&[Leaf::new(&["-c"])
-            .document(BOOKS)
-            .examples(&[Example::new(COUNTED, "List")])]));
+        const TOOL: Tool = Tool::new().help(
+            Help::new().leaves(&[Leaf::new(&["-c"])
+                .document(BOOKS)
+                .examples(&[Example::new(COUNTED, "List")])]),
+        );
 
         assert_eq!(check(&sh(true), &TOOL, &[]), Vec::<String>::new());
     }
 
     #[test]
     fn a_listing_that_ends_its_rows_with_the_old_footer_fails() {
-        const TOOL: Tool = Tool::new().help(Help::new().leaves(&[Leaf::new(&["-c"])
-            .document(BOOKS)
-            .examples(&[Example::new(FOOTER, "List")])]));
+        const TOOL: Tool = Tool::new().help(
+            Help::new().leaves(&[Leaf::new(&["-c"])
+                .document(BOOKS)
+                .examples(&[Example::new(FOOTER, "List")])]),
+        );
 
         let problems = check(&sh(true), &TOOL, &[]);
 
         assert_eq!(problems.len(), 1, "{problems:?}");
-        assert!(problems[0].contains("is not the count line"), "{problems:?}");
-    }
-
-    #[test]
-    fn a_listing_without_the_page_flags_fails() {
-        const TOOL: Tool = Tool::new().help(Help::new().leaves(&[Leaf::new(&["-c"])
-            .document(BOOKS)
-            .examples(&[Example::new(COUNTED, "List")])]));
-
-        let problems = check(&sh(false), &TOOL, &[]);
-
         assert!(
-            problems.iter().any(|problem| problem.contains("without crumbkit's Page flags")),
+            problems[0].contains("is not the count line"),
             "{problems:?}"
         );
     }
 
     #[test]
+    fn a_listing_without_the_page_flags_fails_once_and_is_not_asked_for_its_count_line() {
+        const TOOL: Tool = Tool::new().help(
+            Help::new().leaves(&[Leaf::new(&["-c"])
+                .document(BOOKS)
+                .examples(&[Example::new(ONE_ROW, "List")])]),
+        );
+
+        let problems = check(&sh(false), &TOOL, &[]);
+
+        assert_eq!(problems.len(), 1, "{problems:?}");
+        assert!(
+            problems[0].contains("without crumbkit's Page flags"),
+            "{problems:?}"
+        );
+    }
+
+    #[test]
+    fn an_opt_out_with_a_reason_excuses_a_listing_without_the_page_flags() {
+        const TOOL: Tool = Tool::new().help(
+            Help::new().leaves(&[Leaf::new(&["-c"])
+                .document(BOOKS)
+                .examples(&[Example::new(ONE_ROW, "List")])]),
+        );
+        const ALLOW: &[Allow] = &[Allow::new(
+            Rule::OneScreen,
+            "-c",
+            "This list takes Page in the next release.",
+        )];
+
+        assert_eq!(check(&sh(false), &TOOL, ALLOW), Vec::<String>::new());
+    }
+
+    #[test]
     fn a_listing_none_of_whose_examples_leaves_rows_out_fails() {
-        const TOOL: Tool = Tool::new().help(Help::new().leaves(&[Leaf::new(&["-c"])
-            .document(BOOKS)
-            .examples(&[Example::new(ONE_ROW, "List")])]));
+        const TOOL: Tool = Tool::new().help(
+            Help::new().leaves(&[Leaf::new(&["-c"])
+                .document(BOOKS)
+                .examples(&[Example::new(ONE_ROW, "List")])]),
+        );
 
         let problems = check(&sh(true), &TOOL, &[]);
 
         assert_eq!(problems.len(), 1, "{problems:?}");
-        assert!(problems[0].contains("no example leaves rows out"), "{problems:?}");
+        assert!(
+            problems[0].contains("no example leaves rows out"),
+            "{problems:?}"
+        );
     }
 
     #[test]
     fn a_list_of_rows_fails_because_it_cannot_report_its_total() {
         const LIST: Document<Vec<Book>> = Document::new("sh", "books", 1, "The books.");
-        const TOOL: Tool = Tool::new().help(Help::new().leaves(&[Leaf::new(&["-c"])
-            .document(LIST)
-            .examples(&[Example::new(TWENTY_TWO, "List")])]));
+        const TOOL: Tool = Tool::new().help(
+            Help::new().leaves(&[Leaf::new(&["-c"])
+                .document(LIST)
+                .examples(&[Example::new(TWENTY_TWO, "List")])]),
+        );
 
         let problems = check(&sh(true), &TOOL, &[]);
 
         assert_eq!(problems.len(), 1, "{problems:?}");
-        assert!(problems[0].contains("cannot report its total"), "{problems:?}");
+        assert!(
+            problems[0].contains("cannot report its total"),
+            "{problems:?}"
+        );
     }
 }
