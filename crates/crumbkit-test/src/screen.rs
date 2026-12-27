@@ -45,6 +45,18 @@ const DOCUMENTS: &[&[&str]] = &[
     &["completion", "print"],
 ];
 
+/// The paths below the root of crumbkit's own commands that report what
+/// they did or found, in one row for each shell or for each skill and
+/// skills folder. The tool's own shells and skills bound those rows, so the
+/// check does not ask these commands for `Page`, and it still measures
+/// their examples (ADR-0311).
+const REPORTS: &[&[&str]] = &[
+    &["skills", "install"],
+    &["skills", "check"],
+    &["completion", "install"],
+    &["completion", "check"],
+];
+
 /// Checks that each command of `tool` prints at most one screen by default
 /// and that each list says what it leaves out, and panics, as a failed test
 /// assertion does, naming every command that does not.
@@ -75,8 +87,15 @@ const DOCUMENTS: &[&[&str]] = &[
 ///
 /// An [`Allow`] from [`Rule::OneScreen`] in `allow` excuses the command it
 /// names and every command below it, such as a document that the caller
-/// names or a full-screen view. crumbkit's own `schemas show`, `skills
-/// print` and `completion print` are excused without one. An opt-out that
+/// names, a full-screen view, or a command that reports on what the caller
+/// named, whose rows the caller's words bound. crumbkit's own `schemas
+/// show`, `skills print` and `completion print` are excused without one.
+/// crumbkit's own `skills install`, `skills check`, `completion install`
+/// and `completion check` need no `Page` and no opt-out, because each
+/// reports what it did or found in one row for each shell or for each
+/// skill and skills folder, and the tool's own shells and skills bound
+/// those rows. The check still fails their examples that print more than
+/// 22 rows. An opt-out that
 /// names no command or excuses nothing fails. The check skips the examples
 /// that `examples` skips through [`Rule::Examples`] and
 /// [`Allow::example`](crate::Allow::example), and each example that needs
@@ -148,7 +167,7 @@ fn check(
             Some(Shape::List) => found.push(format!(
                 "{called}: prints a list, which cannot report its total; return a Listing and flatten crumbkit's Page"
             )),
-            Some(Shape::Listing) if !pages(visit.command()) => found.push(format!(
+            Some(Shape::Listing) if !pages(visit.command()) && !REPORTS.contains(&path) => found.push(format!(
                 "{called}: prints a listing without crumbkit's Page flags `--limit` and `--all`"
             )),
             _ => {}
@@ -187,14 +206,9 @@ fn check(
                     "{line}: prints {printed} rows, and one screen holds {SCREEN_ROWS} rows of 80 columns"
                 ));
             }
-            if counted {
-                match count_line(examples, &args, stdin.as_deref(), timeout) {
-                    Ok(problem) => {
-                        leaves_out = true;
-                        found.extend(problem.map(|problem| format!("{line}: {problem}")));
-                    }
-                    Err(Skipped) => {}
-                }
+            if counted && let Ok(problem) = count_line(examples, &args, stdin.as_deref(), timeout) {
+                leaves_out = true;
+                found.extend(problem.map(|problem| format!("{line}: {problem}")));
             }
         }
         if counted && !leaves_out {

@@ -151,6 +151,13 @@ pub enum Rule {
     OneScreen,
 }
 
+/// What skipping [`Rule::OneScreen`] costs an agent, which
+/// [`Rule::costs`] returns.
+const ONE_SCREEN_COSTS: &[&str] = &[
+    "A person at an 80 by 24 terminal must scroll back to read the start of the output.",
+    "An agent reads every row into its context, and a list cut short without its count line makes a missing row look absent.",
+];
+
 impl Rule {
     /// Returns the rule's id, the check's name and the rule's name joined by
     /// `/`, such as `grammar/root-leaf`, which [`check_opt_outs`] prints.
@@ -292,10 +299,7 @@ impl Rule {
             Self::NoTwin => &[
                 "No test shows which word of the command line causes the failure, so a test of the refusal can pass while the command fails for another reason.",
             ],
-            Self::OneScreen => &[
-                "A person at an 80 by 24 terminal must scroll back to read the start of the output.",
-                "An agent reads every row into its context, and a list cut short without its count line makes a missing row look absent.",
-            ],
+            Self::OneScreen => ONE_SCREEN_COSTS,
         }
     }
 }

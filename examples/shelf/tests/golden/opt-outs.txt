@@ -1,4 +1,4 @@
-shelf has 4 opt-outs from the conventions and sets 1 budget.
+shelf has 5 opt-outs from the conventions and sets 1 budget.
 
 examples/run: shelf self usage
   Reason: The output names the day the report starts, which changes every day, and tests/self_usage.rs checks the output without the day.
@@ -14,6 +14,11 @@ examples/run: shelf self runs list
   Reason: The output names the day the report starts, which changes every day, and tests/self_usage.rs checks the output without the day.
   Cost: The examples are not run, so help can show an example that fails.
   Cost: The command's output weight counts 0 bytes, so its path weight is too low.
+
+screen/one-screen: shelf books remove
+  Reason: books remove prints one row for each id that the caller typed, so the caller bounds its rows.
+  Cost: A person at an 80 by 24 terminal must scroll back to read the start of the output.
+  Cost: An agent reads every row into its context, and a list cut short without its count line makes a missing row look absent.
 
 names/personal-aliases: shelf
   Reason: A person who runs shelf by hand sees the aliases they wrote on the root's help, and the help checks print it without them.

@@ -8,10 +8,10 @@ the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
-- crumbkit-test: `check_screen`, run by the convention suite as
-  `Check::Screen`, fails an example whose default text passes 22 rows of 80
-  columns and a listing without the count line; `Rule::OneScreen` excuses a
-  named document or a full-screen view ([behaviour/checks]).
+- crumbkit-test: `check_screen` (`Check::Screen`) fails an example whose
+  default text passes 22 rows of 80 columns, a list without `Page`, and a
+  listing without the count line; `Rule::OneScreen` excuses a command
+  ([behaviour/checks]).
 
 ### Changed
 

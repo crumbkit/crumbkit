@@ -123,9 +123,14 @@ mod runs {
     /// Runs the check on `tool` and `command` with `allow`, and returns
     /// its problems and the problems of the opt-outs.
     fn check(command: &Command, tool: &Tool, allow: &[Allow]) -> Vec<String> {
+        check_binary("/bin/sh", command, tool, allow)
+    }
+
+    /// Runs the check as [`check`] does, with `binary` as the tool's binary.
+    fn check_binary(binary: &str, command: &Command, tool: &Tool, allow: &[Allow]) -> Vec<String> {
         let goldens = TempDir::new("screen-goldens").unwrap();
         let dir = goldens.path().display().to_string();
-        let examples = Examples::new("/bin/sh", &dir);
+        let examples = Examples::new(binary, &dir);
         let mut allowances = Allowances::new(allow, &[Rule::OneScreen]);
         let mut problems = super::super::check(
             command,
@@ -268,6 +273,80 @@ mod runs {
         assert!(
             problems[0].contains("cannot report its total"),
             "{problems:?}"
+        );
+    }
+
+    /// Builds a tool record whose four commands that report what they did
+    /// or found print a listing, with one example of the words `$rows`.
+    macro_rules! reports {
+        ($rows:expr) => {
+            Tool::new().help(
+                Help::new().leaves(&[
+                    Leaf::new(&["skills", "install"])
+                        .document(BOOKS)
+                        .examples(&[Example::new($rows, "Install")]),
+                    Leaf::new(&["skills", "check"])
+                        .document(BOOKS)
+                        .examples(&[Example::new($rows, "Check")]),
+                    Leaf::new(&["completion", "install"])
+                        .document(BOOKS)
+                        .examples(&[Example::new($rows, "Install")]),
+                    Leaf::new(&["completion", "check"])
+                        .document(BOOKS)
+                        .examples(&[Example::new($rows, "Check")]),
+                ]),
+            )
+        };
+    }
+
+    /// Returns `tool` with the four report commands, none of which takes
+    /// crumbkit's Page flags.
+    fn report_command() -> Command {
+        Command::new("tool")
+            .subcommand(
+                Command::new("skills")
+                    .subcommand(Command::new("install"))
+                    .subcommand(Command::new("check")),
+            )
+            .subcommand(
+                Command::new("completion")
+                    .subcommand(Command::new("install"))
+                    .subcommand(Command::new("check")),
+            )
+    }
+
+    /// Writes a script that prints as many lines as its third argument
+    /// says, and returns its directory and path.
+    #[expect(
+        clippy::disallowed_methods,
+        reason = "the test writes the stand-in tool's script into its own temporary directory"
+    )]
+    fn counting_script() -> (TempDir, String) {
+        use std::os::unix::fs::PermissionsExt;
+
+        let dir = TempDir::new("screen-tool").unwrap();
+        let path = dir.path().join("tool");
+        std::fs::write(&path, "#!/bin/sh\nseq \"$3\"\n").unwrap();
+        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).unwrap();
+        let path = path.display().to_string();
+        (dir, path)
+    }
+
+    #[test]
+    fn crumbkits_report_commands_need_no_page_flags_but_fail_past_22_rows() {
+        const SHORT: Tool = reports!(&["22"]);
+        const LONG: Tool = reports!(&["23"]);
+        let (_dir, tool) = counting_script();
+
+        let short = check_binary(&tool, &report_command(), &SHORT, &[]);
+        let long = check_binary(&tool, &report_command(), &LONG, &[]);
+
+        assert_eq!(short, Vec::<String>::new());
+        assert_eq!(long.len(), 4, "{long:?}");
+        assert!(
+            long.iter()
+                .all(|problem| problem.contains("prints 23 rows")),
+            "{long:?}"
         );
     }
 }
