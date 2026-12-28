@@ -45,8 +45,49 @@ const PROFILES: [(&str, &str); 5] = [
 const TREW_V0_9_0: &str = "16e6aa0a8a2824a3da36bc54a9dad624fff3eac2";
 
 /// The jobs of ci.yml that are the cases of standards.toml's suite `gates`,
-/// in the order the `results` job passes them to the script.
+/// in the order of their `[[job]]` entries in standards.toml.
 const GATES_CASES: [&str; 5] = ["lane", "crumbkit", "features", "profiles", "macos"];
+
+/// The rules of crumbkit's standard that the `lane` job checks, in the
+/// order of the `judges` of its `[[job]]` in standards.toml. The shared
+/// lane runs clippy and the tests on the whole workspace with every
+/// feature, which run every check that crumbkit-standards.toml binds to
+/// these rules.
+const LANE_RULES: [&str; 12] = [
+    "KIT-1",
+    "KIT-2",
+    "KIT-3",
+    "KIT-4",
+    "KIT-5",
+    "KIT-6",
+    "KIT-7",
+    "KIT-9",
+    "KIT-DUR-1",
+    "KIT-DUR-2",
+    "KIT-PROC-1",
+    "KIT-SKILL-1",
+];
+
+/// The rules that crumbkit-standards.toml binds and excepts because
+/// cargo-crumbkit does not meet them yet, in the order of `UNMET_RESULTS`.
+/// No job checks them, so that file fails each of them.
+const UNMET_RULES: [&str; 3] = ["KIT-8", "KIT-USE-1", "KIT-USE-2"];
+
+/// The committed results file that fails `UNMET_RULES`.
+const UNMET_RESULTS: &str = "standards/unmet-results.json";
+
+/// The job of ci.yml that uploads `UNMET_RESULTS` as the artifact of the
+/// same name, which the `compliance` job reports with.
+const UNMET_JOB: &str = "unmet";
+
+/// The conditions of the jobs that run only on main, outside pull requests
+/// and the merge queue, whatever the results of the jobs they need.
+const MAIN_ONLY: [&str; 4] = [
+    "!cancelled()",
+    "github.event_name != 'pull_request'",
+    "github.event_name != 'merge_group'",
+    "github.ref == 'refs/heads/main'",
+];
 
 /// The repository's root, two levels above this package.
 fn root() -> PathBuf {
@@ -220,7 +261,7 @@ fn trails_by_at_most_one_release(
 #[test]
 fn standards_toml_adopts_crumbkits_standard_with_its_index() {
     let standards = document("standards.toml");
-    assert_eq!(string(&standards, "schema"), "trew/standards/v1");
+    assert_eq!(string(&standards, "schema"), "trew/standards/v3");
     assert_eq!(string(&standards, "repository"), "crumbkit/crumbkit");
     assert_eq!(string(&standards, "set"), "crumbkit/standards");
     let adopted: Vec<(&str, &str)> = tables(&standards, "adopt")
@@ -579,59 +620,133 @@ fn standards_toml_declares_the_gates_suite_over_the_jobs_that_test_crumbkit() {
 }
 
 #[test]
-fn the_results_job_passes_each_case_job_s_result_to_the_script_on_main() {
-    let ci = text(".github/workflows/ci.yml");
-    let results = job(&ci, "results");
-    assert!(
-        results.contains(&format!("needs: [{}]", GATES_CASES.join(", "))),
-        "the `results` job waits for each case's job: {results}"
-    );
-    assert!(
-        results.contains("!cancelled()")
-            && results.contains("github.event_name != 'pull_request'")
-            && results.contains("github.ref == 'refs/heads/main'"),
-        "the `results` job runs on main after a failed job too, and never on a pull request: {results}"
-    );
-    let arguments: Vec<String> = GATES_CASES
-        .iter()
-        .map(|case| format!("\"{case}=${}\"", case.to_uppercase()))
+fn each_job_entry_judges_its_case_and_the_lane_s_entry_judges_the_lane_s_rules() {
+    let standards = document("standards.toml");
+    let entries: Vec<(&str, Vec<String>)> = tables(&standards, "job")
+        .into_iter()
+        .map(|entry| (string(entry, "name"), strings(entry, "judges")))
         .collect();
-    assert!(
-        results.contains(&format!(
-            "sh .github/scripts/compliance-results.sh {}",
-            arguments.join(" ")
-        )),
-        "the `results` job passes each case's result to the script: {results}"
+    let expected: Vec<(&str, Vec<String>)> = GATES_CASES
+        .iter()
+        .map(|case| {
+            let rules: &[&str] = if *case == "lane" { &LANE_RULES } else { &[] };
+            let judges: Vec<String> = rules
+                .iter()
+                .map(|rule| format!("crumbkit/{rule}"))
+                .chain([format!("gates/{case}")])
+                .collect();
+            (*case, judges)
+        })
+        .chain([(UNMET_JOB, Vec::new())])
+        .collect();
+    assert_eq!(
+        entries, expected,
+        "standards.toml has a `[[job]]` for each case of the suite `gates`, the `lane` job's \
+         judging the lane's rules first, and one for the `unmet` job that judges nothing"
     );
-    for case in GATES_CASES {
+}
+
+/// Every rule that crumbkit-standards.toml binds gets its result from one
+/// place, the `lane` job's entry or the committed results file, so the page
+/// reads each of them current when the jobs ran.
+#[test]
+fn every_bound_rule_gets_its_result_from_the_lane_or_the_unmet_results_file() {
+    let judged: Vec<&str> = LANE_RULES.iter().chain(&UNMET_RULES).copied().collect();
+    let unique: BTreeSet<String> = judged.iter().map(|rule| (*rule).to_owned()).collect();
+    assert_eq!(
+        judged.len(),
+        unique.len(),
+        "a rule is judged twice: {judged:?}"
+    );
+    let map = document("crumbkit-standards.toml");
+    let bound: BTreeSet<String> = tables(&map, "binding")
+        .into_iter()
+        .map(|binding| string(binding, "rule").to_owned())
+        .collect();
+    assert_eq!(unique, bound);
+}
+
+/// A rule that cargo-crumbkit does not meet fails whatever the jobs'
+/// results, so the compliance page shows it failing with a pointer at its
+/// exception.
+#[test]
+fn the_unmet_results_file_fails_each_excepted_rule_that_no_job_checks() {
+    let results: Value = serde_json::from_str(&text(UNMET_RESULTS))
+        .unwrap_or_else(|error| panic!("{UNMET_RESULTS} is JSON: {error}"));
+    let entries: Vec<Value> = UNMET_RULES
+        .iter()
+        .map(|rule| {
+            serde_json::json!({
+                "id": format!("crumbkit/{rule}"),
+                "result": "fail",
+                "output": "cargo-crumbkit does not meet this rule yet; the exception in \
+                           crumbkit-standards.toml says why and what ends it"
+            })
+        })
+        .collect();
+    assert_eq!(
+        results,
+        serde_json::json!({"schema": "trew/results/v1", "rules": entries})
+    );
+    let map = document("crumbkit-standards.toml");
+    let excepted: BTreeSet<&str> = tables(&map, "exception")
+        .into_iter()
+        .map(|exception| string(exception, "rule"))
+        .collect();
+    for rule in UNMET_RULES {
         assert!(
-            results.contains(&format!(
-                "{}: ${{{{ needs.{case}.result }}}}",
-                case.to_uppercase()
-            )),
-            "the `results` job passes the result of `{case}` through env: {results}"
+            excepted.contains(rule),
+            "{UNMET_RESULTS} fails {rule}, which has no exception in crumbkit-standards.toml"
+        );
+    }
+}
+
+#[test]
+fn the_unmet_job_uploads_the_committed_results_file_on_main() {
+    let ci = text(".github/workflows/ci.yml");
+    let unmet = job(&ci, UNMET_JOB);
+    for condition in MAIN_ONLY {
+        assert!(
+            unmet.contains(condition),
+            "the `unmet` job runs only when {condition}: {unmet}"
         );
     }
     assert!(
-        results.contains("name: compliance-results"),
-        "the `results` job uploads the artifact `compliance-results`: {results}"
+        unmet.contains("name: unmet-results")
+            && unmet.contains(&format!("path: {UNMET_RESULTS}"))
+            && unmet.contains("if-no-files-found: error"),
+        "the `unmet` job uploads {UNMET_RESULTS} as the artifact `unmet-results`: {unmet}"
+    );
+    assert!(
+        !unmet.contains("run:"),
+        "the `unmet` job runs no script: {unmet}"
     );
 }
 
 #[test]
-fn the_compliance_job_reports_with_the_results_and_runs_every_day() {
+fn the_compliance_job_reports_with_the_jobs_results_and_runs_every_day() {
     let ci = text(".github/workflows/ci.yml");
     let compliance = job(&ci, "compliance");
     assert!(
-        compliance.contains("needs: [results]")
-            && compliance.contains("needs.results.result == 'success'"),
-        "the `compliance` job runs after `results` succeeded: {compliance}"
+        compliance.contains(&format!(
+            "    needs: [{}, {UNMET_JOB}]\n",
+            GATES_CASES.join(", ")
+        )),
+        "the `compliance` job runs after each case's job and the `unmet` job: {compliance}"
     );
+    for condition in MAIN_ONLY {
+        assert!(
+            compliance.contains(condition),
+            "the `compliance` job runs only when {condition}: {compliance}"
+        );
+    }
     assert!(
         compliance.contains(&format!(
             "uses: crumbkit/trew/.github/workflows/compliance.yml@{TREW_V0_9_0} # v0.9.0"
-        )) && compliance.contains("results-artifact: compliance-results"),
-        "the `compliance` job calls trew's compliance workflow at v0.9.0 with the results: {compliance}"
+        )) && compliance.contains("\n      needs: ${{ toJSON(needs) }}\n")
+            && compliance.contains("\n      results-artifact: unmet-results"),
+        "the `compliance` job calls trew's compliance workflow at v0.9.0 with GitHub's `needs` \
+         and the `unmet` job's artifact: {compliance}"
     );
     assert!(
         !compliance.contains("gate: true"),
@@ -640,6 +755,25 @@ fn the_compliance_job_reports_with_the_results_and_runs_every_day() {
     assert!(
         ci.contains("  schedule:\n    - cron: \"43 6 * * *\"\n"),
         "ci.yml runs every day, so the newest report on main is at most a day old"
+    );
+}
+
+#[test]
+fn no_job_or_script_of_crumbkit_writes_a_results_file() {
+    let ci = text(".github/workflows/ci.yml");
+    assert!(
+        !ci.contains("\n  results:\n"),
+        "ci.yml has no `results` job that writes a results file"
+    );
+    assert!(
+        !ci.contains("compliance-results"),
+        "ci.yml names no results script or artifact"
+    );
+    assert!(
+        !root()
+            .join(".github/scripts/compliance-results.sh")
+            .exists(),
+        "trew's `results from-jobs` takes the place of .github/scripts/compliance-results.sh"
     );
 }
 
