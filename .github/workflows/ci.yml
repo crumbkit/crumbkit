@@ -4,8 +4,8 @@
 # rules that crumbkit publishes for its adopters, the standards job runs trew
 # on the standards crumbkit adopts, the file-size job checks REPO-12, and
 # the gate job reports whether all six passed. A push to main runs them
-# again on the merged code, where file-size compares the merge with its
-# first parent, and also runs the tests on macOS. On main, the unmet job
+# again on the merged code, where file-size compares the newest commit with
+# its first parent, and also runs the tests on macOS. On main, the unmet job
 # uploads the results file of the rules that no job checks, and the
 # compliance job uploads trew's report of standards.toml.
 name: CI
@@ -221,9 +221,9 @@ jobs:
   # fast lane joins this job's `needs` and the ruleset stays the same. The job
   # runs even when a needed job failed or was cancelled, and it fails unless
   # every needed job succeeded. A skipped job fails it too, because a skipped
-  # job ran none of its checks. The one exception is the file-size job on an
-  # event other than a pull request, which skips it only in a run started by
-  # hand on a branch other than main.
+  # job ran none of its checks. The one exception is a skipped file-size job
+  # outside a pull request, which happens only in a run started by hand on a
+  # branch other than main.
   gate:
     needs: [lane, crumbkit, features, profiles, standards, file-size]
     if: always()
