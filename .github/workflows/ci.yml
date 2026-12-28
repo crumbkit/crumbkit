@@ -5,8 +5,9 @@
 # on the standards crumbkit adopts, the file-size job checks REPO-12 on pull
 # requests, and the gate job reports whether all six passed. A push to main
 # runs them again on the merged code, except file-size, and also runs the
-# tests on macOS. On main, the
-# results job and the compliance job upload trew's report of standards.toml.
+# tests on macOS. On main, the unmet job uploads the results file of the
+# rules that no job checks, and the compliance job uploads trew's report of
+# standards.toml.
 name: CI
 
 on:
@@ -273,16 +274,15 @@ jobs:
       # nextest does not run doctests, so cargo test runs them.
       - run: cargo test --workspace --doc
 
-  # The results file of the suite `gates`, whose cases are the jobs that test
-  # crumbkit, and of the rules of crumbkit's standard that the `lane` job
-  # checks, which is every adopted rule.
-  # .github/scripts/compliance-results.sh writes it from the jobs'
-  # results and `compliance` reports with it. It runs when a job fails too,
-  # so a failing job fails its case on the page. The results reach the
-  # script through env, so no expression is interpolated into a shell
-  # command.
-  results:
-    needs: [lane, crumbkit, features, profiles, macos]
+  # The results file of KIT-8, KIT-USE-1 and KIT-USE-2, the rules that
+  # crumbkit-standards.toml binds and excepts because cargo-crumbkit does
+  # not meet them yet. No job checks them, so the committed
+  # standards/unmet-results.json fails each of them with an output that
+  # points at its exception, and this job uploads it as the artifact
+  # `unmet-results`, which `compliance` reports with. A rule leaves the file
+  # in the change that deletes its exception and binds it to a check that a
+  # job runs, and that job's `[[job]]` in standards.toml then judges it.
+  unmet:
     if: >-
       !cancelled()
       && github.event_name != 'pull_request'
@@ -296,36 +296,35 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: results
-        env:
-          LANE: ${{ needs.lane.result }}
-          CRUMBKIT: ${{ needs.crumbkit.result }}
-          FEATURES: ${{ needs.features.result }}
-          PROFILES: ${{ needs.profiles.result }}
-          MACOS: ${{ needs.macos.result }}
-        run: |
-          mkdir -p "$RUNNER_TEMP/results"
-          sh .github/scripts/compliance-results.sh "lane=$LANE" "crumbkit=$CRUMBKIT" "features=$FEATURES" "profiles=$PROFILES" "macos=$MACOS" > "$RUNNER_TEMP/results/gates.json"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: compliance-results
-          path: ${{ runner.temp }}/results/gates.json
+          name: unmet-results
+          path: standards/unmet-results.json
           if-no-files-found: error
 
   # trew's report of standards.toml, which compliance-site's
   # `github-artifact` source reads as the artifact `compliance`. The
-  # reusable workflow runs `trew validate` and `trew report` with the
-  # results file of the `results` job, and uploads the report. It runs after
-  # `results` in every run on main that is not a pull request: a push, a run
-  # started by hand on main and the daily schedule. When `results` fails, it
-  # does not run. `trew report` exits with 0 whatever state the rules are in,
-  # so the job fails only when standards.toml, an index or the results file
-  # is invalid.
+  # reusable workflow runs `trew validate`, then `trew results from-jobs`
+  # with GitHub's `needs`, which gives each rule and case that the `[[job]]`
+  # entries of standards.toml list the result of its job, then `trew report`
+  # with that file and the `unmet` job's file, and uploads the report. It
+  # runs after the five jobs that test crumbkit and `unmet`, whatever their
+  # results, in every run on main that is not a pull request: a push, a run
+  # started by hand on main and the daily schedule, so a failing job fails
+  # its case on the page. `trew report` exits with 0 whatever state the
+  # rules are in, so the job fails only when standards.toml, an index, the
+  # `needs` document or the results file is invalid, or when `unmet` failed
+  # and its artifact is missing; then no report is uploaded.
   compliance:
-    needs: [results]
-    if: ${{ !cancelled() && needs.results.result == 'success' }}
+    needs: [lane, crumbkit, features, profiles, macos, unmet]
+    if: >-
+      !cancelled()
+      && github.event_name != 'pull_request'
+      && github.event_name != 'merge_group'
+      && github.ref == 'refs/heads/main'
     permissions:
       contents: read # The reusable workflow's actions/checkout reads the repository.
     uses: crumbkit/trew/.github/workflows/compliance.yml@16e6aa0a8a2824a3da36bc54a9dad624fff3eac2 # v0.9.0
     with:
-      results-artifact: compliance-results
+      needs: ${{ toJSON(needs) }}
+      results-artifact: unmet-results
