@@ -34,7 +34,8 @@ calls each one. xtask parses its arguments with clap. Its rustdoc in
 
 - The `file-size` job of `ci.yml` enforces the line limit of RUST-8, so a
   person or an agent can read each source file whole. It runs
-  crumbkit/standards' `bin/file-size` on every pull request.
+  crumbkit/standards' `bin/file-size` on every pull request and in every
+  run on main, where it compares the newest commit with its first parent.
 - `cargo xtask check` runs the repository checks. It lists files with `git ls-files`, including untracked files
   that are not ignored. It also runs the docs checks and the docs trailer
   check of DOCS-7, which reads the commit messages after the merge base
