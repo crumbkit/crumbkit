@@ -5,7 +5,8 @@
 //! workspace version, points every binding and exception at files that
 //! exist, and CI runs trew's compliance workflow on it with the gate on.
 //! On main, CI also uploads trew's report with the results of the suite
-//! `gates`, whose cases are the jobs that test crumbkit.
+//! `gates`, whose cases are the jobs that test crumbkit, and the `file-size`
+//! job's result for REPO-12.
 //!
 //! The library crates and the examples of the workspace are what the
 //! profiles describe, so the map leaves them out and records that choice as
@@ -79,6 +80,11 @@ const UNMET_RESULTS: &str = "standards/unmet-results.json";
 /// The job of ci.yml that uploads `UNMET_RESULTS` as the artifact of the
 /// same name, which the `compliance` job reports with.
 const UNMET_JOB: &str = "unmet";
+
+/// The job of ci.yml that checks REPO-12 on pull requests and in each run
+/// on main, and whose `[[job]]` in standards.toml gives REPO-12 its result.
+/// It is not a case of the suite `gates`, and its entry comes last.
+const FILE_SIZE_JOB: &str = "file-size";
 
 /// The conditions of the jobs that run only on main, outside pull requests
 /// and the merge queue, whatever the results of the jobs they need.
@@ -637,12 +643,16 @@ fn each_job_entry_judges_its_case_and_the_lane_s_entry_judges_the_lane_s_rules()
                 .collect();
             (*case, judges)
         })
-        .chain([(UNMET_JOB, Vec::new())])
+        .chain([
+            (UNMET_JOB, Vec::new()),
+            (FILE_SIZE_JOB, vec!["repo-standards/REPO-12".to_owned()]),
+        ])
         .collect();
     assert_eq!(
         entries, expected,
         "standards.toml has a `[[job]]` for each case of the suite `gates`, the `lane` job's \
-         judging the lane's rules first, and one for the `unmet` job that judges nothing"
+         judging the lane's rules first, one for the `unmet` job that judges nothing, and one \
+         for the `file-size` job that judges REPO-12"
     );
 }
 
@@ -729,10 +739,11 @@ fn the_compliance_job_reports_with_the_jobs_results_and_runs_every_day() {
     let compliance = job(&ci, "compliance");
     assert!(
         compliance.contains(&format!(
-            "    needs: [{}, {UNMET_JOB}]\n",
+            "    needs: [{}, {UNMET_JOB}, {FILE_SIZE_JOB}]\n",
             GATES_CASES.join(", ")
         )),
-        "the `compliance` job runs after each case's job and the `unmet` job: {compliance}"
+        "the `compliance` job runs after each case's job, the `unmet` job and the `file-size` \
+         job: {compliance}"
     );
     for condition in MAIN_ONLY {
         assert!(
@@ -817,11 +828,14 @@ fn the_repo_standards_index_reads_its_rules_and_groups_from_one_commit() {
     assert_eq!(string(&repo, "commit"), string(&repo, "groups_commit"));
 }
 
+/// The `file-size` job runs on each pull request and in each run on main,
+/// the schedule included, and its condition also admits merge-queue runs,
+/// as file-size.yml's header shows its callers.
 #[test]
-fn the_file_size_job_runs_the_standards_commit_that_the_index_names_on_pull_requests() {
+fn the_file_size_job_runs_the_standards_commit_that_the_index_names_on_pull_requests_and_main() {
     let commit = string(&document("standards/repo-standards.toml"), "commit").to_owned();
     let ci = text(".github/workflows/ci.yml");
-    let file_size = job(&ci, "file-size");
+    let file_size = job(&ci, FILE_SIZE_JOB);
     assert!(
         file_size.contains(&format!(
             "uses: crumbkit/standards/.github/workflows/file-size.yml@{commit}"
@@ -829,7 +843,11 @@ fn the_file_size_job_runs_the_standards_commit_that_the_index_names_on_pull_requ
         "the `file-size` job calls file-size.yml at the commit the index names: {file_size}"
     );
     assert!(
-        file_size.contains("if: github.event_name == 'pull_request'"),
-        "the `file-size` job runs on pull requests only: {file_size}"
+        file_size.contains(
+            "    if: github.event_name == 'pull_request' || github.event_name == 'merge_group' \
+             || github.ref == 'refs/heads/main'\n"
+        ),
+        "the `file-size` job's condition admits pull requests, merge-queue runs and runs on \
+         main: {file_size}"
     );
 }

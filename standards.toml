@@ -25,7 +25,8 @@ index = "standards/crumbkit.toml"
 # repo-standards, whose REPO-1 holds each AGENTS.md to 200 words, whose
 # REPO-10 needs a record in secrets.toml for each secret, whose REPO-11
 # needs a rotation script for each secret that gives access, and whose
-# REPO-12 fails a pull request that grows a source file past 400 lines.
+# REPO-12 fails a pull request or a commit on main that grows a source file
+# past 400 lines.
 # standards/repo-standards.toml is its index, which trew's
 # scripts/write-index writes from crumbkit/standards at the commit the
 # index names.
@@ -93,3 +94,10 @@ judges = ["gates/macos"]
 [[job]]
 name = "unmet"
 judges = []
+
+# The `file-size` job gives REPO-12 its result. It runs on each pull
+# request and in each run on main, the daily schedule included, where it
+# compares the newest commit with its first parent.
+[[job]]
+name = "file-size"
+judges = ["repo-standards/REPO-12"]
