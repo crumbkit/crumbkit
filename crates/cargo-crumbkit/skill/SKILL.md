@@ -33,8 +33,10 @@ workspace and runs it, as an agent would.
   directory that exists. `cargo crumbkit skills check` reports a copy that
   is missing or differs from this cargo crumbkit, and
   `cargo crumbkit skills print` prints this file.
-- `cargo crumbkit commands list` lists every command with its arguments,
-  examples and columns. Add `--json --full` for the whole tree.
+- `cargo crumbkit commands list` lists each top-level group with the number
+  of commands in it, and `cargo crumbkit commands list --all` lists every
+  command. Add `--json --full` for each command's arguments, examples and
+  columns.
 - `cargo crumbkit schemas list` lists every JSON document that cargo crumbkit
   prints, and `cargo crumbkit schemas show <ID>...` prints each one's JSON
   Schema.
