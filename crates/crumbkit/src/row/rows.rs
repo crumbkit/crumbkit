@@ -81,7 +81,7 @@ pub trait Sealed {
 
     /// Returns the number of rows that the tool read when the result is a
     /// listing from a capped source, whose source holds more rows beyond
-    /// them, and `None` otherwise (`Listing::capped`). The footer gives it
+    /// them, and `None` otherwise (`Listing::capped`). The count line gives it
     /// as a lower bound on the rows that matched.
     fn at_least(&self) -> Option<usize> {
         None
@@ -95,13 +95,13 @@ pub trait Sealed {
         false
     }
 
-    /// Returns the phrase that names the rows in the text footer, such as
+    /// Returns the phrase that names the rows in the count line, such as
     /// `books`. Only a `Listing` returns one.
     fn description(&self) -> Option<&str> {
         None
     }
 
-    /// Returns the phrase that names one row in the text footer and cut
+    /// Returns the phrase that names one row in the count line and cut
     /// line of a listing without a total, such as `book`. Only a `Listing`
     /// returns one.
     fn singular(&self) -> Option<&str> {
@@ -115,7 +115,7 @@ pub trait Sealed {
     }
 
     /// Returns the lines that the text output prints on standard error after
-    /// the result and any footer, and before any failure. A `Listing`, a
+    /// the result and any count line, and before any failure. A `Listing`, a
     /// `Batch` and a `Prose` return one when the tool set it.
     fn note(&self) -> Option<&Lines> {
         None
@@ -134,10 +134,9 @@ pub trait Sealed {
         &[]
     }
 
-    /// Returns the most rows that the command's `--limit` takes, which the
-    /// text footer names, or `None` when it has no bound. Only a `Listing`
-    /// returns one.
-    fn limit_bound(&self) -> Option<usize> {
+    /// Returns the text that the default text prints in place of the
+    /// table, which only crumbkit's own `commands list` sets.
+    fn in_place(&self) -> Option<&crate::listing::InPlace> {
         None
     }
 

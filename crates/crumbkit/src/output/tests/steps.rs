@@ -35,7 +35,7 @@ fn a_step_prints_its_sentence_on_a_next_line_and_its_commands_indented_by_two_sp
     let finished = finish_with(&[], PLANET_LISTING, two_of_eight().step(commit_step()));
 
     let expected = "\
-Showing 2 of 8. --all shows every one.
+2 of 8; `tool list --all` prints every one
 Next: Commit the planets, then show them.
   git commit -m 'Add planets'
   tool show <NAME>...
@@ -55,7 +55,7 @@ fn steps_print_in_the_order_they_were_added_after_the_note() {
     let finished = finish_with(&[], PLANET_LISTING, listing);
 
     let expected = "\
-Showing 2 of 8. --all shows every one.
+2 of 8; `tool list --all` prints every one
 Planets from the 2006 definition.
 Next: Show planets by name.
   tool show <NAME>...
@@ -76,7 +76,7 @@ fn a_step_without_commands_prints_its_sentence_alone() {
 
     assert_eq!(
         finished.err,
-        "Showing 2 of 8. --all shows every one.\nNext: Restart your shell.\n"
+        "2 of 8; `tool list --all` prints every one\nNext: Restart your shell.\n"
     );
 }
 
@@ -94,7 +94,7 @@ fn a_step_with_a_call_that_does_not_resolve_is_left_out_whole_and_the_exit_code_
     assert_eq!(finished.code, ExitCode::SUCCESS);
     assert_eq!(
         finished.err,
-        "Showing 2 of 8. --all shows every one.\nNext: Push the commit.\n  git push\n"
+        "2 of 8; `tool list --all` prints every one\nNext: Push the commit.\n  git push\n"
     );
 }
 
@@ -150,7 +150,7 @@ fn a_step_that_names_a_hidden_command_is_left_out_of_the_text_and_of_next() {
 
     assert_eq!(
         text.err,
-        "Showing 2 of 8. --all shows every one.\nNext: Push the commit.\n  git push\n"
+        "2 of 8; `tool list --all` prints every one\nNext: Push the commit.\n  git push\n"
     );
     assert!(
         json.out.ends_with(
@@ -172,7 +172,7 @@ fn a_step_whose_argument_holds_a_control_character_is_left_out_whole_and_json_ha
     let plain = finish_with(&["--json"], PLANET_LISTING, two_of_eight());
 
     assert_eq!(text.code, ExitCode::SUCCESS);
-    assert_eq!(text.err, "Showing 2 of 8. --all shows every one.\n");
+    assert_eq!(text.err, "2 of 8; `tool list --all` prints every one\n");
     assert_eq!(json.out, plain.out);
 }
 
@@ -204,7 +204,7 @@ fn steps_print_before_the_dry_run_line() {
     let finished = finish_output(output, PLANET_LISTING, listing);
 
     let expected = "\
-Showing 2 of 8. --all shows every one.
+2 of 8; `tool list --all` prints every one
 Next: Push the commit.
   git push
 This was a dry run, so nothing changed.
@@ -233,7 +233,7 @@ fn a_step_left_out_of_the_text_is_counted_in_a_line_that_names_json() {
     assert_eq!(
         text.err,
         "\
-Showing 2 of 8. --all shows every one.
+2 of 8; `tool list --all` prints every one
 Next: Show the planet.
   tool show Mars
 1 next step is only in --json.
@@ -259,5 +259,5 @@ fn a_step_left_out_of_the_text_is_not_counted_when_the_json_holds_no_next_steps(
 
     let finished = finish_with(&[], bare, listing);
 
-    assert_eq!(finished.err, "Showing 2 of 8. --all shows every one.\n");
+    assert_eq!(finished.err, "2 of 8; `tool list --all` prints every one\n");
 }

@@ -9,6 +9,7 @@
 //! without snapbox's `raw`, which would turn the wildcard off. The JSON test
 //! reads a checked-in log instead, so its golden file holds every value and
 //! it compares with `raw`.
+#![cfg_attr(test, allow(clippy::disallowed_methods, reason = "BASE-5: test code"))]
 
 use std::fs;
 use std::path::Path;
@@ -365,10 +366,6 @@ fn records_edited_to_hold_other_text_are_left_out_and_counted() {
         assert_ne!(changed, with_field, "{field}");
         edited.push_str(&changed);
     }
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "this test owns its file writes, which edit the usage log"
-    )]
     fs::write(log(home), [line, edited].concat()).unwrap();
 
     let [text, json] = reports(home);

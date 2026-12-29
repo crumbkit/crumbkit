@@ -30,10 +30,6 @@ fn temporary(target: &Path, n: u32) -> PathBuf {
 
 /// Writes `text` to `path` in place, as a file that a test sets up.
 fn put(path: &Path, text: impl AsRef<[u8]>) {
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "the tests write the files that write_atomically then finds"
-    )]
     fs::write(path, text).unwrap();
 }
 
@@ -319,10 +315,6 @@ fn under_umask(dir: &Path, bits: u32) -> u32 {
     use std::os::unix::fs::OpenOptionsExt as _;
 
     let reference = dir.join(format!("reference-{bits:o}"));
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "the tests create a file to learn what the umask leaves"
-    )]
     fs::OpenOptions::new()
         .write(true)
         .create_new(true)
@@ -330,10 +322,6 @@ fn under_umask(dir: &Path, bits: u32) -> u32 {
         .open(&reference)
         .unwrap();
     let found = mode_bits(&reference);
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "the tests remove the file they created to learn the umask"
-    )]
     fs::remove_file(&reference).unwrap();
     found
 }

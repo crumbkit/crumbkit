@@ -3,7 +3,7 @@ List the entries of this reading list, in file order
 Usage: reading to-read list [OPTIONS]
 
 Options:
-      --limit <N>  Print at most this many rows [default: 3]
+      --limit <N>  Print at most this many rows; without it, text prints at most 3 [default: 3]
       --all        Print every row
   -h, --help       Print help (see more with '--help')
 

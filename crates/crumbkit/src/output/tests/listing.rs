@@ -32,7 +32,7 @@ Mercury  0
 Saturn   274
 ";
     assert_eq!(finished.out, expected);
-    assert_eq!(finished.err, "Showing 2 of 8. --all shows every one.\n");
+    assert_eq!(finished.err, "2 of 8; `tool list --all` prints every one\n");
 }
 
 #[test]
@@ -41,7 +41,7 @@ fn the_footer_names_the_rows_with_the_listings_description() {
 
     assert_eq!(
         finished.err,
-        "Showing 2 of 8 planets. --all shows every one.\n"
+        "2 of 8 planets; `tool list --all` prints every one\n"
     );
 }
 
@@ -61,7 +61,7 @@ fn the_footer_of_a_listing_without_a_total_says_more_rows_match_without_a_count(
 
     assert_eq!(
         finished.err,
-        "Showing 2 planets, and more match. --all shows every one.\n"
+        "2 planets, and more match; `tool list --all` prints every one\n"
     );
 }
 
@@ -73,7 +73,7 @@ fn the_footer_of_a_listing_without_a_total_or_a_description_names_rows() {
 
     assert_eq!(
         finished.err,
-        "Showing 2 rows, and more match. --all shows every one.\n"
+        "2 rows, and more match; `tool list --all` prints every one\n"
     );
 }
 
@@ -87,7 +87,7 @@ fn the_footer_of_a_listing_without_a_total_names_one_row_with_the_listings_singu
 
     assert_eq!(
         finished.err,
-        "Showing 1 planet, and more match. --all shows every one.\n"
+        "1 planet, and more match; `tool list --all` prints every one\n"
     );
 }
 
@@ -99,7 +99,7 @@ fn the_footer_of_a_listing_without_a_total_or_a_description_names_one_row_as_row
 
     assert_eq!(
         finished.err,
-        "Showing 1 row, and more match. --all shows every one.\n"
+        "1 row, and more match; `tool list --all` prints every one\n"
     );
 }
 
@@ -113,7 +113,7 @@ fn the_footer_of_a_listing_with_a_total_keeps_the_plural_for_one_row() {
 
     assert_eq!(
         finished.err,
-        "Showing 1 of 8 planets. --all shows every one.\n"
+        "1 of 8 planets; `tool list --all` prints every one\n"
     );
 }
 
@@ -127,7 +127,7 @@ fn the_footer_of_a_bounded_listing_without_a_total_names_the_bound() {
 
     assert_eq!(
         finished.err,
-        "Showing 2 planets, and more match. --limit takes up to 100, and --all shows every one.\n"
+        "2 planets, and more match; `tool list --all` prints every one\n"
     );
 }
 
@@ -189,7 +189,7 @@ fn the_footer_of_an_uncounted_page_that_its_limit_cut_gives_no_count() {
 
     assert_eq!(
         finished.err,
-        "Showing 2 planets, and more match. --all shows every one.\n"
+        "2 planets, and more match; `tool list --all` prints every one\n"
     );
 }
 
@@ -221,7 +221,7 @@ fn the_text_of_an_uncounted_page_that_holds_every_row_has_no_footer() {
 }
 
 #[test]
-fn the_footer_note_and_next_line_are_the_same_with_long_and_with_fields() {
+fn the_count_line_note_and_next_line_differ_with_long_and_with_fields_only_in_the_typed_words() {
     let plain = finish_with(&[], PLANET_LISTING, two_of_with_note(8));
     let long = finish_with(&["--long"], PLANET_LISTING, two_of_with_note(8));
     let fields = finish_with(&["--fields", "au"], PLANET_LISTING, two_of_with_note(8));
@@ -231,8 +231,18 @@ fn the_footer_note_and_next_line_are_the_same_with_long_and_with_fields() {
         "NAME     MOONS  RINGED\nMercury  0      false\nSaturn   274    true\n"
     );
     assert_eq!(fields.out, "AU\n0.39\n9.54\n");
-    assert_eq!(long.err, plain.err);
-    assert_eq!(fields.err, plain.err);
+    assert_eq!(
+        long.err,
+        plain
+            .err
+            .replace("`tool list --all`", "`tool list --long --all`")
+    );
+    assert_eq!(
+        fields.err,
+        plain
+            .err
+            .replace("`tool list --all`", "`tool list --fields au --all`")
+    );
 }
 
 #[test]
@@ -293,7 +303,7 @@ fn a_listings_json_has_the_total_with_fields() {
 fn the_next_line_follows_the_footer() {
     let finished = finish_with(&[], PLANET_LISTING, two_of_with_next(8));
 
-    let expected = format!("Showing 2 of 8. --all shows every one.\n{SHOW_STEP_LINES}");
+    let expected = format!("2 of 8; `tool list --all` prints every one\n{SHOW_STEP_LINES}");
     assert_eq!(finished.code, ExitCode::SUCCESS);
     assert_eq!(finished.err, expected);
 }
@@ -316,7 +326,7 @@ fn a_note_prints_after_the_footer_and_before_the_next_line() {
     let finished = finish_with(&[], PLANET_LISTING, two_of_with_note(8));
 
     let expected = format!(
-        "Showing 2 of 8. --all shows every one.\nPlanets from the 2006 definition.\n{SHOW_STEP_LINES}"
+        "2 of 8; `tool list --all` prints every one\nPlanets from the 2006 definition.\n{SHOW_STEP_LINES}"
     );
     assert_eq!(finished.err, expected);
 }
@@ -338,7 +348,7 @@ fn a_next_step_whose_call_does_not_resolve_is_left_out_and_the_exit_code_is_0() 
     let json = finish_with(&["--json"], PLANET_LISTING, listing());
 
     assert_eq!(finished.code, ExitCode::SUCCESS);
-    assert_eq!(finished.err, "Showing 2 of 8. --all shows every one.\n");
+    assert_eq!(finished.err, "2 of 8; `tool list --all` prints every one\n");
     assert!(!json.out.contains(r#""next""#), "{}", json.out);
 }
 

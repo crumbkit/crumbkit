@@ -5,7 +5,6 @@
 //! keyed hash or a hex trace id, so no field can hold an argument's value
 //! (ADR-0029).
 
-use std::fmt::Write as _;
 use std::hash::Hasher as _;
 use std::time::Duration;
 
@@ -16,7 +15,7 @@ use siphasher::sip::SipHasher24;
 
 use super::facts::{Label, LabelText, Written};
 use super::program::Program;
-use crumbkit::{Code, Spelling};
+use crumbkit::{Code, Spelling, hex};
 
 #[cfg(test)]
 mod tests;
@@ -322,16 +321,6 @@ impl SpanId {
     pub(super) fn as_str(&self) -> &str {
         &self.0
     }
-}
-
-/// Returns `bytes` as lowercase hex, two digits per byte.
-fn hex(bytes: &[u8]) -> String {
-    let mut text = String::with_capacity(2 * bytes.len());
-    for byte in bytes {
-        // Writing to a `String` cannot fail.
-        let _ = write!(text, "{byte:02x}");
-    }
-    text
 }
 
 /// Which help page the caller asked for.

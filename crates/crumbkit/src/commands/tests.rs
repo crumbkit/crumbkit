@@ -15,6 +15,7 @@ use crate::{Document, Error, Listing, Row, Run, Sink, Tool, finish_to};
 mod after_double_dash;
 mod arguments;
 mod built_in;
+mod default_text;
 mod exits;
 mod goals;
 mod no_result;
@@ -134,6 +135,27 @@ fn output() -> Run {
     Run::of(tree())
 }
 
+/// Returns the handle of a run of `shelf commands list` followed by
+/// `words`, as `parse` returns it, so the run knows what the caller typed.
+fn typed(words: &[&str]) -> Run {
+    let args = ["shelf", "commands", "list"].iter().chain(words);
+    Run::new(
+        crate::ViewFlags::new(),
+        crate::DryRun::default(),
+        tree(),
+        &TOOL,
+        args,
+    )
+    .unwrap()
+}
+
+/// Returns the handle of a run that prints JSON, whose rows the tests read.
+fn json() -> Run {
+    let mut run = output();
+    run.set_view(View::Json(Selection::Columns));
+    run
+}
+
 /// Parses `words` after `shelf commands list` into the command's arguments.
 fn args(words: &[&str]) -> CommandsList {
     let mut command = tree();
@@ -147,7 +169,7 @@ fn args(words: &[&str]) -> CommandsList {
 
 /// Lists the branch that `words` name and returns the listing as JSON.
 fn listed(words: &[&str]) -> Value {
-    serde_json::to_value(list(&mut output(), &TOOL, &args(words)).unwrap()).unwrap()
+    serde_json::to_value(list(&mut json(), &TOOL, &args(words)).unwrap()).unwrap()
 }
 
 /// Returns the path of each row of `rows`.
@@ -375,15 +397,17 @@ fn the_rows_are_the_same_from_the_command_that_parse_returns_after_it_added_help
     let mut sink = Sink::new(Vec::new(), Vec::new());
     let parsed = crate::parse::tests::parse_tree_to::<()>(&mut sink, tree(), &TOOL, words);
     let ((), mut from_parse) = parsed.ok().unwrap();
+    from_parse.set_view(View::Json(Selection::Columns));
 
     let rows = list(&mut from_parse, &TOOL, &args(&[])).unwrap();
 
-    assert_eq!(rows, list(&mut output(), &TOOL, &args(&[])).unwrap());
+    assert_eq!(rows.rows().len(), 6);
+    assert_eq!(rows, list(&mut json(), &TOOL, &args(&[])).unwrap());
 }
 
 #[test]
 fn the_limit_keeps_the_first_rows_and_the_total_counts_the_whole_branch() {
-    let finished = finish(output(), &["--limit", "2"]);
+    let finished = finish(typed(&["--limit", "2"]), &["--limit", "2"]);
 
     let expected = "\
 PATH         ABOUT
@@ -394,7 +418,7 @@ shelf books  Work with the books
     assert_eq!(finished.out, expected);
     assert_eq!(
         finished.err,
-        "Showing 2 of 6 commands. --all shows every one.\n\
+        "2 of 6 commands; `shelf commands list --all` prints every one\n\
          Exit codes: 0, 1 and 2 apply to every command. `shelf help exit-codes` describes them.\n"
     );
 }
@@ -588,4 +612,34 @@ fn the_checked_in_full_schema_matches_the_commands_document_with_every_field() {
         checked_in, generated,
         "schemas/full/commands-list-v1.json differs from the generated schema; replace the file with the generated schema"
     );
+}
+
+#[test]
+fn the_default_text_prints_one_row_for_each_top_level_group() {
+    let finished = finish(typed(&[]), &[]);
+
+    let expected = "\
+GROUP     COMMANDS  ABOUT
+books            2  Work with the books
+commands         1  Explore the commands
+";
+    assert_eq!(finished.code, ExitCode::SUCCESS);
+    assert_eq!(finished.out, expected);
+    assert_eq!(finished.err, "");
+}
+
+#[test]
+fn all_prints_one_row_for_each_command_in_text() {
+    let finished = finish(typed(&["--all"]), &["--all"]);
+
+    assert!(finished.out.starts_with("PATH "), "{}", finished.out);
+    assert_eq!(finished.out.lines().count(), 7);
+}
+
+#[test]
+fn the_default_text_run_still_returns_the_rows_of_the_branch() {
+    let listing = list(&mut typed(&[]), &TOOL, &args(&[])).unwrap();
+
+    let rows = serde_json::to_value(listing).unwrap();
+    assert_eq!(paths(&rows).len(), 6, "{rows}");
 }

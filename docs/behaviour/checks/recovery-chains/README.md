@@ -53,6 +53,13 @@ A failure with a declared code fails the check when a hint, the repair of an
 subcommand or its alias, such as "run `shelf books list`", because nothing
 tests a command written as text. Backticks, quotes
 and punctuation around a word do not count, so "run shelf again" passes.
+Options may come between the tool's name and the subcommand, such as "run
+`shelf -C dir books list`" or "shelf --format=json books". An option that
+the tool declares as taking a value also takes the next word, unless its
+value is in the same word; an option the tool does not declare takes no
+value, so "run shelf --books to see more" passes. The tool's name matches
+whatever its case, so "Shelf books list" at the start of a sentence fails,
+while a subcommand's name and aliases match only exactly.
 `Recovery::Run(Call)` or `Recovery::after(repair, Then::Run(call))` replaces
 the text, or an opt-out from `Rule::ProseCommand`, id
 `recoveries/prose-command`, names the failing command.

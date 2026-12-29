@@ -1,14 +1,15 @@
 # Releases
 
-The fourteen published crates of the [repository layout](README.md#repository-layout)
+The sixteen published crates of the [repository layout](README.md#repository-layout)
 share one version, one `CHANGELOG.md` and, for each release, one tag,
 `v` and the version. They release together, because crumbkit re-exports
 crumbkit-codes' items and crumbkit-derive's macro, and seven others depend
 on crumbkit. crumbkit-codes depends only on crumbkit-derive, under its
 `derive` feature.
-crumbkit-signal and crumbkit-durable depend on no other crumbkit crate,
-crumbkit-process only on crumbkit-signal, and crumbkit-client only on
-crumbkit-process; they share the version so the changelog and tag cover every crate.
+crumbkit-signal, crumbkit-durable, crumbkit-clock and crumbkit-value depend
+on no other crumbkit crate, crumbkit-process only on crumbkit-signal, and
+crumbkit-client only on crumbkit-process; they share the version so the
+changelog and tag cover every crate.
 `release-plz.toml` gives the changelog and tag to crumbkit alone.
 
 Why: ADR-0012, ADR-0284.
@@ -25,7 +26,12 @@ message would not.
 A GitHub App's token opens the release pull request, because GitHub runs no
 workflow on a pull request that a job's own token opens, and the ruleset
 requires the `gate` check. The token can write only this repository's
-contents and pull requests.
+contents and pull requests. The App's client ID is the organisation
+variable `RELEASE_APP_CLIENT_ID`, because it is public. Its private key is
+the organisation secret `RELEASE_APP_PRIVATE_KEY`, which `secrets.toml`
+records. The owner replaces the key with `scripts/rotate-release-key`, which
+reruns the release pull-request job of crumbkit and of starmap with the new
+key before it asks for the old key to be deleted.
 
 Why: ADR-0012, ADR-0011, ADR-0013.
 

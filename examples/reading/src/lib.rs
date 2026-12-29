@@ -6,6 +6,7 @@
 //! exports the functions that build the command tree and the tool record from a
 //! directory's lists, so reading's tests can pass the tree and the tool record
 //! of their fixture lists to crumbkit-test's checks.
+#![cfg_attr(test, allow(clippy::disallowed_methods, reason = "BASE-5: test code"))]
 
 mod cli;
 mod graft;

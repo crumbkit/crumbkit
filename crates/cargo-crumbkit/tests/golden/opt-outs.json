@@ -129,6 +129,11 @@
       "declaration": "text-line",
       "applies_to": "cargo crumbkit tool-skill check",
       "declares": "The text prints each row as the line <FILE>:<LINE>: <SPAN>: <REASON> in place of a table row."
+    },
+    {
+      "declaration": "text-line",
+      "applies_to": "cargo crumbkit schemas list",
+      "declares": "The text prints each row as the line <ID> in place of a table row."
     }
   ]
 }

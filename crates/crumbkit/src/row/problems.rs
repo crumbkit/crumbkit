@@ -15,6 +15,10 @@ pub struct Marks {
     pub(crate) problems: usize,
     /// The rows that report a warning and no problem.
     pub(crate) warnings: usize,
+    /// Whether the counts cover only the rows that the tool fetched from a
+    /// source that holds more rows, so the notes say that they count the
+    /// rows fetched.
+    pub(crate) page_only: bool,
 }
 
 impl Marks {
@@ -43,4 +47,29 @@ pub(crate) fn count<R: Row>(rows: &[R]) -> Marks {
         marks.add(row);
     }
     marks
+}
+
+/// Returns the marks of a listing: `stored`, which `Listing::from_all`
+/// counted among every row before its limit cut them, or else the marks of
+/// `rows`. The counts cover only the rows that the tool fetched when the
+/// source holds rows that crumbkit cannot read: rows after `rows` (`more`)
+/// for the marks of `rows`, or rows past the tool's own cap (`capped`) for
+/// `stored`.
+#[must_use]
+pub(crate) fn of_listing<R: Row>(
+    stored: Option<Marks>,
+    rows: &[R],
+    more: bool,
+    capped: bool,
+) -> Marks {
+    match stored {
+        Some(marks) => Marks {
+            page_only: capped,
+            ..marks
+        },
+        None => Marks {
+            page_only: more,
+            ..count(rows)
+        },
+    }
 }

@@ -65,6 +65,7 @@
 //! assert_eq!(run(&["shelf", "commands", "list"]), ExitCode::SUCCESS);
 //! ```
 
+mod groups;
 mod row;
 
 use std::borrow::Cow;
@@ -78,7 +79,9 @@ use serde_json::Value;
 
 pub use self::row::CommandRow;
 use crate::help::exit;
-use crate::{Call, Code, Document, Error, Failure, Listing, Page, Recovery, Run, Tool, codes};
+use crate::{
+    Call, Code, Document, Error, Failure, Listing, Page, Recovery, Run, Tool, codes, page,
+};
 
 #[cfg(test)]
 mod tests;
@@ -217,6 +220,9 @@ impl JsonSchema for CommandsList {
 /// against the tool's command, so it has no next step when the tool hides
 /// or lacks `commands list`.
 pub fn list(run: &mut Run, tool: &Tool, args: &CommandsList) -> Result<Listing<CommandRow>, Error> {
+    let plain = page::default_text(run);
+    let grouped = groups::wanted(run, args)
+        .then(|| page::every_one(run.command_tree().get_name(), run.words()));
     let root = run.command();
     let mut node = root;
     let mut path = Vec::new();
@@ -267,9 +273,12 @@ pub fn list(run: &mut Run, tool: &Tool, args: &CommandsList) -> Result<Listing<C
             )
         })
         .collect();
-    Ok(Listing::new(rows, total)
-        .described("commands")
-        .note(exit::note(&tool.get_help().invocation(root), tool)))
+    let listing = Listing::new(rows, total).described("commands");
+    Ok(match grouped {
+        Some(every) => listing.in_place(groups::table(groups::base(root, tool), total, &every)),
+        None if plain => listing,
+        None => listing.note(exit::note(&tool.get_help().invocation(root), tool)),
+    })
 }
 
 /// One visible command of the branch, with what its row needs to know.

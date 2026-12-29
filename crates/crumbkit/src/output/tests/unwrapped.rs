@@ -133,7 +133,7 @@ fn text_output_of_an_unwrapped_listing_prints_its_footer_and_next_step_on_standa
 
     let finished = finish_with(&[], PLANET_LISTING.envelope(Envelope::Without), listing);
 
-    let expected = format!("Showing 1 of 2 planets. --all shows every one.\n{SHOW_STEP_LINES}");
+    let expected = format!("1 of 2 planets; `tool list --all` prints every one\n{SHOW_STEP_LINES}");
     assert_eq!(finished.out, "NAME     MOONS\nMercury  0\n");
     assert_eq!(finished.err, expected);
 }

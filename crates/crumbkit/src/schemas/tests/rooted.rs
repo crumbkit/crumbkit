@@ -63,9 +63,10 @@ fn run(tool: &Tool, command: Command, words: &[&str], view: View) -> Run {
     Run::parsed(view, command, words, false, false, tool)
 }
 
-/// Runs `schemas list` of `tool` in text and returns what it wrote.
+/// Runs `schemas list` of `tool` in its long text, which prints the
+/// `Next:` step, and returns what it wrote.
 fn list_text(tool: &Tool, command: Command, words: &[&str]) -> Finished {
-    let mut output = run(tool, command, words, View::Text(Table::Compact));
+    let mut output = run(tool, command, words, View::Text(Table::Long));
     let result = list(&mut output, tool, &args::<SchemasList>("list", &[]));
     let (mut out, mut err) = (Vec::new(), Vec::new());
     let code = finish_to(

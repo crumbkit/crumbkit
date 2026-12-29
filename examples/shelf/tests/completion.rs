@@ -2,6 +2,7 @@
 //! built binary with a cleared environment and `HOME` set to a temporary
 //! directory of its own, so no test installs into the user's home directory
 //! (ADR-0195).
+#![cfg_attr(test, allow(clippy::disallowed_methods, reason = "BASE-5: test code"))]
 
 use std::fs;
 use std::path::Path;
@@ -74,15 +75,7 @@ fn check_exits_with_1_for_a_missing_file_and_with_0_after_install() {
 fn install_skips_a_foreign_file_and_force_replaces_it() {
     let home = tempfile::tempdir().unwrap();
     let dir = home.path().join(".local/share/bash-completion/completions");
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "the test creates the completion directory that install finds"
-    )]
     fs::create_dir_all(&dir).unwrap();
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "the test leaves a file of another program's"
-    )]
     fs::write(dir.join("shelf"), "complete -W books shelf\n").unwrap();
     let install = ["completion", "install", "--shell", "bash"];
 

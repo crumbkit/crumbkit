@@ -177,7 +177,6 @@ impl Run {
     }
 
     /// Returns the words that the caller typed after the program name.
-    #[cfg(test)]
     pub(crate) fn words(&self) -> &[OsString] {
         &self.words
     }
@@ -311,10 +310,10 @@ pub fn finish<T: Rows, E: AsFailure>(
 ///
 /// In text, the lines that describe a listing print on the error writer
 /// after the output writer is flushed, so the output writer holds the
-/// result alone (ADR-0050). When a listing shows fewer rows than its total,
-/// a footer line says so, such as `Showing 4 of 6 books. --all shows every
-/// one.`, and a listing without a total that leaves out rows prints
-/// `Showing 4 books, and more match. --all shows every one.` A listing
+/// result alone (ADR-0050). When the text leaves rows out, a count line
+/// follows the rows, such as ``4 of 6 books; `shelf books list --all` prints
+/// every one``, and the text prints at most 20 rows when the caller typed
+/// neither `--limit` nor `--all` (ADR-0310). A listing
 /// with no rows and no more rows prints an empty note, such as `note: no
 /// books match`. A listing's note follows on its own line. When a listing
 /// has a next step, a `Next:` line with its sentence follows, such as
@@ -439,9 +438,9 @@ pub fn finish<T: Rows, E: AsFailure>(
 /// after the reader closed the pipe early. The exit reads every row that
 /// the result holds, including rows that the budget left unprinted, and a
 /// listing from `Listing::from_all` also counts the rows that its limit
-/// cut. In
+/// cut. A note on the rows of a source with more rows says `fetched`. In
 /// text, a note such as `note: 2 of the aliases report a problem, so the
-/// command exits with 1.` goes to the error writer after the footer and
+/// command exits with 1.` goes to the error writer after the count line and
 /// before the note of a listing, a batch or a prose result (ADR-0050).
 ///
 /// [books-show-7]: https://github.com/crumbkit/crumbkit/blob/main/examples/shelf/tests/golden/books-show-7.stderr

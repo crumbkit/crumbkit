@@ -130,16 +130,18 @@ jobs:
           tar -xzf "$archive" -C "$RUNNER_TEMP" release-plz
       # release-plz skips the semver check when cargo-semver-checks is
       # missing. install-action holds the SHA-256 of its archive.
-      - uses: taiki-e/install-action@b1bff72f9b577aab3eca17ec2d85fb5926c2c457 # v2.90.19
+      - uses: taiki-e/install-action@501bf3595e5fdb7b77ce4ef5d2296dfecfe6602c # v2.91.3
         with:
           tool: cargo-semver-checks@0.52.0
           fallback: none
       # The token can write only this repository's contents and pull
-      # requests, and the action revokes it when the job ends.
+      # requests, and the action revokes it when the job ends. The App's
+      # client ID is public, so it is a variable. secrets.toml records the
+      # private key, and scripts/rotate-release-key replaces it.
       - id: app-token
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
-          client-id: ${{ secrets.RELEASE_APP_CLIENT_ID }}
+          client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
           private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
           permission-contents: write
           permission-pull-requests: write
@@ -182,13 +184,13 @@ jobs:
           # profiles diff compares.
           fetch-depth: 0
           persist-credentials: false
-      # trew's write-index writes the index. The commit is the v0.4.0 tag,
+      # trew's write-index writes the index. The commit is the v0.9.0 tag,
       # whose compliance workflow ci.yml's standards job calls. Both clones
       # sit under target/, which git ignores.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: crumbkit/trew
-          ref: cd60456f7be7be10003c1bc1c2ecb1e9f4304a57 # v0.4.0
+          ref: 16e6aa0a8a2824a3da36bc54a9dad624fff3eac2 # v0.9.0
           persist-credentials: false
           path: target/release-bot/trew
       # write-index reads the group titles from crumbkit/standards at the
@@ -217,7 +219,7 @@ jobs:
         if: steps.map.outputs.version != ''
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
-          client-id: ${{ secrets.RELEASE_APP_CLIENT_ID }}
+          client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
           private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
           permission-contents: write
           permission-pull-requests: write

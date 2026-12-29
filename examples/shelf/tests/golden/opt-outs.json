@@ -32,6 +32,16 @@
       "budget": null
     },
     {
+      "rule": "screen/one-screen",
+      "applies_to": "shelf books remove",
+      "reason": "books remove prints one row for each id that the caller typed, so the caller bounds its rows.",
+      "costs": [
+        "A person at an 80 by 24 terminal must scroll back to read the start of the output.",
+        "An agent reads every row into its context, and a list cut short without its count line makes a missing row look absent."
+      ],
+      "budget": null
+    },
+    {
       "rule": "names/personal-aliases",
       "applies_to": "shelf",
       "reason": "A person who runs shelf by hand sees the aliases they wrote on the root's help, and the help checks print it without them.",
@@ -62,6 +72,11 @@
       "declaration": "refusal-alternatives",
       "applies_to": "shelf books show",
       "declares": "A refused command line for this command also offers the tool's own alternatives."
+    },
+    {
+      "declaration": "text-line",
+      "applies_to": "shelf schemas list",
+      "declares": "The text prints each row as the line <ID> in place of a table row."
     },
     {
       "declaration": "text-line",

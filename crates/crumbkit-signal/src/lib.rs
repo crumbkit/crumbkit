@@ -3,6 +3,7 @@
 // (ADR-0013).
 //! [`is_ignored`]: crate::is_ignored
 #![doc = include_str!("../README.md")]
+#![cfg_attr(test, allow(clippy::disallowed_methods, reason = "BASE-5: test code"))]
 
 #[cfg(unix)]
 use std::ffi::c_int;

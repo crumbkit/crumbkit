@@ -167,10 +167,6 @@ fn a_caller_who_keeps_reading_receives_every_line_of_a_child_that_exits_with_mor
 #[test]
 fn the_lines_end_when_the_program_cannot_start() {
     let (settings, lines) = lines(16, 1024, 1 << 20);
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "the test builds a command whose program does not exist"
-    )]
     let missing = std::process::Command::new("crumbkit-process-test-no-such-program");
 
     let refused = run(missing, &settings).unwrap_err();

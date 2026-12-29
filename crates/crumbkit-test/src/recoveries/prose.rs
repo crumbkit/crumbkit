@@ -19,6 +19,9 @@ pub(super) struct Invocation<'c> {
     words: Vec<&'c str>,
     /// The command that the words run.
     root: &'c Command,
+    /// The tool's clap root, whose options may also come before the
+    /// subcommand.
+    command: &'c Command,
 }
 
 impl<'c> Invocation<'c> {
@@ -30,29 +33,100 @@ impl<'c> Invocation<'c> {
         match tree::find(command, root.iter().copied()) {
             Some(node) => {
                 words.extend(root.iter().copied());
-                Self { words, root: node }
+                Self {
+                    words,
+                    root: node,
+                    command,
+                }
             }
             None => Self {
                 words,
                 root: command,
+                command,
             },
         }
     }
 
     /// Returns the words that name the tool's command in `text`, such as
-    /// `tool books`, at the first place where the tool's words are followed
-    /// by the name or an alias of a visible subcommand of its root. It
-    /// splits `text` on white space and drops the backticks, quotes and
+    /// `tool books` or `tool -C dir books`, at the first place where the
+    /// tool's words are followed by the name or an alias of a visible
+    /// subcommand of its root.
+    ///
+    /// It splits `text` on white space and drops the backticks, quotes and
     /// punctuation around each word, so "`tool books list`" and "run tool
-    /// books" both match, and "run tool again" does not.
+    /// books" both match, and "run tool again" does not. The tool's words
+    /// compare ASCII case-insensitively, so "Tool books" at the start of a
+    /// sentence matches; a subcommand's name and aliases compare exactly,
+    /// as clap compares them.
+    ///
+    /// Between the tool's words and the subcommand it skips each word that
+    /// starts with `-`, and also the next word when the skipped word is an
+    /// option that the help root or the clap root declares as taking a
+    /// value and that does not hold its value, as `--format=json` and
+    /// `-Cdir` do. An option that neither root declares is skipped alone,
+    /// so "run tool --books to see more" passes.
+    ///
+    /// This is a deliberately small parser. It misses a command whose
+    /// undeclared option takes a value, such as "tool --unknown x books",
+    /// it treats `--` as one more skipped word, and it splits a quoted
+    /// value with spaces into several words. Once a tool needs those, clap's
+    /// own parser, run over the split words with `try_get_matches_from`,
+    /// replaces this one.
     fn find(&self, text: &str) -> Option<String> {
         let words: Vec<&str> = text.split_whitespace().map(bare).collect();
         let size = self.words.len();
-        words.windows(size + 1).find_map(|window| {
-            let (tool, next) = window.split_at(size);
-            let word = next.first()?;
-            (tool == self.words.as_slice() && self.names_subcommand(word)).then(|| window.join(" "))
+        (0..words.len()).find_map(|start| {
+            let tool = words.get(start..start + size)?;
+            let same = tool
+                .iter()
+                .zip(&self.words)
+                .all(|(word, own)| word.eq_ignore_ascii_case(own));
+            if !same {
+                return None;
+            }
+            let at = self.skip_options(&words, start + size);
+            let word = words.get(at)?;
+            self.names_subcommand(word)
+                .then(|| words[start..=at].join(" "))
         })
+    }
+
+    /// Returns the index of the first word at or after `at` in `words` that
+    /// is neither an option nor the value of a declared option that takes
+    /// one.
+    fn skip_options(&self, words: &[&str], mut at: usize) -> usize {
+        while let Some(word) = words.get(at) {
+            if !word.starts_with('-') {
+                break;
+            }
+            at += if self.takes_next_word(word) { 2 } else { 1 };
+        }
+        at
+    }
+
+    /// Reports whether `word`, which starts with `-`, is an option that the
+    /// help root or the clap root declares as taking a value, written
+    /// without its value, so that the next word is its value.
+    fn takes_next_word(&self, word: &str) -> bool {
+        let long = word.strip_prefix("--");
+        let mut chars = word.chars().skip(1);
+        let short = match (chars.next(), chars.next()) {
+            (Some(short), None) => Some(short),
+            _ => None,
+        };
+        let declares = |command: &Command| {
+            command.get_arguments().any(|arg| {
+                arg.get_action().takes_values()
+                    && (long.is_some_and(|long| {
+                        arg.get_long_and_visible_aliases()
+                            .is_some_and(|longs| longs.contains(&long))
+                    }) || short.is_some_and(|short| {
+                        arg.get_short_and_visible_aliases()
+                            .is_some_and(|shorts| shorts.contains(&short))
+                    }))
+            })
+        };
+        declares(self.root) || declares(self.command)
     }
 
     /// Reports whether `word` is the name or an alias of a visible

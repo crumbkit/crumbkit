@@ -69,8 +69,11 @@ when it fails with `--json`.
 - The `Next:` step runs `schemas show <ID>...` below the help root when the
   tool has one and `schemas show` is visible there, such as `cargo crumbkit
   schemas show <ID>...`, and from the clap root otherwise.
+- The default text prints no `Next:` step, so it ends at its last id or at
+  its count line. `--long`, `--fields`, a typed `--limit` and `--all` print
+  the step, and the JSON document holds it under `next`.
 
-Why: ADR-0035, ADR-0041, ADR-0081, ADR-0143.
+Why: ADR-0035, ADR-0041, ADR-0081, ADR-0143, ADR-0312.
 
 ## `schemas show`
 

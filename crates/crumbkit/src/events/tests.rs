@@ -514,7 +514,7 @@ fn finish_reports_the_failure_s_code_in_the_tool_s_spelling_and_the_tool_s_exit_
 #[test]
 fn a_listing_that_the_budget_cut_reports_the_budget_s_code_and_exits_with_0() {
     let (seen, bytes) = finished(
-        &["shelf", "books", "list"],
+        &["shelf", "books", "list", "--all"],
         BOOKS,
         Ok::<_, Error>(books(2000, 2000)),
     );

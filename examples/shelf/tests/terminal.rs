@@ -16,6 +16,7 @@
 //! and a newline.
 
 #![cfg(any(target_os = "linux", target_os = "macos"))]
+#![cfg_attr(test, allow(clippy::disallowed_methods, reason = "BASE-5: test code"))]
 
 use std::fs::File;
 use std::io::{self, ErrorKind, Read as _};
@@ -137,19 +138,11 @@ fn shelf(args: &[&str], columns: u16) -> io::Result<Run> {
 
 /// Runs the built `shelf` binary as [`shelf`] does, with the environment
 /// variables `env` added.
-#[expect(
-    clippy::disallowed_methods,
-    reason = "the test runs shelf on a pseudo-terminal, and wait kills a run that has not ended within TIMEOUT"
-)]
 fn shelf_with(args: &[&str], columns: u16, env: &[(&str, &str)]) -> io::Result<Run> {
     let home = TempDir::new()?;
     let out = pty(columns)?;
     let err = pty(columns)?;
     let input = out.terminal.try_clone()?;
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "the terminal test runs the built binary with its standard streams on pseudo-terminals, which a test command helper cannot set"
-    )]
     let mut command = Command::new(env!("CARGO_BIN_EXE_shelf"));
     command
         .args(args)
@@ -480,17 +473,9 @@ fn a_table_at_a_terminal_under_clicolor_0_prints_its_piped_bytes() {
 }
 
 #[test]
-#[expect(
-    clippy::disallowed_methods,
-    reason = "the test runs shelf once to print a short table; the run still has no deadline of its own"
-)]
 fn a_piped_table_under_clicolor_force_shows_each_title_in_bold() {
     let expected = std::fs::read_to_string(LIST_ALL).unwrap();
     let home = TempDir::new().unwrap();
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "the terminal test runs the built binary with a cleared environment, as the pseudo-terminal runs do"
-    )]
     let mut command = Command::new(env!("CARGO_BIN_EXE_shelf"));
     command
         .args(["books", "list", "--all"])

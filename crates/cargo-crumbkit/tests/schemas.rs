@@ -4,6 +4,7 @@
 //!
 //! cargo passes the subcommand's name as the first argument, so each run
 //! starts with `crumbkit`, as `cargo-crumbkit crumbkit schemas list` does.
+#![cfg_attr(test, allow(clippy::disallowed_methods, reason = "BASE-5: test code"))]
 
 use serde_json::Value;
 
@@ -135,7 +136,7 @@ fn schemas_show_of_a_known_id_exits_with_0_and_prints_no_failure() {
 
 #[test]
 fn schemas_list_names_schemas_show_through_cargo_s_subcommand_as_its_next_step() {
-    let output = run(&["schemas", "list"]).unwrap();
+    let output = run(&["schemas", "list", "--long"]).unwrap();
     let stderr = String::from_utf8_lossy(&output.stderr);
 
     assert_eq!(output.status.code(), Some(0), "{stderr}");

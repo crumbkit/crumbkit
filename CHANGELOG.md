@@ -6,6 +6,108 @@ the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+
+- crumbkit-process profile: KIT-PROC-1 lets test code start a child without
+  a `disallowed_methods` `#[expect]` when its crate root carries the line of
+  rust-standards' BASE-5. Test code that names the `Child` type still needs
+  a `disallowed_types` `#[expect]`.
+- crumbkit: when a listing holds rows of a source with more rows, its
+  problem and warning notes say they count the rows fetched, as in `1 of the
+  rules fetched reports a problem`.
+
+## [0.9.5](https://github.com/crumbkit/crumbkit/compare/v0.9.4...v0.9.5) - 2026-12-27
+
+### Changed
+
+- crumbkit: the default text of `schemas list` and `commands list` ends at
+  its last row or its count line, without the `Next:` step or the exit-codes
+  note. `--all`, `--long`, `--fields` and a typed `--limit` still print
+  them.
+
+## [0.9.4](https://github.com/crumbkit/crumbkit/compare/v0.9.3...v0.9.4) - 2026-12-27
+
+### Added
+
+- crumbkit-test: `check_screen` (`Check::Screen`) fails an example whose
+  default text prints more than 22 rows of 80 columns. It also fails a list
+  of rows, a listing without `Page`, and a listing without the count line.
+  `Rule::OneScreen` excuses a command ([behaviour/checks]).
+
+### Changed
+
+- crumbkit: a listing's text prints at most 20 rows unless the caller typed
+  `--limit` or `--all`, on commands that take them, and a count line after
+  the rows names the command for the rest ([behaviour/output/listings]).
+- crumbkit: `schemas list` prints one id per line, and `--long` the full
+  table; `commands list` prints one row per top-level group, and `--all`
+  one row per command.
+- crumbkit: the help of `--limit` says how many rows text prints without
+  it, and `Listing::bounded` no longer changes the listing, because the
+  count line names no bound.
+- crumbkit-usage: `self usage` takes `--limit` and `--all`, and its `--json`
+  prints the first 25 rows with the total unless the caller types `--all`.
+
+## [0.9.3](https://github.com/crumbkit/crumbkit/compare/v0.9.2...v0.9.3) - 2026-12-27
+
+### Added
+
+- crumbkit-clock: a new crate that reads the monotonic clock and the wall
+  clock, with saturating elapsed times and deadlines, so a tool needs no
+  clock module of its own ([behaviour/clock]).
+- crumbkit-clock: the `Clock` trait and `SystemClock`, and `ManualClock`
+  behind the `testing` feature, which stands still until a test advances it
+  ([behaviour/clock]).
+- crumbkit-value: a new crate whose `text_type!` macro writes the
+  conversions of a text type that only a check builds, keeping the type's
+  own error ([behaviour/text-types]).
+
+## [0.9.2](https://github.com/crumbkit/crumbkit/compare/v0.9.1...v0.9.2) - 2026-12-26
+
+### Added
+
+- crumbkit: `hex(bytes)` and `line_of(text, offset)`, and behind the new
+  `toml` feature `toml_problem(text, error)`, which puts a toml parse error
+  and its line and column in one line.
+- crumbkit: `parse_duration(text)` reads lengths of time such as `1h 30m`,
+  and `Size` parses sizes such as `1.5GiB` and prints them as `1.5 GiB`.
+- crumbkit-process: `ChildFinished::ended()` counts an exit as over the
+  limit when a stopping stream passed its limit, and `Status::exit_status()`
+  gives the standard library's exit status.
+- crumbkit-process: the `git` feature's `Git` runs git with byte limits,
+  a deadline when the caller sets one, and variables that make git's and
+  ssh's password questions fail at once. They replace any of the same name
+  passed through `Git::env`.
+- crumbkit-durable: `link_target(path)` follows a path's symbolic links, at
+  most 40, to the file a write should replace to keep the link.
+- crumbkit-durable: `private_dir(path)` makes a directory when it is
+  missing, then checks it. It refuses anything that is not a directory, a
+  link included, and on Unix a directory that another user owns or that
+  others can use.
+- crumbkit-durable: `read_capped(path, most)` reads a whole file and fails
+  with `FileTooLarge` when it holds more than `most` bytes, reading at most
+  one byte past the limit.
+
+## [0.9.1](https://github.com/crumbkit/crumbkit/compare/v0.9.0...v0.9.1) - 2026-12-25
+
+### Added
+
+- crumbkit-durable: `create_atomically(path, bytes, mode)` creates a whole
+  new file, and fails with `AlreadyExists` when anything is at the path.
+- crumbkit-usage: `SELF_USAGE_EXAMPLES`, `SELF_FIGURES_LIST_EXAMPLES`,
+  `SELF_RUNS_LIST_EXAMPLES` and `SELF_RUNS_EXPORT_EXAMPLES` give a tool the
+  usage log commands' help examples, so it no longer copies them.
+
+### Changed
+
+- crumbkit-test: The `recoveries/prose-command` check of `check_recoveries`
+  also matches a command whose options come before the subcommand, such as
+  "run `shelf -C dir books list`", and a tool name written with a capital
+  letter at the start of a sentence.
+- cargo-crumbkit: The skill's audit table lists crumbkit-client's readers
+  and `run_tool`, and an audit reports code that reads another crumbkit
+  tool's `--json` output with its own serde types.
+
 ## [0.9.0](https://github.com/crumbkit/crumbkit/compare/v0.8.1...v0.9.0) - 2026-12-24
 
 ### Breaking
@@ -2565,12 +2667,14 @@ rustdoc, or at the page in docs/ that describes the behaviour. -->
 [behaviour/adoption/declarations]: docs/behaviour/adoption/declarations.md
 [behaviour/adoption/opt-outs]: docs/behaviour/adoption/opt-outs.md
 [behaviour/checks]: docs/behaviour/checks/README.md
+[behaviour/clock]: docs/behaviour/clock/README.md
 [`Suite`]: crates/crumbkit-test/src/suite.rs
 [behaviour/checks/golden-files]: docs/behaviour/checks/golden-files.md
 [behaviour/checks/end-to-end]: docs/behaviour/checks/end-to-end.md
 [behaviour/checks/recovery-chains]: docs/behaviour/checks/recovery-chains/README.md
 [behaviour/durable-files]: docs/behaviour/durable-files.md
 [behaviour/reading]: docs/behaviour/reading/README.md
+[behaviour/text-types]: docs/behaviour/text-types/README.md
 [behaviour/effects]: docs/behaviour/effects/README.md
 [behaviour/interrupts]: docs/behaviour/interrupts/README.md
 [behaviour/effects/pickers]: docs/behaviour/effects/pickers.md

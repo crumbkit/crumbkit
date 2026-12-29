@@ -3,7 +3,7 @@ List reading's lists, each as one line with its about text
 Usage: reading lists list [OPTIONS]
 
 Options:
-      --limit <N>  Print at most this many rows [default: 10]
+      --limit <N>  Print at most this many rows; without it, text prints at most 10 [default: 10]
       --all        Print every row
   -h, --help       Print help (see more with '--help')
 

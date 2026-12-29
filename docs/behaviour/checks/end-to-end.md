@@ -33,7 +33,7 @@ open its XDG directories. When the temporary directory's path cannot be
 canonicalised, the checks use it as it is. The table shows how
 often each check makes a fresh copy of the directories that the settings name.
 
-| Setting | `check_examples`, `check_output_budget`, `Pages::binary` | `check_twin` | `check_recoveries` |
+| Setting | `check_examples`, `check_output_budget`, `check_screen`, `Pages::binary` | `check_twin` | `check_recoveries` |
 | --- | --- | --- | --- |
 | Fresh XDG directories, from `Examples::xdg` or `Failing::xdg` | Each run | Each line | Once for each chain |
 | Copy of `Examples::fresh_dir` | Each run | Each line | Once for each chain |

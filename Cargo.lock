@@ -138,7 +138,7 @@ checksum = "175812e0be2bccb6abe50bb8d566126198344f707e304f45c648fd8f2cc0365e"
 
 [[package]]
 name = "cargo-crumbkit"
-version = "0.9.0"
+version = "0.9.5"
 dependencies = [
  "clap",
  "crumbkit",
@@ -254,7 +254,7 @@ dependencies = [
 
 [[package]]
 name = "crumbkit"
-version = "0.9.0"
+version = "0.9.5"
 dependencies = [
  "clap",
  "clap_complete",
@@ -274,6 +274,7 @@ dependencies = [
  "serde_json",
  "signal-hook",
  "tempfile",
+ "toml",
  "tracing",
  "tracing-core",
  "unicode-width",
@@ -281,7 +282,7 @@ dependencies = [
 
 [[package]]
 name = "crumbkit-aliases"
-version = "0.9.0"
+version = "0.9.5"
 dependencies = [
  "clap",
  "crumbkit",
@@ -294,7 +295,7 @@ dependencies = [
 
 [[package]]
 name = "crumbkit-benches"
-version = "0.9.0"
+version = "0.9.5"
 dependencies = [
  "crumbkit-usage",
  "gungraun",
@@ -303,7 +304,7 @@ dependencies = [
 
 [[package]]
 name = "crumbkit-child"
-version = "0.9.0"
+version = "0.9.5"
 dependencies = [
  "clap",
  "crumbkit",
@@ -313,7 +314,7 @@ dependencies = [
 
 [[package]]
 name = "crumbkit-client"
-version = "0.9.0"
+version = "0.9.5"
 dependencies = [
  "crumbkit",
  "crumbkit-process",
@@ -322,8 +323,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "crumbkit-clock"
+version = "0.9.5"
+dependencies = [
+ "jiff",
+]
+
+[[package]]
 name = "crumbkit-codes"
-version = "0.9.0"
+version = "0.9.5"
 dependencies = [
  "crumbkit-derive",
  "miette",
@@ -335,7 +343,7 @@ dependencies = [
 
 [[package]]
 name = "crumbkit-derive"
-version = "0.9.0"
+version = "0.9.5"
 dependencies = [
  "crumbkit",
  "proc-macro2",
@@ -345,7 +353,7 @@ dependencies = [
 
 [[package]]
 name = "crumbkit-durable"
-version = "0.9.0"
+version = "0.9.5"
 dependencies = [
  "rustix",
  "tempfile",
@@ -353,7 +361,7 @@ dependencies = [
 
 [[package]]
 name = "crumbkit-markdown"
-version = "0.9.0"
+version = "0.9.5"
 dependencies = [
  "crumbkit",
  "serde",
@@ -362,7 +370,7 @@ dependencies = [
 
 [[package]]
 name = "crumbkit-process"
-version = "0.9.0"
+version = "0.9.5"
 dependencies = [
  "crumbkit-signal",
  "process-wrap",
@@ -373,14 +381,14 @@ dependencies = [
 
 [[package]]
 name = "crumbkit-signal"
-version = "0.9.0"
+version = "0.9.5"
 dependencies = [
  "libc",
 ]
 
 [[package]]
 name = "crumbkit-skills"
-version = "0.9.0"
+version = "0.9.5"
 dependencies = [
  "clap",
  "crumbkit",
@@ -393,7 +401,7 @@ dependencies = [
 
 [[package]]
 name = "crumbkit-test"
-version = "0.9.0"
+version = "0.9.5"
 dependencies = [
  "clap",
  "crumbkit",
@@ -414,7 +422,7 @@ dependencies = [
 
 [[package]]
 name = "crumbkit-usage"
-version = "0.9.0"
+version = "0.9.5"
 dependencies = [
  "clap",
  "crumbkit",
@@ -433,6 +441,14 @@ dependencies = [
  "serde_json",
  "signal-hook",
  "siphasher",
+]
+
+[[package]]
+name = "crumbkit-value"
+version = "0.9.5"
+dependencies = [
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
@@ -635,9 +651,9 @@ dependencies = [
 
 [[package]]
 name = "is-ai-agent"
-version = "0.9.0"
+version = "0.10.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "95539330b22b38996738a34ae4a7b2efd9324c058326c3bbb7607fde46f94cb4"
+checksum = "35de3f372699a96c3c8c8f482b1cd6a2a830bb37b151a60ec930f097b031dcc0"
 
 [[package]]
 name = "is_executable"
@@ -1041,7 +1057,7 @@ dependencies = [
 
 [[package]]
 name = "reading"
-version = "0.9.0"
+version = "0.9.5"
 dependencies = [
  "clap",
  "crumbkit",
@@ -1264,7 +1280,7 @@ dependencies = [
 
 [[package]]
 name = "shelf"
-version = "0.9.0"
+version = "0.9.5"
 dependencies = [
  "clap",
  "crumbkit",
@@ -1408,6 +1424,7 @@ version = "1.2.3+spec-1.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "26b1f26e9485c1fa43ee89fe76e9f3fb9e2e52bb227f8594b4d687496b83d073"
 dependencies = [
+ "serde_core",
  "serde_spanned",
  "toml_datetime",
  "toml_parser",
@@ -1450,7 +1467,7 @@ checksum = "35ce68ad442924d0ecb5b35745e9f6c4acff2825ebb76cfccafacef9eed5315f"
 
 [[package]]
 name = "tutorial"
-version = "0.9.0"
+version = "0.9.5"
 dependencies = [
  "clap",
  "crumbkit",
@@ -1485,7 +1502,7 @@ checksum = "7dd6e30e90baa6f72411720665d41d89b9a3d039dc45b8faea1ddd07f617f6af"
 
 [[package]]
 name = "units"
-version = "0.9.0"
+version = "0.9.5"
 dependencies = [
  "crumbkit",
 ]
@@ -1730,10 +1747,13 @@ checksum = "23b97319f7b8343df12cc98938e5c3eb436064524c8d2b4e30a1d3a36eecdf81"
 
 [[package]]
 name = "xtask"
-version = "0.9.0"
+version = "0.9.5"
 dependencies = [
  "clap",
+ "jiff",
+ "serde",
  "tempfile",
+ "toml",
 ]
 
 [[package]]

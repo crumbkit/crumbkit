@@ -62,6 +62,38 @@ fn stopped_when_ready(settings: RunOptions) -> (RunOptions, Arc<OnceLock<Instant
     (settings, stopping)
 }
 
+/// Returns `settings` whose run waits on its child only once the child has
+/// created a marker file, and the script line that creates it.
+///
+/// A deadline or an overdue time is a fixed instant, so on a loaded machine
+/// it can pass before a slow shell has printed what the test reads. The
+/// hook around the start holds the run until the child has run the line, so
+/// a test puts the line after what it reads. A deadline that passed in the
+/// meantime then stops the child at once. The hook removes any old marker
+/// before the start and the child's marker after it, and fails the run when
+/// the child has not created it within 10 seconds.
+fn held_until_marked(settings: RunOptions, name: &str) -> (RunOptions, String) {
+    let marker =
+        std::env::temp_dir().join(format!("crumbkit-marked-{}-{name}", std::process::id()));
+    let line = format!("touch '{}'", marker.display());
+    let settings = settings.around_spawn(move |spawn| {
+        // A marker left by an earlier process with the same id would pass
+        // the wait at once.
+        let _ = std::fs::remove_file(&marker);
+        let spawned = spawn.start()?;
+        let give_up = after(10.0);
+        while !marker.exists() {
+            if Instant::now() > give_up {
+                return Err(std::io::Error::other("the child never created its marker"));
+            }
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        std::fs::remove_file(&marker)?;
+        Ok(spawned)
+    });
+    (settings, line)
+}
+
 /// A script line that prints `ready` once the shell that runs it is stopped,
 /// to start in the background before the shell stops itself with
 /// `kill -STOP $$`. `ps` shows a stopped process with a `T` in its state.
@@ -98,10 +130,6 @@ fn a_discarded_stream_keeps_nothing_and_has_no_first_byte() {
 
 #[test]
 fn a_program_that_cannot_start_is_a_start_error() {
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "the test builds a command whose program does not exist"
-    )]
     let missing = std::process::Command::new("crumbkit-process-test-no-such-program");
 
     let refused = run(missing, &kept()).unwrap_err();
@@ -172,7 +200,9 @@ fn a_child_that_never_reads_its_large_input_still_ends_the_run() {
 fn a_child_past_its_deadline_is_stopped_with_the_process_it_started() {
     let started = Instant::now();
 
-    let finished = run_sh("sleep 30 & echo $!; wait", &kept().deadline(after(0.3)));
+    let (options, marked) = held_until_marked(kept().deadline(after(0.3)), "past-deadline");
+
+    let finished = run_sh(&format!("sleep 30 & echo $!; {marked}; wait"), &options);
 
     assert_eq!(finished.outcome(), Outcome::TimedOut);
     assert!(started.elapsed() < Duration::from_secs(5));
@@ -383,6 +413,32 @@ fn standard_output_past_its_limit_stops_the_child() {
 }
 
 #[test]
+fn standard_output_that_passes_its_limit_after_the_child_exits_ends_over_the_limit() {
+    // The child alone is in scope, so the run leaves the writer that it
+    // started in the background to print during the drain.
+    let limit = Capture::whole(1024);
+
+    let finished = run_sh(
+        "(sleep 0.2; head -c 4096 /dev/zero) & exit 0",
+        &kept().stdout(limit).scope(Scope::Child),
+    );
+
+    assert_eq!(finished.outcome(), Outcome::Ended(Status::Code(0)));
+    assert!(finished.stdout().over_limit());
+    assert_eq!(finished.ended(), Outcome::Stopped(StopReason::OverLimit));
+}
+
+#[test]
+fn standard_output_past_its_limit_into_a_sink_ends_as_the_child_exited() {
+    let limit = Capture::whole(1024).over(OverLimit::Sink);
+
+    let finished = run_sh("head -c 300000 /dev/zero", &kept().stdout(limit));
+
+    assert!(finished.stdout().over_limit());
+    assert_eq!(finished.ended(), Outcome::Ended(Status::Code(0)));
+}
+
+#[test]
 fn standard_output_past_its_limit_into_a_sink_is_read_to_its_end() {
     let limit = Capture::whole(1024).over(OverLimit::Sink);
 
@@ -533,10 +589,12 @@ fn a_timed_out_child_gives_the_status_that_its_stop_caused() {
 fn in_the_child_scope_the_deadline_stops_only_the_child_and_the_drain_grace_ends_the_run() {
     let started = Instant::now();
 
-    let finished = run_sh(
-        "sleep 30 & echo $!; wait",
-        &kept().deadline(after(0.2)).scope(Scope::Child),
+    let (options, marked) = held_until_marked(
+        kept().deadline(after(0.2)).scope(Scope::Child),
+        "child-scope",
     );
+
+    let finished = run_sh(&format!("sleep 30 & echo $!; {marked}; wait"), &options);
 
     let took = started.elapsed();
     let sleeper = pid_in(finished.stdout().bytes());

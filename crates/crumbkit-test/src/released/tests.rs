@@ -547,10 +547,6 @@ fn the_frozen_copy_of_a_removed_document_stays() {
 }
 
 /// Deletes `file`.
-#[expect(
-    clippy::disallowed_methods,
-    reason = "the test deletes a frozen copy in its own temporary directory"
-)]
 fn remove(file: &Path) {
     fs::remove_file(file).unwrap();
 }

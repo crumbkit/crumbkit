@@ -64,7 +64,7 @@ fn a_listing_whose_page_is_empty_but_whose_total_is_not_prints_the_footer_and_no
     assert_eq!(finished.out, "NAME  MOONS\n");
     assert_eq!(
         finished.err,
-        "Showing 0 of 3 planets. --all shows every one.\n"
+        "0 of 3 planets; `tool list --all` prints every one\n"
     );
 }
 
@@ -76,7 +76,7 @@ fn a_listing_without_a_total_whose_page_is_empty_but_has_more_rows_prints_the_fo
 
     assert_eq!(
         finished.err,
-        "Showing 0 planets, and more match. --all shows every one.\n"
+        "0 planets, and more match; `tool list --all` prints every one\n"
     );
 }
 
@@ -117,7 +117,7 @@ fn the_footer_of_a_bounded_listing_names_the_bound() {
 
     assert_eq!(
         finished.err,
-        "Showing 2 of 8 planets. --limit takes up to 100, and --all shows every one.\n"
+        "2 of 8 planets; `tool list --all` prints every one\n"
     );
 }
 
@@ -127,8 +127,5 @@ fn the_footer_of_a_bounded_listing_without_a_description_names_the_bound() {
 
     let finished = finish_with(&[], PLANET_LISTING, listing);
 
-    assert_eq!(
-        finished.err,
-        "Showing 1 of 8. --limit takes up to 100, and --all shows every one.\n"
-    );
+    assert_eq!(finished.err, "1 of 8; `tool list --all` prints every one\n");
 }

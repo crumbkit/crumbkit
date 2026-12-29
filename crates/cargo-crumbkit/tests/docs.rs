@@ -1,5 +1,6 @@
 //! The end-to-end test of `docs`, which writes shelf's reference to a
 //! temporary file and compares it with the reference that shelf checks in.
+#![cfg_attr(test, allow(clippy::disallowed_methods, reason = "BASE-5: test code"))]
 
 use std::fs;
 use std::process::Command;
@@ -22,10 +23,6 @@ const SHELF_REFERENCE: &str = concat!(
 fn docs_writes_the_reference_that_shelf_checks_in_and_names_the_file() {
     let dir = tempfile::tempdir().unwrap();
     let file = dir.path().join("reference").join("commands.md");
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "the test runs the built binary as cargo runs a subcommand; the run ends by itself and still has no deadline of its own (KIT-PROC-1)"
-    )]
     let output = Command::new(env!("CARGO_BIN_EXE_cargo-crumbkit"))
         .args(["crumbkit", "docs", "--bin", "shelf", "--out"])
         .arg(&file)
@@ -58,10 +55,6 @@ fn docs_writes_a_bare_output_file_name_in_the_current_directory() {
     // directory, so cargo finds the workspace by searching the parents of
     // the current directory when `docs` builds shelf.
     let dir = tempfile::tempdir_in(env!("CARGO_TARGET_TMPDIR")).unwrap();
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "the test runs the built binary as cargo runs a subcommand; the run ends by itself and still has no deadline of its own (KIT-PROC-1)"
-    )]
     let output = Command::new(env!("CARGO_BIN_EXE_cargo-crumbkit"))
         .args(["crumbkit", "docs", "--bin", "shelf", "--out", "commands.md"])
         .current_dir(dir.path())

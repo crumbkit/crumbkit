@@ -72,7 +72,7 @@ fn under_long_the_long_note_prints_on_standard_error_after_the_note_and_before_t
     assert_eq!(
         finished.err,
         "\
-Showing 2 of 8 planets. --all shows every one.
+2 of 8 planets; `tool list --long --all` prints every one
 Pluto is not a planet.
 Moons are counted from the 2023 survey.
 Next: Show planets by name.
@@ -88,7 +88,7 @@ fn the_default_text_leaves_out_the_long_note() {
     assert_eq!(
         finished.err,
         "\
-Showing 2 of 8 planets. --all shows every one.
+2 of 8 planets; `tool list --all` prints every one
 Pluto is not a planet.
 Next: Show planets by name.
   tool show <NAME>...

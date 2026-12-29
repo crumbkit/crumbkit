@@ -77,10 +77,6 @@ const IGNORED_CHILD: &str = "CRUMBKIT_INTERRUPT_IGNORED_CHILD";
 #[cfg(unix)]
 #[test]
 fn a_tool_started_with_sigint_ignored_keeps_running_after_a_sigint() {
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "the test runs this test binary again under sh, which ignores SIGINT"
-    )]
     let mut child = std::process::Command::new("sh");
     child
         .args(["-c", "trap '' INT; exec \"$0\" \"$@\""])
@@ -92,10 +88,6 @@ fn a_tool_started_with_sigint_ignored_keeps_running_after_a_sigint() {
         .env(IGNORED_CHILD, "1");
     std::os::unix::process::CommandExt::process_group(&mut child, 0);
 
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "the child raises SIGINT on itself and returns at once, so it needs no deadline"
-    )]
     let status = child.status().unwrap();
 
     assert_eq!(status.code(), Some(0), "the child ended with {status:?}");
@@ -107,10 +99,6 @@ fn a_tool_started_with_sigint_ignored_keeps_running_after_a_sigint() {
 #[cfg(unix)]
 #[test]
 fn the_ignored_test_s_child_raises_sigint_on_itself() {
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "the test tells its child process to act as the tool through the environment"
-    )]
     if std::env::var_os(IGNORED_CHILD).is_none() {
         return;
     }

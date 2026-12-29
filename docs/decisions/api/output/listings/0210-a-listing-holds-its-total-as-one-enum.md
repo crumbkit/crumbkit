@@ -1,7 +1,7 @@
 # ADR-0210. A listing holds its total as one enum
 
 - Date: 2026-11-12
-- Status: accepted
+- Status: amended by ADR-0310
 - Supersedes: ADR-0087 and ADR-0130, which it amends
 
 ## Context

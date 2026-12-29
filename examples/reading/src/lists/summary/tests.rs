@@ -34,14 +34,8 @@ fn page() -> Page<10> {
 /// cannot be set.
 fn write_list(dir: &Path, modified: SystemTime) -> io::Result<()> {
     let path = dir.join("to-read.txt");
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "the test writes its own list into a temporary directory that it owns"
-    )]
-    let file = {
-        std::fs::write(&path, "# Books to read next\nEmma\n")?;
-        std::fs::File::options().write(true).open(&path)?
-    };
+    std::fs::write(&path, "# Books to read next\nEmma\n")?;
+    let file = std::fs::File::options().write(true).open(&path)?;
     file.set_modified(modified)
 }
 

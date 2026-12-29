@@ -64,7 +64,8 @@ that passes on a child's exit code, and says that 1 also means a row reported
 a problem. The topic, the `commands list` note and the command reference
 print a range as its first and last codes joined by a dash, such as
 `124-125`. `commands list` gives each row the codes that cover its command,
-and its text table ends with a note that names the codes and the topic
+and its text under `--all`, `--limit` or `--fields` ends with a note that
+names the codes and the topic
 ([commands list](../help/commands-list.md)). Each exit of a row holds `exit`
 and `last`, which equals `exit` for a single code.
 

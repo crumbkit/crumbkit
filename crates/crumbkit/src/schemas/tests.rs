@@ -17,6 +17,7 @@ use crate::{Batch, Document, Error, Listing, NoSummary, Prose, Row, Run, Sink, T
 
 mod bytes;
 mod columns;
+mod default_text;
 mod formats;
 mod full;
 mod no_result;

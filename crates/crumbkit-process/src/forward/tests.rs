@@ -27,19 +27,11 @@ fn file(tool: u32, name: &str) -> PathBuf {
 
 /// The tool's clean-up, which leaves a marker for the test to find.
 fn mark() {
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "the tool's clean-up writes the marker that the test checks"
-    )]
     let _ = std::fs::write(file(std::process::id(), "marker"), b"cleaned up\n");
 }
 
 /// Reports whether this process runs as the tool.
 fn is_tool() -> bool {
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "the test tells its tool process to run through the environment"
-    )]
     std::env::var_os(TOOL).is_some()
 }
 
@@ -151,10 +143,6 @@ fn a_second_signal_during_the_grace_changes_nothing() {
     let status = tool.wait().unwrap();
 
     let pids = pids_in(&file(id, "pids"));
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "the test removes the file that its tool wrote"
-    )]
     let _ = std::fs::remove_file(file(id, "pids"));
     assert_eq!(status.signal(), Some(15), "the tool ended with {status:?}");
     let (child, grandchild) = pids.unwrap();
@@ -190,10 +178,6 @@ fn a_tool_started_with_sighup_ignored_and_its_child_group_survive_sighup() {
     let id = tool.id();
     let status = tool.wait().unwrap();
 
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "the test removes the file that its tool wrote"
-    )]
     let _ = std::fs::remove_file(file(id, "pids"));
     assert_eq!(status.code(), Some(0), "the tool ended with {status:?}");
 }
@@ -219,10 +203,6 @@ fn a_tool_started_with_sighup_at_its_default_action_stops_its_child_group_and_en
     let status = tool.wait().unwrap();
 
     let pids = pids_in(&file(id, "pids"));
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "the test removes the file that its tool wrote"
-    )]
     let _ = std::fs::remove_file(file(id, "pids"));
     let (child, grandchild) = pids.unwrap();
     let stopped = [gone(child), gone(grandchild)];
@@ -265,7 +245,6 @@ fn the_reap_of_a_child_scope_child_reaped_elsewhere_takes_no_lock() {
 /// Starts the tool that runs the test named `test`, as [`spawn_tool`] does,
 /// after `sh` sets SIGHUP's disposition with `trap <action> HUP`.
 #[expect(
-    clippy::disallowed_methods,
     clippy::disallowed_types,
     reason = "the test runs this test binary again under sh as the tool, which ends by the signal that the test sends; the wait still has no deadline of its own"
 )]
@@ -282,15 +261,10 @@ fn spawn_tool_after_trap(test: &str, action: &str) -> std::process::Child {
 /// Starts this test binary as the tool that runs the test named `test`, in
 /// a process group of its own.
 #[expect(
-    clippy::disallowed_methods,
     clippy::disallowed_types,
     reason = "the test runs this test binary again as the tool, which ends by SIGTERM; the wait still has no deadline of its own"
 )]
 fn spawn_tool(test: &str) -> std::process::Child {
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "the test runs its own binary again as the tool"
-    )]
     let mut tool = Command::new(std::env::current_exe().unwrap());
     tool.args(["--exact", test, "--nocapture"])
         .env(TOOL, "1")
@@ -310,10 +284,6 @@ fn tool_stops_its_groups(test: &str) {
     let pids = pids_in(&file(id, "pids"));
     let marker = std::fs::read_to_string(file(id, "marker"));
     let forwarded = std::fs::read_to_string(file(id, "forwarded"));
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "the test removes the files that its tool wrote"
-    )]
     for name in ["pids", "marker", "forwarded"] {
         let _ = std::fs::remove_file(file(id, name));
     }

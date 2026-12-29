@@ -174,7 +174,7 @@ separators, U+2028 and U+2029, escaped and no header, and
 a row whose function returns `None` prints as one line of compact JSON, with
 these characters as `\u` escapes.
 `--long` and `--fields` print the table, and JSON is unchanged. Streams,
-the [output budget](../budget/README.md) and the listing footer work as for a
+the [output budget](../budget/README.md) and the listing's count line work as for a
 table, and help prints a `Text:` line ([help](../../help/README.md)). A row
 type that also sets `Row::WHOLE` and names no columns offers neither flag,
 so its `Text:` line names no table. crumbkit-test's `check_help` fails a
@@ -245,7 +245,7 @@ field:
 `--fields` selects fields as it does for any other document, and `--long`
 or `--full` with `--json` adds nothing and [prints a
 note](#rows-printed-whole). A listing prints one page
-without `total`, and its text output keeps the footer and the next step.
+without `total`, and its text output keeps the count line and the next step.
 
 The failures of a batch or prose result print as text on standard error even
 with `--json`, and the command exits as any batch or prose result with

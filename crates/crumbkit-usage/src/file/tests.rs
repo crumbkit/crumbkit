@@ -25,10 +25,6 @@ fn log(dir: &TempDir) -> String {
 /// Creates `dir` and writes `text` as its log, as an earlier run left it.
 fn write_log(dir: &TempDir, text: &str) {
     create_dir(dir.path()).unwrap();
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "the test writes the log that the usage log then trims or appends to"
-    )]
     fs::write(dir.path().join("usage.jsonl"), text).unwrap();
 }
 

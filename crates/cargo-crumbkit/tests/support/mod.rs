@@ -24,10 +24,6 @@ use tempfile::TempDir;
 /// fresh home, together with that home, which must outlive the run.
 pub(crate) fn command(args: &[&str]) -> Result<(Command, TempDir), String> {
     let home = tempfile::tempdir().map_err(|error| format!("no temporary home: {error}"))?;
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "the test runs the built binary as cargo runs a subcommand"
-    )]
     let mut command = Command::new(env!("CARGO_BIN_EXE_cargo-crumbkit"));
     command
         .arg("crumbkit")
@@ -50,10 +46,6 @@ pub(crate) fn run(args: &[&str]) -> Result<Output, String> {
 
 /// Runs the built binary as [`run`] does, with the environment variables
 /// `vars` set.
-#[expect(
-    clippy::disallowed_methods,
-    reason = "a test runs the built binary and reads its whole output; the run still has no deadline of its own, so a hung binary holds the test until CI's job ends"
-)]
 pub(crate) fn run_with(args: &[&str], vars: &[(&str, &str)]) -> Result<Output, String> {
     let (mut command, _home) = command(args)?;
     command

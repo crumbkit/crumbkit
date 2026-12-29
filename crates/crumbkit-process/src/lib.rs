@@ -12,11 +12,14 @@
 //! [ADR-0174]: https://github.com/crumbkit/crumbkit/blob/main/docs/decisions/api/processes/0174-stopped-run-keeps-child-status.md
 //! [processes docs]: https://github.com/crumbkit/crumbkit/blob/main/docs/behaviour/processes.md
 #![doc = include_str!("../README.md")]
+#![cfg_attr(test, allow(clippy::disallowed_methods, reason = "BASE-5: test code"))]
 
 mod cancel;
 mod escalation;
 #[cfg(all(unix, feature = "forward"))]
 pub mod forward;
+#[cfg(feature = "git")]
+mod git;
 mod group;
 mod lines;
 mod notice;
@@ -29,6 +32,8 @@ mod testing;
 
 pub use self::cancel::Cancel;
 pub use self::escalation::Escalation;
+#[cfg(feature = "git")]
+pub use self::git::{Git, GitError, GitOutput, QUIET, STDERR_LIMIT, STDOUT_LIMIT};
 pub(crate) use self::group::Group;
 pub use self::group::{Scope, Signal};
 pub use self::lines::{LineQueue, Lines, Silent, line_queue};

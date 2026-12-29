@@ -15,11 +15,15 @@ slow pull-request run delays every change. It has five work jobs, `lane`,
 `crumbkit`, `features`, `profiles` and `standards`, which run in parallel.
 
 - `lane` calls `rust-lane.yml` from crumbkit/rust-standards at commit
-  5ba71ff, with `library: false` and `timeout-minutes: 10`, and shows as
-  `lane / lane`. Its one job on `ubuntu-24.04` runs rustfmt, zizmor,
-  gitleaks, cargo-deny, cargo-shear, clippy with every feature, the tests
-  with cargo-nextest's default profile and the doctests. A hand-written
-  pull request moves the commit, and Dependabot ignores the repository.
+  7ad4ffe, with `library: false` and `timeout-minutes: 10`, and shows as
+  `lane / lane`. Its one job on `ubuntu-24.04` runs rustfmt, the debug
+  profile check of BASE-59, zizmor, gitleaks, cargo-deny, cargo-shear,
+  clippy with every feature, the tests with cargo-nextest's default
+  profile, the rebuild check of BASE-60 and the doctests. The rebuild check
+  makes an empty commit, builds the tests again, and fails when anything
+  rebuilds, so shelf's build script runs git only in a release build. A
+  hand-written pull request moves the commit, and Dependabot ignores the
+  repository.
 - `crumbkit` runs on `ubuntu-latest` the commit check on a pull request,
   the MSRV check of RUST-9, `cargo xtask check`, clippy on the default
   build, rustdoc on the workspace and crumbkit's default build (LIB-2,
@@ -28,7 +32,7 @@ slow pull-request run delays every change. It has five work jobs, `lane`,
   alone (LIB-5), with cargo-hack.
 - `profiles` runs crumbkit/standards' `bin/rule-groups` over the profiles
   that crumbkit publishes for its adopters.
-- `standards` calls trew's `compliance.yml` at the commit of its tag v0.6.0
+- `standards` calls trew's `compliance.yml` at the commit of its tag v0.9.0
   with `gate: true`. It runs `trew validate` and `trew report --gate`, which
   fails when an `AGENTS.md` has more than 200 words (DOCS-1, REPO-1 of
   crumbkit/standards). Run `trew report --gate` locally to see the same
@@ -53,28 +57,31 @@ report of `standards.toml` as the artifact `compliance`, which the crumbkit
 compliance page reads. A daily scheduled run at 06:43 UTC runs the whole
 workflow, so the newest report on `main` is never older than a day.
 
-- `results` needs `lane`, `crumbkit`, `features`, `profiles` and `macos`, and
-  runs even when one of them failed. `.github/scripts/compliance-results.sh` turns
-  their results into the results file of the suite `gates` in
-  `standards.toml`, one case per job: `success` passes the case, `failure`
-  fails it, and `cancelled`, `skipped` or `abandoned` leaves it not run.
-  GitHub documents only the first four results, but it has reported a job
-  that was cancelled while it ran as `abandoned`. The same file
-  gives the `lane` job's result to KIT-1, KIT-2, KIT-3, KIT-4, KIT-5,
-  KIT-6, KIT-7, KIT-DUR-1, KIT-DUR-2, KIT-PROC-1 and KIT-SKILL-1, because the lane's
-  clippy and workspace tests run every check that `crumbkit-standards.toml`
-  binds to them. KIT-3's binding also names a review of each new code's
-  area. That review happens in the pull request that adds the area to
-  `AREAS` in cargo-crumbkit's `src/tests.rs`, whose test fails while a
-  code's area has no entry there.
-  The file fails KIT-8, KIT-USE-1 and KIT-USE-2 whatever the jobs' results,
-  because cargo-crumbkit does not meet them yet and the map records an
-  exception for each. A rule leaves that list in the change that deletes its
-  exception.
-  The xtask tests run the script.
-- `compliance` calls trew's `compliance.yml` at the commit of its tag v0.6.0
-  with that results file, and uploads the report. It runs only when
-  `results` succeeded.
+- `unmet` uploads the committed `standards/unmet-results.json` as the
+  artifact `unmet-results`. The file fails KIT-8, KIT-USE-1 and KIT-USE-2
+  whatever the jobs' results, because cargo-crumbkit does not meet them yet
+  and the map records an exception for each. No job checks them, so no
+  job's result can judge them. A rule leaves the file in the change that
+  deletes its exception and binds it to a check that a job runs.
+- `compliance` needs `lane`, `crumbkit`, `features`, `profiles`, `macos` and
+  `unmet`, and runs even when one of them failed. It calls trew's
+  `compliance.yml` at the commit of its tag v0.9.0 with GitHub's `needs`
+  document and the artifact `unmet-results`, and uploads the report. When
+  `unmet` failed, the artifact is missing and `compliance` fails without a
+  report. `trew results from-jobs` reads the `[[job]]` entries of
+  `standards.toml` and gives the result of each job that tests crumbkit to
+  the case of the suite `gates` of the same name: `success` passes the case,
+  `failure` fails it, and `cancelled`, `skipped` or `abandoned` leaves it
+  not run. GitHub documents only the first four results, but it has reported
+  a job that was cancelled while it ran as `abandoned`. The `lane` job's
+  entry also gives its result to KIT-1, KIT-2, KIT-3, KIT-4, KIT-5, KIT-6,
+  KIT-7, KIT-9, KIT-DUR-1, KIT-DUR-2, KIT-PROC-1 and KIT-SKILL-1, because
+  the lane's clippy and workspace tests run every check that
+  `crumbkit-standards.toml` binds to them. KIT-3's binding also names a
+  review of each new code's area. That review happens in the pull request
+  that adds the area to `AREAS` in cargo-crumbkit's `src/tests.rs`, whose
+  test fails while a code's area has no entry there. cargo-crumbkit's
+  `tests/standards.rs` checks the entries, the file and both jobs.
 
 The `lane / lane`, `crumbkit`, `features` and `macos` jobs use rust-cache,
 and only a run on `main` saves a cache. A pull request restores the cache that
@@ -117,7 +124,8 @@ On a pull request, `crumbkit` first runs `.github/scripts/commit-check.sh`.
 The script fails when the author name, author email, committer name,
 committer email or message of any commit between the pull request's base
 and head matches the case-insensitive extended regular expression in the
-repository secret `COMMIT_PATTERN`, which the owner sets.
+repository secret `COMMIT_PATTERN`, which the owner sets and `secrets.toml`
+records.
 
 - The check runs in `crumbkit`, so `gate` blocks the merge without a change
   to the ruleset, and `crumbkit` checks out the full history so every commit

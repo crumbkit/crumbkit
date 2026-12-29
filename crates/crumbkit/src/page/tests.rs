@@ -7,7 +7,6 @@ use serde::Serialize;
 use serde_json::json;
 
 use super::{LimitAbove, Page};
-use crate::row::Sealed as _;
 use crate::{Listing, Row, Total};
 
 /// A shelf, the row type of the listings that a page builds.
@@ -302,12 +301,15 @@ fn most_returns_the_bound_or_none_without_one() {
 }
 
 #[test]
-fn the_help_of_a_bounded_limit_names_the_bound() {
+fn the_help_of_limit_names_the_bound_and_the_rows_that_text_prints_without_it() {
     assert_eq!(
         limit_help("shelves"),
-        "Print at most this many rows, up to 10"
+        "Print at most this many rows, up to 10; without it, text prints at most 4"
     );
-    assert_eq!(limit_help("books"), "Print at most this many rows");
+    assert_eq!(
+        limit_help("books"),
+        "Print at most this many rows; without it, text prints at most 20"
+    );
 }
 
 #[test]
@@ -334,20 +336,13 @@ fn first_of_keeps_the_first_page_and_carries_the_bound() {
 }
 
 #[test]
-fn listing_keeps_the_rows_and_the_total_and_carries_the_bound() {
+fn listing_keeps_the_rows_and_the_total() {
     let page = shelves(&[]).unwrap();
 
     let listing = page.listing(rows(2), 40);
 
-    assert_eq!(listing.limit_bound(), Some(10));
+    assert_eq!(listing.rows().len(), 2);
     assert_eq!(listing.total(), Total::Exact(40));
-}
-
-#[test]
-fn a_listing_from_an_unbounded_page_has_no_bound() {
-    let page = books(&[]).unwrap();
-
-    assert_eq!(page.first_of(rows(1)).limit_bound(), None);
 }
 
 #[test]

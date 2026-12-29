@@ -27,10 +27,6 @@ struct Home {
 impl Home {
     fn new() -> Self {
         let dir = tempfile::tempdir().unwrap();
-        #[expect(
-            clippy::disallowed_methods,
-            reason = "the test creates the completion directory that install finds"
-        )]
         fs::create_dir_all(dir.path().join(".config/fish/completions")).unwrap();
         Self { dir }
     }
@@ -53,10 +49,6 @@ impl Home {
 }
 
 fn write(path: &Path, text: &str) {
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "the tests write the files that check then finds"
-    )]
     fs::write(path, text).unwrap();
 }
 

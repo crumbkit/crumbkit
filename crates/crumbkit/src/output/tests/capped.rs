@@ -34,7 +34,7 @@ fn a_capped_listing_with_fewer_rows_than_it_read_prints_the_lower_bound_and_the_
     assert_eq!(finished.out, "NAME     MOONS\nMercury  0\nSaturn   274\n");
     assert_eq!(
         finished.err,
-        "Showing 2 of at least 100 planets. --all shows 100 of them.\n"
+        "2 of at least 100 planets; `tool list --all` prints 100 of them\n"
     );
 }
 
@@ -46,7 +46,7 @@ fn a_capped_listing_with_a_limit_bound_names_the_bound() {
 
     assert_eq!(
         finished.err,
-        "Showing 2 of at least 100 planets. --limit takes up to 100, and --all shows 100 of them.\n"
+        "2 of at least 100 planets; `tool list --all` prints 100 of them\n"
     );
 }
 
@@ -56,7 +56,7 @@ fn a_capped_listing_without_a_description_gives_the_lower_bound_alone() {
 
     assert_eq!(
         finished.err,
-        "Showing 2 of at least 100. --all shows 100 of them.\n"
+        "2 of at least 100; `tool list --all` prints 100 of them\n"
     );
 }
 
@@ -69,7 +69,7 @@ fn a_capped_listing_that_shows_every_row_it_read_says_more_match_and_offers_no_a
 
     let finished = finish_with(&[], PLANET_LISTING, listing);
 
-    assert_eq!(finished.err, "Showing 3 planets, and more match.\n");
+    assert_eq!(finished.err, "3 planets, and more match\n");
 }
 
 #[test]
@@ -81,7 +81,7 @@ fn a_capped_listing_that_shows_its_one_row_names_it_with_the_singular() {
 
     let finished = finish_with(&[], PLANET_LISTING, listing);
 
-    assert_eq!(finished.err, "Showing 1 planet, and more match.\n");
+    assert_eq!(finished.err, "1 planet, and more match\n");
 }
 
 #[test]
@@ -97,8 +97,8 @@ fn a_capped_listing_without_a_description_that_shows_every_row_names_rows_or_one
         Listing::new(planets(1), 1).capped(true),
     );
 
-    assert_eq!(many.err, "Showing 2 rows, and more match.\n");
-    assert_eq!(one.err, "Showing 1 row, and more match.\n");
+    assert_eq!(many.err, "2 rows, and more match\n");
+    assert_eq!(one.err, "1 row, and more match\n");
 }
 
 #[test]
@@ -139,7 +139,7 @@ fn a_listing_that_is_not_capped_prints_as_before() {
     assert_eq!(text.err, finish_with(&[], PLANET_LISTING, listing()).err);
     assert_eq!(
         text.err,
-        "Showing 2 of 100 planets. --all shows every one.\n"
+        "2 of 100 planets; `tool list --all` prints every one\n"
     );
     assert!(
         json.out.contains(r#""total":100,"truncated":true"#),
@@ -160,7 +160,7 @@ fn a_capped_listing_prints_the_tools_note_and_next_step_after_its_footer() {
     assert_eq!(
         finished.err,
         format!(
-            "Showing 2 of at least 100 planets. --all shows 100 of them.\n\
+            "2 of at least 100 planets; `tool list --all` prints 100 of them\n\
              Read the newest 100 planets.\n\
              {SHOW_STEP_LINES}"
         )
@@ -213,9 +213,9 @@ fn a_capped_page_from_first_of_names_its_bound_and_with_all_says_more_match() {
 
     assert_eq!(
         limited.err,
-        "Showing 2 of at least 5 planets. --limit takes up to 100, and --all shows 5 of them.\n"
+        "2 of at least 5 planets; `tool list --all` prints 5 of them\n"
     );
-    assert_eq!(every.err, "Showing 5 planets, and more match.\n");
+    assert_eq!(every.err, "5 planets, and more match\n");
 }
 
 #[test]
@@ -226,7 +226,7 @@ fn a_capped_page_from_listing_gives_the_lower_bound() {
 
     assert_eq!(
         finished.err,
-        "Showing 2 of at least 100. --limit takes up to 100, and --all shows 100 of them.\n"
+        "2 of at least 100; `tool list --all` prints 100 of them\n"
     );
 }
 

@@ -2,6 +2,7 @@
 //! with XDG directories in a temporary directory of its own, which is
 //! removed when the test ends, and reads the lines that the runs appended to
 //! `shelf/usage.jsonl` there (ADR-0029).
+#![cfg_attr(test, allow(clippy::disallowed_methods, reason = "BASE-5: test code"))]
 
 use std::fs;
 use std::path::Path;
@@ -139,18 +140,12 @@ fn a_request_for_help_records_the_command_and_which_page() {
 fn a_run_of_an_alias_records_the_alias_and_the_command_it_expanded_to() {
     let dir = tempfile::tempdir().unwrap();
     let home = dir.path();
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "this test owns its file writes, which set up the aliases file"
-    )]
-    {
-        fs::create_dir_all(home.join("config").join("shelf")).unwrap();
-        fs::write(
-            home.join("config").join("shelf").join("aliases.toml"),
-            "firsts = [\"books\", \"list\", \"--long\"]\n",
-        )
-        .unwrap();
-    }
+    fs::create_dir_all(home.join("config").join("shelf")).unwrap();
+    fs::write(
+        home.join("config").join("shelf").join("aliases.toml"),
+        "firsts = [\"books\", \"list\", \"--long\"]\n",
+    )
+    .unwrap();
 
     shelf(home, &["firsts", "--limit", "1"]).success();
 

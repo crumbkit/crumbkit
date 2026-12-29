@@ -283,20 +283,12 @@ fn a_tool_that_runs_under_another_program_checks_only_lines_that_name_its_subcom
 
 /// Writes `text` to the file at `path`, for a fixture that the test owns.
 fn write(path: impl AsRef<Path>, text: impl AsRef<[u8]>) {
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "the test writes fixtures into its own temporary folder"
-    )]
     std::fs::write(path, text).unwrap();
 }
 
 /// Creates the folder at `path` and its parents, for a fixture that the
 /// test owns.
 fn make_dir(path: impl AsRef<Path>) {
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "the test creates fixtures in its own temporary folder"
-    )]
     std::fs::create_dir_all(path).unwrap();
 }
 

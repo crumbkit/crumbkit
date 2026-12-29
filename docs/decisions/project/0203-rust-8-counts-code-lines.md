@@ -1,7 +1,7 @@
 # ADR-0203. RUST-8 counts code lines
 
 - Date: 2026-11-11
-- Status: accepted
+- Status: superseded by ADR-0288
 - Supersedes: ADR-0010, which it amends
 
 ## Context

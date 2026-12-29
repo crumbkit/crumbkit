@@ -7,6 +7,7 @@ use super::{args, output, paths, tree};
 use crate::commands::{COMMANDS_LIST, CommandsList, list};
 use crate::help::Help;
 use crate::tool::{Exit, Failures};
+use crate::view::{Table, View};
 use crate::{Run, Sink, Tool, finish_to};
 
 /// A tool record with a code that every command returns and a code that only
@@ -36,9 +37,11 @@ fn codes(tool: &Tool, words: &[&str]) -> Vec<(String, Vec<u64>)> {
 }
 
 /// Returns what `finish_to` prints on the error writer for `commands list`
-/// with `words` and `tool`, in text.
+/// with `words` and `tool`, in the text of `--fields path`, which prints the
+/// note that the default text leaves out.
 fn notes(tool: &Tool, words: &[&str]) -> String {
     let mut output = output();
+    output.set_view(View::Text(Table::Named(vec!["path".to_owned()])));
     let result = list(&mut output, tool, &args(words));
     let mut out = Vec::new();
     let mut err = Vec::new();

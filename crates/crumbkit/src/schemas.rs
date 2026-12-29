@@ -201,16 +201,17 @@ pub struct SchemasShow {
 /// It returns no failure. It returns a `Result` so that a tool passes it to
 /// `finish` as it passes any handler's result.
 pub fn list(run: &mut Run, tool: &Tool, args: &SchemasList) -> Result<Listing<SchemaRow>, Error> {
+    let plain = crate::page::default_text(run);
     let root = run.command();
     let rows = documents(root, tool).iter().map(SchemaRow::new).collect();
+    let listing = args.page.first_of(rows).described("schemas");
+    if plain {
+        return Ok(listing);
+    }
     let show = Call::new(SHOW_PATH)
         .below(tool.get_help().root_for(root, SHOW_PATH))
         .arg("ids");
-    Ok(args
-        .page
-        .first_of(rows)
-        .described("documents")
-        .step(Step::new("Print the JSON Schema of each document.").call(show)))
+    Ok(listing.step(Step::new("Print the JSON Schema of each document.").call(show)))
 }
 
 /// Returns the JSON Schema of each document that `args` names, in the order

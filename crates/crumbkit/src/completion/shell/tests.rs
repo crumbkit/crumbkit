@@ -206,10 +206,6 @@ fn the_first_absolute_entry_of_bash_completion_user_dir_counts() {
 fn zsh_completions_go_in_zfunc_whenever_it_is_on_fpath() {
     let home = tempfile::tempdir().unwrap();
     let plugin = home.path().join(".oh-my-zsh/plugins/git");
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "the test creates a plugin directory on FPATH"
-    )]
     fs::create_dir_all(&plugin).unwrap();
     let zfunc = home.path().join(".zfunc");
     let fpath = std::env::join_paths([plugin, zfunc.clone()]).unwrap();

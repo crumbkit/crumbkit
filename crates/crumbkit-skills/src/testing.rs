@@ -15,10 +15,6 @@ pub(crate) const LENDING: Skill = Skill::new("shelf", "0.3.0", LENDING_TEXT);
 /// Writes `text` to the file at `path`, as a person or another program left
 /// it before a test runs.
 pub(crate) fn write(path: &Path, text: &str) {
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "the tests write the files that install and check then find"
-    )]
     fs::write(path, text).unwrap();
 }
 

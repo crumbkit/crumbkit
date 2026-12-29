@@ -1,7 +1,7 @@
 # ADR-0122. Options for an ordinary need
 
 - Date: 2026-10-20
-- Status: accepted
+- Status: superseded by ADR-0287
 - Supersedes: ADR-0074, which it amends
 - Missed: ADR-0074 set the second-use bar against options that reproduced one tool's particular bytes, and it did not distinguish those from an ordinary need that one adopter happened to raise first. The bar therefore held back ordinary requests, such as a column left out when every row lacks it and child rows under a parent, until a second adopter appeared.
 

@@ -54,15 +54,7 @@ const CHILD: &str = "CRUMBKIT_USAGE_SIGNAL_CHILD";
 /// [`CHILD`] set and the state directory `state`, and returns how it ended.
 /// On Unix the child runs in a process group of its own, so a signal that
 /// it sends to its process group never reaches the test runner.
-#[expect(
-    clippy::disallowed_methods,
-    reason = "a signal test runs this test binary again as the child that receives the signal; the run still has no deadline of its own"
-)]
 fn run_child(test: &str, state: &TempDir) -> std::process::ExitStatus {
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "a signal test runs this test binary again as the child that receives the signal"
-    )]
     let mut child = std::process::Command::new(std::env::current_exe().unwrap());
     child
         .args(["--exact", test, "--nocapture"])
@@ -75,15 +67,7 @@ fn run_child(test: &str, state: &TempDir) -> std::process::ExitStatus {
 
 /// Runs the test named `test` as [`run_child`] does, with the variables
 /// `env` added, and returns its output.
-#[expect(
-    clippy::disallowed_methods,
-    reason = "a test runs this test binary again as the child whose output it reads; the run still has no deadline of its own"
-)]
 fn run_child_with(test: &str, state: &TempDir, env: &[(&str, &str)]) -> std::process::Output {
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "a signal test runs this test binary again as the child that receives the signal"
-    )]
     let mut child = std::process::Command::new(std::env::current_exe().unwrap());
     child
         .args(["--exact", test, "--nocapture", "--test-threads", "1"])
@@ -105,10 +89,6 @@ fn log_lines(state: &TempDir, tool: &str) -> Vec<Value> {
 
 /// Reports whether this process runs as the child of a signal test.
 fn is_child() -> bool {
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "a signal test tells its child process to run through the environment"
-    )]
     std::env::var_os(CHILD).is_some()
 }
 
@@ -283,10 +263,6 @@ fn the_stream_exit_test_s_child_streams_one_row_and_times_out() {
     let _ = streaming.item(&Numbered { number: 1 });
     let code = streaming.end(Err(TimedOut));
     drop(log);
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "the child ends with the stream's exit code, which the test reads from its status"
-    )]
     std::process::exit(if code == std::process::ExitCode::from(124) {
         124
     } else {
@@ -342,10 +318,6 @@ fn the_own_observer_test_s_child_installs_an_observer_and_then_starts_the_log() 
     crumbkit::events::tolerated(STALE);
     drop(log);
     if !QUIET.0.load(std::sync::atomic::Ordering::SeqCst) {
-        #[expect(
-            clippy::disallowed_methods,
-            reason = "the child tells the test that its own observer missed the report through its exit code"
-        )]
         std::process::exit(3);
     }
 }
@@ -446,10 +418,6 @@ fn the_broken_exit_test_s_child_records_a_panicking_extension_and_exits_with_3()
     );
     crate::extend(|_: &mut super::Broken| {});
     drop(log);
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "the child of the broken-exit test shows that it outlived the line through its exit code"
-    )]
     std::process::exit(3);
 }
 

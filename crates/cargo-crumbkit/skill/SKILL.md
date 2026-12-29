@@ -33,8 +33,10 @@ workspace and runs it, as an agent would.
   directory that exists. `cargo crumbkit skills check` reports a copy that
   is missing or differs from this cargo crumbkit, and
   `cargo crumbkit skills print` prints this file.
-- `cargo crumbkit commands list` lists every command with its arguments,
-  examples and columns. Add `--json --full` for the whole tree.
+- `cargo crumbkit commands list` lists each top-level group with the number
+  of commands in it, and `cargo crumbkit commands list --all` lists every
+  command. Add `--json --full` for each command's arguments, examples and
+  columns.
 - `cargo crumbkit schemas list` lists every JSON document that cargo crumbkit
   prints, and `cargo crumbkit schemas show <ID>...` prints each one's JSON
   Schema.
@@ -172,6 +174,7 @@ disagree with it:
 | `process-run` | `crumbkit_process::run`, `Cancel` | A child's output is read with no byte limit or deadline, or a bounded run is written by hand. | `Command::new` `wait_timeout` `try_wait` `AtomicBool` `\.output\(\)` `wait_with_output` `\.kill\(\)` `process_group\(` `"ps"` `BufReader::new\(.*stdout` `\.spawn\(\)` `pgrep` `pre_exec` `read_to_end` `recv_timeout` `split\(.*\\0` `Stdio::from\(` |
 | `hand-over` | `crumbkit_child::hand_over` | A child on the terminal is the whole response. | `Command::new[^;]*\.status\(\)` `Stdio::inherit` `\.exec\(\)` |
 | `signals` | `forward`, `start_under` | Code owns a signal handler, two owners handle one signal, or code adds 128 to a signal. | `ctrlc` `signal_hook` `128 \+` `\.signal\(\)` `\+ 128` `SIGINT` |
+| `client-read` | `crumbkit_client::read`, `run_tool` | Code reads another crumbkit tool's `--json` output or failure document with its own serde types. | `schema:\s*String` `"--json"` |
 | `usage-log` | `crumbkit_usage` | A tool writes its own run history, or keeps the log with no `self usage`. | `crumbkit_usage::start` `SelfUsage` `history` `TRACEPARENT` `tracing::` |
 | `crumbkit-gap` | None | A hand-written mechanism repeats across two or more tools or crates, and no row of `AFFORDANCES.md` covers it. | "Known gaps" in `AFFORDANCES.md`; comments naming a missing feature |
 
@@ -200,9 +203,6 @@ stays out of the report.
   because `Recovery::program` types it. With an older crumbkit it is no
   finding, and the report lists `Recovery::program` under
   `newer_affordances`.
-- Code that parses another crumbkit tool's `--json` output is no finding,
-  because crumbkit offers no reader for another tool's documents. When two
-  or more tools or crates do it, it is a `crumbkit-gap` proposal.
 - A departure with an `Allow` or `Suite::skip` reason, or a comment at the
   spot that states why, is rejected. A reason that only defers the work is a
   finding.
@@ -294,6 +294,8 @@ binary name. The window is 14 days unless the request names another.
 <bin> commands list --json --full
 ```
 
+Add `--all` to `self usage` from crumbkit-usage 0.9.4 on, whose JSON
+otherwise holds only the first 25 rows.
 `--fields` asks `self runs list` for only the fields the Method reads.
 Leave out `lock_ms` before crumbkit-usage 0.6.0, which refuses the name.
 When the document's `truncated` is true or it holds `cut`, the output

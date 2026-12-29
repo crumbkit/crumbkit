@@ -1,4 +1,4 @@
-shelf has 4 opt-outs from the conventions and sets 1 budget.
+shelf has 5 opt-outs from the conventions and sets 1 budget.
 
 examples/run: shelf self usage
   Reason: The output names the day the report starts, which changes every day, and tests/self_usage.rs checks the output without the day.
@@ -15,6 +15,11 @@ examples/run: shelf self runs list
   Cost: The examples are not run, so help can show an example that fails.
   Cost: The command's output weight counts 0 bytes, so its path weight is too low.
 
+screen/one-screen: shelf books remove
+  Reason: books remove prints one row for each id that the caller typed, so the caller bounds its rows.
+  Cost: A person at an 80 by 24 terminal must scroll back to read the start of the output.
+  Cost: An agent reads every row into its context, and a list cut short without its count line makes a missing row look absent.
+
 names/personal-aliases: shelf
   Reason: A person who runs shelf by hand sees the aliases they wrote on the root's help, and the help checks print it without them.
   Cost: Root help differs between machines, because each person's aliases file adds its own names.
@@ -26,10 +31,13 @@ path-budget/path: every path through shelf
   Reason: shelf's longest path, schemas show, reads about 4,850 bytes, so 5,300 bytes leaves room for small changes and catches a page or an output that grows by much.
   Cost: None, because the budget is at or below the default.
 
-shelf has 2 declarations, which need no reason.
+shelf has 3 declarations, which need no reason.
 
 refusal-alternatives: shelf books show
   Declares: A refused command line for this command also offers the tool's own alternatives.
+
+text-line: shelf schemas list
+  Declares: The text prints each row as the line <ID> in place of a table row.
 
 text-line: shelf self runs export
   Declares: The text prints each row as the line <RUN>  <COMMAND>  <EXIT>  [after a gap] in place of a table row.

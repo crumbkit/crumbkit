@@ -21,10 +21,6 @@ const CONTROL_C_EXIT: i32 = 0xC000_013A_u32 as i32;
 
 /// Returns `cmd /C` with `script`, which crumbkit hands the terminal to.
 fn cmd(script: &str) -> std::process::Command {
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "the test builds the command that crumbkit hands the terminal to"
-    )]
     let mut cmd = std::process::Command::new("cmd");
     cmd.args(["/C", script]);
     cmd
@@ -32,10 +28,6 @@ fn cmd(script: &str) -> std::process::Command {
 
 /// Ends this child process with `code`, which the parent test reads.
 fn exit(code: i32) -> ! {
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "the child of a signal test reports what happened through its exit code"
-    )]
     std::process::exit(code)
 }
 

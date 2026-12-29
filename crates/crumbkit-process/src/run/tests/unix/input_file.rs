@@ -33,9 +33,5 @@ fn a_file_given_as_input_reaches_the_child_and_a_second_run_continues_from_its_p
 
     assert_eq!(first.stdout().bytes(), b"content");
     assert_eq!(second.stdout().bytes(), b"");
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "the test removes the file that its child wrote"
-    )]
     std::fs::remove_file(path).unwrap();
 }

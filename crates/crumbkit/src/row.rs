@@ -152,7 +152,8 @@ pub trait Row: Serialize + JsonSchema {
     /// other row for which this returns true, and none of them when the
     /// listing's document is marked with
     /// [`Document::only_problems`](crate::Document::only_problems).
-    /// `--long` and `--fields` print every row, and `--json` holds every
+    /// `--long` and `--fields` print every row, up to the 20 rows of text
+    /// of a command with `--limit` and `--all`, and `--json` holds every
     /// row unchanged. A list, a batch, a single row and a stream print
     /// every row.
     ///
@@ -164,7 +165,7 @@ pub trait Row: Serialize + JsonSchema {
     ///
     /// When the default text leaves out every row, a listing with a summary
     /// line prints the summary line alone, and one without prints nothing
-    /// on standard output. The footer counts every row of the page, the
+    /// on standard output. The count line counts every row of the page, the
     /// empty note prints only for a listing that holds no rows, and no line
     /// counts the rows that the text left out. The help says nothing about
     /// these rows, because it cannot know which rows the method leaves out,

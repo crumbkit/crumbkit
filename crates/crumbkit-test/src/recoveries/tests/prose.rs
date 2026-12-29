@@ -262,3 +262,104 @@ fn a_step_that_fails_with_advice_that_writes_the_tools_command_is_named_in_the_p
         "{message}"
     );
 }
+
+/// The command tree of `tree`, whose root also declares the option
+/// `-C <dir>` (long form `--dir`), which takes a value, and the flag
+/// `--quiet`.
+fn optioned() -> Command {
+    tree()
+        .arg(
+            clap::Arg::new("dir")
+                .short('C')
+                .long("dir")
+                .value_name("DIR")
+                .action(clap::ArgAction::Set),
+        )
+        .arg(
+            clap::Arg::new("quiet")
+                .long("quiet")
+                .action(clap::ArgAction::SetTrue),
+        )
+}
+
+/// Returns the panic message of the check of the tool of `optioned`, whose
+/// `books show 7` offers a hint with `text`, or `None` when it passes.
+fn checked_hint(label: &str, text: &str) -> Option<String> {
+    let setup = tool(label, &hint(text));
+    checked_on(&optioned(), &Tool::new(), &setup, SHOW_7, &[], OTHERS)
+}
+
+/// Asserts that the hint `text` fails the check, naming `named` as the
+/// tool's command that it writes.
+fn assert_names(label: &str, text: &str, named: &str) {
+    let message = checked_hint(label, text).unwrap_or_else(|| panic!("\"{text}\" passed"));
+    let expected = format!("writes the tool's command `{named}` as text");
+    assert!(message.contains(&expected), "{message}");
+}
+
+#[test]
+fn a_hint_with_a_value_option_before_the_subcommand_fails() {
+    assert_names(
+        "recoveries-prose-value",
+        "run tool -C dir books list",
+        "tool -C dir books",
+    );
+    assert_names(
+        "recoveries-prose-long-value",
+        "run tool --dir dir books list",
+        "tool --dir dir books",
+    );
+}
+
+#[test]
+fn a_hint_with_an_option_joined_to_its_value_fails() {
+    assert_names(
+        "recoveries-prose-equals",
+        "run tool --dir=x books",
+        "tool --dir=x books",
+    );
+    assert_names(
+        "recoveries-prose-joined",
+        "tool -Cdir books",
+        "tool -Cdir books",
+    );
+}
+
+#[test]
+fn a_hint_with_a_flag_before_the_subcommand_fails() {
+    assert_names(
+        "recoveries-prose-quiet",
+        "run tool --quiet books list",
+        "tool --quiet books",
+    );
+    // A flag that the root does not declare takes no value either.
+    assert_names(
+        "recoveries-prose-verbose",
+        "run tool --verbose books list",
+        "tool --verbose books",
+    );
+}
+
+#[test]
+fn a_hint_that_writes_the_tool_name_with_a_capital_fails() {
+    assert_names(
+        "recoveries-prose-capital",
+        "Tool books list prints the ids",
+        "Tool books",
+    );
+}
+
+#[test]
+fn a_hint_with_an_undeclared_option_before_a_word_that_is_no_subcommand_passes() {
+    assert_eq!(
+        checked_hint(
+            "recoveries-prose-undeclared",
+            "run tool --books to see more"
+        ),
+        None
+    );
+    assert_eq!(
+        checked_hint("recoveries-prose-short", "tool -x again"),
+        None
+    );
+}

@@ -43,7 +43,7 @@ path-budget/path: every path through reading
   Reason: reading's longest path, commands list, reads about 4,430 bytes, so 4,600 bytes leaves room for small changes and catches a page or an output that grows by much.
   Cost: None, because the budget is at or below the default.
 
-reading has 7 declarations.
+reading has 8 declarations.
 
 root-verbs: reading where
   Declares: Each command sits directly under the root as a verb, and root help lists it under the heading Verbs.
@@ -54,6 +54,9 @@ example-precondition: reading entries set --list to-read --position 6 --expect n
 
 text-line: reading lists list
   Declares: The text prints each row as the line <NAME>: <ABOUT> in place of a table row.
+
+text-line: reading schemas list
+  Declares: The text prints each row as the line <ID> in place of a table row.
 
 document-name: reading finished list
   Declares: The command prints reading/entries-list/v1, where its path gives the name finished-list.

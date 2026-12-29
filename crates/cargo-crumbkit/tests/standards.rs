@@ -5,17 +5,15 @@
 //! workspace version, points every binding and exception at files that
 //! exist, and CI runs trew's compliance workflow on it with the gate on.
 //! On main, CI also uploads trew's report with the results of the suite
-//! `gates`, whose cases are the jobs that test crumbkit.
+//! `gates`, whose cases are the jobs that test crumbkit, and the `file-size`
+//! job's result for REPO-12.
 //!
 //! The library crates and the examples of the workspace are what the
 //! profiles describe, so the map leaves them out and records that choice as
 //! an exception to KIT-7.
 
 #![cfg(test)]
-#![expect(
-    clippy::disallowed_methods,
-    reason = "the tests read the repository's declarations, as trew does, and run cargo metadata, which ends by itself and has no deadline of its own (KIT-PROC-1)"
-)]
+#![cfg_attr(test, allow(clippy::disallowed_methods, reason = "BASE-5: test code"))]
 
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
@@ -41,15 +39,61 @@ const PROFILES: [(&str, &str); 5] = [
     ("crumbkit", "KIT-"),
 ];
 
-/// The commit of trew's tag v0.6.0, whose compliance workflow the
+/// The commit of trew's tag v0.9.0, whose compliance workflow the
 /// `standards` and `compliance` jobs of ci.yml call. v0.4.0 is the first
-/// release that judges a word limit and takes `gate`, and v0.6.0 is the
-/// newest.
-const TREW_V0_6_0: &str = "42f3f60ef38a177044b146f2f1d0aa82d0c546d6";
+/// release that judges a word limit and takes `gate`, and v0.9.0 is the
+/// release whose report lists each adopted standard's commit.
+const TREW_V0_9_0: &str = "16e6aa0a8a2824a3da36bc54a9dad624fff3eac2";
 
 /// The jobs of ci.yml that are the cases of standards.toml's suite `gates`,
-/// in the order the `results` job passes them to the script.
+/// in the order of their `[[job]]` entries in standards.toml.
 const GATES_CASES: [&str; 5] = ["lane", "crumbkit", "features", "profiles", "macos"];
+
+/// The rules of crumbkit's standard that the `lane` job checks, in the
+/// order of the `judges` of its `[[job]]` in standards.toml. The shared
+/// lane runs clippy and the tests on the whole workspace with every
+/// feature, which run every check that crumbkit-standards.toml binds to
+/// these rules.
+const LANE_RULES: [&str; 12] = [
+    "KIT-1",
+    "KIT-2",
+    "KIT-3",
+    "KIT-4",
+    "KIT-5",
+    "KIT-6",
+    "KIT-7",
+    "KIT-9",
+    "KIT-DUR-1",
+    "KIT-DUR-2",
+    "KIT-PROC-1",
+    "KIT-SKILL-1",
+];
+
+/// The rules that crumbkit-standards.toml binds and excepts because
+/// cargo-crumbkit does not meet them yet, in the order of `UNMET_RESULTS`.
+/// No job checks them, so that file fails each of them.
+const UNMET_RULES: [&str; 3] = ["KIT-8", "KIT-USE-1", "KIT-USE-2"];
+
+/// The committed results file that fails `UNMET_RULES`.
+const UNMET_RESULTS: &str = "standards/unmet-results.json";
+
+/// The job of ci.yml that uploads `UNMET_RESULTS` as the artifact of the
+/// same name, which the `compliance` job reports with.
+const UNMET_JOB: &str = "unmet";
+
+/// The job of ci.yml that checks REPO-12 on pull requests and in each run
+/// on main, and whose `[[job]]` in standards.toml gives REPO-12 its result.
+/// It is not a case of the suite `gates`, and its entry comes last.
+const FILE_SIZE_JOB: &str = "file-size";
+
+/// The conditions of the jobs that run only on main, outside pull requests
+/// and the merge queue, whatever the results of the jobs they need.
+const MAIN_ONLY: [&str; 4] = [
+    "!cancelled()",
+    "github.event_name != 'pull_request'",
+    "github.event_name != 'merge_group'",
+    "github.ref == 'refs/heads/main'",
+];
 
 /// The repository's root, two levels above this package.
 fn root() -> PathBuf {
@@ -223,7 +267,7 @@ fn trails_by_at_most_one_release(
 #[test]
 fn standards_toml_adopts_crumbkits_standard_with_its_index() {
     let standards = document("standards.toml");
-    assert_eq!(string(&standards, "schema"), "trew/standards/v1");
+    assert_eq!(string(&standards, "schema"), "trew/standards/v3");
     assert_eq!(string(&standards, "repository"), "crumbkit/crumbkit");
     assert_eq!(string(&standards, "set"), "crumbkit/standards");
     let adopted: Vec<(&str, &str)> = tables(&standards, "adopt")
@@ -238,7 +282,7 @@ fn standards_toml_adopts_crumbkits_standard_with_its_index() {
         ]
     );
     let index = document("standards/crumbkit.toml");
-    assert_eq!(string(&index, "schema"), "trew/index/v2");
+    assert_eq!(string(&index, "schema"), "trew/index/v5");
     assert_eq!(string(&index, "standard"), "crumbkit");
     assert_eq!(string(&index, "source"), "crumbkit/crumbkit");
     let map = document("crumbkit-standards.toml");
@@ -497,9 +541,9 @@ fn the_standards_job_calls_trews_compliance_workflow_with_the_gate_on() {
     let standards = job(&ci, "standards");
     assert!(
         standards.contains(&format!(
-            "uses: crumbkit/trew/.github/workflows/compliance.yml@{TREW_V0_6_0} # v0.6.0"
+            "uses: crumbkit/trew/.github/workflows/compliance.yml@{TREW_V0_9_0} # v0.9.0"
         )),
-        "the `standards` job calls trew's compliance workflow at v0.6.0: {standards}"
+        "the `standards` job calls trew's compliance workflow at v0.9.0: {standards}"
     );
     assert!(
         standards.contains("gate: true"),
@@ -511,8 +555,35 @@ fn the_standards_job_calls_trews_compliance_workflow_with_the_gate_on() {
     );
     let gate = job(&ci, "gate");
     assert!(
-        gate.contains("needs: [lane, crumbkit, features, profiles, standards]"),
-        "the gate waits for the `standards` job: {gate}"
+        gate.contains("needs: [lane, crumbkit, features, profiles, standards, file-size]"),
+        "the gate waits for the `standards` and `file-size` jobs: {gate}"
+    );
+}
+
+/// Returns the word after `marker` in `job`, such as the commit of a pin.
+fn word_after<'a>(job: &'a str, marker: &str) -> &'a str {
+    job.split_once(marker)
+        .and_then(|(_, rest)| rest.split_whitespace().next())
+        .unwrap_or_else(|| panic!("`{marker}` is followed by a word in: {job}"))
+}
+
+/// The release job's write-index must write the index that ci.yml's
+/// standards job validates, so both run the same trew commit.
+#[test]
+fn the_release_job_writes_the_index_with_the_trew_commit_that_the_standards_job_runs() {
+    let ci = text(".github/workflows/ci.yml");
+    let release = text(".github/workflows/release.yml");
+    let standards = word_after(
+        job(&ci, "standards"),
+        "uses: crumbkit/trew/.github/workflows/compliance.yml@",
+    );
+    let standards_map = word_after(
+        job(&release, "standards-map"),
+        "repository: crumbkit/trew\n          ref: ",
+    );
+    assert_eq!(
+        standards_map, standards,
+        "release.yml's standards-map job checks out the trew commit that ci.yml's standards job calls"
     );
 }
 
@@ -555,59 +626,138 @@ fn standards_toml_declares_the_gates_suite_over_the_jobs_that_test_crumbkit() {
 }
 
 #[test]
-fn the_results_job_passes_each_case_job_s_result_to_the_script_on_main() {
-    let ci = text(".github/workflows/ci.yml");
-    let results = job(&ci, "results");
-    assert!(
-        results.contains(&format!("needs: [{}]", GATES_CASES.join(", "))),
-        "the `results` job waits for each case's job: {results}"
-    );
-    assert!(
-        results.contains("!cancelled()")
-            && results.contains("github.event_name != 'pull_request'")
-            && results.contains("github.ref == 'refs/heads/main'"),
-        "the `results` job runs on main after a failed job too, and never on a pull request: {results}"
-    );
-    let arguments: Vec<String> = GATES_CASES
-        .iter()
-        .map(|case| format!("\"{case}=${}\"", case.to_uppercase()))
+fn each_job_entry_judges_its_case_and_the_lane_s_entry_judges_the_lane_s_rules() {
+    let standards = document("standards.toml");
+    let entries: Vec<(&str, Vec<String>)> = tables(&standards, "job")
+        .into_iter()
+        .map(|entry| (string(entry, "name"), strings(entry, "judges")))
         .collect();
-    assert!(
-        results.contains(&format!(
-            "sh .github/scripts/compliance-results.sh {}",
-            arguments.join(" ")
-        )),
-        "the `results` job passes each case's result to the script: {results}"
+    let expected: Vec<(&str, Vec<String>)> = GATES_CASES
+        .iter()
+        .map(|case| {
+            let rules: &[&str] = if *case == "lane" { &LANE_RULES } else { &[] };
+            let judges: Vec<String> = rules
+                .iter()
+                .map(|rule| format!("crumbkit/{rule}"))
+                .chain([format!("gates/{case}")])
+                .collect();
+            (*case, judges)
+        })
+        .chain([
+            (UNMET_JOB, Vec::new()),
+            (FILE_SIZE_JOB, vec!["repo-standards/REPO-12".to_owned()]),
+        ])
+        .collect();
+    assert_eq!(
+        entries, expected,
+        "standards.toml has a `[[job]]` for each case of the suite `gates`, the `lane` job's \
+         judging the lane's rules first, one for the `unmet` job that judges nothing, and one \
+         for the `file-size` job that judges REPO-12"
     );
-    for case in GATES_CASES {
+}
+
+/// Every rule that crumbkit-standards.toml binds gets its result from one
+/// place, the `lane` job's entry or the committed results file, so the page
+/// reads each of them current when the jobs ran.
+#[test]
+fn every_bound_rule_gets_its_result_from_the_lane_or_the_unmet_results_file() {
+    let judged: Vec<&str> = LANE_RULES.iter().chain(&UNMET_RULES).copied().collect();
+    let unique: BTreeSet<String> = judged.iter().map(|rule| (*rule).to_owned()).collect();
+    assert_eq!(
+        judged.len(),
+        unique.len(),
+        "a rule is judged twice: {judged:?}"
+    );
+    let map = document("crumbkit-standards.toml");
+    let bound: BTreeSet<String> = tables(&map, "binding")
+        .into_iter()
+        .map(|binding| string(binding, "rule").to_owned())
+        .collect();
+    assert_eq!(unique, bound);
+}
+
+/// A rule that cargo-crumbkit does not meet fails whatever the jobs'
+/// results, so the compliance page shows it failing with a pointer at its
+/// exception.
+#[test]
+fn the_unmet_results_file_fails_each_excepted_rule_that_no_job_checks() {
+    let results: Value = serde_json::from_str(&text(UNMET_RESULTS))
+        .unwrap_or_else(|error| panic!("{UNMET_RESULTS} is JSON: {error}"));
+    let entries: Vec<Value> = UNMET_RULES
+        .iter()
+        .map(|rule| {
+            serde_json::json!({
+                "id": format!("crumbkit/{rule}"),
+                "result": "fail",
+                "output": "cargo-crumbkit does not meet this rule yet; the exception in \
+                           crumbkit-standards.toml says why and what ends it"
+            })
+        })
+        .collect();
+    assert_eq!(
+        results,
+        serde_json::json!({"schema": "trew/results/v1", "rules": entries})
+    );
+    let map = document("crumbkit-standards.toml");
+    let excepted: BTreeSet<&str> = tables(&map, "exception")
+        .into_iter()
+        .map(|exception| string(exception, "rule"))
+        .collect();
+    for rule in UNMET_RULES {
         assert!(
-            results.contains(&format!(
-                "{}: ${{{{ needs.{case}.result }}}}",
-                case.to_uppercase()
-            )),
-            "the `results` job passes the result of `{case}` through env: {results}"
+            excepted.contains(rule),
+            "{UNMET_RESULTS} fails {rule}, which has no exception in crumbkit-standards.toml"
+        );
+    }
+}
+
+#[test]
+fn the_unmet_job_uploads_the_committed_results_file_on_main() {
+    let ci = text(".github/workflows/ci.yml");
+    let unmet = job(&ci, UNMET_JOB);
+    for condition in MAIN_ONLY {
+        assert!(
+            unmet.contains(condition),
+            "the `unmet` job runs only when {condition}: {unmet}"
         );
     }
     assert!(
-        results.contains("name: compliance-results"),
-        "the `results` job uploads the artifact `compliance-results`: {results}"
+        unmet.contains("name: unmet-results")
+            && unmet.contains(&format!("path: {UNMET_RESULTS}"))
+            && unmet.contains("if-no-files-found: error"),
+        "the `unmet` job uploads {UNMET_RESULTS} as the artifact `unmet-results`: {unmet}"
+    );
+    assert!(
+        !unmet.contains("run:"),
+        "the `unmet` job runs no script: {unmet}"
     );
 }
 
 #[test]
-fn the_compliance_job_reports_with_the_results_and_runs_every_day() {
+fn the_compliance_job_reports_with_the_jobs_results_and_runs_every_day() {
     let ci = text(".github/workflows/ci.yml");
     let compliance = job(&ci, "compliance");
     assert!(
-        compliance.contains("needs: [results]")
-            && compliance.contains("needs.results.result == 'success'"),
-        "the `compliance` job runs after `results` succeeded: {compliance}"
+        compliance.contains(&format!(
+            "    needs: [{}, {UNMET_JOB}, {FILE_SIZE_JOB}]\n",
+            GATES_CASES.join(", ")
+        )),
+        "the `compliance` job runs after each case's job, the `unmet` job and the `file-size` \
+         job: {compliance}"
     );
+    for condition in MAIN_ONLY {
+        assert!(
+            compliance.contains(condition),
+            "the `compliance` job runs only when {condition}: {compliance}"
+        );
+    }
     assert!(
         compliance.contains(&format!(
-            "uses: crumbkit/trew/.github/workflows/compliance.yml@{TREW_V0_6_0} # v0.6.0"
-        )) && compliance.contains("results-artifact: compliance-results"),
-        "the `compliance` job calls trew's compliance workflow at v0.6.0 with the results: {compliance}"
+            "uses: crumbkit/trew/.github/workflows/compliance.yml@{TREW_V0_9_0} # v0.9.0"
+        )) && compliance.contains("\n      needs: ${{ toJSON(needs) }}\n")
+            && compliance.contains("\n      results-artifact: unmet-results"),
+        "the `compliance` job calls trew's compliance workflow at v0.9.0 with GitHub's `needs` \
+         and the `unmet` job's artifact: {compliance}"
     );
     assert!(
         !compliance.contains("gate: true"),
@@ -620,26 +770,84 @@ fn the_compliance_job_reports_with_the_results_and_runs_every_day() {
 }
 
 #[test]
-fn repo_standards_toml_binds_repo_1_to_agents_md() {
+fn no_job_or_script_of_crumbkit_writes_a_results_file() {
+    let ci = text(".github/workflows/ci.yml");
+    assert!(
+        !ci.contains("\n  results:\n"),
+        "ci.yml has no `results` job that writes a results file"
+    );
+    assert!(
+        !ci.contains("compliance-results"),
+        "ci.yml names no results script or artifact"
+    );
+    assert!(
+        !root()
+            .join(".github/scripts/compliance-results.sh")
+            .exists(),
+        "trew's `results from-jobs` takes the place of .github/scripts/compliance-results.sh"
+    );
+}
+
+/// REPO-10 and REPO-11 are bound to secrets.toml, and REPO-11 also to the
+/// script that replaces the release App's key.
+#[test]
+fn repo_standards_toml_binds_repo_1_to_agents_md_repo_12_to_ci_and_the_secrets_rules() {
     let map = document("repo-standards.toml");
     assert_eq!(string(&map, "schema"), "repo-standards/adoption/v1");
     let bindings: Vec<(&str, Vec<String>)> = tables(&map, "binding")
         .into_iter()
         .map(|binding| (string(binding, "rule"), strings(binding, "owners")))
         .collect();
-    assert_eq!(bindings, [("REPO-1", vec!["AGENTS.md".to_owned()])]);
+    assert_eq!(
+        bindings,
+        [
+            ("REPO-1", vec!["AGENTS.md".to_owned()]),
+            ("REPO-12", vec![".github/workflows/ci.yml".to_owned()]),
+            ("REPO-10", vec!["secrets.toml".to_owned()]),
+            (
+                "REPO-11",
+                vec![
+                    "secrets.toml".to_owned(),
+                    "scripts/rotate-release-key".to_owned()
+                ]
+            ),
+        ]
+    );
 }
 
+/// The repo-standards index reads its rules and its groups from one commit
+/// of crumbkit/standards. The crumbkit index's `groups_commit` can name an
+/// older commit, because release.yml's standards-map job moves that index
+/// only with a crumbkit release; `trew validate` then warns that the set
+/// has no one commit, and passes.
 #[test]
-fn every_index_reads_its_groups_from_one_commit_of_crumbkit_standards() {
-    let crumbkit = document("standards/crumbkit.toml");
+fn the_repo_standards_index_reads_its_rules_and_groups_from_one_commit() {
     let repo = document("standards/repo-standards.toml");
     assert_eq!(string(&repo, "standard"), "repo-standards");
     assert_eq!(string(&repo, "source"), "crumbkit/standards");
-    assert_eq!(
-        string(&crumbkit, "groups_commit"),
-        string(&repo, "groups_commit"),
-        "both indexes name the same crumbkit/standards commit, so `trew validate` names one commit of the set"
-    );
     assert_eq!(string(&repo, "commit"), string(&repo, "groups_commit"));
+}
+
+/// The `file-size` job runs on each pull request and in each run on main,
+/// the schedule included, and its condition also admits merge-queue runs,
+/// as file-size.yml's header shows its callers.
+#[test]
+fn the_file_size_job_runs_the_standards_commit_that_the_index_names_on_pull_requests_and_main() {
+    let commit = string(&document("standards/repo-standards.toml"), "commit").to_owned();
+    let ci = text(".github/workflows/ci.yml");
+    let file_size = job(&ci, FILE_SIZE_JOB);
+    assert!(
+        file_size.contains(&format!(
+            "uses: crumbkit/standards/.github/workflows/file-size.yml@{commit}"
+        )),
+        "the `file-size` job calls file-size.yml at the commit the index names: {file_size}"
+    );
+    assert!(
+        file_size.contains(
+            "    if: github.event_name == 'pull_request' || github.event_name == 'merge_group' \
+             || github.ref == 'refs/heads/main'\n"
+        ),
+        "the `file-size` job's condition admits pull requests, merge-queue runs and runs on \
+         main: {file_size}"
+    );
 }

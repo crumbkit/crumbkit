@@ -57,4 +57,32 @@ impl Status {
             Self::Signal(signal) => 128 + signal,
         }
     }
+
+    /// Returns this status as the standard library's exit status, whose
+    /// text, such as `exit status: 3`, a message can show.
+    ///
+    /// On Unix a code keeps its low eight bits, as a wait status holds
+    /// them, and a signal keeps its number. On Windows a code keeps all of
+    /// its bits, and a signal, which Windows does not have, reads as code
+    /// 1.
+    #[must_use]
+    pub fn exit_status(self) -> std::process::ExitStatus {
+        #[cfg(unix)]
+        {
+            use std::os::unix::process::ExitStatusExt as _;
+            match self {
+                // A wait status holds the exit code in its second byte.
+                Self::Code(code) => std::process::ExitStatus::from_raw((code & 0xff) << 8),
+                Self::Signal(signal) => std::process::ExitStatus::from_raw(signal & 0x7f),
+            }
+        }
+        #[cfg(windows)]
+        {
+            use std::os::windows::process::ExitStatusExt as _;
+            match self {
+                Self::Code(code) => std::process::ExitStatus::from_raw(code.cast_unsigned()),
+                Self::Signal(_) => std::process::ExitStatus::from_raw(1),
+            }
+        }
+    }
 }

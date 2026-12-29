@@ -24,10 +24,6 @@ fn scratch(name: &str) -> PathBuf {
 
 /// Removes the file a test's child wrote.
 fn remove(path: &Path) {
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "the test removes the file that its child wrote"
-    )]
     std::fs::remove_file(path).unwrap();
 }
 

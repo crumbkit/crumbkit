@@ -117,7 +117,7 @@ fn a_description_prints_its_characters_as_a_table_cell_does_in_the_footer_and_th
 
     assert_eq!(
         footer.err,
-        "Showing 1 of 8 planets\\nand moons. --all shows every one.\n"
+        "1 of 8 planets\\nand moons; `tool list --all` prints every one\n"
     );
     assert_eq!(empty.err, "note: no planets\\nand moons match\n");
 }
@@ -130,7 +130,7 @@ fn the_phrase_for_one_row_prints_its_characters_as_a_table_cell_does() {
 
     assert_eq!(
         finished.err,
-        "Showing 1 planet\\tor moon, and more match. --all shows every one.\n"
+        "1 planet\\tor moon, and more match; `tool list --all` prints every one\n"
     );
 }
 

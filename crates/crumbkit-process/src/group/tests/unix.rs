@@ -111,10 +111,15 @@ fn a_child_that_moved_to_another_group_gets_the_signal_when_its_old_group_refuse
     // pipe that only its child holds, so it moves once the child has exited.
     // Linux accepts a signal to a group of exited processes, so the test
     // shows the refusal only on macOS.
+    //
+    // perl runs a handler only between its own steps. A SIGTERM that comes
+    // after the print and before one long sleep begins would wait out that
+    // sleep, so perl sleeps 50 milliseconds at a time and handles the signal
+    // within one of them.
     let mut group = start(
         "exec perl -e 'pipe(R, W); fork() or exit 0; close W; <R>; \
          setpgrp(0, getpgrp(getppid())) or die; $SIG{TERM} = sub { exit 9 }; \
-         $| = 1; print qq(moved\\n); sleep 30'",
+         $| = 1; print qq(moved\\n); select(undef, undef, undef, 0.05) for 1 .. 600'",
         Scope::Group,
     );
     assert_eq!(first_line(&mut group), b"moved");

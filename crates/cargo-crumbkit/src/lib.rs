@@ -15,6 +15,7 @@
 //! [the report schema]: https://github.com/crumbkit/crumbkit/blob/main/crates/cargo-crumbkit/skill/audit-report-v1.json
 //! [ADR-0199]: https://github.com/crumbkit/crumbkit/blob/main/docs/decisions/api/help/skill/0199-skill-files.md
 #![doc = include_str!("../README.md")]
+#![cfg_attr(test, allow(clippy::disallowed_methods, reason = "BASE-5: test code"))]
 
 mod bounded;
 mod cargo;

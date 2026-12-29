@@ -7,6 +7,7 @@
 //! `tests/golden/help/`, which crumbkit-test's `check_help_goldens` checks
 //! from a unit test. These tests read two of those files, to prove that the
 //! built binary prints the same pages.
+#![cfg_attr(test, allow(clippy::disallowed_methods, reason = "BASE-5: test code"))]
 
 use std::io;
 use std::path::Path;
@@ -42,10 +43,6 @@ fn shelf(args: &[&str]) -> io::Result<OutputAssert> {
 /// created.
 fn shelf_with_ids_file(ids: &str, args: &[&str]) -> io::Result<OutputAssert> {
     let dir = tempfile::tempdir()?;
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "this helper owns the tests' file writes, which set up the ids file"
-    )]
     std::fs::write(dir.path().join("ids.txt"), ids)?;
     Ok(run(dir.path(), args))
 }
@@ -417,10 +414,6 @@ fn books_show_from_a_file_with_only_blank_lines_fails_with_code_1() {
 #[test]
 fn books_show_with_ids_and_from_is_refused_with_code_2_and_recovers_with_its_help() {
     let dir = tempfile::tempdir().unwrap();
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "the test writes the ids file that both command lines read"
-    )]
     std::fs::write(dir.path().join("ids.txt"), "5\n").unwrap();
 
     refused_beside(
@@ -563,8 +556,8 @@ fn help_books_show_prints_the_same_page_as_books_show_long_help() {
 
 #[test]
 fn version_prints_shelf_and_its_version() {
-    // The version holds the commit that shelf was built from, so the golden
-    // file matches any text after the name.
+    // A release build adds the commit to the version, so the golden file
+    // matches any text after the name.
     shelf(&["--version"])
         .unwrap()
         .success()

@@ -13,6 +13,8 @@ members = [
     "crates/crumbkit-markdown",
     "crates/crumbkit-durable",
     "crates/crumbkit-client",
+    "crates/crumbkit-clock",
+    "crates/crumbkit-value",
     "crates/crumbkit-test",
     "crates/cargo-crumbkit",
     "examples/shelf",
@@ -24,7 +26,7 @@ members = [
 ]
 
 [workspace.package]
-version = "0.9.0"
+version = "0.9.5"
 edition = "2024"
 rust-version = "1.89"
 license = "MIT OR Apache-2.0"
@@ -35,46 +37,46 @@ repository = "https://github.com/crumbkit/crumbkit"
 # `derive` feature (ADR-0001), and its tests use the derive. The entry gives a
 # version beside the path, because cargo-deny treats a path dependency without
 # a version as a wildcard (ADR-0012).
-crumbkit-derive = { version = "0.9.0", path = "crates/crumbkit-derive" }
+crumbkit-derive = { version = "0.9.5", path = "crates/crumbkit-derive" }
 # crumbkit re-exports the failure model, the codes and the calls from
 # crumbkit-codes, which builds no clap (ADR-0284). It takes a version beside
 # the path for the same reason.
-crumbkit-codes = { version = "0.9.0", path = "crates/crumbkit-codes" }
+crumbkit-codes = { version = "0.9.5", path = "crates/crumbkit-codes" }
 # shelf depends on the crumbkit library in this workspace, which takes a
 # version beside the path for the same reason.
-crumbkit = { version = "0.9.0", path = "crates/crumbkit" }
+crumbkit = { version = "0.9.5", path = "crates/crumbkit" }
 # shelf's tests check its failure codes and its command tree with
 # crumbkit-test, which takes a version beside the path for the same reason.
-crumbkit-test = { version = "0.9.0", path = "crates/crumbkit-test" }
+crumbkit-test = { version = "0.9.5", path = "crates/crumbkit-test" }
 # shelf expands and lists personal aliases with crumbkit-aliases, which takes
 # a version beside the path for the same reason.
-crumbkit-aliases = { version = "0.9.0", path = "crates/crumbkit-aliases" }
+crumbkit-aliases = { version = "0.9.5", path = "crates/crumbkit-aliases" }
 # shelf keeps a usage log with crumbkit-usage, which takes a version beside
 # the path for the same reason.
-crumbkit-usage = { version = "0.9.0", path = "crates/crumbkit-usage" }
+crumbkit-usage = { version = "0.9.5", path = "crates/crumbkit-usage" }
 # shelf installs its agent skill with crumbkit-skills, which takes a version
 # beside the path for the same reason.
-crumbkit-skills = { version = "0.9.0", path = "crates/crumbkit-skills" }
+crumbkit-skills = { version = "0.9.5", path = "crates/crumbkit-skills" }
 # reading hands the terminal to an editor with crumbkit-child, which takes a
 # version beside the path for the same reason.
-crumbkit-child = { version = "0.9.0", path = "crates/crumbkit-child" }
+crumbkit-child = { version = "0.9.5", path = "crates/crumbkit-child" }
 # crumbkit-test and cargo-crumbkit write a tool's command reference with
 # crumbkit-markdown, which takes a version beside the path for the same reason.
-crumbkit-markdown = { version = "0.9.0", path = "crates/crumbkit-markdown" }
+crumbkit-markdown = { version = "0.9.5", path = "crates/crumbkit-markdown" }
 # crumbkit, crumbkit-skills, crumbkit-usage and cargo-crumbkit replace a file
 # through crumbkit-durable, which takes a version beside the path for the same
 # reason.
-crumbkit-durable = { version = "0.9.0", path = "crates/crumbkit-durable" }
+crumbkit-durable = { version = "0.9.5", path = "crates/crumbkit-durable" }
 # crumbkit-test's `contracts` feature reads a reader's fixtures through
 # crumbkit-client, which takes a version beside the path for the same reason.
-crumbkit-client = { version = "0.9.0", path = "crates/crumbkit-client" }
+crumbkit-client = { version = "0.9.5", path = "crates/crumbkit-client" }
 # crumbkit-client's `run` feature runs a tool through crumbkit-process, which
 # takes a version beside the path for the same reason.
-crumbkit-process = { version = "0.9.0", path = "crates/crumbkit-process" }
+crumbkit-process = { version = "0.9.5", path = "crates/crumbkit-process" }
 # crumbkit-process and crumbkit-usage ask crumbkit-signal whether the tool
 # started with a signal ignored, which takes a version beside the path for
 # the same reason.
-crumbkit-signal = { version = "0.9.0", path = "crates/crumbkit-signal" }
+crumbkit-signal = { version = "0.9.5", path = "crates/crumbkit-signal" }
 
 # clap parses the command line of every tool crumbkit serves. The workspace
 # entry enables only `std`. Cargo turns on a feature for every crate in a build
@@ -126,7 +128,7 @@ proc-macro2 = { version = "1.0.107", default-features = false }
 # gives the agent's session id when the agent sets one. crumbkit's default
 # build uses it, so no picker or confirmation asks an agent a question. It
 # has no features.
-is-ai-agent = { version = "0.9.0", default-features = false }
+is-ai-agent = { version = "0.10.0", default-features = false }
 
 # The next four crates build only with crumbkit-usage, which appends one
 # line per run to a local file (ADR-0029).
@@ -260,7 +262,8 @@ rust_2018_idioms = { level = "warn", priority = -1 }
 all = { level = "warn", priority = -1 }
 pedantic = { level = "warn", priority = -1 }
 cargo = { level = "warn", priority = -1 }
-# A suppression uses #[expect] with a reason.
+# A suppression uses #[expect] with a reason. An inner cfg_attr(test, ...)
+# line at a crate root lets test code call disallowed methods.
 allow_attributes = "warn"
 allow_attributes_without_reason = "warn"
 # Code outside tests returns errors instead of panicking.
@@ -275,3 +278,16 @@ print_stdout = "warn"
 print_stderr = "warn"
 # A module with children is foo.rs beside foo/, never foo/mod.rs.
 mod_module_files = "warn"
+
+# BASE-59 of crumbkit/rust-standards: development and test builds keep line
+# tables for the workspace's own code and no debug information for
+# dependencies, which makes test builds faster and target/ smaller. A debugger
+# then shows files and lines but no local variables, and
+# `cargo build --config 'profile.dev.debug=true'` builds once with them. The
+# lane's `debug profile` step fails when either key differs here, in
+# `[profile.test]` or in a Cargo config file.
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = false

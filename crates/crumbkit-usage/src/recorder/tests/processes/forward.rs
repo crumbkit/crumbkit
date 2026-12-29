@@ -25,29 +25,17 @@ const REAP: Duration = Duration::from_secs(2);
 
 /// Returns the state directory that the parent test gave this tool.
 fn state_home() -> PathBuf {
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "the tool finds the directory that its test named through the environment"
-    )]
     std::env::var_os("XDG_STATE_HOME").unwrap().into()
 }
 
 /// Returns a command that runs `script` with `sh`.
 fn sh(script: &str) -> Process {
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "the test builds the command that the run starts"
-    )]
     let mut sh = Process::new("sh");
     sh.args(["-c", script]);
     sh
 }
 
 /// Reports whether the process `pid` is gone within [`REAP`].
-#[expect(
-    clippy::disallowed_methods,
-    reason = "each pass runs `kill -0` once, which ends at once, and the loop stops at its REAP deadline"
-)]
 fn gone(pid: i32) -> bool {
     let deadline = Instant::now() + REAP;
     loop {
@@ -96,10 +84,6 @@ fn raise_and_wait(signal: i32) {
 /// Starts a run whose child ignores SIGTERM and has written its process id
 /// to the file `pid` under the state directory.
 fn start_child_that_ignores_sigterm() {
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "the test creates the directory that its child writes the process id to"
-    )]
     fs::create_dir_all(state_home()).unwrap();
     let pid = state_home().join("pid");
     let script = format!(
@@ -196,10 +180,6 @@ fn sighup_writes_the_line_and_ends_the_tool_by_sighup() {
 /// the log held when this clean-up ran.
 fn copy_the_log() {
     let state = state_home();
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "the test copies the log into its own temporary state directory"
-    )]
     let _ = fs::copy(state.join("ordered/usage.jsonl"), state.join("copy.jsonl"));
 }
 

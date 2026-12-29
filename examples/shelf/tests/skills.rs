@@ -1,6 +1,7 @@
 //! End-to-end tests of shelf's `skills` commands. Each test runs the built
 //! binary with `HOME` set to a temporary directory of its own, so no test
 //! installs into the user's home directory (ADR-0192).
+#![cfg_attr(test, allow(clippy::disallowed_methods, reason = "BASE-5: test code"))]
 
 use std::error::Error;
 use std::fs;
@@ -90,10 +91,6 @@ fn check_exits_with_1_when_the_copy_was_edited() {
     shelf(home.path(), &["skills", "install"]).success();
     let file = home.path().join(".agents/skills/shelf/SKILL.md");
     let edited = fs::read_to_string(&file).unwrap() + "An edit.\n";
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "the test edits the installed copy, as a person might"
-    )]
     fs::write(&file, edited).unwrap();
 
     let output = shelf(home.path(), &["skills", "check", "--json"]).code(1);

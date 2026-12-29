@@ -2,8 +2,10 @@
 # them into its clippy.toml's disallowed-methods and disallowed-types lists.
 # `std::process::Command::new` stays allowed, because the program builds the
 # command that crumbkit_process::run and crumbkit_child::hand_over take. Any
-# other start, such as a test that runs the built binary, suppresses the
-# lint with #[expect] and a reason.
+# other start suppresses the lint with #[expect] and a reason. Test code,
+# such as a test that runs the built binary, needs no #[expect] for spawn,
+# status or output when its crate root carries the line of rust-standards'
+# BASE-5, and still needs one where it names the Child type.
 
 disallowed-methods = [
     # KIT-PROC-1
