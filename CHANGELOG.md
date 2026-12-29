@@ -6,6 +6,8 @@ the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.9.6](https://github.com/crumbkit/crumbkit/compare/v0.9.5...v0.9.6) - 2026-12-29
+
 ### Changed
 
 - crumbkit-process profile: KIT-PROC-1 lets test code start a child without
