@@ -1,7 +1,7 @@
 # ADR-0119. Empty columns are left out of the text table
 
 - Date: 2026-10-20
-- Status: accepted
+- Status: amended by ADR-0314
 
 ## Context
 

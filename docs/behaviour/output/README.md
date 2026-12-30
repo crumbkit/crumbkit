@@ -50,18 +50,18 @@ wide character misaligns a column. A cell shows `null` or a missing field as
 [value type](values/README.md), such as `Age` or `Elapsed`, shows its
 text form, such as `3h`, and every JSON form holds its JSON form.
 
-The table that `finish` prints leaves out a column whose field is `null` or
-missing in every row that the table shows, header included. The shown rows
-are the rows the table writes, which can be fewer than the result holds when
-the output budget cuts the table. crumbkit reads each field's value, so a
-string cell that holds `-` keeps its column. The problem field that
-`Row::PROBLEM` names is a column like any other, so the table leaves it out
-when no shown row reports a problem and the field is null in each. The rule
-applies to the compact columns and to the columns of `--long`. With
-`--fields`, every named column prints, because the caller named it, and
-`--json` holds every selected field in every view. A table that shows no
-rows keeps every column in its header. A [stream](streams.md#text-and-json-lines)
-prints every column, because its header prints before any row arrives.
+The table that `finish` prints leaves out a column, header included, when no
+row that the table shows fills it: each field is `null`, missing, `""`, `[]` or
+`{}`. The output budget can cut the shown rows short. `false`, `0` and a string
+cell that holds `-` keep their column. Rows that fill no column print them all.
+The problem field that `Row::PROBLEM` names is a column like any other, so the
+table leaves it out when no shown row reports a problem and the field is empty
+in each. The rule applies to the compact columns and to the columns of
+`--long`. With `--fields`, every named column prints, because the caller named
+it, and `--json` holds every selected field in every view. A table that shows
+no rows keeps every column in its header. A
+[stream](streams.md#text-and-json-lines) prints every column, because its
+header prints before any row arrives.
 
 A row type may print its children, such as a service's components, as
 indented and escaped lines under each row, through `Row::CHILDREN`. Child
@@ -73,7 +73,7 @@ A table wider than its sink's width narrows its widest columns to fit and
 ends each cut cell with `…`, except in the columns that
 `Row::UNCUT_COLUMNS` names ([the table's width](terminal.md#the-tables-width)).
 
-Why: ADR-0016, ADR-0063, ADR-0065, ADR-0108, ADR-0114, ADR-0119, ADR-0120, ADR-0121, ADR-0134, ADR-0135, ADR-0141, ADR-0268.
+Why: ADR-0016, ADR-0063, ADR-0065, ADR-0108, ADR-0114, ADR-0119, ADR-0120, ADR-0121, ADR-0134, ADR-0135, ADR-0141, ADR-0268, ADR-0314.
 
 ## View flags
 

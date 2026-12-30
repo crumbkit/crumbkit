@@ -266,6 +266,13 @@ fn a_row_of_empty_cells_prints_as_an_empty_line() {
 }
 
 #[test]
+fn rows_that_fill_no_column_print_every_column() {
+    let rows = [json!({"id": null, "state": ""}), json!({"state": []})];
+
+    assert_eq!(table(&["id", "state"], &rows), "ID  STATE\n-\n-   []\n");
+}
+
+#[test]
 fn an_empty_middle_cell_is_still_padded_when_a_later_cell_has_text() {
     let rows = [json!({"id": "1", "title": "", "note": "x"})];
 
@@ -273,7 +280,7 @@ fn an_empty_middle_cell_is_still_padded_when_a_later_cell_has_text() {
 ID  TITLE  NOTE
 1          x
 ";
-    assert_eq!(table(&["id", "title", "note"], &rows), expected);
+    assert_eq!(named_table(&["id", "title", "note"], &rows), expected);
 }
 
 #[test]
@@ -386,7 +393,7 @@ proptest! {
     fn a_table_has_one_line_per_row_without_raw_control_format_or_separator_characters_and_aligned_columns(
         rows in rows(),
     ) {
-        let printed = table(&COLUMNS, &values(&rows));
+        let printed = named_table(&COLUMNS, &values(&rows));
 
         // The cells as the table shows them, header first: the column names
         // in upper case, and each string with its control characters,

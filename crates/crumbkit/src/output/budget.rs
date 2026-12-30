@@ -131,9 +131,14 @@ pub(super) fn buffered(
 }
 
 /// Returns the largest count from `low` to `high` for which `fits` is true,
-/// or `low` when none is. `fits` must be true for every count below one for
-/// which it is true, which holds because a result with more rows is never
-/// shorter, so a binary search finds the count.
+/// or `low` when none is.
+///
+/// The binary search relies on a result with more rows never being shorter.
+/// A text table breaks that when its first rows fill no column: it prints
+/// every header until a row fills a column, and that row then drops the
+/// headers of the others (ADR-0314). The search can then return a smaller
+/// count than the largest that fits. A count above `low` that it returns
+/// always fits, so the result never passes the budget.
 pub(super) fn largest(
     low: usize,
     high: usize,

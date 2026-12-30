@@ -112,7 +112,10 @@ pub trait Row: Serialize + JsonSchema {
 
     /// Returns the style of the row's cell in `column`, or `None` for a
     /// plain cell. `column` is a field name as the type serializes it, as
-    /// in `COLUMNS`. The default styles no cell (ADR-0150).
+    /// in `COLUMNS`. The default styles no cell (ADR-0150), and crumbkit
+    /// then shows the cell of [`Row::PROBLEM`]'s column as
+    /// [`Style::Error`](crate::Style::Error) in each row that reports a
+    /// problem (ADR-0315).
     ///
     /// A text table writes a cell with its style only when the sink wants
     /// styles for the result: [`finish`](crate::finish) asks for them when

@@ -356,3 +356,74 @@ fn the_placeholder_of_a_missing_value_takes_the_style_of_its_cell() {
         finished.out
     );
 }
+
+/// A job of a row type that styles no cell, whose state decides whether it
+/// reports a problem.
+#[derive(Serialize, JsonSchema)]
+struct Job {
+    /// The job's name.
+    name: &'static str,
+    /// The job's state.
+    state: &'static str,
+}
+
+impl Row for Job {
+    const COLUMNS: &'static [&'static str] = &["name", "state"];
+    const PROBLEM: Option<Problem<Self>> = Some(Problem::by("state", |job| job.state == "failed"));
+}
+
+const JOBS: Document<Listing<Job>> = Document::new("jobs", "jobs", 1, "The test jobs.");
+
+/// Returns a job that failed and a job that is done.
+fn jobs() -> Listing<Job> {
+    let job = |name, state| Job { name, state };
+    Listing::from_all(vec![job("build", "failed"), job("test", "done")], None)
+}
+
+#[test]
+fn the_problem_cell_of_a_row_that_reports_a_problem_is_bold_red_without_a_cell_style() {
+    let finished = finish_into(built(&Tool::new(), &[]), JOBS, jobs(), true, None);
+
+    assert_eq!(
+        finished.out,
+        "NAME   STATE\nbuild  \u{1b}[1m\u{1b}[31mfailed\u{1b}[0m\ntest   done\n"
+    );
+}
+
+#[test]
+fn a_pipe_gets_no_style_on_a_problem_cell() {
+    let finished = finish_into(built(&Tool::new(), &[]), JOBS, jobs(), false, None);
+
+    assert_eq!(finished.out, "NAME   STATE\nbuild  failed\ntest   done\n");
+}
+
+#[test]
+fn a_cell_style_that_a_row_type_gives_its_problem_cell_replaces_the_bold_red() {
+    /// A job whose failed state its row type dims.
+    #[derive(Serialize, JsonSchema)]
+    struct Dimmed {
+        /// The job's state.
+        state: &'static str,
+    }
+
+    impl Row for Dimmed {
+        const COLUMNS: &'static [&'static str] = &["state"];
+        const PROBLEM: Option<Problem<Self>> = Some(Problem::by("state", |_| true));
+
+        fn cell_style(&self, _column: &str) -> Option<Style> {
+            Some(Style::Dim)
+        }
+    }
+
+    const DIMMED: Document<Vec<Dimmed>> = Document::new("jobs", "dimmed", 1, "The test jobs.");
+
+    let finished = finish_into(
+        built(&Tool::new(), &[]),
+        DIMMED,
+        vec![Dimmed { state: "failed" }],
+        true,
+        None,
+    );
+
+    assert_eq!(finished.out, "STATE\n\u{1b}[2mfailed\u{1b}[0m\n");
+}
