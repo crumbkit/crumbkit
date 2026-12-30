@@ -41,7 +41,7 @@ pub(super) fn check_children(text: &str, leaf: &Leaf, problems: &mut Vec<String>
             "COLUMNS"
         };
         problems.push(format!(
-            "{text}: the children field `{field}` is also one of the row type's {list}, so the table prints the children as a cell of JSON and again as lines under the row; remove `{field}` from {list}"
+            "{text}: the children field `{field}` is also one of the row type's {list}, so the table prints the children in a cell and again as lines under the row; remove `{field}` from {list}"
         ));
     }
 }

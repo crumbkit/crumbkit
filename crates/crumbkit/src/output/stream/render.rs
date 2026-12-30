@@ -60,7 +60,7 @@ impl<R: Row, O: Write, W: Write> Streaming<R, O, W> {
             let cells: Vec<Cow<'_, str>> = self
                 .columns
                 .iter()
-                .map(|name| table::cell(row.get(name.as_ref())))
+                .map(|name| table::cell(row.get(name.as_ref()), R::empty_cell(name)))
                 .collect();
             table::write_line(line, &cells, &self.widths)?;
             if children::chosen::<R>(&self.view) {

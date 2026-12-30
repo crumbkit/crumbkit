@@ -6,7 +6,7 @@ use schemars::{JsonSchema, SchemaGenerator};
 use serde::Serialize;
 use serde_json::json;
 
-use super::{Base64, Bytes};
+use super::{Base64, Bytes, is_base64_form};
 use crate::Rows;
 use crate::row::Sealed;
 use crate::shown::text_cells;
@@ -235,4 +235,43 @@ fn a_flattened_bytes_field_stays_an_object_while_the_text_mode_is_set() {
 fn bytes_display_as_text_when_they_are_utf8_and_as_a_count_otherwise() {
     assert_eq!(Bytes::from("North\n".to_owned()).to_string(), "North\n");
     assert_eq!(Bytes::new(vec![0x89, 0x50, 0xff]).to_string(), "<3 bytes>");
+}
+
+#[test]
+fn every_bytes_value_that_is_not_utf8_has_the_base64_form_and_utf8_bytes_do_not() {
+    let form = |bytes: &[u8]| {
+        let value = serde_json::to_value(Bytes::new(bytes.to_vec())).unwrap();
+        is_base64_form(value.as_object().unwrap())
+    };
+
+    // One, two and three bytes end the text in `==`, `=` and no padding.
+    for bytes in [
+        &[0xff][..],
+        &[0xff, 0xfe],
+        &[0xff, 0xfe, 0xfd],
+        &[0xfb; 1024],
+    ] {
+        assert!(form(bytes), "{bytes:?}");
+    }
+    for bytes in [&b""[..], b"North", b"/w=="] {
+        assert!(!form(bytes), "{bytes:?}");
+    }
+}
+
+#[test]
+fn an_object_that_bytes_never_write_does_not_have_the_base64_form() {
+    for value in [
+        json!({}),
+        json!({"base64": ""}),
+        json!({"base64": "===="}),
+        json!({"base64": "/w="}),
+        json!({"base64": "/w"}),
+        json!({"base64": "a=b="}),
+        json!({"base64": "_w=="}),
+        json!({"base64": 22157}),
+        json!({"text": "/w=="}),
+        json!({"base64": "/w==", "name": "a"}),
+    ] {
+        assert!(!is_base64_form(value.as_object().unwrap()), "{value}");
+    }
 }

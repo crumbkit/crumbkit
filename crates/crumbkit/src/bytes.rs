@@ -7,6 +7,7 @@ use std::fmt;
 use schemars::{JsonSchema, Schema, SchemaGenerator, json_schema};
 use serde::Serialize;
 use serde::ser::{SerializeMap, Serializer};
+use serde_json::{Map, Value};
 
 use crate::{NoRow, Shape, Shown};
 
@@ -25,8 +26,8 @@ mod tests;
 /// `--json`, the document holds `{"text": "..."}` under `data` when the
 /// bytes are valid UTF-8, and `{"base64": "..."}` in standard base64 with
 /// padding (RFC 4648) otherwise. A row field of this type serializes in the
-/// same form, also in a text table, which shows it as compact JSON, so a
-/// row type usually keeps it out of its columns, and a caller reads it with
+/// same form, and a text table shows that object as `text=...` or, for
+/// base64, as compact JSON, so a row type usually keeps it out of its columns, and a caller reads it with
 /// `--json --full` or `--fields`. `Bytes` implements [`Shown`], and its
 /// `Display` writes the bytes as text, or `<N bytes>` when they are not
 /// valid UTF-8, for a failure's message or
@@ -152,7 +153,7 @@ impl Shown for Bytes {
 
 /// Serializes the JSON form in text cells too. A row flattens its bytes with
 /// `#[serde(flatten)]`, and serde flattens only a map, so the bytes stay an
-/// object in every mode and a table shows them as compact JSON (ADR-0147).
+/// object in every mode (ADR-0147), which a table shows as ADR-0320 says.
 impl Serialize for Bytes {
     fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
         self.json(serializer)
@@ -193,6 +194,23 @@ impl crate::row::Sealed for Bytes {
 
 /// The standard base64 alphabet of RFC 4648.
 const ALPHABET: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+
+/// Reports whether `fields` has the shape that [`Bytes`] writes for bytes that
+/// are not UTF-8: `base64` is its only key, and the value is a string of
+/// [`ALPHABET`] in groups of four, whose last group may end in one or two `=`.
+pub(crate) fn is_base64_form(fields: &Map<String, Value>) -> bool {
+    let Some(Value::String(text)) = fields.get("base64") else {
+        return false;
+    };
+    let digits = text
+        .strip_suffix("==")
+        .or_else(|| text.strip_suffix('='))
+        .unwrap_or(text);
+    fields.len() == 1
+        && !digits.is_empty()
+        && text.len().is_multiple_of(4)
+        && digits.bytes().all(|byte| ALPHABET.contains(&byte))
+}
 
 /// The number of characters of base64 text that [`Base64`] writes at a
 /// time. It is a multiple of 4, so each piece encodes whole groups of three

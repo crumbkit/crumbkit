@@ -20,3 +20,5 @@ These records decided how a row's text line and a table cell print.
 - [ADR-0313. A row type names the columns of its text apart from its JSON](0313-a-row-type-names-the-columns-of-its-text-apart-from-its-json.md)
 - [ADR-0314. A column of empty values is left out of the text table](0314-a-column-of-empty-values-is-left-out.md)
 - [ADR-0315. A problem cell is bold red by default](0315-a-problem-cell-is-bold-red-by-default.md)
+- [ADR-0318. A column gives its empty cells a word](0318-a-column-gives-its-empty-cells-a-word.md)
+- [ADR-0320. A list or a map in a cell prints as plain text](0320-a-list-or-a-map-in-a-cell-prints-as-plain-text.md)

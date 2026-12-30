@@ -384,7 +384,7 @@ fn a_shown_field_of_a_struct_variant_that_a_row_flattens_shows_its_display() {
 
     let expected = "\
 TITLE  PRINT
-Emma   {\"pages\":\"474 pages\"}
+Emma   pages=474 pages
 ";
     assert_eq!(table(rows()).unwrap(), expected);
     assert_eq!(
@@ -399,7 +399,7 @@ fn a_shown_field_of_a_struct_variant_inside_a_tagged_newtype_variant_shows_its_d
 
     let expected = "\
 KIND  PRINT
-book  {\"pages\":\"474 pages\"}
+book  pages=474 pages
 ";
     assert_eq!(table(rows()).unwrap(), expected);
     assert_eq!(

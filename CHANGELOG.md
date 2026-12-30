@@ -16,12 +16,20 @@ the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   section value, `lists`.
 - crumbkit: `TEXT_ROWS`, the most rows that a listing's default text
   prints, is public.
+- crumbkit: `Row::empty_cell`, or `#[row(empty = "none")]` with the derive,
+  gives a column a word for its empty cells. The table then always prints the
+  column, and `null` still shows `-` ([behaviour/output/cells]).
+- crumbkit-derive: a row that flattens a type now writes `empty_cell`, so it
+  needs the crumbkit of the same release ([behaviour/output/cells]).
 
 ### Changed
 
 - cargo-crumbkit: the 0.10.0 schema of `crumbkit/tool-skill-draft/v1`
   rejects the new section value `lists`, so a program that validates the
   document against that schema must change to accept `lists`.
+- crumbkit: a text cell prints a list as `a, b`, a map as `a=1, b=2` and an
+  empty one as `-` in place of JSON, through a pipe too. Scripts read the
+  values from `--json`, which does not change ([behaviour/output/cells]).
 
 ## [0.10.0](https://github.com/crumbkit/crumbkit/compare/v0.9.6...v0.10.0) - 2026-12-30
 
@@ -2753,6 +2761,7 @@ rustdoc, or at the page in docs/ that describes the behaviour. -->
 [behaviour/help/weight]: docs/behaviour/help/weight.md
 [behaviour/output]: docs/behaviour/output/README.md
 [behaviour/output/values]: docs/behaviour/output/values/README.md
+[behaviour/output/cells]: docs/behaviour/output/cells/README.md
 [behaviour/output/budget]: docs/behaviour/output/budget/README.md
 [behaviour/output/child-processes]: docs/behaviour/output/child-processes.md
 [behaviour/output/json-layout]: docs/behaviour/output/json-layout.md

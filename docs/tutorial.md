@@ -70,7 +70,9 @@ row is, what state it is in, and what to open or run. A table of up to 80
 columns fits most terminals. Mark a field that only some readers want
 `#[row(long)]`, which moves it to `--long`. Mark the fields that the text
 shows `#[row(text)]` when `--json` holds more of them
-([text columns](behaviour/output/text-columns/README.md)). Mark the field that
+([text columns](behaviour/output/text-columns/README.md)). Mark a list whose
+emptiness is the answer `#[row(column, empty = "none")]`
+([cells](behaviour/output/cells/README.md)). Mark the field that
 says what is wrong `#[row(problem)]`, and the command then exits with 1 when a
 row has one.
 

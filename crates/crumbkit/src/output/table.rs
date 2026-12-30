@@ -5,12 +5,19 @@ use std::io::{self, Write};
 
 use serde_json::Value;
 
-use crate::printable::{escaped, escaped_json};
 use crate::{Problem, Row, Style};
 
+mod cell;
 mod fit;
 #[cfg(test)]
 mod tests;
+
+pub(crate) use cell::cell;
+use cell::is_filled;
+
+/// The word that each column's empty cells show, as [`Row::empty_cell`]
+/// gives it.
+pub(super) type EmptyCell = fn(&str) -> Option<&'static str>;
 
 /// A text table of rows: each column's name in upper case as the header,
 /// and the cells of each row, which `finish` builds once and can then
@@ -27,6 +34,9 @@ pub(super) struct Table<'a> {
     /// holds when crumbkit chose the columns and not when `--fields` named
     /// them.
     omits_empty: bool,
+    /// Whether each column has a word for its empty cells, so it is never
+    /// left out (ADR-0318).
+    kept: Vec<bool>,
     /// Whether each column prints in the lines last written.
     shown: Vec<bool>,
     /// The width of each column over the lines last written, kept so that
@@ -51,7 +61,14 @@ impl<'a> Table<'a> {
     /// row, and a cell is the row's field with the column's name.
     /// `omits_empty` is true when crumbkit chose the columns, for the
     /// compact table and `--long`, and false when `--fields` named them.
-    pub(super) fn new(columns: &[&str], rows: &'a [Value], omits_empty: bool) -> Self {
+    /// `empty` is the row type's [`Row::empty_cell`].
+    pub(super) fn new(
+        columns: &[&str],
+        rows: &'a [Value],
+        omits_empty: bool,
+        empty: EmptyCell,
+    ) -> Self {
+        let words: Vec<_> = columns.iter().map(|name| empty(name)).collect();
         let mut lines: Vec<Vec<Cow<'a, str>>> = Vec::with_capacity(rows.len() + 1);
         lines.push(
             columns
@@ -61,13 +78,19 @@ impl<'a> Table<'a> {
         );
         let mut filled = Vec::with_capacity(rows.len() * columns.len());
         for row in rows {
-            lines.push(columns.iter().map(|name| cell(row.get(name))).collect());
+            let cells = columns.iter().zip(&words);
+            lines.push(
+                cells
+                    .map(|(name, &word)| cell(row.get(name), word))
+                    .collect(),
+            );
             filled.extend(columns.iter().map(|name| is_filled(row.get(name))));
         }
         Self {
             lines,
             filled,
             omits_empty,
+            kept: words.iter().map(Option::is_some).collect(),
             shown: vec![true; columns.len()],
             widths: vec![0; columns.len()],
             uncut: Vec::new(),
@@ -110,8 +133,8 @@ impl<'a> Table<'a> {
     ///
     /// When the table was built with `omits_empty` and writes at least one
     /// row, a column whose field holds nothing in every written row, as
-    /// [`is_filled`] decides, is left out, header included, unless that
-    /// holds for every column. A column that names no field of the
+    /// [`is_filled`] decides, is left out, header included, unless the row
+    /// type gives its empty cells a word or no column would print. A column that names no field of the
     /// row type is missing in every row, so it is left out too.
     /// crumbkit-test's `check_help` fails a leaf whose columns name such a
     /// field.
@@ -144,6 +167,9 @@ impl<'a> Table<'a> {
             .get(..(lines.len() - 1) * columns)
             .unwrap_or(&self.filled);
         self.shown.fill(!self.omits_empty || written.is_empty());
+        for (shown, &kept) in self.shown.iter_mut().zip(&self.kept) {
+            *shown |= kept;
+        }
         // `max(1)` keeps `chunks` from panicking on a table without columns,
         // whose `written` is empty.
         for row in written.chunks(columns.max(1)) {
@@ -297,34 +323,4 @@ pub(super) fn styles<'r, R: Row + 'r>(
         return Vec::new();
     }
     styles
-}
-
-/// Reports whether `value`, a row's field, holds something. A missing
-/// field, `null`, an empty string, an empty array and an empty object hold
-/// nothing, so a column that holds only such values tells the reader
-/// nothing (ADR-0119, ADR-0314).
-fn is_filled(value: Option<&Value>) -> bool {
-    match value {
-        None | Some(Value::Null) => false,
-        Some(Value::String(text)) => !text.is_empty(),
-        Some(Value::Array(items)) => !items.is_empty(),
-        Some(Value::Object(fields)) => !fields.is_empty(),
-        Some(Value::Bool(_) | Value::Number(_)) => true,
-    }
-}
-
-/// Returns the text of one cell. A string shows as it is, except that each
-/// control character, each Unicode format character and the line and paragraph
-/// separators, U+2028 and U+2029, show as their escapes,
-/// such as `\n` or `\u{202e}`, so every row stays on one line in the order it
-/// was written. A number or a boolean shows in its JSON form, `null` or a
-/// missing field as `-`, and an array or an object as compact JSON, with each
-/// of those characters as JSON's `\u` escape.
-pub(crate) fn cell(value: Option<&Value>) -> Cow<'_, str> {
-    match value {
-        None | Some(Value::Null) => Cow::Borrowed("-"),
-        Some(Value::String(text)) => escaped(text),
-        // `Value`'s `Display` writes compact JSON.
-        Some(other) => Cow::Owned(escaped_json(other.to_string())),
-    }
 }

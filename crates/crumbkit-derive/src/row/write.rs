@@ -4,7 +4,7 @@ use proc_macro2::{Ident, Literal, TokenStream};
 use quote::{format_ident, quote};
 use syn::{DeriveInput, Path, Type};
 
-use super::{ChildLines, Decision, Piece, RowType, text::TextColumns};
+use super::{ChildLines, Decision, Piece, RowType, empty, text::TextColumns};
 
 /// Writes the `impl Row` of `input` from what `row` says about it.
 pub(super) fn write(input: &DeriveInput, row: &RowType) -> TokenStream {
@@ -46,6 +46,7 @@ pub(super) fn write(input: &DeriveInput, row: &RowType) -> TokenStream {
     let [columns, long, uncut] = lists.each_ref().map(|list| &list.value);
     let text = TextColumns::new(row);
     let text_columns = text.as_ref().map(|text| &text.item);
+    let empty_cell = empty::method(row);
     let target = remote
         .as_ref()
         .map_or_else(|| quote!(#name #type_generics), |remote| quote!(#remote));
@@ -62,6 +63,7 @@ pub(super) fn write(input: &DeriveInput, row: &RowType) -> TokenStream {
             #text_columns
             #children
             #whole
+            #empty_cell
         }
     };
     // The mirror's fields are never read and the mirror is never built,

@@ -13,14 +13,14 @@ use crate::printable::{escaped, is_escaped};
 /// row of `rows`, with columns that crumbkit chose, so a column that every
 /// row lacks is left out.
 fn table(columns: &[&str], rows: &[Value]) -> String {
-    written(Table::new(columns, rows, true), rows.len())
+    written(Table::new(columns, rows, true, |_| None), rows.len())
 }
 
 /// Returns the table that `Table::write` prints for `columns` and every
 /// row of `rows`, with columns that `--fields` named, so every column
 /// prints.
 fn named_table(columns: &[&str], rows: &[Value]) -> String {
-    written(Table::new(columns, rows, false), rows.len())
+    written(Table::new(columns, rows, false, |_| None), rows.len())
 }
 
 /// Returns what `table` writes with its first `rows` rows.
@@ -36,7 +36,7 @@ fn a_table_written_with_its_first_rows_is_as_wide_as_those_rows_alone() {
         json!({"id": 1, "title": "Emma"}),
         json!({"id": 2, "title": "Northanger Abbey"}),
     ];
-    let mut table = Table::new(&["id", "title"], &rows, true);
+    let mut table = Table::new(&["id", "title"], &rows, true, |_| None);
     let mut first = Vec::new();
     let mut both = Vec::new();
 
@@ -199,7 +199,7 @@ fn a_column_filled_only_in_a_row_left_unwritten_is_left_out() {
         json!({"id": 1, "state": null}),
         json!({"id": 2, "state": "lent"}),
     ];
-    let table = Table::new(&["id", "state"], &rows, true);
+    let table = Table::new(&["id", "state"], &rows, true, |_| None);
 
     assert_eq!(written(table, 1), "ID\n1\n");
 }
@@ -210,7 +210,7 @@ fn a_table_written_with_more_rows_again_brings_back_a_column_that_they_fill() {
         json!({"id": 1, "state": null}),
         json!({"id": 2, "state": "lent"}),
     ];
-    let mut table = Table::new(&["id", "state"], &rows, true);
+    let mut table = Table::new(&["id", "state"], &rows, true, |_| None);
     let mut first = Vec::new();
     let mut both = Vec::new();
 
@@ -230,14 +230,17 @@ fn a_table_without_rows_prints_every_column_in_its_header() {
 }
 
 #[test]
-fn arrays_and_objects_print_as_compact_json() {
-    let rows = [json!({"tags": ["gothic", "epistolary"], "meta": {"pages": 280}})];
+fn a_list_and_a_map_print_as_plain_text_and_a_nested_value_as_compact_json() {
+    let rows = [
+        json!({"tags": ["gothic", "epistolary"], "meta": {"pages": 280},
+        "parts": [{"part": 1}]}),
+    ];
 
     let expected = "\
-TAGS                     META
-[\"gothic\",\"epistolary\"]  {\"pages\":280}
+TAGS                META       PARTS
+gothic, epistolary  pages=280  [{\"part\":1}]
 ";
-    assert_eq!(table(&["tags", "meta"], &rows), expected);
+    assert_eq!(table(&["tags", "meta", "parts"], &rows), expected);
 }
 
 #[test]
@@ -269,7 +272,7 @@ fn a_row_of_empty_cells_prints_as_an_empty_line() {
 fn rows_that_fill_no_column_print_every_column() {
     let rows = [json!({"id": null, "state": ""}), json!({"state": []})];
 
-    assert_eq!(table(&["id", "state"], &rows), "ID  STATE\n-\n-   []\n");
+    assert_eq!(table(&["id", "state"], &rows), "ID  STATE\n-\n-   -\n");
 }
 
 #[test]
@@ -344,7 +347,7 @@ fn a_line_or_paragraph_separator_in_a_cell_prints_as_its_unicode_escape() {
 fn a_string_without_a_control_character_is_borrowed_unchanged() {
     let value = json!("Brontë \"quoted\" \\ text");
 
-    let cell = cell(Some(&value));
+    let cell = cell(Some(&value), None);
 
     assert!(
         matches!(cell, Cow::Borrowed("Brontë \"quoted\" \\ text")),
@@ -446,7 +449,7 @@ fn a_table_with_styles_writes_them_only_when_asked_and_pads_after_each_reset() {
         Some(Style::Emphasis),
         Some(Style::Error),
     ];
-    let mut table = Table::new(&["name", "state"], &rows, true).with_styles(cell_styles);
+    let mut table = Table::new(&["name", "state"], &rows, true, |_| None).with_styles(cell_styles);
     let mut plain = Vec::new();
     let mut styled = Vec::new();
     table.write(&mut plain, 2, None, false).unwrap();

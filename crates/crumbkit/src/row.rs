@@ -153,6 +153,50 @@ pub trait Row: Serialize + JsonSchema {
     /// `COLUMNS`, `LONG_COLUMNS` and `TEXT_COLUMNS`.
     const UNCUT_COLUMNS: &'static [&'static str] = &[];
 
+    /// Returns the word that the text shows in the empty cells of `column`,
+    /// such as `none`, or `None` for a column without one. `column` is a
+    /// field name as the type serializes it, as in `COLUMNS`. The default
+    /// gives no column a word (ADR-0318).
+    ///
+    /// A row type gives a word when the empty cell is the answer, such as
+    /// the people whom a command changed when it changed nobody. A cell is
+    /// empty when its field is `""`, `[]` or `{}`. The table then always
+    /// prints the column, which it otherwise leaves out when every shown
+    /// row's field is empty.
+    ///
+    /// A field that is `null` or missing keeps its `-`, because the word
+    /// would be false for a value that the tool could not read. A tool that
+    /// can fail to read a list makes the field an `Option` and gives `None`.
+    ///
+    /// Tables, `--fields` text and a stream's text show the word. JSON and
+    /// the document's schema do not change. The derive writes this method
+    /// from `#[row(column, empty = "none")]`.
+    ///
+    /// ```
+    /// use crumbkit::Row;
+    /// use schemars::JsonSchema;
+    /// use serde::Serialize;
+    ///
+    /// /// What a command that revokes access changed.
+    /// #[derive(Serialize, JsonSchema)]
+    /// struct Revoked {
+    ///     site: String,
+    ///     removed: Vec<String>,
+    /// }
+    ///
+    /// impl Row for Revoked {
+    ///     const COLUMNS: &'static [&'static str] = &["site", "removed"];
+    ///
+    ///     fn empty_cell(column: &str) -> Option<&'static str> {
+    ///         (column == "removed").then_some("none")
+    ///     }
+    /// }
+    /// ```
+    #[must_use]
+    fn empty_cell(_column: &str) -> Option<&'static str> {
+        None
+    }
+
     /// Returns the style of the row's cell in `column`, or `None` for a
     /// plain cell. `column` is a field name as the type serializes it, as
     /// in `COLUMNS`. The default styles no cell (ADR-0150), and crumbkit
@@ -257,8 +301,7 @@ pub trait Row: Serialize + JsonSchema {
     ///
     /// `--long` prints the lines of [`Children::long_lines`] in their place
     /// when the type sets it, and `--fields` prints none: a `--fields` that
-    /// names the field prints it as a cell of compact JSON like any other
-    /// field. The JSON without `--full` holds the field after the columns,
+    /// names the field prints it as a cell like any other field. The JSON without `--full` holds the field after the columns,
     /// so `--json` carries the children with each row. The leaf's help
     /// describes the child lines on a `Children:` line, with
     /// [`Children::help`] or a sentence that names the field. crumbkit-test's

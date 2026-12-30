@@ -217,7 +217,7 @@ blank line.
 
 Compact JSON, with or without `--long`, holds the field after the columns,
 and the compact schema requires it. `--fields` holds the field only when it
-names it, and the text then prints it as a cell of compact JSON and prints
+names it, and the text then prints it as a [cell](../cells/README.md) and prints
 no child lines. Help prints a `Children:` line ([help](../../help/README.md))
 with `Children::help`, the row type's own description of its child
 lines, or with crumbkit's sentence, which calls the lines indented only

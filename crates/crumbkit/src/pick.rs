@@ -257,7 +257,7 @@ pub fn from_rows<T: Row + Serialize>(rows: &[T], id: &str) -> Vec<Choice> {
             let label = T::COLUMNS
                 .iter()
                 .filter(|&&name| name != id)
-                .map(|name| cell(text.get(name)))
+                .map(|name| cell(text.get(name), T::empty_cell(name)))
                 .collect::<Vec<_>>()
                 .join("  ");
             let label = if label.is_empty() {

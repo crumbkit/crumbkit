@@ -1,7 +1,7 @@
 # ADR-0314. A column of empty values is left out of the text table
 
 - Date: 2026-12-30
-- Status: accepted
+- Status: amended by ADR-0318
 - Supersedes: ADR-0119, which it amends
 
 ## Context

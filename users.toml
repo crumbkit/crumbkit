@@ -28,3 +28,9 @@ item = "Row::TEXT_COLUMNS"
 search = "TEXT_COLUMNS"
 added = "2026-12-30"
 users = ["crumbkit/multiverse", "crumbkit/board"]
+
+[[feature]]
+item = "Row::empty_cell"
+search = 'empty = "'
+added = "2026-12-30"
+users = ["crumbkit/multiverse", "crumbkit/flare"]

@@ -149,11 +149,12 @@ fn a_steps_sentence_prints_its_characters_as_a_table_cell_does_and_json_keeps_th
     );
 }
 
-/// A book whose chapters are a list, which a cell shows as JSON.
+/// A book whose chapters are a list. A cell shows it as plain text, or as
+/// JSON when a chapter has no title.
 #[derive(Serialize, JsonSchema)]
 struct Book {
-    /// The book's chapters.
-    chapters: Vec<&'static str>,
+    /// The titles of the book's chapters.
+    chapters: Vec<Option<&'static str>>,
 }
 
 impl Row for Book {
@@ -163,8 +164,29 @@ impl Row for Book {
 const BOOK: Document<Book> = Document::new("shelf", "book", 1, "The test book.");
 
 #[test]
-fn a_list_in_a_cell_prints_each_escaped_character_in_the_form_that_a_json_reader_reads_back() {
-    let chapters = vec!["one\u{2028}two", "\u{85}", "\u{e0001}", "a\nb"];
+fn a_plain_list_in_a_cell_prints_each_escaped_character_as_a_text_cell_does() {
+    let titles = ["one\u{2028}two", "\u{85}", "\u{e0001}", "a\nb"];
+    let book = Book {
+        chapters: titles.map(Some).to_vec(),
+    };
+
+    let text = finish_with(&[], BOOK, book);
+
+    assert_eq!(
+        text.out,
+        "CHAPTERS\none\\u{2028}two, \\u{85}, \\u{e0001}, a\\nb\n"
+    );
+}
+
+#[test]
+fn a_list_that_prints_as_json_escapes_each_character_in_the_form_that_a_json_reader_reads_back() {
+    let chapters = vec![
+        Some("one\u{2028}two"),
+        Some("\u{85}"),
+        Some("\u{e0001}"),
+        Some("a\nb"),
+        None,
+    ];
     let book = || Book {
         chapters: chapters.clone(),
     };
@@ -175,9 +197,15 @@ fn a_list_in_a_cell_prints_each_escaped_character_in_the_form_that_a_json_reader
     let cell = text.out.strip_prefix("CHAPTERS\n").unwrap();
     assert_eq!(
         cell,
-        "[\"one\\u2028two\",\"\\u0085\",\"\\udb40\\udc01\",\"a\\nb\"]\n"
+        "[\"one\\u2028two\",\"\\u0085\",\"\\udb40\\udc01\",\"a\\nb\",null]\n"
     );
-    assert_eq!(serde_json::from_str::<Vec<String>>(cell).unwrap(), chapters);
+    assert_eq!(
+        serde_json::from_str::<Vec<Option<String>>>(cell).unwrap(),
+        chapters
+            .iter()
+            .map(|title| title.map(str::to_owned))
+            .collect::<Vec<_>>()
+    );
     assert!(json.out.contains("one\u{2028}two"), "{}", json.out);
 }
 

@@ -21,7 +21,7 @@ mod tests;
 ///
 /// The text table shows the path and the about text. The arguments,
 /// examples, columns, exit codes, effects, writes and goals are lists or
-/// objects, which a table cell prints as compact JSON, so they appear with
+/// objects that would make a table cell too long, so they appear with
 /// `--json --full` or `--fields`.
 ///
 /// The row of a command whose help page prints goal headings for its

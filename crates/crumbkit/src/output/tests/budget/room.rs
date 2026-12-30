@@ -124,6 +124,45 @@ fn room_counts_a_text_table_with_its_widest_cells() {
     assert!(!small.has_room(&answered((1..=12).map(star).collect())));
 }
 
+/// A star chart, with the planets on it.
+#[derive(Serialize, JsonSchema)]
+struct Chart {
+    /// The chart's name.
+    name: &'static str,
+    /// The planets on the chart.
+    planets: Vec<&'static str>,
+}
+
+impl Row for Chart {
+    const COLUMNS: &'static [&'static str] = &["name", "planets"];
+
+    fn empty_cell(column: &str) -> Option<&'static str> {
+        (column == "planets").then_some("no planet")
+    }
+}
+
+const CHARTS: Document<Batch<Chart, Error>> =
+    Document::new("tool", "chart-batch", 1, "The test rows.");
+
+#[test]
+fn room_counts_the_word_that_a_table_prints_for_an_empty_cell() {
+    let output = budgeted(1 << 20, &[]);
+    let mut room = output.room(CHARTS);
+    let mut batch = Batch::new(&["show"], "names", &["north", "south"]);
+    for (name, planets) in [("north", vec!["mars"]), ("south", Vec::new())] {
+        batch.push(Ok(Chart { name, planets }));
+    }
+    assert!(room.has_room(&batch));
+
+    let finished = finish_output(output, CHARTS, batch);
+
+    assert_eq!(
+        finished.out,
+        "NAME   PLANETS\nnorth  mars\nsouth  no planet\n"
+    );
+    assert_eq!(room.printed(), finished.out.len());
+}
+
 /// A query answer, which serializes as an array of its values and so has no
 /// fields to name as columns. An answer with a year prints its own line, and
 /// one without prints as one line of JSON.

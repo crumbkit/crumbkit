@@ -237,8 +237,8 @@ impl<T: Rows> Room<T> {
                     // The table measures the cells that text prints, so a
                     // shown value counts its `Display`.
                     let fields = text_cells(|| serde_json::to_value(row).unwrap_or(Value::Null));
-                    let cells: Vec<Cow<'_, str>> =
-                        columns.iter().map(|name| cell(fields.get(name))).collect();
+                    let text = |name: &&str| cell(fields.get(name), T::Row::empty_cell(name));
+                    let cells: Vec<Cow<'_, str>> = columns.iter().map(text).collect();
                     self.form.add_line(&cells);
                     if let (
                         true,
