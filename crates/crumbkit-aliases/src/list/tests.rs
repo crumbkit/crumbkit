@@ -233,10 +233,7 @@ fn a_missing_file_lists_the_built_in_aliases_and_a_note_says_it_does_not_exist_y
     let listing = aliases.listing(&tree(), &args(&["--limit", "1"]));
     let finished = finish(typed(&["--limit", "1"]), listing);
 
-    assert_eq!(
-        finished.out,
-        "NAME  COMMAND  PROBLEM  FROM\nb     books             shelf\n"
-    );
+    assert_eq!(finished.out, "NAME  COMMAND  FROM\nb     books    shelf\n");
     assert_eq!(
         finished.err,
         format!(
@@ -254,9 +251,7 @@ fn a_note_on_standard_error_names_a_file_that_exists_even_when_it_is_empty() {
     let finished = finish(output(), listing);
 
     assert!(
-        finished
-            .out
-            .ends_with("books ls  books list           shelf\n"),
+        finished.out.ends_with("books ls  books list  shelf\n"),
         "{}",
         finished.out
     );
