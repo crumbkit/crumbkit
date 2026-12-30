@@ -1,6 +1,6 @@
 //! Tests for the release trial's decisions: the published crates, the
-//! rewrite of the app's requirements, the patch, the release versions and
-//! the summary.
+//! rewrite of the app's requirements, the patch and the release versions.
+//! The summary's tests are in `summary/tests.rs`.
 
 use std::path::PathBuf;
 

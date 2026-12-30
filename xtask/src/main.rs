@@ -67,8 +67,8 @@ enum Cli {
     /// Fails when a feature in users.toml is older than 60 days, has fewer
     /// than two repositories that use it and gives no reason.
     Users,
-    /// Builds crumbkit/trew against the last release and this checkout, and
-    /// fails only when this checkout's build alone fails (ADR-0317).
+    /// Builds crumbkit/trew against the last release and this checkout; fails
+    /// when this checkout's build fails and the last release's builds.
     Trial,
 }
 
