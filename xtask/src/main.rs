@@ -1,22 +1,18 @@
-//! `cargo xtask` runs crumbkit's repository checks.
-//!
-//! `cargo xtask check` runs every check, `cargo xtask check docs` runs only the
-//! checks on `docs/`, `cargo xtask ci-time` checks the median wall time of
-//! recent pull-request CI runs, and `cargo xtask run-time` checks the median
-//! wall time of whole shelf runs. `cargo xtask standards-map` moves the
-//! adoption map to the release that the workspace version names, once that
-//! release's tag exists. `cargo xtask users` checks that each feature in
-//! users.toml has two repositories that use it. This module reads the
-//! command line, lists and reads the repository's files, runs `gh`, `git`,
-//! `cargo` and shelf, prints the results and sets the exit code;
-//! [`standards_map::run`] and [`users::run`] hold the effects of their
-//! commands. The checks and decisions themselves are pure functions in
-//! [`check`], [`ci_time`], [`run_time`], [`standards_map`] and [`users`].
+//! `cargo xtask` runs crumbkit's repository checks: `check` (or `check docs`
+//! for `docs/` alone), `ci-time` and `run-time` for the median wall times of
+//! CI runs and shelf runs, `standards-map` to move the adoption map to a
+//! tagged release, `users` for features with two using repositories, and
+//! `trial` to build the trial app against this checkout. This module reads
+//! the command line, lists and reads files, runs `gh`, `git`, `cargo` and
+//! shelf, prints the results and sets the exit code. Each command's pure
+//! checks are in the module of its name, and the effects of `standards-map`,
+//! `trial` and `users` are in that module's `run`.
 
 mod check;
 mod ci_time;
 mod run_time;
 mod standards_map;
+mod trial;
 mod users;
 
 use std::fs;
@@ -71,6 +67,9 @@ enum Cli {
     /// Fails when a feature in users.toml is older than 60 days, has fewer
     /// than two repositories that use it and gives no reason.
     Users,
+    /// Builds crumbkit/trew against the last release and this checkout; fails
+    /// when this checkout's build fails and the last release's builds.
+    Trial,
 }
 
 /// A part of the repository checks that `check` can run on its own.
@@ -102,6 +101,7 @@ fn main() -> ExitCode {
         Cli::RunTime => check_run_time(&mut stderr),
         Cli::StandardsMap { trew, standards } => run_standards_map(&trew, &standards, &mut stderr),
         Cli::Users => check_users(&mut stderr),
+        Cli::Trial => trial::run::run_trial(&mut stderr),
     };
     match outcome {
         Ok(true) => ExitCode::SUCCESS,

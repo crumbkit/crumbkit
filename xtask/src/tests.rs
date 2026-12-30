@@ -50,6 +50,11 @@ fn users_selects_the_users_check() {
 }
 
 #[test]
+fn trial_selects_the_release_trial() {
+    assert_eq!(parse(&["trial"]).unwrap(), Cli::Trial);
+}
+
+#[test]
 fn the_committed_users_toml_parses() {
     let path = std::path::Path::new(super::ROOT).join(crate::users::REGISTER);
     let register = std::fs::read_to_string(path).unwrap();
