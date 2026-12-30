@@ -168,8 +168,8 @@ cargo crumbkit tool-skill draft --bin shelf --skill tests/fixtures/shelf-skill-d
 
 ### Columns
 
-- `section`: The section's name: description, jobs or usage.
-- `status`: What the draft did: written, unchanged, would-change under --check, kept without usage, or unmarked when the file has no markers for the section.
+- `section`: The section's name: description, jobs, usage or lists.
+- `status`: What the draft did: written, unchanged, would-change under --check, kept without text to write, or unmarked when the file has no markers for the section.
 
 Effects: destructive, idempotent, open-world, runs a program the caller names.
 

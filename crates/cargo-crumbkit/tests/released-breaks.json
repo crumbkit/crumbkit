@@ -1,0 +1,39 @@
+{
+  "breaks": [
+    {
+      "date": "2026-12-30",
+      "documents": [
+        "crumbkit/tool-skill-draft/v1"
+      ],
+      "reason": "tool-skill draft writes a fourth section, lists, so the section value lists is new (ADR-0319).",
+      "changes": [
+        {
+          "op": "replace",
+          "path": "/$defs/Section/oneOf",
+          "value": [
+            {
+              "const": "description",
+              "description": "The frontmatter's `description`, from the root's about text.",
+              "type": "string"
+            },
+            {
+              "const": "jobs",
+              "description": "The job table, from the goal headings of the tool's help.",
+              "type": "string"
+            },
+            {
+              "const": "usage",
+              "description": "The most-used commands, from exported usage.",
+              "type": "string"
+            },
+            {
+              "const": "lists",
+              "description": "The paragraph about what `commands list` and `schemas list` print.",
+              "type": "string"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

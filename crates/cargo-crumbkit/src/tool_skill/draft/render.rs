@@ -3,8 +3,10 @@
 
 use std::fmt::Write as _;
 
+use crumbkit::TEXT_ROWS;
+
 use crate::tool_skill::draft::usage::Ranked;
-use crate::tool_skill::tree::Tree;
+use crate::tool_skill::tree::{CommandPath, Tree};
 
 #[cfg(test)]
 mod tests;
@@ -96,6 +98,66 @@ pub(crate) fn most_used(tree: &Tree, ranked: &[Ranked]) -> String {
         }
     }
     text
+}
+
+/// Returns the lists section: one paragraph that says what `commands list`
+/// and, when the tool has them, `schemas list` and `schemas show` print, or
+/// `None` when the tool has no visible `commands list`.
+///
+/// The tree gives each command's whole command line, below the tool's help
+/// root when the tool has one, such as `cargo crumbkit commands list`, and
+/// the default of `schemas list --limit`. What each command prints by
+/// default is behaviour of the crumbkit library that the tree does not
+/// state, so this wording describes it, for the crumbkit releases from
+/// [`LISTS_OLDEST`](super::LISTS_OLDEST) to this cargo-crumbkit's own. The
+/// text of a listing stops at [`TEXT_ROWS`] rows, and the text of `schemas
+/// list` also stops at its page size when that is smaller.
+pub(crate) fn lists(tree: &Tree) -> Option<String> {
+    let commands = tree
+        .commands()
+        .map(|command| &command.path)
+        .filter(|path| ends_with(path, &["commands", "list"]))
+        .min_by_key(|path| path.words().len())?;
+    let words = commands.words();
+    let at = CommandPath::from_words(words.iter().take(words.len() - 2).map(String::as_str))?;
+    let mut text = format!(
+        "`{commands}` prints the first {TEXT_ROWS} top-level groups with the number of \
+         commands in each, and `{commands} --all` prints one row for each command. \
+         `{commands} --all --json --full` adds each command's arguments, examples and \
+         columns."
+    );
+    let schemas = at.child("schemas").child("list");
+    if let Some(list) = tree.command(&schemas) {
+        let page = list
+            .arguments
+            .iter()
+            .find(|argument| argument.is_called("--limit"))
+            .and_then(|limit| limit.defaults.first())
+            .and_then(|default| default.parse::<usize>().ok())
+            .unwrap_or(TEXT_ROWS);
+        let rows = page.min(TEXT_ROWS);
+        let _ = write!(
+            text,
+            " `{schemas}` prints the first {rows} document ids, one on each line, and \
+             `{schemas} --all` prints every one."
+        );
+    }
+    let show = at.child("schemas").child("show");
+    if tree.command(&show).is_some() {
+        let _ = write!(text, " `{show} <ID>...` prints the JSON Schema of each.");
+    }
+    text.push('\n');
+    Some(text)
+}
+
+/// Reports whether the last words of `path` are `last`.
+fn ends_with(path: &CommandPath, last: &[&str]) -> bool {
+    let words = path.words();
+    words.len() > last.len()
+        && words[words.len() - last.len()..]
+            .iter()
+            .zip(last)
+            .all(|(word, last)| word == last)
 }
 
 /// Returns a new skill file for the tree's tool: frontmatter with its name

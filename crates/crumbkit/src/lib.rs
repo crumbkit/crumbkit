@@ -114,7 +114,7 @@ pub use crate::listing::{Listing, NoSummary, Total};
 pub use crate::output::{
     DryRun, JsonLayout, Room, Run, Streaming, ViewFlags, Yes, finish, finish_to, stream, stream_to,
 };
-pub use crate::page::Page;
+pub use crate::page::{Page, TEXT_ROWS};
 pub use crate::parse::reach::reach;
 // crumbkit-test walks a tool's tree with each lazy group expanded.
 #[doc(hidden)]

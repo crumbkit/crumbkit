@@ -38,6 +38,8 @@ pub(crate) struct Built {
     pub(crate) executable: PathBuf,
     /// The directory that holds the package's `Cargo.toml`.
     pub(crate) package: PathBuf,
+    /// The package's id in cargo's messages and in `cargo metadata`.
+    pub(crate) package_id: String,
 }
 
 /// Returns the cargo program to run: the path in `CARGO`, which cargo sets
@@ -122,6 +124,127 @@ fn build_within(cargo: &OsStr, bin: &str, bounds: Bounds) -> Result<Built, ToolE
     })
 }
 
+/// The most bytes that `cargo metadata` may print. Its document grows with
+/// the packages and dependency edges of the workspace's lock, about a
+/// kilobyte for each package, so a lock of many thousand packages stays far
+/// below it. A run that prints more is stopped, and the version of crumbkit
+/// stays unknown.
+const METADATA_OUTPUT_LIMIT: usize = 256 * 1024 * 1024;
+
+/// How long `cargo metadata` may run. It reads the lock that the build has
+/// just used, so it normally ends within seconds; the deadline catches a run
+/// that waits for another cargo's lock. A run that takes longer is stopped,
+/// and the version of crumbkit stays unknown.
+const METADATA_DEADLINE: Duration = Duration::from_secs(10 * 60);
+
+/// Returns the version of the crumbkit that the package `package_id`
+/// depends on directly, as `cargo metadata --format-version 1` run with
+/// `cargo` in the current directory resolves it, or why it cannot tell.
+///
+/// # Errors
+///
+/// Returns a sentence that says why: cargo cannot start, exits with a
+/// failure, runs past [`METADATA_DEADLINE`] or prints more than
+/// [`METADATA_OUTPUT_LIMIT`] bytes, or [`crumbkit_dependency`] finds no
+/// such dependency.
+pub(crate) fn crumbkit_version(cargo: &OsStr, package_id: &str) -> Result<String, String> {
+    #[expect(
+        clippy::disallowed_methods,
+        reason = "this module owns cargo crumbkit's cargo processes, which crate::bounded runs with a deadline and an output limit"
+    )]
+    let mut command = Command::new(cargo);
+    command.args(["metadata", "--format-version", "1"]);
+    let bounds = Bounds::new(METADATA_OUTPUT_LIMIT, METADATA_DEADLINE);
+    let ended = bounded::run(command, Capture::inherit(), bounds).map_err(|error| {
+        format!(
+            "`cargo metadata` cannot start: {}",
+            bounded::io_error(error)
+        )
+    })?;
+    match ended {
+        Ended::Exited(exited) if exited.success() => {
+            crumbkit_dependency(&exited.stdout, package_id)
+        }
+        Ended::Exited(exited) => Err(format!(
+            "`cargo metadata --format-version 1` exited with {}",
+            exited.status()
+        )),
+        Ended::TimedOut => Err(format!(
+            "`cargo metadata --format-version 1` ran longer than {} seconds",
+            bounded::seconds(METADATA_DEADLINE)
+        )),
+        Ended::OverLimit => Err(format!(
+            "`cargo metadata --format-version 1` printed more than {METADATA_OUTPUT_LIMIT} bytes"
+        )),
+    }
+}
+
+/// Returns the version of the crumbkit that the package `package_id`
+/// depends on directly in `metadata`, the output of `cargo metadata
+/// --format-version 1`, or why it has none.
+///
+/// It follows the resolve graph from the package's node to the dependency
+/// whose package is named `crumbkit` with a normal dependency kind, so a
+/// renamed dependency counts, and a crumbkit that the lock holds only for
+/// another package, a build script or the tests does not.
+///
+/// # Errors
+///
+/// Returns a sentence that says why: the metadata is not JSON with a
+/// resolve graph, the graph has no node for the package, or the package
+/// has no normal dependency on crumbkit.
+pub(crate) fn crumbkit_dependency(metadata: &[u8], package_id: &str) -> Result<String, String> {
+    let metadata: Value = serde_json::from_slice(metadata)
+        .map_err(|error| format!("`cargo metadata` printed no JSON document: {error}"))?;
+    let versions: Vec<(&str, &str, &str)> = metadata
+        .get("packages")
+        .and_then(Value::as_array)
+        .map(|packages| {
+            packages
+                .iter()
+                .filter_map(|package| {
+                    Some((
+                        package.get("id")?.as_str()?,
+                        package.get("name")?.as_str()?,
+                        package.get("version")?.as_str()?,
+                    ))
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+    let node = metadata
+        .pointer("/resolve/nodes")
+        .and_then(Value::as_array)
+        .and_then(|nodes| {
+            nodes
+                .iter()
+                .find(|node| node.get("id").and_then(Value::as_str) == Some(package_id))
+        })
+        .ok_or_else(|| format!("`cargo metadata` resolves no package {package_id}"))?;
+    let deps = node
+        .get("deps")
+        .and_then(Value::as_array)
+        .map_or(&[][..], Vec::as_slice);
+    deps.iter()
+        .filter(|dep| {
+            dep.get("dep_kinds")
+                .and_then(Value::as_array)
+                .is_some_and(|kinds| {
+                    kinds
+                        .iter()
+                        .any(|kind| kind.get("kind").is_some_and(Value::is_null))
+                })
+        })
+        .filter_map(|dep| dep.get("pkg").and_then(Value::as_str))
+        .find_map(|pkg| {
+            versions
+                .iter()
+                .find(|(id, name, _)| *id == pkg && *name == "crumbkit")
+                .map(|(_, _, version)| (*version).to_owned())
+        })
+        .ok_or_else(|| format!("the package {package_id} has no direct dependency on crumbkit"))
+}
+
 /// Returns the executable and package of the binary target `bin` from
 /// `messages`, cargo's JSON build messages with one message per line, or
 /// `None` when no `compiler-artifact` message holds an executable for it.
@@ -156,5 +279,6 @@ fn artifact(message: &Value, bin: &str) -> Option<Built> {
     Some(Built {
         executable,
         package: manifest.parent()?.to_path_buf(),
+        package_id: message.get("package_id")?.as_str()?.to_owned(),
     })
 }

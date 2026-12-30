@@ -1,6 +1,7 @@
 use clap::Command;
 
 use super::table;
+use crate::TEXT_ROWS;
 
 /// Returns a tool with `groups` groups of two commands each, the last of
 /// which holds one, so the tree holds `1 + groups + 2 * groups - 1`
@@ -24,7 +25,9 @@ fn a_tool_with_more_than_20_groups_prints_the_first_20_and_counts_the_rest() {
     let place = table(&root, 90, "shelf commands list --all");
 
     let lines: Vec<&str> = place.text.lines().collect();
-    assert_eq!(lines.len(), 21);
+    // cargo crumbkit tool-skill draft states this cap from TEXT_ROWS.
+    assert_eq!(lines.len(), TEXT_ROWS + 1);
+    assert_eq!(TEXT_ROWS, 20);
     assert_eq!(lines[0], "GROUP    COMMANDS  ABOUT");
     assert_eq!(lines[1], "group00         2  Work with group 0");
     assert_eq!(

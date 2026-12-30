@@ -116,11 +116,11 @@
       "type": "object",
       "properties": {
         "section": {
-          "description": "The section's name: description, jobs or usage.",
+          "description": "The section's name: description, jobs, usage or lists.",
           "$ref": "#/$defs/Section"
         },
         "status": {
-          "description": "What the draft did: written, unchanged, would-change under --check, kept without usage, or unmarked when the file has no markers for the section.",
+          "description": "What the draft did: written, unchanged, would-change under --check, kept without text to write, or unmarked when the file has no markers for the section.",
           "$ref": "#/$defs/Status"
         }
       },
@@ -146,6 +146,11 @@
           "description": "The most-used commands, from exported usage.",
           "type": "string",
           "const": "usage"
+        },
+        {
+          "description": "The paragraph about what `commands list` and `schemas list` print.",
+          "type": "string",
+          "const": "lists"
         }
       ]
     },
@@ -168,7 +173,7 @@
           "const": "unchanged"
         },
         {
-          "description": "The draft had no usage to rank, so the section keeps its text.",
+          "description": "The draft had no usage to rank or no `commands list` to describe.",
           "type": "string",
           "const": "kept"
         },
