@@ -153,7 +153,7 @@ fn a_package_that_the_resolve_graph_lacks_gives_why() {
 }
 
 #[test]
-fn a_package_whose_only_crumbkit_is_a_dev_dependency_gives_why() {
+fn a_package_whose_crumbkits_are_only_dev_and_build_dependencies_gives_why() {
     let metadata = METADATA.replace(
         r#""kind":null,"target":null}]}]},"#,
         r#""kind":"build","target":null}]}]},"#,
