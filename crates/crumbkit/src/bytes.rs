@@ -153,7 +153,7 @@ impl Shown for Bytes {
 
 /// Serializes the JSON form in text cells too. A row flattens its bytes with
 /// `#[serde(flatten)]`, and serde flattens only a map, so the bytes stay an
-/// object in every mode (ADR-0147), which a table shows as ADR-0317 says.
+/// object in every mode (ADR-0147), which a table shows as ADR-0320 says.
 impl Serialize for Bytes {
     fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
         self.json(serializer)

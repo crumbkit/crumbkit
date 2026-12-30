@@ -72,7 +72,7 @@ const UNPROVOKED: &[Unprovoked<'_>] = &[
     Unprovoked::area(
         "crumbkit",
         "skill",
-        "Each code needs a built tool and a skill file that cannot be read, closed or written, or two installed tools that read the same command lines, and these unit tests have no built cargo-crumbkit to run.",
+        "Each code needs a built tool and a skill file that cannot be read, closed or written, a tool whose crumbkit release the lists section does not describe or cannot be found, or two installed tools that read the same command lines, and these unit tests have no built cargo-crumbkit to run.",
     ),
     Unprovoked::area(
         "crumbkit",

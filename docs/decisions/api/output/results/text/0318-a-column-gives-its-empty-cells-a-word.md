@@ -34,7 +34,7 @@ The two repositories of API-1 are crumbkit/multiverse and crumbkit/flare.
 
 ## Consequences
 
-Without a word, an empty list and an unread one both show `-` (ADR-0317), so
+Without a word, an empty list and an unread one both show `-` (ADR-0320), so
 a tool that must tell them apart gives the column a word. A tool that gives
 `null` for "nothing" keeps its own text type, or gives an empty value.
 

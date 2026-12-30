@@ -1,4 +1,4 @@
-# ADR-0317. A list or a map in a cell prints as plain text
+# ADR-0320. A list or a map in a cell prints as plain text
 
 - Date: 2026-12-30
 - Status: accepted

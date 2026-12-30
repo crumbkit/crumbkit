@@ -30,7 +30,7 @@ pub(super) fn is_filled(value: Option<&Value>) -> bool {
 /// `null` or a missing field shows as `-`, whatever `empty` says, because
 /// the tool then gave no value. An empty string, array or object shows as
 /// `empty`. Without that word, an empty string shows nothing, and an empty
-/// array or object shows as `-` (ADR-0317, ADR-0318).
+/// array or object shows as `-` (ADR-0318, ADR-0320).
 ///
 /// A string shows as it is, except that each control character, each Unicode
 /// format character and the line and paragraph separators, U+2028 and U+2029,
@@ -88,7 +88,7 @@ fn map(fields: &Map<String, Value>) -> Option<String> {
 /// Returns the text of one item of a list or one value of a map, or `None`
 /// when it is not a number, a boolean or a string with text. The whole list
 /// or map then shows as JSON, because `null`, an empty string or a nested
-/// value has no form of its own between commas (ADR-0317).
+/// value has no form of its own between commas (ADR-0320).
 fn plain(value: &Value) -> Option<Cow<'_, str>> {
     match value {
         Value::String(text) if !text.is_empty() => Some(escaped(text)),

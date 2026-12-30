@@ -35,6 +35,24 @@ key before it asks for the old key to be deleted.
 
 Why: ADR-0012, ADR-0011, ADR-0013.
 
+## The release trial
+
+The `trial` workflow builds crumbkit/trew against the last published
+crumbkit and against each release pull request, whose branch starts with
+`release-plz-` or `trial-`, and summarises how its default screens differ.
+The merger reads that summary first. A changed screen that the changelog
+does not describe, or a failed build in a release that is not breaking, is
+fixed on `main` first. A failed build in a breaking release is expected.
+
+An app in the crumbkit organisation takes at most one new crumbkit version
+per UTC day, counted when the first pull request carrying it merges,
+Dependabot's included; its other pull requests for that version may follow.
+A later release waits for the next UTC day; the app then takes the newest.
+A release whose changelog lists a fix under `### Security` may move at
+once, as may a move the owner orders for that day.
+
+Why: ADR-0317.
+
 ## Frozen schemas
 
 Before the release pull request merges, a person runs

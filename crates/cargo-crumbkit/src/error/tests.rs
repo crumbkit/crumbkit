@@ -259,6 +259,24 @@ fn every_failure_of_skill_draft_names_its_code_what_failed_and_what_to_change() 
             "the tools shelf and shelf-next both read command lines that start with `shelf`",
             "pass --installed for only one of shelf and shelf-next",
         ),
+        (
+            SkillError::VersionSkew {
+                found: "0.9.5".to_owned(),
+                oldest: "0.10.0",
+                newest: "0.10.1",
+            },
+            "crumbkit::skill::version_skew",
+            "the tool depends on crumbkit 0.9.5, and the lists section describes crumbkit 0.10.0 to 0.10.1",
+            "install the cargo-crumbkit release that matches crumbkit 0.9.5, or move the tool to a crumbkit release from 0.10.0 to 0.10.1",
+        ),
+        (
+            SkillError::VersionUnknown {
+                reason: "the package shelf has no direct dependency on crumbkit".to_owned(),
+            },
+            "crumbkit::skill::version_unknown",
+            "cargo crumbkit cannot find the crumbkit release that the tool depends on: the package shelf has no direct dependency on crumbkit",
+            "run cargo metadata --format-version 1 in the workspace, and give the binary's package a direct dependency on crumbkit",
+        ),
     ];
 
     for (error, code, message, hint) in cases {

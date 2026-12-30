@@ -8,6 +8,14 @@ the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- cargo-crumbkit: `tool-skill draft` writes a `lists` paragraph about
+  `commands list` and `schemas list` into a file that marks it, and fails
+  with `crumbkit::skill::version_skew` or `version_unknown` when the tool's
+  crumbkit is not one the wording describes ([behaviour/help/skill-draft]).
+- cargo-crumbkit: the `crumbkit/tool-skill-draft/v1` document has a new
+  section value, `lists`.
+- crumbkit: `TEXT_ROWS`, the most rows that a listing's default text
+  prints, is public.
 - crumbkit: `Row::empty_cell`, or `#[row(empty = "none")]` with the derive,
   gives a column a word for its empty cells. The table then always prints the
   column, and `null` still shows `-` ([behaviour/output/cells]).
@@ -16,6 +24,9 @@ the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- cargo-crumbkit: the 0.10.0 schema of `crumbkit/tool-skill-draft/v1`
+  rejects the new section value `lists`, so a program that validates the
+  document against that schema must change to accept `lists`.
 - crumbkit: a text cell prints a list as `a, b`, a map as `a=1, b=2` and an
   empty one as `-` in place of JSON, through a pipe too. Scripts read the
   values from `--json`, which does not change ([behaviour/output/cells]).

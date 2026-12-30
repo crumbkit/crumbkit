@@ -16,7 +16,12 @@ mod tests;
 
 /// The most rows that the text of a listing prints when the caller typed
 /// neither `--limit` nor `--all`. `--json` keeps every row of the page.
-pub(crate) const TEXT_ROWS: usize = 20;
+///
+/// `commands list` prints at most this many top-level groups, and a
+/// listing such as `schemas list` prints at most this many rows, or its
+/// page size when that is smaller. `cargo crumbkit tool-skill draft` reads
+/// it to write the paragraph that describes those commands.
+pub const TEXT_ROWS: usize = 20;
 
 /// The words that the count line prints in place of a word that a message
 /// would not quote, as [`Quoted`] decides (ADR-0263).

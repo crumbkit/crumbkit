@@ -1,4 +1,4 @@
-//! Tests for a map in a cell of the text, beside its JSON (ADR-0317).
+//! Tests for a map in a cell of the text, beside its JSON (ADR-0320).
 
 use std::collections::BTreeMap;
 

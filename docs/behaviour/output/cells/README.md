@@ -36,7 +36,7 @@ its escape, such as `\n` or `\u{202e}`, and compact JSON holds JSON's own, such
 as `\u202e`. A field of a [value type](../values/README.md), such as `Age` or
 `Elapsed`, shows its text form, such as `3h`.
 
-Why: ADR-0016, ADR-0114, ADR-0268, ADR-0317.
+Why: ADR-0016, ADR-0114, ADR-0268, ADR-0320.
 
 ## A word for an empty cell
 
