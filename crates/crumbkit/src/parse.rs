@@ -174,8 +174,11 @@ pub fn parse_from<C: CommandFactory + FromArgMatches>(
 /// - `--help` lists the row type's columns under `Columns:` and the columns
 ///   that `--long` adds under `Columns that --long adds:`, each with the
 ///   first paragraph of its field's doc comment, which crumbkit reads from
-///   the row type's JSON Schema. crumbkit builds the schema only when a
-///   word before any `--` reads as the flag `--help`, so a run that prints
+///   the row type's JSON Schema. When the row type names
+///   [`Row::TEXT_COLUMNS`](crate::Row::TEXT_COLUMNS), those come first under
+///   `Columns of the text table:`, and the rest of its `COLUMNS` follow under
+///   `Columns that --long or --json adds:`. crumbkit builds the schema only
+///   when a word before any `--` reads as the flag `--help`, so a run that prints
 ///   no long help never builds it.
 /// - `-h` of a leaf whose document has columns ends with a line such as
 ///   `Next: shelf books list --help explains each column.` A prose

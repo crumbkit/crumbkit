@@ -27,9 +27,10 @@ alignment and the fit to the terminal's width.
 - `#[row(text)]` on a field writes the constant. The derive refuses a row
   whose text would hide the field that decides its problem or its warning,
   and `check_help` fails a hand-written list that does so.
-- A row that flattens a type with text columns and names none itself fails
-  the build, because its text would otherwise drop either the row's own
-  columns or the type's setting.
+- When a row or a type that it flattens names text columns, each of the two
+  gives the row's text its text columns, or its `COLUMNS` when it names none.
+- `--help` lists the text columns first, and `--fields` and `--long` then
+  describe the text table in place of the compact columns.
 
 The two repositories of API-1 are crumbkit/multiverse and crumbkit/board.
 

@@ -34,26 +34,31 @@ fn a_type_without_a_text_key_writes_no_text_columns() {
 }
 
 #[test]
-fn a_text_key_beside_a_flattened_field_splices_the_text_columns_of_its_type() {
+fn a_text_key_beside_a_flattened_field_splices_the_columns_that_the_text_of_its_type_shows() {
     let output = expanded(quote! {
         struct File {
             #[row(column, text)]
             path: String,
+            #[row(column)]
+            id: u32,
             #[serde(flatten)]
             #[row(flatten)]
             stats: Stats,
         }
     });
-    let expected = quote! {
-        const __TEXT_COLUMNS: [&'static str; 1 + <Stats as ::crumbkit::Row>::TEXT_COLUMNS.len()] =
-            ::crumbkit::__row_columns(&[&["path"], <Stats as ::crumbkit::Row>::TEXT_COLUMNS]);
-    };
-    assert!(output.contains(&expected.to_string()), "{output}");
-    assert!(!output.contains("TEXT_COLUMNS . is_empty"), "{output}");
+    for expected in [
+        quote! {
+            const __TEXT_COLUMNS: [&'static str; 1 + ::crumbkit::__text_columns::<Stats>().len()] =
+                ::crumbkit::__row_columns(&[&["path"], ::crumbkit::__text_columns::<Stats>()]);
+        },
+        quote! { const TEXT_COLUMNS: &'static [&'static str] = &__TEXT_COLUMNS; },
+    ] {
+        assert!(output.contains(&expected.to_string()), "{output}");
+    }
 }
 
 #[test]
-fn a_flattened_type_with_text_columns_fails_the_build_when_the_row_names_none() {
+fn a_row_without_a_text_key_names_text_columns_only_when_a_flattened_type_does() {
     let output = expanded(quote! {
         struct File {
             #[row(column)]
@@ -61,16 +66,32 @@ fn a_flattened_type_with_text_columns_fails_the_build_when_the_row_names_none() 
             #[serde(flatten)]
             #[row(flatten)]
             stats: Stats,
+            #[serde(flatten)]
+            #[row(flatten)]
+            owner: Owner,
         }
     });
-    let expected = quote! {
-        ::std::assert!(
-            <Stats as ::crumbkit::Row>::TEXT_COLUMNS.is_empty(),
-            "the flattened type `Stats` sets TEXT_COLUMNS, and the row that flattens it names no text column, so mark the fields that the row's text shows with `text`"
-        );
-    };
-    assert!(output.contains(&expected.to_string()), "{output}");
-    assert!(!output.contains("const TEXT_COLUMNS"), "{output}");
+    for expected in [
+        quote! {
+            ::crumbkit::__row_columns(&[
+                &["path"],
+                ::crumbkit::__text_columns::<Stats>(),
+                ::crumbkit::__text_columns::<Owner>()
+            ]);
+        },
+        quote! {
+            const TEXT_COLUMNS: &'static [&'static str] =
+                if <Stats as ::crumbkit::Row>::TEXT_COLUMNS.is_empty()
+                    && <Owner as ::crumbkit::Row>::TEXT_COLUMNS.is_empty()
+                {
+                    &[]
+                } else {
+                    &__TEXT_COLUMNS
+                };
+        },
+    ] {
+        assert!(output.contains(&expected.to_string()), "{output}");
+    }
 }
 
 #[test]

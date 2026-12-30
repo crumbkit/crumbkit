@@ -253,10 +253,10 @@ impl Leaf {
     /// Reports whether the leaf's command offers the view flag `flag`, as
     /// its declared document decides (ADR-0016). A prose or bytes document
     /// offers no view flag. Rows offer `--fields`, offer `--long` when the
-    /// row type has long columns, the document lists only the rows that
-    /// report a problem (ADR-0138) or it declares a long note (ADR-0139),
-    /// and offer `--full` when the document has
-    /// crumbkit's envelope. A headed document offers neither `--long` nor
+    /// row type has long columns or names text columns (ADR-0313), the
+    /// document lists only the rows that report a problem (ADR-0138) or it
+    /// declares a long note (ADR-0139), and offer `--full` when the document
+    /// has crumbkit's envelope. A headed document offers neither `--long` nor
     /// `--full` (ADR-0062). Rows that print whole offer no `--full`, and
     /// offer neither `--fields` nor `--long` when they have no columns
     /// (ADR-0065). `parse` still accepts `--long` and `--full` with `--json`
@@ -326,7 +326,8 @@ impl Leaf {
 /// declared order, leaving out a section with no names. When the row type
 /// names [`Row::TEXT_COLUMNS`], those come first under
 /// `Columns of the text table:`, and the other columns follow under the
-/// flags that add them (ADR-0313). It returns no
+/// flags that add them (ADR-0313), after a line that names the text columns
+/// that `--json` prints only with `--full` or `--fields`. It returns no
 /// section when the leaf has no document. A headed leaf has one section,
 /// `JSON fields that --fields selects:`. `header` styles each heading and
 /// `literal` each name.
@@ -340,10 +341,10 @@ pub(crate) fn columns(leaf: &Leaf, header: Style, literal: Style) -> Vec<String>
         return Vec::new();
     };
     let is_headed = document.document().is_headed();
-    let text = if is_headed {
-        Vec::new()
-    } else {
+    let text = if document.prints_text_columns() {
         document.text_column_descriptions()
+    } else {
+        Vec::new()
     };
     let in_text = |column: &Column| text.iter().any(|shown| shown.name == column.name);
     let (long, compact): (Vec<Column>, Vec<Column>) = document
@@ -377,6 +378,10 @@ pub(crate) fn columns(leaf: &Leaf, header: Style, literal: Style) -> Vec<String>
             write_line(&mut section, column.name, about.as_ref(), width, literal);
         }
         sections.push(section);
+        // Only the first section can hold a text column.
+        if sections.len() == 1 {
+            sections.extend(leaf.text_only_line());
+        }
     }
     sections
 }

@@ -134,7 +134,7 @@ pub use crate::row::{
 };
 // The code of `#[derive(Row)]` calls this to splice a flattened field's columns.
 #[doc(hidden)]
-pub use crate::row::__row_columns;
+pub use crate::row::{__row_columns, __text_columns};
 pub use crate::sink::Sink;
 pub use crate::step::Step;
 pub use crate::stream::Stream;

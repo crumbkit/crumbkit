@@ -17,7 +17,7 @@ mod warning;
 
 pub use children::Children;
 #[doc(hidden)]
-pub use columns::__row_columns;
+pub use columns::{__row_columns, __text_columns};
 pub use line::Line;
 pub use no_row::NoRow;
 pub use problem::Problem;
@@ -68,16 +68,18 @@ pub(crate) use fields::{can_be_empty, properties};
 /// `#[row(long)]`. The derive writes each name as serde serializes the
 /// field, so a column always names a field. It writes `COLUMNS`,
 /// `LONG_COLUMNS`, `UNCUT_COLUMNS`, `PROBLEM` and `WARNING`, and
-/// `TEXT_COLUMNS`, `CHILDREN` and `WHOLE` when the type's keys set them. It takes the
-/// columns of a `#[serde(flatten)]` field's type, and writes the impl for a
-/// foreign type from a local mirror struct. crumbkit-derive documents its
-/// keys. A row that sets `LINE` or overrides `cell_style` or
+/// `TEXT_COLUMNS`, `CHILDREN` and `WHOLE` when the type's keys set them. It
+/// takes the columns of a `#[serde(flatten)]` field's type, and writes the
+/// impl for a foreign type from a local mirror struct. crumbkit-derive
+/// documents its keys. A row that sets `LINE` or overrides `cell_style` or
 /// `in_default_text`, and an enum, write the impl by hand.
 pub trait Row: Serialize + JsonSchema {
-    /// The columns that the compact output shows, in display order.
+    /// The columns that the JSON without `--full` holds, in display order,
+    /// and that the default text shows unless the row type names
+    /// [`TEXT_COLUMNS`](Row::TEXT_COLUMNS).
     ///
-    /// The list names at least one field, because the table and the JSON
-    /// without `--full` print only these fields and the long ones.
+    /// The list names at least one field, because the JSON without `--full`
+    /// prints only these fields and the long ones.
     /// `crumbkit::finish` fails to compile for a single row, a `Vec` or a
     /// `Listing` whose row type has an empty list, and `crumbkit::stream`
     /// fails to compile for such a row type. A batch compiles, because the
@@ -269,9 +271,9 @@ pub trait Row: Serialize + JsonSchema {
     ///
     /// A tool sets it when the readers of its JSON expect each row whole,
     /// such as a field that the type leaves out when it holds nothing. The
-    /// text still prints the table of `COLUMNS`, `--long` still adds
-    /// `LONG_COLUMNS` to the table, and `--fields` still selects fields,
-    /// printing `null` for a field that a row leaves out. `--long` and
+    /// text still prints the table of `COLUMNS`, or of `TEXT_COLUMNS` when
+    /// the row type names them, `--long` still adds the other columns to the
+    /// table, and `--fields` still selects fields, printing `null` for a field that a row leaves out. `--long` and
     /// `--full` with `--json` print the document that `--json` alone
     /// prints, with a note on standard error that the flag adds nothing,
     /// because the JSON already holds every field (ADR-0149).

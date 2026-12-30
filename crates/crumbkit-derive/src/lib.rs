@@ -238,8 +238,8 @@ pub fn derive_failure(input: proc_macro::TokenStream) -> proc_macro::TokenStream
 /// for a hand-written impl with an empty `COLUMNS`.
 ///
 /// The derive writes `COLUMNS`, `LONG_COLUMNS`, `UNCUT_COLUMNS`, `PROBLEM`
-/// and `WARNING`, and `TEXT_COLUMNS`, `CHILDREN` and `WHOLE` when a key sets them, and leaves
-/// every other item of `Row` to its default. A row that sets `LINE` or
+/// and `WARNING`, and `TEXT_COLUMNS`, `CHILDREN` and `WHOLE` when a key sets
+/// them, and leaves every other item of `Row` to its default. A row that sets `LINE` or
 /// overrides `cell_style` or `in_default_text` writes `impl Row` by hand. So
 /// does an enum, and a row whose `Serialize` impl is written by hand, because
 /// the derive reads the names from serde's attributes.
@@ -311,7 +311,7 @@ pub fn derive_failure(input: proc_macro::TokenStream) -> proc_macro::TokenStream
 /// const _: () = {
 ///     const __COLUMNS: [&'static str; 1 + <Stats as ::crumbkit::Row>::COLUMNS.len()] =
 ///         ::crumbkit::__row_columns(&[&["path"], <Stats as ::crumbkit::Row>::COLUMNS]);
-///     // __LONG_COLUMNS and __UNCUT_COLUMNS follow in the same way.
+///     // __LONG_COLUMNS, __UNCUT_COLUMNS and __TEXT_COLUMNS follow in the same way.
 ///     const _: () = {
 ///         ::std::assert!(<Stats as ::crumbkit::Row>::PROBLEM.is_none(), "...");
 ///         // The same for WARNING and CHILDREN.
@@ -323,10 +323,13 @@ pub fn derive_failure(input: proc_macro::TokenStream) -> proc_macro::TokenStream
 /// };
 /// ```
 ///
+/// When a field of the outer row gives `text` or the flattened type names
+/// `TEXT_COLUMNS`, each of the two gives the text its text columns, or its
+/// `COLUMNS` when it names none.
+///
 /// The build fails when the flattened type sets `PROBLEM`, `WARNING` or
 /// `CHILDREN`, because the outer row would drop the setting, and set it on
-/// the outer row. It also fails when the flattened type sets `TEXT_COLUMNS`
-/// and no field of the outer row gives `text`. A flattened type that does not implement `Row` fails with
+/// the outer row. A flattened type that does not implement `Row` fails with
 /// the compiler's missing-trait error at the generated path.
 ///
 /// # Rows for a foreign type

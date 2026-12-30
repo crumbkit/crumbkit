@@ -37,19 +37,25 @@ tool can name text columns in any release without a new schema version. A
 [text line](../shapes/README.md#rows-with-their-own-text-line) still replaces
 the default table.
 
+A row that flattens another type, with `#[row(flatten)]`, shows the text
+columns of both. When only one of the two names any, the other gives its
+`COLUMNS`.
+
 ## What help shows
 
 A leaf's `--help` lists the text columns under `Columns of the text table:`,
 the other names of `COLUMNS` under `Columns that --long or --json adds:`, and
-the rest of `LONG_COLUMNS` under `Columns that --long adds:`.
+the rest of `LONG_COLUMNS` under `Columns that --long adds:`. A line such as
+`In the JSON only with --full or --fields: address` follows the text columns
+when some are in neither other list. The help of `--fields` and `--long`
+describes the text table on such a leaf.
 
 ## Checks
 
 The derive refuses a `problem` or `warning` field that lacks `text` when
-another field gives it, because the text would hide the problem. The build
-also fails when a row flattens a type with text columns and names none
-itself. crumbkit-test's `check_help` fails a hand-written list that names
-something other than a field with a doc comment, or that leaves out the
-column of `Row::PROBLEM` or `Row::WARNING`.
+another field gives it, because the text would hide the problem.
+crumbkit-test's `check_help` fails a hand-written list that names something
+other than a field with a doc comment, or that leaves out the column of
+`Row::PROBLEM` or `Row::WARNING`.
 
 Why: ADR-0313.

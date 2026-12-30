@@ -527,6 +527,63 @@ fn a_derived_row_with_text_keys_prints_those_fields_in_text_and_its_columns_in_j
     assert!(!json.contains("address"), "{json}");
 }
 
+/// Rows that flatten a type where one of the two names no text columns.
+mod mixed {
+    use schemars::JsonSchema;
+    use serde::Serialize;
+
+    use super::flattened::Stats;
+    use super::text::Place;
+
+    /// A file whose own field gives `text`, and whose measures name none.
+    #[derive(Serialize, JsonSchema, crumbkit_derive::Row)]
+    #[row(crate = ::crumbkit)]
+    pub(super) struct Sized {
+        /// The file's path.
+        #[row(column, text)]
+        path: &'static str,
+        /// The file's mode.
+        #[row(column)]
+        mode: &'static str,
+        /// The file's measures.
+        #[serde(flatten)]
+        #[row(flatten)]
+        stats: Stats,
+    }
+
+    /// A server that gives no `text`, and whose place names text columns.
+    #[derive(Serialize, JsonSchema, crumbkit_derive::Row)]
+    #[row(crate = ::crumbkit)]
+    pub(super) struct Server {
+        /// The server's name.
+        #[row(column)]
+        name: &'static str,
+        /// Where the server listens.
+        #[serde(flatten)]
+        #[row(flatten)]
+        place: Place,
+    }
+
+    /// A row that holds only a flattened field.
+    #[derive(Serialize, JsonSchema, crumbkit_derive::Row)]
+    #[row(crate = ::crumbkit)]
+    pub(super) struct Wrapped {
+        /// Where the server listens.
+        #[serde(flatten)]
+        #[row(flatten)]
+        place: Place,
+    }
+}
+
+#[test]
+fn a_row_and_its_flattened_type_each_give_their_text_columns_or_else_their_columns() {
+    assert_eq!(mixed::Sized::TEXT_COLUMNS, &["path", "size"]);
+    assert_eq!(mixed::Server::TEXT_COLUMNS, &["name", "address"]);
+    assert_eq!(mixed::Server::COLUMNS, &["name", "port"]);
+    assert_eq!(mixed::Wrapped::TEXT_COLUMNS, &["address"]);
+    assert_eq!(flattened::File::TEXT_COLUMNS, &[] as &[&str]);
+}
+
 /// A file whose size and line count come from a flattened field.
 mod flattened {
     use schemars::JsonSchema;

@@ -1,10 +1,10 @@
 //! Writes the `impl Row` of a type from what the derive read.
 
-use proc_macro2::{Literal, TokenStream};
+use proc_macro2::{Ident, Literal, TokenStream};
 use quote::{format_ident, quote};
 use syn::{DeriveInput, Path, Type};
 
-use super::{ChildLines, Decision, Piece, RowType, text};
+use super::{ChildLines, Decision, Piece, RowType, text::TextColumns};
 
 /// Writes the `impl Row` of `input` from what `row` says about it.
 pub(super) fn write(input: &DeriveInput, row: &RowType) -> TokenStream {
@@ -16,7 +16,6 @@ pub(super) fn write(input: &DeriveInput, row: &RowType) -> TokenStream {
         columns,
         long,
         uncut,
-        text,
         flattened,
         remote,
         fields,
@@ -39,19 +38,14 @@ pub(super) fn write(input: &DeriveInput, row: &RowType) -> TokenStream {
             const WHOLE: bool = true;
         )
     });
-    let gives_text = text::is_given(row);
     let lists = [
         List::new("COLUMNS", columns, krate),
         List::new("LONG_COLUMNS", long, krate),
         List::new("UNCUT_COLUMNS", uncut, krate),
     ];
     let [columns, long, uncut] = lists.each_ref().map(|list| &list.value);
-    let text = gives_text.then(|| List::new("TEXT_COLUMNS", text, krate));
-    let text_columns = text.as_ref().map(|List { value, .. }| {
-        quote!(
-            const TEXT_COLUMNS: &'static [&'static str] = #value;
-        )
-    });
+    let text = TextColumns::new(row);
+    let text_columns = text.as_ref().map(|text| &text.item);
     let target = remote
         .as_ref()
         .map_or_else(|| quote!(#name #type_generics), |remote| quote!(#remote));
@@ -83,18 +77,13 @@ pub(super) fn write(input: &DeriveInput, row: &RowType) -> TokenStream {
     }
     let spliced = lists
         .iter()
-        .chain(&text)
-        .filter_map(|list| list.constant.as_ref());
+        .filter_map(|list| list.constant.as_ref())
+        .chain(text.as_ref().and_then(|text| text.constant.as_ref()));
     let unset = flattened.iter().map(|ty| unset_assertions(ty, krate));
-    let unnamed = flattened
-        .iter()
-        .filter(|_| !gives_text)
-        .map(|ty| no_text_assertion(ty, krate));
     quote! {
         const _: () = {
             #(#spliced)*
             #(#unset)*
-            #(#unnamed)*
             #impl_row
         };
         #mirror_use
@@ -102,18 +91,31 @@ pub(super) fn write(input: &DeriveInput, row: &RowType) -> TokenStream {
 }
 
 /// One of the column lists, as the impl holds it.
-struct List {
+pub(super) struct List {
     /// The value of the list's associated constant.
-    value: TokenStream,
+    pub(super) value: TokenStream,
     /// The constant that builds the list when a flattened field splices
     /// its type's list in, or `None` for a list of names alone.
-    constant: Option<TokenStream>,
+    pub(super) constant: Option<TokenStream>,
 }
 
 impl List {
-    /// Writes the list `item`, which holds `pieces`.
+    /// Writes the list `item`, which holds `pieces`. A flattened field gives
+    /// it the list `item` of its type.
     fn new(item: &str, pieces: &[Piece], krate: &Path) -> Self {
         let item = format_ident!("{item}");
+        let spliced = |ty: &Type| quote!(<#ty as #krate::Row>::#item);
+        Self::joined(&item, pieces, krate, spliced)
+    }
+
+    /// Writes the list `item`, which holds `pieces`, with the list that
+    /// `of_type` writes for the type of each flattened field.
+    pub(super) fn joined(
+        item: &Ident,
+        pieces: &[Piece],
+        krate: &Path,
+        of_type: impl Fn(&Type) -> TokenStream,
+    ) -> Self {
         if pieces.iter().all(|piece| matches!(piece, Piece::Name(_))) {
             let names = pieces.iter().filter_map(|piece| match piece {
                 Piece::Name(name) => Some(name),
@@ -143,8 +145,9 @@ impl List {
                 }
                 Piece::Splice(ty) => {
                     flush(&mut names, &mut parts);
-                    parts.push(quote!(<#ty as #krate::Row>::#item));
-                    spliced.push(quote!(<#ty as #krate::Row>::#item.len()));
+                    let list = of_type(ty);
+                    spliced.push(quote!(#list.len()));
+                    parts.push(list);
                 }
             }
         }
@@ -173,22 +176,6 @@ fn unset_assertions(ty: &Type, krate: &Path) -> TokenStream {
         quote!(::std::assert!(<#ty as #krate::Row>::#item.is_none(), #message);)
     });
     quote!(const _: () = { #(#assertions)* };)
-}
-
-/// Returns the assertion that fails the build when the flattened type `ty`
-/// sets `TEXT_COLUMNS` and the row that flattens it names no text column,
-/// because the row's text would then show the type's text columns and none
-/// of the row's own, or drop the setting.
-fn no_text_assertion(ty: &Type, krate: &Path) -> TokenStream {
-    let shown = quote!(#ty).to_string();
-    let message = format!(
-        "the flattened type `{shown}` sets TEXT_COLUMNS, and the row that flattens it names no text column, so mark the fields that the row's text shows with `text`"
-    );
-    quote!(
-        const _: () = {
-            ::std::assert!(<#ty as #krate::Row>::TEXT_COLUMNS.is_empty(), #message);
-        };
-    )
 }
 
 /// Returns the value of `PROBLEM` or `WARNING`, built with the `field` or

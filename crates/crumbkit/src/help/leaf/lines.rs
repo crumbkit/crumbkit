@@ -1,5 +1,6 @@
 //! The lines that a leaf's `-h` and `--help` print about the rows of its
-//! document: `Problems:`, `Rows:` and `Long note:`.
+//! document: `Problems:`, `Rows:` and `Long note:`, and the one under the
+//! columns of its text table.
 
 use super::Leaf;
 use crate::help::ViewFlag;
@@ -83,5 +84,24 @@ impl Leaf {
     pub(crate) fn long_note_line(&self) -> Option<&'static str> {
         (self.get_document()?.document().has_long_note() && self.offers(ViewFlag::Long))
             .then_some("Long note: --long prints a note on standard error.")
+    }
+
+    /// Returns the line that the leaf's `--help` prints under the columns of
+    /// the text table when the row type names some of them in neither
+    /// `COLUMNS` nor `LONG_COLUMNS`, such as `In the JSON only with --full or
+    /// --fields: distance`, or `None` otherwise (ADR-0313). A leaf that does
+    /// not offer `--full` has none, because its JSON holds every field.
+    pub(crate) fn text_only_line(&self) -> Option<String> {
+        let document = self.get_document()?;
+        if !document.prints_text_columns() || !self.offers(ViewFlag::Full) {
+            return None;
+        }
+        let names = document.text_only_columns();
+        (!names.is_empty()).then(|| {
+            format!(
+                "In the JSON only with --full or --fields: {}",
+                names.join(", ")
+            )
+        })
     }
 }

@@ -72,8 +72,8 @@ pub(super) fn check_text(text: &str, leaf: &Leaf, problems: &mut Vec<String>) {
 
 /// Adds a problem to `problems` for each name in the row type's
 /// `Row::UNCUT_COLUMNS` of the leaf at `text` that is in none of
-/// `Row::COLUMNS`, `Row::LONG_COLUMNS` and `Row::TEXT_COLUMNS`, because such a name keeps no
-/// column of the table whole (ADR-0121).
+/// `Row::COLUMNS`, `Row::LONG_COLUMNS` and `Row::TEXT_COLUMNS`, because such
+/// a name keeps no column of the table whole (ADR-0121).
 pub(super) fn check_uncut(text: &str, leaf: &Leaf, problems: &mut Vec<String>) {
     let Some(document) = leaf.get_document() else {
         return;
@@ -84,7 +84,7 @@ pub(super) fn check_uncut(text: &str, leaf: &Leaf, problems: &mut Vec<String>) {
             && !document.text_columns().contains(name)
         {
             problems.push(format!(
-                "{text}: the row type's UNCUT_COLUMNS names `{name}`, which is in neither COLUMNS nor LONG_COLUMNS, so the name keeps no column of the table whole; name a column from COLUMNS or LONG_COLUMNS, or remove the name"
+                "{text}: the row type's UNCUT_COLUMNS names `{name}`, which is in none of COLUMNS, LONG_COLUMNS and TEXT_COLUMNS, so the name keeps no column of the table whole; name a column from one of the three, or remove the name"
             ));
         }
     }

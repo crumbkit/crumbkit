@@ -1,9 +1,10 @@
 //! Tests for the columns that only the text table shows, which
 //! `Row::TEXT_COLUMNS` names (ADR-0313).
 
+use std::borrow::Cow;
 use std::process::ExitCode;
 
-use schemars::JsonSchema;
+use schemars::{JsonSchema, Schema, SchemaGenerator};
 use serde::Serialize;
 
 use super::finish_with;
@@ -31,11 +32,20 @@ impl Row for Process {
     const TEXT_COLUMNS: &'static [&'static str] = &["name", "address", "state"];
 }
 
-/// The same process in a row type that names no text columns.
-#[derive(Serialize, JsonSchema)]
-struct Plain {
-    #[serde(flatten)]
-    process: Process,
+/// The same process in a row type that names no text columns. It has the
+/// JSON and the schema of [`Process`], so only the lists of the two differ.
+#[derive(Serialize)]
+#[serde(transparent)]
+struct Plain(Process);
+
+impl JsonSchema for Plain {
+    fn schema_name() -> Cow<'static, str> {
+        Process::schema_name()
+    }
+
+    fn json_schema(generator: &mut SchemaGenerator) -> Schema {
+        Process::json_schema(generator)
+    }
 }
 
 impl Row for Plain {
@@ -101,7 +111,7 @@ fn every_json_view_prints_the_same_bytes_with_and_without_text_columns() {
     ];
     for flags in views {
         let with = finish_with(flags, PROCESSES, vec![API]);
-        let without = finish_with(flags, PLAIN, vec![Plain { process: API }]);
+        let without = finish_with(flags, PLAIN, vec![Plain(API)]);
         assert!(with.out.contains("41"), "{flags:?}: {}", with.out);
         assert_eq!(with.out, without.out, "{flags:?}");
         assert_eq!(with.err, without.err, "{flags:?}");
@@ -116,30 +126,12 @@ fn json_without_full_holds_no_field_that_only_the_text_columns_name() {
 }
 
 #[test]
-fn the_schema_of_the_document_is_the_same_with_and_without_text_columns() {
+fn the_schema_of_the_document_is_the_same_bytes_with_and_without_text_columns() {
     let with = crate::schemas::document_schema(PROCESSES).to_value();
     let without = crate::schemas::document_schema(PLAIN).to_value();
 
-    assert_eq!(required(&with), required(&without));
-    assert_eq!(required(&with).len(), 3);
-}
-
-/// Returns the names that the schema `document` requires of each row.
-fn required(document: &serde_json::Value) -> Vec<&str> {
-    let row = document
-        .pointer("/properties/data/items")
-        .unwrap_or_else(|| panic!("{document}"));
-    let target = row
-        .get("$ref")
-        .and_then(serde_json::Value::as_str)
-        .and_then(|reference| document.pointer(reference.trim_start_matches('#')))
-        .unwrap_or(row);
-    target["required"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .filter_map(serde_json::Value::as_str)
-        .collect()
+    assert_eq!(with.to_string(), without.to_string());
+    assert!(with.to_string().contains("\"address\""), "{with}");
 }
 
 #[test]

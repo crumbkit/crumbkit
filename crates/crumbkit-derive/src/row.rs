@@ -51,8 +51,8 @@ struct RowType {
     /// The names in `UNCUT_COLUMNS`, in field order.
     uncut: Vec<Piece>,
     /// The names in `TEXT_COLUMNS`, in field order. It holds only spliced
-    /// lists when no field gives `text`, and the impl then leaves the
-    /// constant to its default.
+    /// lists when no field gives `text`, and [`text::TextColumns`] then
+    /// reads `columns` in its place.
     text: Vec<Piece>,
     /// The types of the flattened fields, in field order.
     flattened: Vec<Type>,

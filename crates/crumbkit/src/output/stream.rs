@@ -40,9 +40,9 @@ use self::open::open;
 ///
 /// It returns `Err` with the exit code of a refused command line, 2 unless the
 /// tool record lists another, after it prints the refusal of a view flag that
-/// the stream cannot use. `--fields` names only fields of `R`, `--long` needs
-/// long columns in `R`. When the stream has no envelope or `R` sets
-/// `Row::WHOLE`, `--long` and `--full` with `--json` are accepted, print the
+/// the stream cannot use. `--fields` names only fields of `R`, and `--long`
+/// needs long columns or text columns in `R`. When the stream has no envelope
+/// or `R` sets `Row::WHOLE`, `--long` and `--full` with `--json` are accepted, print the
 /// lines that `--json` alone prints, and end with a note that the flag adds
 /// nothing (ADR-0149). The pairs that cannot work together, `--full` without
 /// `--json` and `--fields` with `--long` or `--full`, were refused when the
