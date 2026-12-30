@@ -3,7 +3,7 @@
 
 use std::cell::Cell;
 
-use super::{allowed, width};
+use super::{allowed, color_choice, width};
 
 #[test]
 fn progress_is_allowed_at_a_terminal_without_json() {
@@ -46,4 +46,19 @@ fn the_terminal_width_is_never_read_with_terminal_detection_off() {
 
     assert_eq!(width, None);
     assert!(!read.get(), "the width was read with detection off");
+}
+
+#[test]
+fn a_command_without_a_choice_of_its_own_has_the_choice_auto_in_every_build() {
+    let choice = color_choice(&clap::Command::new("tool"));
+
+    assert_eq!(choice, clap::ColorChoice::Auto);
+}
+
+#[cfg(feature = "color")]
+#[test]
+fn a_command_that_never_colours_keeps_its_choice() {
+    let command = clap::Command::new("tool").color(clap::ColorChoice::Never);
+
+    assert_eq!(color_choice(&command), clap::ColorChoice::Never);
 }

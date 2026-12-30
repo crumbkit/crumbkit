@@ -58,7 +58,8 @@ these hold, checked in this order:
 
 1. The tool record keeps terminal detection on
    ([terminal detection](../terminal.md#turning-detection-off)).
-2. The command's `ColorChoice` is not `Never`.
+2. The command's `ColorChoice` is not `Never`. A build without clap's
+   `color` feature has no such choice, and these styles need no feature.
 3. `NO_COLOR` is unset or empty.
 4. `CLICOLOR_FORCE` is set to a value other than empty or `0`, which shows
    the styles even when standard output is a pipe, as it shows a refusal's

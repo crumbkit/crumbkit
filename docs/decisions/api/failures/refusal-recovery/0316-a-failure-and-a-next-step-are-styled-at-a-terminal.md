@@ -24,6 +24,9 @@ approved mockups of the styles below.
 - The styles are those of `Style::Error`, `Style::Emphasis` and
   `Style::Dim`, which crumbkit writes itself, so they need no `color`
   feature. A refusal keeps clap's styles and needs the feature.
+- clap answers `ColorChoice::Never` for every command when it is built
+  without `color`. That answer no longer turns these styles off, nor the
+  cell styles of ADR-0150, which stayed plain in such a build.
 - `Sink::styled_errors` asks for these styles too. A sink from
   `Sink::standard` whose caller has not called it decides once, when
   `finish`, `finish_to`, `stream`, `stream_to`, `Run::fail` or

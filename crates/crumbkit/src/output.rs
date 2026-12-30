@@ -357,8 +357,8 @@ pub fn finish<T: Rows, E: AsFailure>(
 /// last on the error writer, after a batch's failures, in text and with
 /// `--json` for a document without the envelope.
 ///
-/// An `Err` prints the failure. The text form goes to the error writer, as
-/// shelf's golden file [`books-show-7.stderr`][books-show-7] shows.
+/// An `Err` prints the failure. The text form goes to the error writer alone,
+/// as shelf's golden file [`books-show-7.stderr`][books-show-7] shows.
 ///
 /// The `error:` line is the failure's `Display`. A `cause:` line follows it
 /// for each error in the failure's `source()` chain, then one for each cause

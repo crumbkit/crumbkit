@@ -50,10 +50,10 @@ mod tests;
 /// `Sink::styled` asks for them, so a test or a pipe receives plain text.
 ///
 /// A sink says separately whether its error writer wants styles, which
-/// [`Sink::styled_errors`] sets. A refusal and the group page printed for
-/// it carry clap's styles on the error writer only then, and every other
-/// message prints as plain text. A sink from [`Sink::new`] or
-/// [`Sink::with_input`] wants no error styles (ADR-0131).
+/// [`Sink::styled_errors`] sets. A refusal, the group page printed for it, a
+/// failure and a `Next:` line carry styles only then, and every other message
+/// prints as plain text. A sink from [`Sink::new`] or [`Sink::with_input`]
+/// wants no error styles (ADR-0131, ADR-0316).
 #[derive(Debug)]
 pub struct Sink<O, E, I = Empty> {
     /// Receives each piece of output whose role is the result.
@@ -134,11 +134,10 @@ impl<O: Write, E: Write, I: BufRead> Sink<O, E, I> {
 impl<O, E, I> Sink<O, E, I> {
     /// Sets whether the result wants styles: clap's styles in help, such as
     /// bold headings and literals, and the styles of a text table's cells.
-    /// With `styled`,
-    /// [`parse_to`](crate::parse_to) writes help to the output writer with
-    /// the ANSI escape codes that clap's `Error::print` writes at a
-    /// terminal, and otherwise it writes plain text. The version and a
-    /// topic carry no styles, so they print as plain text either way.
+    /// With `styled`, [`parse_to`](crate::parse_to) writes help to the output
+    /// writer with the ANSI escape codes that clap's `Error::print` writes at
+    /// a terminal, and otherwise it writes plain text. The version and a topic
+    /// carry no styles, so they print as plain text either way.
     ///
     /// A tool that owns its output streams decides it, for example from
     /// whether its writer is a terminal, and honours `NO_COLOR` itself:
@@ -147,8 +146,8 @@ impl<O, E, I> Sink<O, E, I> {
     /// them only with its own `color` feature, which turns clap's on.
     /// Without it, a styled sink receives plain text. This setting covers
     /// the result alone. [`Sink::styled_errors`] decides the styles of a
-    /// refusal on the error writer, and every other message prints as
-    /// plain text (ADR-0131).
+    /// refusal, a failure and a `Next:` line on the error writer, and every
+    /// other message prints as plain text (ADR-0131, ADR-0316).
     ///
     /// The same flag makes [`finish_to`](crate::finish_to) write the
     /// styles that [`Row::cell_style`](crate::Row::cell_style) gives the
@@ -200,7 +199,8 @@ impl<O, E, I> Sink<O, E, I> {
     ///
     /// A sink from [`Sink::standard`] whose caller has not called this
     /// setter decides for itself when it prints a refusal, a failure or a
-    /// `Next:` line, except in [`parse_to`](crate::parse_to). It asks for styles when
+    /// `Next:` line, except that a refusal from [`parse_to`](crate::parse_to)
+    /// or [`Run::new`](crate::Run::new) stays plain. It asks for styles when
     /// `CLICOLOR_FORCE` is set, or when standard error is a terminal whose
     /// `TERM` is not `dumb` and `CLICOLOR` is not `0`. It never asks for
     /// them under `NO_COLOR`, with the command's `ColorChoice` set to
@@ -452,10 +452,11 @@ impl Sink<StdoutLock<'static>, Stderr> {
     /// (RUST-4). A crate that prints a response without `finish`, such as
     /// crumbkit-child, prints through it, so it opens no stream itself.
     ///
-    /// The sink asks for no styles. [`try_parse_to`](crate::try_parse_to)
+    /// The sink asks for no styles of the result. [`try_parse_to`](crate::try_parse_to)
     /// styles help for one parse when standard output is a terminal and the
     /// tool record keeps terminal detection on, and leaves the sink unstyled
-    /// afterwards. [`Sink::styled`] decides the styles in place of that rule.
+    /// afterwards. [`Sink::styled`] decides the styles in place of that rule,
+    /// and [`Sink::styled_errors`] says when a message has them.
     #[must_use]
     pub fn standard() -> Self {
         #[expect(

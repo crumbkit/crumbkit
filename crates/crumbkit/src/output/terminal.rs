@@ -5,7 +5,7 @@
 //! table's cells on standard output are styled (ADR-0131, ADR-0150,
 //! ADR-0316).
 
-use clap::ColorChoice;
+use clap::{ColorChoice, Command};
 
 use super::Run;
 
@@ -46,14 +46,14 @@ impl Run {
     /// output is a terminal, and the colour variables and the command's
     /// `ColorChoice` allow colour, as for a refusal (ADR-0150).
     pub(super) fn read_result_styles(&self) -> bool {
-        crate::sink::stdout_styles(self.command.get_color(), !self.no_terminal)
+        crate::sink::stdout_styles(color_choice(&self.command), !self.no_terminal)
     }
 
     /// Reports whether a failure, a refusal and a `Next:` line on standard
     /// error carry their styles, by the rule of [`Run::read_result_styles`]
     /// applied to standard error (ADR-0316).
     pub(super) fn read_error_styles(&self) -> bool {
-        crate::sink::stderr_styles(self.command.get_color(), !self.no_terminal)
+        crate::sink::stderr_styles(color_choice(&self.command), !self.no_terminal)
     }
 
     /// Returns the command's `ColorChoice` and whether the tool record keeps
@@ -62,6 +62,21 @@ impl Run {
     /// (ADR-0131).
     pub(crate) fn refusal_colour(&self) -> (ColorChoice, bool) {
         (self.command.get_color(), !self.no_terminal)
+    }
+}
+
+/// Returns the `ColorChoice` of `command` for the styles that crumbkit
+/// writes itself, which need no `color` feature (ADR-0150, ADR-0316).
+///
+/// Without clap's `color` feature, a tool cannot give its command a choice
+/// and clap answers `Never` for every command. A new command, which has no
+/// choice of its own, tells that answer apart from a tool's own `Never`.
+fn color_choice(command: &Command) -> ColorChoice {
+    match command.get_color() {
+        ColorChoice::Never if Command::new("").get_color() == ColorChoice::Never => {
+            ColorChoice::Auto
+        }
+        choice => choice,
     }
 }
 
