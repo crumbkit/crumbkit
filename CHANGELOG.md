@@ -16,9 +16,9 @@ the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
-- crumbkit: a text cell prints a list as `a, b` in place of `["a","b"]`, and an
-  empty list or object as `-`, through a pipe too. A script reads the list from
-  `--json`, which does not change ([behaviour/output/cells]).
+- crumbkit: a text cell prints a list as `a, b`, a map as `a=1, b=2` and an
+  empty one as `-` in place of JSON, through a pipe too. Scripts read the
+  values from `--json`, which does not change ([behaviour/output/cells]).
 
 ## [0.10.0](https://github.com/crumbkit/crumbkit/compare/v0.9.6...v0.10.0) - 2026-12-30
 

@@ -2,8 +2,9 @@
 
 use std::borrow::Cow;
 
-use serde_json::Value;
+use serde_json::{Map, Value};
 
+use crate::bytes;
 use crate::printable::{escaped, escaped_json};
 
 #[cfg(test)]
@@ -35,9 +36,9 @@ pub(super) fn is_filled(value: Option<&Value>) -> bool {
 /// format character and the line and paragraph separators, U+2028 and U+2029,
 /// show as their escapes, such as `\n` or `\u{202e}`, so every row stays on
 /// one line in the order it was written. A number or a boolean shows in its
-/// JSON form. An array shows as [`plain`] writes it. An array that `plain`
-/// does not write, and an object, show as compact JSON, with each of those
-/// characters as JSON's `\u` escape.
+/// JSON form. An array shows as [`list`] writes it, and an object as [`map`]
+/// does. One that they do not write shows as compact JSON, with each of
+/// those characters as JSON's `\u` escape.
 pub(crate) fn cell<'v>(value: Option<&'v Value>, empty: Option<&'static str>) -> Cow<'v, str> {
     match value {
         None | Some(Value::Null) => Cow::Borrowed("-"),
@@ -47,32 +48,51 @@ pub(crate) fn cell<'v>(value: Option<&'v Value>, empty: Option<&'static str>) ->
             None => Cow::Borrowed("-"),
         },
         Some(Value::String(text)) => escaped(text),
-        Some(Value::Array(items)) => {
-            Cow::Owned(plain(items).unwrap_or_else(|| json(&Value::Array(items.clone()))))
-        }
-        Some(other) => Cow::Owned(json(other)),
+        Some(value) => Cow::Owned(
+            match value {
+                Value::Array(items) => list(items),
+                Value::Object(fields) => map(fields),
+                _ => None,
+            }
+            .unwrap_or_else(|| escaped_json(value.to_string())),
+        ),
     }
 }
 
 /// Returns `items` with a comma and a space between them, such as
-/// `gothic, epistolary`, or `None` when an item is not a number, a boolean
-/// or a string with text. Such a list shows as JSON, because `null`, an
-/// empty string or a nested value has no form of its own between commas
-/// (ADR-0317).
-fn plain(items: &[Value]) -> Option<String> {
-    let texts = items
+/// `gothic, epistolary`, or `None` when [`plain`] does not write one of
+/// them.
+fn list(items: &[Value]) -> Option<String> {
+    let texts = items.iter().map(plain).collect::<Option<Vec<_>>>()?;
+    Some(texts.join(", "))
+}
+
+/// Returns each key of `fields` with its value, in the order that `fields`
+/// has, such as `PORT=22157, port.http=22158`, or `None` when a key is
+/// empty, when [`plain`] does not write a value, or when `fields` stands for
+/// bytes that are not UTF-8.
+fn map(fields: &Map<String, Value>) -> Option<String> {
+    if bytes::is_base64_form(fields) {
+        return None;
+    }
+    let texts = fields
         .iter()
-        .map(|item| match item {
-            Value::String(text) if !text.is_empty() => Some(escaped(text)),
-            Value::Number(_) | Value::Bool(_) => Some(Cow::Owned(item.to_string())),
-            _ => None,
+        .map(|(key, value)| {
+            let value = plain(value)?;
+            (!key.is_empty()).then(|| format!("{}={value}", escaped(key)))
         })
         .collect::<Option<Vec<_>>>()?;
     Some(texts.join(", "))
 }
 
-/// Returns `value` as one line of compact JSON, which `Value`'s `Display`
-/// writes.
-fn json(value: &Value) -> String {
-    escaped_json(value.to_string())
+/// Returns the text of one item of a list or one value of a map, or `None`
+/// when it is not a number, a boolean or a string with text. The whole list
+/// or map then shows as JSON, because `null`, an empty string or a nested
+/// value has no form of its own between commas (ADR-0317).
+fn plain(value: &Value) -> Option<Cow<'_, str>> {
+    match value {
+        Value::String(text) if !text.is_empty() => Some(escaped(text)),
+        Value::Number(_) | Value::Bool(_) => Some(Cow::Owned(value.to_string())),
+        _ => None,
+    }
 }

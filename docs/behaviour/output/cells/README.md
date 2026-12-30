@@ -13,15 +13,23 @@ pipe. `--json` and the schemas do not follow it.
 | `"gothic"` | `gothic` |
 | `22157`, `true` | `22157`, `true` |
 | `["PORT=22158", "port.http=22157"]` | `PORT=22158, port.http=22157` |
+| `{"PORT": 22157, "port.http": 22158}` | `PORT=22157, port.http=22158` |
 | `[{"name": "db"}]`, `["a", null]`, `["a", ""]` | compact JSON |
-| `{"PORT": 22157}` | compact JSON |
+| `{"web": [22157]}`, `{"a": null}`, `{"a": ""}`, `{"": 1}` | compact JSON |
+| `{"base64": "/w=="}`, for bytes that are not UTF-8 | compact JSON |
 | `""` | nothing |
 | `[]`, `{}` | `-` |
 | `null`, or no such field | `-` |
 
-A list prints with a comma between its items when each is a number, a boolean
-or a string with text. An item that holds a comma looks like two items, so a
-program reads the list from `--json`.
+A list prints with a comma between its items, and a map or another object as
+`key=value` pairs in the order that the compact `--json` has. Each item, key
+and value prints as it is, so one that holds `, ` or `=` looks like two, and a
+program reads the exact values from `--json`.
+
+A list or a map prints whole as compact JSON when it holds `null`, an empty
+string, an empty key, or a list or an object. The object that crumbkit writes
+for [`Bytes`](../../../../crates/crumbkit/src/bytes.rs) that are not UTF-8 also
+stays JSON: its one key is `base64`, and its value is padded standard base64.
 
 A cell prints a control character, a format character, U+2028 and U+2029 as
 its escape, such as `\n` or `\u{202e}`, and compact JSON holds JSON's own, such

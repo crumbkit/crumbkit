@@ -203,9 +203,9 @@ fn text_keeps_a_column_that_holds_one_text_list_or_map_and_prints_a_blank_or_a_d
 
     assert_eq!(
         finished.out,
-        "NAME  BRANCH  CLONED  PORTS          ARCHIVED  RUNNING\n\
-         api           -       -              false     0\n\
-         web   fix     app     {\"http\":4000}  false     0\n"
+        "NAME  BRANCH  CLONED  PORTS      ARCHIVED  RUNNING\n\
+         api           -       -          false     0\n\
+         web   fix     app     http=4000  false     0\n"
     );
 }
 

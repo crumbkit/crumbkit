@@ -230,14 +230,17 @@ fn a_table_without_rows_prints_every_column_in_its_header() {
 }
 
 #[test]
-fn a_list_prints_as_plain_text_and_an_object_as_compact_json() {
-    let rows = [json!({"tags": ["gothic", "epistolary"], "meta": {"pages": 280}})];
+fn a_list_and_a_map_print_as_plain_text_and_a_nested_value_as_compact_json() {
+    let rows = [
+        json!({"tags": ["gothic", "epistolary"], "meta": {"pages": 280},
+        "parts": [{"part": 1}]}),
+    ];
 
     let expected = "\
-TAGS                META
-gothic, epistolary  {\"pages\":280}
+TAGS                META       PARTS
+gothic, epistolary  pages=280  [{\"part\":1}]
 ";
-    assert_eq!(table(&["tags", "meta"], &rows), expected);
+    assert_eq!(table(&["tags", "meta", "parts"], &rows), expected);
 }
 
 #[test]

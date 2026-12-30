@@ -301,8 +301,7 @@ pub trait Row: Serialize + JsonSchema {
     ///
     /// `--long` prints the lines of [`Children::long_lines`] in their place
     /// when the type sets it, and `--fields` prints none: a `--fields` that
-    /// names the field prints it as a cell of compact JSON like any other
-    /// field. The JSON without `--full` holds the field after the columns,
+    /// names the field prints it as a cell like any other field. The JSON without `--full` holds the field after the columns,
     /// so `--json` carries the children with each row. The leaf's help
     /// describes the child lines on a `Children:` line, with
     /// [`Children::help`] or a sentence that names the field. crumbkit-test's

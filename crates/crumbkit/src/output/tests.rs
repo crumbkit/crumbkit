@@ -36,6 +36,7 @@ mod layout;
 mod lines;
 mod listing;
 mod long_note;
+mod map_cells;
 mod messages;
 mod notes;
 mod only_problems;
