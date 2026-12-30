@@ -17,6 +17,12 @@ the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - crumbkit: `TEXT_ROWS`, the most rows that a listing's default text
   prints, is public.
 
+### Changed
+
+- cargo-crumbkit: the 0.10.0 schema of `crumbkit/tool-skill-draft/v1`
+  rejects the new section value `lists`, so a program that validates the
+  document against that schema must change to accept `lists`.
+
 ## [0.10.0](https://github.com/crumbkit/crumbkit/compare/v0.9.6...v0.10.0) - 2026-12-30
 
 ### Added
