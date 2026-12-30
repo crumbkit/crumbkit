@@ -16,6 +16,7 @@ use crate::{Call, Code, Document, DryRun, Error, Failure, Recovery, Row, Run, Si
 
 mod children;
 mod empty;
+mod empty_cells;
 mod exits;
 mod lines;
 mod problems;

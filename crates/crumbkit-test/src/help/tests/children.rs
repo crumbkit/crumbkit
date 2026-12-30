@@ -188,7 +188,7 @@ fn check_tool_fails_on_a_children_field_that_is_also_a_column() {
 
     assert_eq!(
         problem(document),
-        "shelf books list: the children field `chapters` is also one of the row type's COLUMNS, so the table prints the children as a cell of JSON and again as lines under the row; remove `chapters` from COLUMNS"
+        "shelf books list: the children field `chapters` is also one of the row type's COLUMNS, so the table prints the children in a cell and again as lines under the row; remove `chapters` from COLUMNS"
     );
 }
 
@@ -198,7 +198,7 @@ fn check_tool_fails_on_a_children_field_that_is_also_a_long_column() {
 
     assert_eq!(
         problem(document),
-        "shelf books list: the children field `chapters` is also one of the row type's LONG_COLUMNS, so the table prints the children as a cell of JSON and again as lines under the row; remove `chapters` from LONG_COLUMNS"
+        "shelf books list: the children field `chapters` is also one of the row type's LONG_COLUMNS, so the table prints the children in a cell and again as lines under the row; remove `chapters` from LONG_COLUMNS"
     );
 }
 

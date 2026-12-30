@@ -42,8 +42,9 @@ Why: ADR-0147.
 - [`Bytes`](../../../../crates/crumbkit/src/bytes.rs) holds a file's bytes.
   Its JSON form is `{"text": ...}` or `{"base64": ...}`, and it keeps that
   form in text cells too, because a row flattens it with
-  `#[serde(flatten)]` and serde flattens only an object. A table shows such
-  a field as compact JSON.
+  `#[serde(flatten)]` and serde flattens only an object. A table shows
+  the text as `text=North`, and the base64 form as compact JSON
+  ([cells](../cells/README.md)).
 
 Why: ADR-0108, ADR-0141, ADR-0147, ADR-0148, ADR-0160, ADR-0184.
 

@@ -175,3 +175,37 @@ fn from_rows_labels_a_choice_with_the_text_form_and_keeps_the_json_form_as_its_v
         .collect();
     assert_eq!(pairs, [("7", "4m 10s")]);
 }
+
+/// A list and the books on it.
+#[derive(Serialize, JsonSchema)]
+struct Reading {
+    name: &'static str,
+    books: Vec<&'static str>,
+}
+
+impl Row for Reading {
+    const COLUMNS: &'static [&'static str] = &["name", "books"];
+
+    fn empty_cell(column: &str) -> Option<&'static str> {
+        (column == "books").then_some("no book")
+    }
+}
+
+#[test]
+fn from_rows_labels_an_empty_list_with_the_word_of_its_column() {
+    let lists = [
+        Reading {
+            name: "summer",
+            books: vec!["Dune", "Emma"],
+        },
+        Reading {
+            name: "winter",
+            books: Vec::new(),
+        },
+    ];
+
+    let choices = from_rows(&lists, "name");
+
+    let labels: Vec<&str> = choices.iter().map(Choice::label).collect();
+    assert_eq!(labels, ["Dune, Emma", "no book"]);
+}
