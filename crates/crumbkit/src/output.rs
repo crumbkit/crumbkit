@@ -357,9 +357,8 @@ pub fn finish<T: Rows, E: AsFailure>(
 /// last on the error writer, after a batch's failures, in text and with
 /// `--json` for a document without the envelope.
 ///
-/// An `Err` prints the failure. The text form goes to the sink's error
-/// writer, as shelf's golden file [`books-show-7.stderr`][books-show-7]
-/// shows, and nothing goes to the output writer.
+/// An `Err` prints the failure. The text form goes to the error writer, as
+/// shelf's golden file [`books-show-7.stderr`][books-show-7] shows.
 ///
 /// The `error:` line is the failure's `Display`. A `cause:` line follows it
 /// for each error in the failure's `source()` chain, then one for each cause
@@ -459,6 +458,7 @@ pub fn finish_to<T: Rows, E: AsFailure, O: Write, W: Write>(
     let truncated = result.as_ref().is_ok_and(listing::leaves_out);
     let empty = result.as_ref().is_ok_and(listing::matches_none);
     let before = sink.result_bytes();
+    sink.decide_error_styles(|| run.read_error_styles());
     // With the `tracing` feature, the response runs inside the
     // `crumbkit.finish` span, which records the exit code (ADR-0030).
     #[cfg(feature = "tracing")]

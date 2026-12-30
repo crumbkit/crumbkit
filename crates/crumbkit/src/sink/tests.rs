@@ -101,14 +101,17 @@ fn only_the_result_wants_styles_on_a_styled_sink() {
 }
 
 #[test]
-fn a_sink_whose_error_writer_wants_styles_styles_a_refusal_and_its_group_page_and_no_other_message()
+fn a_sink_whose_error_writer_wants_styles_styles_refusals_failures_and_notes_and_no_other_message()
 {
     let sink = Sink::new(Vec::new(), Vec::new()).styled_errors(true);
 
     assert!(!sink.styles(Role::Result));
     for kind in KINDS {
-        let refusal = matches!(kind, Message::Refusal | Message::RefusalHelp);
-        assert_eq!(sink.styles(Role::Message(kind)), refusal, "{kind:?}");
+        let styled = matches!(
+            kind,
+            Message::Refusal | Message::RefusalHelp | Message::Failure | Message::Note
+        );
+        assert_eq!(sink.styles(Role::Message(kind)), styled, "{kind:?}");
     }
 }
 
@@ -433,4 +436,25 @@ fn a_sink_over_other_writers_ignores_the_terminal() {
     let mut sink = Sink::new(Vec::new(), Vec::new());
 
     assert!(!styled_at_a_terminal(&mut sink));
+}
+
+#[test]
+fn a_standard_sink_decides_its_error_styles_unless_the_caller_has_said() {
+    let mut undecided = Sink::standard();
+    undecided.decide_error_styles(|| true);
+    assert!(undecided.is_styled_errors());
+    drop(undecided);
+
+    let mut plain = Sink::standard().styled_errors(false);
+    plain.decide_error_styles(|| true);
+    assert!(!plain.is_styled_errors());
+}
+
+#[test]
+fn a_sink_over_other_writers_never_decides_its_error_styles() {
+    let mut sink = Sink::new(Vec::new(), Vec::new());
+
+    sink.decide_error_styles(|| true);
+
+    assert!(!sink.is_styled_errors());
 }

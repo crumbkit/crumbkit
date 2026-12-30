@@ -1,7 +1,8 @@
-# Cell styles
+# Styles
 
 This page covers the styles that a row type gives the cells of a text table,
-when they show, and what they leave unchanged.
+the styles of a failure and a `Next:` line, when they show, and what they
+leave unchanged.
 [`Style`](../../../../crates/crumbkit/src/style.rs) and
 [`Row::cell_style`](../../../../crates/crumbkit/src/row.rs) describe the API.
 
@@ -30,6 +31,26 @@ refusal, so a failure in a table looks like a failure on standard error.
 shelf's book table shows each title in bold
 ([`books.rs`](../../../../examples/shelf/src/books.rs)).
 
+## On standard error
+
+crumbkit styles these pieces of a failure's text and of a listing's steps:
+
+| Piece | At a terminal |
+| --- | --- |
+| The `error:` label | bold red |
+| A command between backticks on a `help:` line | bold |
+| The `code:` line | dim |
+| Each command under a `Next:` line | bold |
+
+The rest of a failure and every other note stay plain. A `help:` line with
+an odd number of backticks stays plain too. A refusal carries clap's styles
+instead ([parsing](../../parsing/README.md#refused-command-lines)).
+
+The rule below decides for standard error as it does for standard output. A
+sink from `Sink::standard` applies it when `finish_to`, `stream_to` or
+`Run::fail` prints to it. `Sink::styled_errors` decides in place of the rule,
+and a tool's own sink prints plain text without it.
+
 ## When styles show
 
 The text table that `finish` prints shows its cells' styles when all of
@@ -57,7 +78,9 @@ marks the sink with `Sink::styled`, the same flag that keeps help's colours.
 - Column widths, the cut of a table that fits the terminal's width and the
   [output budget](../budget/README.md) count the text alone. The styled
   table without its escape codes is the table that a pipe receives.
-- The header, `--json`, a row's text line, a stream and a child process's
-  lines never carry styles.
+- The header, `--json`, a row's text line, a stream's rows and a child
+  process's lines never carry styles.
+- A failure or a step without its escape codes is the text that a pipe
+  receives.
 
-Why: ADR-0128, ADR-0131, ADR-0133, ADR-0150, ADR-0154, ADR-0315.
+Why: ADR-0128, ADR-0131, ADR-0133, ADR-0150, ADR-0154, ADR-0315, ADR-0316.

@@ -29,9 +29,11 @@ mod schema;
 mod step;
 #[cfg(test)]
 mod tests;
+mod text;
 
 pub(crate) use self::schema::{document_schema, entry_schema};
 pub use self::step::RecoveryStep;
+pub(crate) use self::text::write_crumbkit_text;
 
 /// The id of the JSON document that a failure prints with `--json`, which
 /// a tool's output prints with the tool's name in place of `crumbkit`.
@@ -117,8 +119,9 @@ pub(crate) fn print(
 /// (ADR-0128). When `page` is set, the text form is `page` in place of
 /// crumbkit's lines, delivered as refusal help, as a refused command line
 /// that stops at a group prints that group's help page. The failure
-/// document does not change. When the sink styles the message `text`,
-/// `restyle` turns the composed text into its styled form (ADR-0131).
+/// document does not change. When the sink styles the message `text`, the
+/// text carries crumbkit's styles (ADR-0316), or `restyle`, when it is set,
+/// turns the plain text into its styled form (ADR-0131).
 ///
 /// Each form is composed whole before it is delivered, so the sink takes
 /// it as one piece.
@@ -142,7 +145,10 @@ pub(crate) fn print_prepared(
         return;
     }
     if !json {
-        let mut message = Printable::with_capacity(COMPOSED);
+        let mut message = match restyle {
+            Some(_) => Printable::with_capacity(COMPOSED),
+            None => Printable::for_message(sink, text),
+        };
         write_crumbkit_text(&mut message, document);
         if let Some(restyle) = restyle.filter(|_| sink.styles(Role::Message(text))) {
             message = message.restyled(restyle);
@@ -167,7 +173,7 @@ pub(crate) fn print_prepared(
 /// one piece, as a batch's failures print. A message is the last thing to
 /// report, so a failure to deliver it goes unreported.
 pub(crate) fn deliver_text(sink: &mut dyn Deliver, document: &PreparedFailure<'_>) {
-    let mut message = Printable::with_capacity(COMPOSED);
+    let mut message = Printable::for_message(sink, Message::Failure);
     write_crumbkit_text(&mut message, document);
     let _ = sink.message(Message::Failure, &message);
 }
@@ -435,70 +441,6 @@ fn drop_repeated_keys(value: &mut FieldValue<'static>, repeated: &mut Vec<String
         // own arm in the release that adds it.
         _ => {}
     }
-}
-
-/// Writes crumbkit's text form of `document` to `err`, as shelf's
-/// golden file [`books-show-7.stderr`][books-show-7] shows.
-///
-/// A `usage:` line for each of clap's usage lines of a refused command line
-/// follows the `error:` line, as shelf's golden file
-/// [`books-show-no-ids.stderr`][books-show-no-ids] shows. A `key:` line
-/// follows when the failure belongs to a
-/// key of a batch, and gives the key and its index. A `cause:` line for
-/// each error of the `source()` chain follows, then one for each cause that
-/// `Failure::causes` lists, a `help:` line
-/// for each alternative follows the recovery's `help:` line, and a `url:`
-/// line follows the `code:` line when the failure has a url. With the
-/// `miette` feature, an `at:` line for each label of the failure's
-/// diagnostic follows the causes. When the span could be read, the lines
-/// that it covers follow with one line before and after and a caret
-/// underline, and labels on nearby lines share their lines, as
-/// `label::write_text` describes. Each control character, each Unicode format
-/// character, such as a bidirectional override or a zero-width space, and each
-/// line or paragraph separator, U+2028 or U+2029, in a value prints as its
-/// escape. Each line therefore stays one line
-/// and shows its text in the order it was written.
-///
-/// [books-show-7]: https://github.com/crumbkit/crumbkit/blob/main/examples/shelf/tests/golden/books-show-7.stderr
-/// [books-show-no-ids]: https://github.com/crumbkit/crumbkit/blob/main/examples/shelf/tests/golden/books-show-no-ids.stderr
-///
-/// A `help:` line holds only a command line that prints as the caller types
-/// it. A recovery whose command line holds an escaped character or a
-/// backtick gives its place to the first alternative that prints, or says
-/// that the command is not available when there is none (ADR-0271).
-pub(crate) fn write_crumbkit_text(err: &mut Printable, document: &PreparedFailure<'_>) {
-    err.line(format_args!("error: {}", document.message));
-    for usage in document.usage {
-        write_labelled(err, "usage:", usage);
-    }
-    if let Some((index, key)) = document.key {
-        write_labelled(err, "key:", &format!("{key} (index {index})"));
-    }
-    for cause in document.causes.iter().chain(&document.listed) {
-        write_labelled(err, "cause:", cause);
-    }
-    #[cfg(feature = "miette")]
-    label::write_text(err, &document.labels);
-    let mut helped = false;
-    for step in std::iter::once(&document.step).chain(&document.alternatives) {
-        if let Some(help) = step.help(&document.fields) {
-            write_labelled(err, "help:", &help);
-            helped = true;
-        }
-    }
-    if !helped {
-        write_labelled(err, "help:", &step::no_step(UNAVAILABLE));
-    }
-    write_labelled(err, "code:", &document.code);
-    if let Some(url) = &document.url {
-        write_labelled(err, "url:", url);
-    }
-}
-
-/// Writes one indented line with `label` padded to the width of `cause:`,
-/// so the values line up.
-fn write_labelled(err: &mut Printable, label: &str, value: &str) {
-    err.line(format_args!("  {label:<6} {value}"));
 }
 
 /// Writes `document` to `out` as the `<tool>/failure/v1` JSON document in

@@ -20,6 +20,7 @@ mod escapes;
 mod fields;
 mod program;
 mod roles;
+mod styled;
 mod terminal;
 mod usage;
 

@@ -413,7 +413,7 @@ impl<'a, T: Rows> Prepared<'a, T> {
     /// streams never sees a note split by other output. A note is the last
     /// thing to report, so a failure to deliver it goes unreported.
     fn send_notes(&self, sink: &mut dyn Deliver, shown: usize, cut: Option<&Cut>) {
-        let mut notes = Printable::default();
+        let mut notes = Printable::for_message(sink, Message::Note);
         self.write_notes(&mut notes, shown, cut);
         if !notes.is_empty() {
             let _ = sink.message(Message::Note, &notes);

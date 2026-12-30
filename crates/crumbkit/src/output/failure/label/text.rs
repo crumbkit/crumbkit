@@ -6,7 +6,7 @@
 
 use unicode_width::UnicodeWidthStr;
 
-use super::super::write_labelled;
+use super::super::text::write_labelled;
 use super::{Label, Line, Place};
 use crate::printable::{Printable, escaped};
 

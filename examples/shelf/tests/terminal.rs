@@ -6,9 +6,10 @@
 //! terminal as through a pipe (ADR-0049, OUTPUT-1), and exactly those bytes
 //! under `NO_COLOR`, except that a text
 //! table fits the width of a narrow terminal (ADR-0121), a table's cells
-//! carry their row type's styles (ADR-0150), and a refusal on standard error
-//! carries clap's styles. Removing the escape codes of either gives the piped
-//! bytes (ADR-0131).
+//! carry their row type's styles (ADR-0150), a refusal on standard error
+//! carries clap's styles (ADR-0131), and a failure and a `Next:` line there
+//! carry crumbkit's (ADR-0316). Removing the escape codes gives the piped
+//! bytes.
 //!
 //! The test opens the pseudo-terminals with rustix's safe functions and runs
 //! on macOS and Linux only. Each terminal is in raw mode, so the terminal
@@ -275,9 +276,14 @@ fn every_example_prints_its_piped_text_at_a_terminal_and_its_piped_bytes_under_n
             let stderr_golden = golden.replace(".txt", ".stderr");
             let expected_stderr = std::fs::read(&stderr_golden).unwrap_or_default();
             assert!(
-                run.stderr == expected_stderr,
-                "{line} writes different bytes to standard error at a terminal than {stderr_golden} holds:\n{}",
+                strip(&run.stderr) == String::from_utf8_lossy(&expected_stderr),
+                "{line} writes different text to standard error at a terminal than {stderr_golden} holds:\n{}",
                 String::from_utf8_lossy(&run.stderr)
+            );
+            assert!(
+                plain.stderr == expected_stderr,
+                "{line} under NO_COLOR writes different bytes to standard error at a terminal than {stderr_golden} holds:\n{}",
+                String::from_utf8_lossy(&plain.stderr)
             );
             compared += 1;
         }
@@ -393,6 +399,44 @@ fn a_refusal_at_a_terminal_under_clicolor_0_prints_its_piped_bytes() {
         "{:?}",
         String::from_utf8_lossy(&run.stderr)
     );
+}
+
+/// The failing command line whose piped standard error
+/// `golden/books-show-7.stderr` holds.
+const FAILED: [&str; 3] = ["books", "show", "7"];
+
+#[test]
+fn a_failure_at_a_terminal_carries_crumbkit_s_styles_and_otherwise_its_piped_bytes() {
+    let expected = std::fs::read_to_string("tests/golden/books-show-7.stderr").unwrap();
+
+    let run = shelf(&FAILED, WIDE).unwrap();
+
+    assert_eq!(run.status.code(), Some(1));
+    let printed = String::from_utf8_lossy(&run.stderr);
+    for styled in [
+        "\u{1b}[1m\u{1b}[31merror:\u{1b}[0m the catalogue",
+        "`\u{1b}[1mshelf books list\u{1b}[0m`",
+        "\u{1b}[2mcode:  shelf::books::not_found\u{1b}[0m",
+    ] {
+        assert!(printed.contains(styled), "{styled:?} is not in {printed:?}");
+    }
+    assert_eq!(strip(&run.stderr), expected);
+}
+
+#[test]
+fn a_failure_at_a_terminal_without_colour_prints_its_piped_bytes() {
+    let expected = std::fs::read("tests/golden/books-show-7.stderr").unwrap();
+
+    for variable in [("NO_COLOR", "1"), ("TERM", "dumb"), ("CLICOLOR", "0")] {
+        let run = shelf_with(&FAILED, WIDE, &[variable]).unwrap();
+
+        assert_eq!(run.status.code(), Some(1));
+        assert!(
+            run.stderr == expected,
+            "{variable:?}: {:?}",
+            String::from_utf8_lossy(&run.stderr)
+        );
+    }
 }
 
 /// The piped table of `shelf books list --all`, which

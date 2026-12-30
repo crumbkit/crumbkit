@@ -1,8 +1,9 @@
 //! `Run::progress_allowed`, which decides whether a tool may draw
 //! progress from `--json`, the tool record's terminal detection and standard
 //! error (ADR-0049), and the width of the terminal that a text table fits
-//! (ADR-0121), and what decides whether a refusal on standard error and a
-//! table's cells on standard output are styled (ADR-0131, ADR-0150).
+//! (ADR-0121), and what decides whether a message on standard error and a
+//! table's cells on standard output are styled (ADR-0131, ADR-0150,
+//! ADR-0316).
 
 use clap::ColorChoice;
 
@@ -46,6 +47,13 @@ impl Run {
     /// `ColorChoice` allow colour, as for a refusal (ADR-0150).
     pub(super) fn read_result_styles(&self) -> bool {
         crate::sink::stdout_styles(self.command.get_color(), !self.no_terminal)
+    }
+
+    /// Reports whether a failure, a refusal and a `Next:` line on standard
+    /// error carry their styles, by the rule of [`Run::read_result_styles`]
+    /// applied to standard error (ADR-0316).
+    pub(super) fn read_error_styles(&self) -> bool {
+        crate::sink::stderr_styles(self.command.get_color(), !self.no_terminal)
     }
 
     /// Returns the command's `ColorChoice` and whether the tool record keeps

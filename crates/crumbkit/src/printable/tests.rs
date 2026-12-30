@@ -1,7 +1,8 @@
 //! Tests for JSON in text output and for `Printable`.
 
 use super::{Printable, escaped_json};
-use crate::Lines;
+use crate::sink::role::Message;
+use crate::{Lines, Sink, Style};
 
 #[test]
 fn json_holds_each_escaped_character_as_a_json_escape_that_reads_back() {
@@ -21,4 +22,20 @@ fn a_line_of_a_message_escapes_its_whole_text_and_keeps_the_lines_before_it() {
     message.text(format_args!("e\u{2028}"));
 
     assert_eq!(message.as_str(), "one\ntwo\na\\tb: c\\nd\ne\\u{2028}");
+}
+
+#[test]
+fn a_styled_piece_carries_its_escape_codes_only_when_the_sink_wants_styles_for_the_message() {
+    for (wants, expected) in [
+        (true, "a \u{1b}[1mb\\u{1b}[2m\u{1b}[0m"),
+        (false, "a b\\u{1b}[2m"),
+    ] {
+        let sink = Sink::new(Vec::new(), Vec::new()).styled_errors(wants);
+        let mut message = Printable::for_message(&sink, Message::Note);
+
+        message.text(format_args!("a "));
+        message.styled(Style::Emphasis, format_args!("{}", "b\u{1b}[2m"));
+
+        assert_eq!(message.as_str(), expected, "wants styles: {wants}");
+    }
 }

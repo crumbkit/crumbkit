@@ -32,9 +32,7 @@ use self::open::open;
 /// standard error, in the format that `run` chooses.
 ///
 /// It behaves as [`stream_to`] does with a sink over the standard streams.
-/// Standard output stays locked until the [`Streaming`] is dropped, so
-/// another thread of the tool that prints to standard output waits until the
-/// stream ends.
+/// Standard output stays locked until the [`Streaming`] is dropped.
 ///
 /// # Errors
 ///
@@ -51,7 +49,9 @@ pub fn stream<R: Row>(
     run: Run,
     document: Document<Stream<R>>,
 ) -> Result<Streaming<R, StdoutLock<'static>, Stderr>, ExitCode> {
-    open(Sink::standard(), run, document)
+    let mut sink = Sink::standard();
+    sink.decide_error_styles(|| run.read_error_styles());
+    open(sink, run, document)
 }
 
 /// Opens the stream of `document` on `sink`, in the format that `run`
@@ -172,6 +172,7 @@ pub fn stream_to<R: Row, O: Write, W: Write>(
     run: Run,
     document: Document<Stream<R>>,
 ) -> Result<Streaming<R, &mut O, &mut W>, ExitCode> {
+    sink.decide_error_styles(|| run.read_error_styles());
     open(sink.by_ref(), run, document)
 }
 
@@ -403,9 +404,8 @@ impl<R: Row, O: Write, W: Write> Streaming<R, O, W> {
     }
 
     /// Delivers `text` and a line feed as one message of the kind `kind`.
-    /// The last line was delivered before it, so a reader that merges the
-    /// two streams sees the note after the rows. A message is the last thing
-    /// to report, so a failure to deliver it goes unreported.
+    /// The last line was delivered before it, so a reader that merges the two
+    /// streams sees the note after the rows. A failed delivery goes unreported.
     fn note(&mut self, kind: Message, text: fmt::Arguments<'_>) {
         let _ = self.sink.message(kind, &Printable::of_line(text));
     }
