@@ -48,7 +48,13 @@ the other names of `COLUMNS` under `Columns that --long or --json adds:`, and
 the rest of `LONG_COLUMNS` under `Columns that --long adds:`. A line such as
 `In the JSON only with --full or --fields: address` follows the text columns
 when some are in neither other list. The help of `--fields` and `--long`
-describes the text table on such a leaf.
+describes the text table on such a leaf. When the row type has a `Row::LINE`,
+that help says that the default text prints a line for each row.
+
+`commands list` does not hold the text columns, so the
+[command reference](../../help/reference.md) that `cargo crumbkit docs` writes
+does not name them. It lists the names of `COLUMNS` and `LONG_COLUMNS`, and
+its `Text:` line names `--long` only when the row type has long columns.
 
 ## Checks
 

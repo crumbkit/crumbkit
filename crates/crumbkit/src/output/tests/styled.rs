@@ -427,3 +427,42 @@ fn a_cell_style_that_a_row_type_gives_its_problem_cell_replaces_the_bold_red() {
 
     assert_eq!(finished.out, "STATE\n\u{1b}[2mfailed\u{1b}[0m\n");
 }
+
+/// A server whose text shows an address that its JSON has only with
+/// `--full`, and leaves out the process id.
+#[derive(Serialize, JsonSchema)]
+struct Server {
+    /// The server's name.
+    name: &'static str,
+    /// The process id.
+    pid: u32,
+    /// The address that the server listens on.
+    address: Option<&'static str>,
+    /// What is wrong with the server.
+    problem: Option<&'static str>,
+}
+
+impl Row for Server {
+    const COLUMNS: &'static [&'static str] = &["name", "pid", "problem"];
+    const TEXT_COLUMNS: &'static [&'static str] = &["name", "address", "problem"];
+    const PROBLEM: Option<Problem<Self>> = Some(Problem::field("problem"));
+}
+
+#[test]
+fn text_columns_leave_out_an_empty_one_and_keep_the_problem_cell_bold_red() {
+    const SERVERS: Document<Vec<Server>> =
+        Document::new("services", "servers", 1, "The test rows.");
+    let server = Server {
+        name: "api",
+        pid: 41,
+        address: None,
+        problem: Some("exited"),
+    };
+
+    let finished = finish_into(built(&Tool::new(), &[]), SERVERS, vec![server], true, None);
+
+    assert_eq!(
+        finished.out,
+        "NAME  PROBLEM\napi   \u{1b}[1m\u{1b}[31mexited\u{1b}[0m\n"
+    );
+}

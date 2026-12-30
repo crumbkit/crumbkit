@@ -422,15 +422,15 @@ pub fn finish<T: Rows, E: AsFailure>(
 /// prints. When `result` is a failure, `finish_to` checks no view flag and
 /// prints the failure, because a tool may print an early failure in another
 /// document than the one its leaf declares, and the `Run` already holds only
-/// a view that every printer accepts (ADR-0093). A prose or bytes result cannot
-/// use `--fields`, `--long` or `--full`, rows without long columns cannot use
-/// `--long` unless the document lists only the rows that report a problem or
-/// declares a long note (ADR-0139), and a document without the envelope cannot
-/// use `--full` (ADR-0016). When the JSON already holds the whole result, as
-/// for a document without the envelope, a headed document or rows of a type
-/// that sets `Row::WHOLE`, `--long` and `--full` with `--json` are accepted,
-/// print the document that `--json` alone prints, and deliver a note that the
-/// flag adds nothing (ADR-0149).
+/// a view that every printer accepts (ADR-0093). A prose or bytes result
+/// cannot use `--fields`, `--long` or `--full`, rows without long or text
+/// columns cannot use `--long` unless the document lists only the rows that
+/// report a problem or declares a long note (ADR-0139), and a document
+/// without the envelope cannot use `--full` (ADR-0016). When the JSON already
+/// holds the whole result, as for a document without the envelope, a headed
+/// document or rows of a type that sets `Row::WHOLE`, `--long` and `--full`
+/// with `--json` are accepted, print the document that `--json` alone prints,
+/// and deliver a note that the flag adds nothing (ADR-0149).
 ///
 /// A run without a failure whose rows report a problem, as
 /// [`Row::PROBLEM`](crate::Row::PROBLEM) decides, exits with 1, also

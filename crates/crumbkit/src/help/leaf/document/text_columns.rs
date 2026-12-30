@@ -36,9 +36,10 @@ impl LeafDocument {
             .collect()
     }
 
-    /// Reports whether the leaf's text is a table of the row type's
-    /// [`Row::TEXT_COLUMNS`]. A headed document's text prints each row's
-    /// bytes, so it has no such table.
+    /// Reports whether the leaf prints a text table of the row type's
+    /// [`Row::TEXT_COLUMNS`]. A row type with a [`Row::LINE`] prints it only
+    /// with `--long`. A headed document's text prints each row's bytes, so
+    /// it has no such table.
     pub(crate) const fn prints_text_columns(&self) -> bool {
         !self.text.is_empty() && !self.document.is_headed()
     }

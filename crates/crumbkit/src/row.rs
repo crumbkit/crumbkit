@@ -91,8 +91,11 @@ pub trait Row: Serialize + JsonSchema {
     /// no column (ADR-0072).
     const COLUMNS: &'static [&'static str];
 
-    /// The columns that `--long` adds after `COLUMNS`, in display order. A
-    /// field in neither list appears only with `--json --full`.
+    /// The columns that `--long` adds after `COLUMNS`, in display order. When
+    /// the row type names [`TEXT_COLUMNS`](Row::TEXT_COLUMNS), the text of
+    /// `--long` prints those first. A field in neither `COLUMNS` nor this
+    /// list appears in the text when `TEXT_COLUMNS` names it, and otherwise
+    /// only with `--json --full` or `--fields`.
     const LONG_COLUMNS: &'static [&'static str] = &[];
 
     /// The columns that the default text shows, in display order, when they
