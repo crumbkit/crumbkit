@@ -8,12 +8,13 @@ use syn::{Attribute, Expr, Ident, LitInt, LitStr, Path, Type};
 
 /// The keys that `#[row(...)]` accepts, as the message about an unknown key
 /// lists them.
-const KEYS: &str = "`column`, `long`, `uncut`, `problem`, `problem_by`, `warning`, `warning_by`, `children` and `flatten` on a field, and `crate`, `whole` and `remote` on the type";
+const KEYS: &str = "`column`, `long`, `text`, `uncut`, `problem`, `problem_by`, `warning`, `warning_by`, `children` and `flatten` on a field, and `crate`, `whole` and `remote` on the type";
 
 /// The keys that `#[row(...)]` accepts on a field.
-const FIELD_KEYS: [&str; 9] = [
+const FIELD_KEYS: [&str; 10] = [
     "column",
     "long",
+    "text",
     "uncut",
     "problem",
     "problem_by",
@@ -152,6 +153,7 @@ impl ChildrenKey {
 pub(super) struct Keys {
     pub(super) column: Option<Span>,
     pub(super) long: Option<Span>,
+    pub(super) text: Option<Span>,
     pub(super) uncut: Option<Span>,
     pub(super) problem: Option<Span>,
     /// `problem_by = EXPR`, with the expression.
@@ -181,10 +183,11 @@ impl Keys {
         let span = meta.path.span();
         let twice = || meta.error(format!("the field `{ident}` gives `{key}` twice"));
         match key.as_str() {
-            "column" | "long" | "uncut" | "problem" | "warning" | "flatten" => {
+            "column" | "long" | "text" | "uncut" | "problem" | "warning" | "flatten" => {
                 let slot = match key.as_str() {
                     "column" => &mut self.column,
                     "long" => &mut self.long,
+                    "text" => &mut self.text,
                     "uncut" => &mut self.uncut,
                     "problem" => &mut self.problem,
                     "flatten" => &mut self.flatten,
@@ -226,16 +229,30 @@ impl Keys {
         Ok(())
     }
 
+    /// Returns the first key of a column that the field gives, with its
+    /// span, or `None` when it gives none. `children` and `flatten` are not
+    /// keys of a column.
+    pub(super) fn column_key(&self) -> Option<(&'static str, Span)> {
+        let by = |key: &Option<(Span, Expr)>| key.as_ref().map(|(span, _)| *span);
+        [
+            ("column", self.column),
+            ("long", self.long),
+            ("text", self.text),
+            ("uncut", self.uncut),
+            ("problem", self.problem),
+            ("problem_by", by(&self.problem_by)),
+            ("warning", self.warning),
+            ("warning_by", by(&self.warning_by)),
+        ]
+        .into_iter()
+        .find_map(|(key, span)| Some((key, span?)))
+    }
+
     /// Returns the span of the first key the field gives, or `None` when it
     /// gives none.
     pub(super) fn first(&self) -> Option<Span> {
-        self.column
-            .or(self.long)
-            .or(self.uncut)
-            .or(self.problem)
-            .or(self.problem_by.as_ref().map(|(span, _)| *span))
-            .or(self.warning)
-            .or(self.warning_by.as_ref().map(|(span, _)| *span))
+        self.column_key()
+            .map(|(_, span)| span)
             .or(self.children.as_ref().map(|(span, _)| *span))
             .or(self.flatten)
     }

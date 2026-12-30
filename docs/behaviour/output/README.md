@@ -26,7 +26,8 @@ A type that prints as a table row implements
 [`Row`](../../../crates/crumbkit/src/row.rs), which names its compact
 columns, the columns that `--long` adds and, optionally, the field that marks
 a problem ([rows that report a problem](listings/README.md#rows-that-report-a-problem)).
-A field in neither list of columns appears only with `--json --full`.
+A field in neither list of columns appears only with `--json --full`. A row
+type can name [other columns for its text](text-columns/README.md).
 
 The compact columns name at least one field, because the table and the
 JSON without `--full` print only the columns. `finish` fails to compile for
@@ -41,8 +42,8 @@ declares `Row::LINE` may also name no column, as [rows printed whole](shapes/REA
 
 The table pads columns by characters and escapes control characters, format
 characters, U+2028 and U+2029, so each
-row stays on one line and no line ends in padding. A format character is a
-Unicode character of general category Cf, such as a zero-width space. Each
+row stays on one line and no line ends in padding. A format character is one
+of Unicode category Cf, such as a zero-width space. Each
 prints as its escape, such as `\u{202e}`. Cell widths count characters, so a
 wide character misaligns a column. A cell shows `null` or a missing field as
 `-`, and an array or an object as compact JSON, with these characters as
@@ -63,17 +64,16 @@ no rows keeps every column in its header. A
 [stream](streams.md#text-and-json-lines) prints every column, because its
 header prints before any row arrives.
 
-A row type may print its children, such as a service's components, as
-indented and escaped lines under each row, through `Row::CHILDREN`. Child
+A row type may print children, such as a service's components, as
+indented, escaped lines under each row, through `Row::CHILDREN`
+([rows with children](shapes/README.md#rows-with-children)). Child
 lines do not change the column widths.
-[Rows with children](shapes/README.md#rows-with-children) describes their
-indent, their `--long` form and their JSON.
 
 A table wider than its sink's width narrows its widest columns to fit and
 ends each cut cell with `…`, except in the columns that
 `Row::UNCUT_COLUMNS` names ([the table's width](terminal.md#the-tables-width)).
 
-Why: ADR-0016, ADR-0063, ADR-0065, ADR-0108, ADR-0114, ADR-0119, ADR-0120, ADR-0121, ADR-0134, ADR-0135, ADR-0141, ADR-0268, ADR-0314.
+Why: ADR-0016, ADR-0063, ADR-0065, ADR-0108, ADR-0114, ADR-0119, ADR-0120, ADR-0121, ADR-0134, ADR-0135, ADR-0141, ADR-0268, ADR-0313, ADR-0314.
 
 ## View flags
 
@@ -82,8 +82,8 @@ The view flags are `--fields`, `--long` and `--full`, and like every
 Each flag's help, and that of `--json`, names what prints without it. A
 leaf with a document offers only the view flags that its document can use:
 
-- rows offer `--fields`, offer `--long` when the row type has long columns,
-  the document [lists only problem rows](listings/README.md#a-listing-that-lists-only-its-problem-rows)
+- rows offer `--fields`, offer `--long` when the row type has long or text
+  columns, the document [lists only problem rows](listings/README.md#a-listing-that-lists-only-its-problem-rows)
   or it declares a [long note](listings/README.md#a-note-for---long),
   and offer `--full` when the document has the envelope;
 - a headed batch offers `--fields`, which `parse` refuses without `--json`,

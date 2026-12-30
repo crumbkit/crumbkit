@@ -7,7 +7,15 @@ use serde_json::Value;
 use super::Column;
 use crate::help::ViewFlag;
 use crate::help::view::{self, Kind, Printed};
-use crate::{Children, Document, Line, Problem, Row, Rows, Shape, Stream, Warning, row};
+use crate::{Children, Document, Row, Rows, Shape, Stream, row};
+#[cfg(doc)]
+use crate::{Problem, Warning};
+use row_type::{
+    line_form, problem_column, problem_field, untyped_children, warning_column, warning_field,
+};
+
+mod row_type;
+mod text_columns;
 
 /// The form of the document that a leaf's command prints, which decides
 /// the leaf's `Output:` line in `-h` and `--help` and the `form` that
@@ -58,6 +66,8 @@ pub struct LeafDocument {
     compact: &'static [&'static str],
     /// The row type's [`Row::LONG_COLUMNS`].
     long: &'static [&'static str],
+    /// The row type's [`Row::TEXT_COLUMNS`].
+    text: &'static [&'static str],
     /// The row type's [`Row::UNCUT_COLUMNS`].
     uncut: &'static [&'static str],
     /// The field that the row type's [`Row::PROBLEM`] names with
@@ -98,6 +108,7 @@ impl LeafDocument {
             document: document.untyped(),
             compact: <T::Row as Row>::COLUMNS,
             long: <T::Row as Row>::LONG_COLUMNS,
+            text: <T::Row as Row>::TEXT_COLUMNS,
             uncut: <T::Row as Row>::UNCUT_COLUMNS,
             problem: problem_field(<T::Row as Row>::PROBLEM),
             problem_column: problem_column(<T::Row as Row>::PROBLEM),
@@ -120,6 +131,7 @@ impl LeafDocument {
             document: document.untyped(),
             compact: R::COLUMNS,
             long: R::LONG_COLUMNS,
+            text: R::TEXT_COLUMNS,
             uncut: R::UNCUT_COLUMNS,
             problem: problem_field(R::PROBLEM),
             problem_column: problem_column(R::PROBLEM),
@@ -142,6 +154,7 @@ impl LeafDocument {
             kind: self.kind,
             columns: self.compact,
             long: self.long,
+            text: self.text,
             envelope: self.document.get_envelope().wraps(),
             headed: self.document.is_headed(),
             whole: self.whole,
@@ -454,52 +467,4 @@ fn schema<R: JsonSchema>() -> Schema {
     crate::schemas::settings()
         .into_generator()
         .into_root_schema_for::<R>()
-}
-
-/// Returns the field that `problem` names with [`Problem::field`].
-const fn problem_field<R: ?Sized>(problem: Option<Problem<R>>) -> Option<&'static str> {
-    match problem {
-        Some(problem) => problem.get_field(),
-        None => None,
-    }
-}
-
-/// Returns the column of `problem`.
-const fn problem_column<R: ?Sized>(problem: Option<Problem<R>>) -> Option<&'static str> {
-    match problem {
-        Some(problem) => Some(problem.get_column()),
-        None => None,
-    }
-}
-
-/// Returns the field that `warning` names with [`Warning::field`].
-const fn warning_field<R: ?Sized>(warning: Option<Warning<R>>) -> Option<&'static str> {
-    match warning {
-        Some(warning) => warning.get_field(),
-        None => None,
-    }
-}
-
-/// Returns the column of `warning`.
-const fn warning_column<R: ?Sized>(warning: Option<Warning<R>>) -> Option<&'static str> {
-    match warning {
-        Some(warning) => Some(warning.get_column()),
-        None => None,
-    }
-}
-
-/// Returns the form of `line`.
-const fn line_form<R: ?Sized>(line: Option<Line<R>>) -> Option<&'static str> {
-    match line {
-        Some(line) => Some(line.get_form()),
-        None => None,
-    }
-}
-
-/// Returns `children` without its functions.
-const fn untyped_children<R: ?Sized>(children: Option<Children<R>>) -> Option<Children<()>> {
-    match children {
-        Some(children) => Some(children.untyped()),
-        None => None,
-    }
 }

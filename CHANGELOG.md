@@ -6,6 +6,14 @@ the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- crumbkit: `Row::TEXT_COLUMNS`, or `#[row(text)]` with the derive, names the
+  columns of the default text apart from those of `--json`. `--long` adds the
+  others, and no JSON changes ([behaviour/output/text-columns]).
+- crumbkit-test: `check_help` fails a text column that is not a documented
+  field, and text columns that leave out the problem or warning column.
+
 ### Changed
 
 - crumbkit: the text table leaves out a column whose cells are all empty: an
@@ -2717,6 +2725,7 @@ rustdoc, or at the page in docs/ that describes the behaviour. -->
 [behaviour/output/listings]: docs/behaviour/output/listings/README.md
 [behaviour/output/shapes]: docs/behaviour/output/shapes/README.md
 [behaviour/output/streams]: docs/behaviour/output/streams.md
+[behaviour/output/text-columns]: docs/behaviour/output/text-columns/README.md
 [behaviour/output/terminal]: docs/behaviour/output/terminal.md
 [behaviour/parsing]: docs/behaviour/parsing/README.md
 [behaviour/parsing/aliases]: docs/behaviour/parsing/aliases.md

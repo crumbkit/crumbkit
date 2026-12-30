@@ -16,6 +16,7 @@ use crate::{Document, Prose, Row, Sink, Tool};
 
 mod document;
 mod notes;
+mod text_columns;
 
 /// Returns a tool record whose help declares `leaves`.
 const fn leaves(leaves: &'static [Leaf]) -> Tool {

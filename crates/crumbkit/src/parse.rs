@@ -171,12 +171,12 @@ pub fn parse_from<C: CommandFactory + FromArgMatches>(
 /// - `-h` and `--help` list the leaf's notes (`Leaf::notes`) under `Notes:`
 ///   right after the examples, each on its own line indented as an example
 ///   line is.
-/// - `--help` lists the row type's columns under `Columns:` and the columns
-///   that `--long` adds under `Columns that --long adds:`, each with the
-///   first paragraph of its field's doc comment, which crumbkit reads from
-///   the row type's JSON Schema. crumbkit builds the schema only when a
-///   word before any `--` reads as the flag `--help`, so a run that prints
-///   no long help never builds it.
+/// - `--help` lists the row type's columns under `Columns:` and those that
+///   `--long` adds under `Columns that --long adds:`. When the row type names
+///   [`Row::TEXT_COLUMNS`](crate::Row::TEXT_COLUMNS), `Columns of the text
+///   table:` and `Columns that --long or --json adds:` replace `Columns:`.
+///   Each has the first paragraph of its field's doc comment, from the JSON
+///   Schema that crumbkit builds only when a word before any `--` is `--help`.
 /// - `-h` of a leaf whose document has columns ends with a line such as
 ///   `Next: shelf books list --help explains each column.` A prose
 ///   document has no columns, so its leaf has neither the line nor the

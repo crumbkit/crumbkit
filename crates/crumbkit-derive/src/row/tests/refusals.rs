@@ -55,7 +55,7 @@ fn each_refused_use_is_a_compile_error_that_names_the_field_or_the_type() {
             "the field `notes` is marked #[serde({key})], so the JSON holds no field of that name, and it takes no #[row(...)] key{except}"
         )
     };
-    let keys = "Its keys are `column`, `long`, `uncut`, `problem`, `problem_by`, `warning`, `warning_by`, `children` and `flatten` on a field, and `crate`, `whole` and `remote` on the type";
+    let keys = "Its keys are `column`, `long`, `text`, `uncut`, `problem`, `problem_by`, `warning`, `warning_by`, `children` and `flatten` on a field, and `crate`, `whole` and `remote` on the type";
     let refused = "#[derive(Row)] supports a struct with named fields, and";
     let cases = [
         (
@@ -76,7 +76,7 @@ fn each_refused_use_is_a_compile_error_that_names_the_field_or_the_type() {
         ),
         (
             quote! { struct Book { #[row(uncut)] id: u32 } },
-            "the field `id` gives `uncut` without `column` or `long`, and only a column can be uncut".to_owned(),
+            "the field `id` gives `uncut` without `column`, `long` or `text`, and only a column can be uncut".to_owned(),
         ),
         (
             quote! { struct Book { #[row(long, problem)] error: Option<String> } },

@@ -1,8 +1,25 @@
-//! The helper that the code of `#[derive(Row)]` calls to splice the columns
+//! The helpers that the code of `#[derive(Row)]` calls to splice the columns
 //! of a flattened field into the columns of its row (ADR-0247).
 
 #[cfg(test)]
 mod tests;
+
+use super::Row;
+
+/// Returns the columns that the default text of a row of type `R` shows,
+/// which are its [`Row::TEXT_COLUMNS`], or its [`Row::COLUMNS`] when it
+/// names no text columns.
+///
+/// The derive calls it for the type of a flattened field (ADR-0313).
+#[doc(hidden)]
+#[must_use]
+pub const fn __text_columns<R: Row>() -> &'static [&'static str] {
+    if R::TEXT_COLUMNS.is_empty() {
+        R::COLUMNS
+    } else {
+        R::TEXT_COLUMNS
+    }
+}
 
 /// Returns the names of `parts`, in order, as an array of `N` names.
 ///

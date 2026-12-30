@@ -9,12 +9,15 @@ use syn::ext::IdentExt;
 use syn::{Data, DeriveInput, Expr, Field, Fields, Ident, Path, Type};
 
 mod keys;
+mod nested;
 mod serde;
 #[cfg(test)]
 mod tests;
+mod text;
 mod write;
 
 use keys::{ChildrenKey, Keys, TypeKeys};
+use nested::{read_children, read_flatten};
 use serde::{RenameAll, SerdeField, rename_all};
 use write::write;
 
@@ -47,6 +50,10 @@ struct RowType {
     long: Vec<Piece>,
     /// The names in `UNCUT_COLUMNS`, in field order.
     uncut: Vec<Piece>,
+    /// The names in `TEXT_COLUMNS`, in field order. It holds only spliced
+    /// lists when no field gives `text`, and [`text::TextColumns`] then
+    /// reads `columns` in its place.
+    text: Vec<Piece>,
     /// The types of the flattened fields, in field order.
     flattened: Vec<Type>,
     /// The field that decides `problem`, which `PROBLEM` holds.
@@ -119,6 +126,7 @@ fn read(input: &DeriveInput) -> syn::Result<RowType> {
         columns: Vec::new(),
         long: Vec::new(),
         uncut: Vec::new(),
+        text: Vec::new(),
         problem: None,
         warning: None,
         children: None,
@@ -143,6 +151,7 @@ fn read(input: &DeriveInput) -> syn::Result<RowType> {
     {
         read_field(&mut row, field, ident, rule)?;
     }
+    text::check(&row)?;
     Ok(row)
 }
 
@@ -210,11 +219,11 @@ fn read_field(row: &mut RowType, field: &Field, ident: &Ident, rule: RenameAll) 
         (Some(_), None) => row.columns.push(Piece::Name(name.clone())),
         (None, Some(_)) => row.long.push(Piece::Name(name.clone())),
         (None, None) => {
-            if let Some(uncut) = keys.uncut {
+            if let Some(uncut) = keys.uncut.filter(|_| keys.text.is_none()) {
                 return Err(syn::Error::new(
                     uncut,
                     format!(
-                        "the field `{ident}` gives `uncut` without `column` or `long`, and only a column can be uncut"
+                        "the field `{ident}` gives `uncut` without `column`, `long` or `text`, and only a column can be uncut"
                     ),
                 ));
             }
@@ -222,6 +231,9 @@ fn read_field(row: &mut RowType, field: &Field, ident: &Ident, rule: RenameAll) 
     }
     if keys.uncut.is_some() {
         row.uncut.push(Piece::Name(name.clone()));
+    }
+    if keys.text.is_some() {
+        row.text.push(Piece::Name(name.clone()));
     }
     read_decisions(row, &keys, ident, name)
 }
@@ -309,116 +321,4 @@ fn second_decision(
             "the fields `{first_field}` and `{ident}` {gives}, and a row has at most one {noun} field"
         ),
     )
-}
-
-/// Splices the columns of the type of the field `ident`, which gives
-/// `flatten`, into the row's lists, or returns the error for a field that
-/// gives `flatten` where it cannot hold.
-fn read_flatten(
-    row: &mut RowType,
-    keys: &Keys,
-    field: &Field,
-    ident: &Ident,
-    serde: &SerdeField,
-) -> syn::Result<()> {
-    let Some(span) = keys.flatten else {
-        return Ok(());
-    };
-    if !serde.flatten {
-        return Err(syn::Error::new(
-            span,
-            format!(
-                "the field `{ident}` gives `flatten` without #[serde(flatten)], and the columns of its type are columns of the row only when serde flattens the field"
-            ),
-        ));
-    }
-    let others = [
-        ("column", keys.column),
-        ("long", keys.long),
-        ("uncut", keys.uncut),
-        ("problem", keys.problem),
-        (
-            "problem_by",
-            keys.problem_by.as_ref().map(|(span, _)| *span),
-        ),
-        ("warning", keys.warning),
-        (
-            "warning_by",
-            keys.warning_by.as_ref().map(|(span, _)| *span),
-        ),
-        ("children", keys.children.as_ref().map(|(span, _)| *span)),
-    ];
-    if let Some((key, other)) = others
-        .into_iter()
-        .find_map(|(key, span)| Some((key, span?)))
-    {
-        return Err(syn::Error::new(
-            other,
-            format!(
-                "the field `{ident}` gives `flatten` and `{key}`, and a flattened field takes the columns of its type and no other key"
-            ),
-        ));
-    }
-    if row.generic {
-        return Err(syn::Error::new(
-            span,
-            format!(
-                "the field `{ident}` gives `flatten` on a generic type, and the columns of a flattened type cannot depend on the type's parameters"
-            ),
-        ));
-    }
-    for list in [&mut row.columns, &mut row.long, &mut row.uncut] {
-        list.push(Piece::Splice(Box::new(field.ty.clone())));
-    }
-    row.flattened.push(field.ty.clone());
-    Ok(())
-}
-
-/// Records the field `ident` as the row's child lines, or returns the error
-/// for a field that also gives a key of a column or a second children field.
-fn read_children(row: &mut RowType, keys: &Keys, ident: &Ident, name: String) -> syn::Result<()> {
-    let Some((span, options)) = keys.children.as_ref() else {
-        return Ok(());
-    };
-    let others = [
-        ("column", keys.column),
-        ("long", keys.long),
-        ("uncut", keys.uncut),
-        ("problem", keys.problem),
-        (
-            "problem_by",
-            keys.problem_by.as_ref().map(|(span, _)| *span),
-        ),
-        ("warning", keys.warning),
-        (
-            "warning_by",
-            keys.warning_by.as_ref().map(|(span, _)| *span),
-        ),
-    ];
-    if let Some((key, other)) = others
-        .into_iter()
-        .find_map(|(key, span)| Some((key, span?)))
-    {
-        return Err(syn::Error::new(
-            other,
-            format!(
-                "the field `{ident}` gives `children` and `{key}`, and a field that holds the child lines is in no column"
-            ),
-        ));
-    }
-    if let Some(first) = &row.children {
-        return Err(syn::Error::new(
-            *span,
-            format!(
-                "the fields `{}` and `{ident}` both give `children`, and a row has at most one children field",
-                first.field
-            ),
-        ));
-    }
-    row.children = Some(ChildLines {
-        field: ident.clone(),
-        name,
-        options: options.clone(),
-    });
-    Ok(())
 }

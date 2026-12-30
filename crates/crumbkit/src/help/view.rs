@@ -117,6 +117,8 @@ pub(crate) struct Printed {
     pub(crate) columns: &'static [&'static str],
     /// The row type's `Row::LONG_COLUMNS`.
     pub(crate) long: &'static [&'static str],
+    /// The row type's `Row::TEXT_COLUMNS`.
+    pub(crate) text: &'static [&'static str],
     /// Whether the document has crumbkit's envelope.
     pub(crate) envelope: bool,
     /// Whether the document is headed.
@@ -135,6 +137,7 @@ impl Printed {
             kind,
             columns: R::COLUMNS,
             long: R::LONG_COLUMNS,
+            text: R::TEXT_COLUMNS,
             envelope: document.get_envelope().wraps(),
             headed: document.is_headed(),
             whole: R::WHOLE,
@@ -147,7 +150,8 @@ impl Printed {
 /// `None` when it offers it.
 ///
 /// A prose or bytes result offers no view flag. Rows offer `--fields`.
-/// Rows offer `--long` when the row type has long columns, the document
+/// Rows offer `--long` when the row type has long columns or names text
+/// columns (ADR-0313), the document
 /// lists only the rows that report a problem (ADR-0138) or the document
 /// declares a long note (ADR-0139). A headed document offers no `--long`.
 /// Rows offer `--full` when the document has the envelope, is not headed
@@ -163,7 +167,11 @@ pub(crate) const fn unoffered(printed: &Printed, flag: ViewFlag) -> Option<Unoff
     match flag {
         ViewFlag::Fields | ViewFlag::Long if no_columns => Some(Unoffered::NoColumns),
         ViewFlag::Long if printed.headed => Some(Unoffered::Headed),
-        ViewFlag::Long if printed.long.is_empty() && !printed.listing.changed_by_long() => {
+        ViewFlag::Long
+            if printed.long.is_empty()
+                && printed.text.is_empty()
+                && !printed.listing.changed_by_long() =>
+        {
             Some(Unoffered::NoLongColumns)
         }
         ViewFlag::Full if !printed.envelope || printed.headed || printed.whole => {

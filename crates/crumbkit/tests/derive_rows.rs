@@ -465,6 +465,125 @@ fn a_derived_problem_by_row_exits_with_1_as_a_hand_written_row_does() {
     assert_eq!(healthy.map(|(code, _)| code), Some(0));
 }
 
+/// A process whose text and JSON show different columns, with some of them
+/// from a flattened field.
+mod text {
+    use schemars::JsonSchema;
+    use serde::Serialize;
+
+    /// Where a process listens.
+    #[derive(Serialize, JsonSchema, crumbkit_derive::Row)]
+    #[row(crate = ::crumbkit)]
+    pub(super) struct Place {
+        /// The address.
+        #[row(text)]
+        pub(super) address: &'static str,
+        /// The port.
+        #[row(column)]
+        pub(super) port: u16,
+    }
+
+    /// A process.
+    #[derive(Serialize, JsonSchema, crumbkit_derive::Row)]
+    #[row(crate = ::crumbkit)]
+    pub(super) struct Process {
+        /// The process's name.
+        #[row(column, text)]
+        pub(super) name: &'static str,
+        /// Where the process listens.
+        #[serde(flatten)]
+        #[row(flatten)]
+        pub(super) place: Place,
+        /// The process id.
+        #[row(column)]
+        pub(super) pid: u32,
+    }
+}
+
+const PROCESSES: Document<Listing<text::Process>> =
+    Document::new("shelf", "processes", 1, "The processes.");
+
+#[test]
+fn a_derived_row_with_text_keys_prints_those_fields_in_text_and_its_columns_in_json() {
+    let print = |flags: &[&str]| {
+        let process = text::Process {
+            name: "api",
+            place: text::Place {
+                address: "localhost:4000",
+                port: 4000,
+            },
+            pid: 41,
+        };
+        print(PROCESSES, vec![process], flags).unwrap().1
+    };
+
+    assert_eq!(print(&[]), "NAME  ADDRESS\napi   localhost:4000\n");
+    assert_eq!(
+        print(&["--long"]),
+        "NAME  ADDRESS         PORT  PID\napi   localhost:4000  4000  41\n"
+    );
+    let json = print(&["--json"]);
+    assert!(json.contains("\"pid\":41"), "{json}");
+    assert!(!json.contains("address"), "{json}");
+}
+
+/// Rows that flatten a type where one of the two names no text columns.
+mod mixed {
+    use schemars::JsonSchema;
+    use serde::Serialize;
+
+    use super::flattened::Stats;
+    use super::text::Place;
+
+    /// A file whose own field gives `text`, and whose measures name none.
+    #[derive(Serialize, JsonSchema, crumbkit_derive::Row)]
+    #[row(crate = ::crumbkit)]
+    pub(super) struct Sized {
+        /// The file's path.
+        #[row(column, text)]
+        path: &'static str,
+        /// The file's mode.
+        #[row(column)]
+        mode: &'static str,
+        /// The file's measures.
+        #[serde(flatten)]
+        #[row(flatten)]
+        stats: Stats,
+    }
+
+    /// A server that gives no `text`, and whose place names text columns.
+    #[derive(Serialize, JsonSchema, crumbkit_derive::Row)]
+    #[row(crate = ::crumbkit)]
+    pub(super) struct Server {
+        /// The server's name.
+        #[row(column)]
+        name: &'static str,
+        /// Where the server listens.
+        #[serde(flatten)]
+        #[row(flatten)]
+        place: Place,
+    }
+
+    /// A row that holds only a flattened field.
+    #[derive(Serialize, JsonSchema, crumbkit_derive::Row)]
+    #[row(crate = ::crumbkit)]
+    pub(super) struct Wrapped {
+        /// Where the server listens.
+        #[serde(flatten)]
+        #[row(flatten)]
+        place: Place,
+    }
+}
+
+#[test]
+fn a_row_and_its_flattened_type_each_give_their_text_columns_or_else_their_columns() {
+    assert_eq!(mixed::Sized::TEXT_COLUMNS, &["path", "size"]);
+    assert_eq!(mixed::Server::TEXT_COLUMNS, &["name", "address"]);
+    assert_eq!(mixed::Server::COLUMNS, &["name", "port"]);
+    assert_eq!(mixed::Wrapped::TEXT_COLUMNS, &["address"]);
+    assert_eq!(flattened::File::TEXT_COLUMNS, &[] as &[&str]);
+}
+
 /// A file whose size and line count come from a flattened field.
 mod flattened {
     use schemars::JsonSchema;

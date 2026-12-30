@@ -10,7 +10,11 @@ use clap::builder::styling::Style;
 
 use crate::Tool;
 use crate::expect;
-use crate::help::{self, Effects, Leaf, ViewFlag, leaf, topic};
+use crate::help::{self, Effects, Leaf, leaf, topic};
+
+mod view_flags;
+
+use view_flags::{fit_view_flags, offers};
 
 /// Adds crumbkit's help lines to the root and to each command on `path`, and
 /// applies to each of those commands the groups of `tool` that name it. A group
@@ -24,7 +28,8 @@ use crate::help::{self, Effects, Leaf, ViewFlag, leaf, topic};
 /// `--help` describes the leaf's columns only when `long_help` is set,
 /// because that builds the row type's JSON Schema. Its help also leaves out
 /// each global view flag that the leaf does not offer, and so does its
-/// `Global flags:` line.
+/// `Global flags:` line. The flags it keeps describe the row type's text
+/// columns when it names them.
 ///
 /// Each command on the path, the root included, hides its own visible global
 /// flags from `-h` before clap builds it, so the copies that clap gives each
@@ -81,7 +86,7 @@ pub(super) fn add_help_lines(
     loop {
         let at_leaf = leaf.filter(|_| depth == path.len());
         if let Some(leaf) = at_leaf {
-            hide_unoffered(node, leaf);
+            fit_view_flags(node, leaf);
         }
         add_global_flags(node, &mut flags);
         let flag_list: Vec<&str> = flags
@@ -150,25 +155,6 @@ fn add_global_flags(node: &mut Command, flags: &mut Vec<(String, String)>) {
             flags.push((id.to_owned(), arg.to_string()));
         }
     }
-}
-
-/// Hides from the help of `node`, the command of `leaf`, each view flag
-/// that the leaf does not offer (ADR-0016). A view flag has a `crumbkit_`
-/// id, so a tool's own argument with the id `long` keeps its help.
-fn hide_unoffered(node: &mut Command, leaf: &Leaf) {
-    *node = std::mem::take(node).mut_args(|arg| {
-        if offers(leaf, arg.get_id().as_str()) {
-            arg
-        } else {
-            arg.hide(true)
-        }
-    });
-}
-
-/// Reports whether `leaf` offers the flag whose argument id is `id`. Every
-/// flag that is not a view flag counts as offered.
-fn offers(leaf: &Leaf, id: &str) -> bool {
-    ViewFlag::from_id(id).is_none_or(|flag| leaf.offers(flag))
 }
 
 /// Applies to `node`, the command at `path`, each group of `tool` whose path is

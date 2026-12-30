@@ -1,10 +1,10 @@
 //! Writes the `impl Row` of a type from what the derive read.
 
-use proc_macro2::{Literal, TokenStream};
+use proc_macro2::{Ident, Literal, TokenStream};
 use quote::{format_ident, quote};
 use syn::{DeriveInput, Path, Type};
 
-use super::{ChildLines, Decision, Piece, RowType};
+use super::{ChildLines, Decision, Piece, RowType, text::TextColumns};
 
 /// Writes the `impl Row` of `input` from what `row` says about it.
 pub(super) fn write(input: &DeriveInput, row: &RowType) -> TokenStream {
@@ -44,6 +44,8 @@ pub(super) fn write(input: &DeriveInput, row: &RowType) -> TokenStream {
         List::new("UNCUT_COLUMNS", uncut, krate),
     ];
     let [columns, long, uncut] = lists.each_ref().map(|list| &list.value);
+    let text = TextColumns::new(row);
+    let text_columns = text.as_ref().map(|text| &text.item);
     let target = remote
         .as_ref()
         .map_or_else(|| quote!(#name #type_generics), |remote| quote!(#remote));
@@ -57,6 +59,7 @@ pub(super) fn write(input: &DeriveInput, row: &RowType) -> TokenStream {
             const UNCUT_COLUMNS: &'static [&'static str] = #uncut;
             const PROBLEM: ::std::option::Option<#krate::Problem<Self>> = #problem;
             const WARNING: ::std::option::Option<#krate::Warning<Self>> = #warning;
+            #text_columns
             #children
             #whole
         }
@@ -72,7 +75,10 @@ pub(super) fn write(input: &DeriveInput, row: &RowType) -> TokenStream {
     if flattened.is_empty() {
         return quote!(#impl_row #mirror_use);
     }
-    let spliced = lists.iter().filter_map(|list| list.constant.as_ref());
+    let spliced = lists
+        .iter()
+        .filter_map(|list| list.constant.as_ref())
+        .chain(text.as_ref().and_then(|text| text.constant.as_ref()));
     let unset = flattened.iter().map(|ty| unset_assertions(ty, krate));
     quote! {
         const _: () = {
@@ -84,19 +90,32 @@ pub(super) fn write(input: &DeriveInput, row: &RowType) -> TokenStream {
     }
 }
 
-/// One of the three column lists, as the impl holds it.
-struct List {
+/// One of the column lists, as the impl holds it.
+pub(super) struct List {
     /// The value of the list's associated constant.
-    value: TokenStream,
+    pub(super) value: TokenStream,
     /// The constant that builds the list when a flattened field splices
     /// its type's list in, or `None` for a list of names alone.
-    constant: Option<TokenStream>,
+    pub(super) constant: Option<TokenStream>,
 }
 
 impl List {
-    /// Writes the list `item`, which holds `pieces`.
+    /// Writes the list `item`, which holds `pieces`. A flattened field gives
+    /// it the list `item` of its type.
     fn new(item: &str, pieces: &[Piece], krate: &Path) -> Self {
         let item = format_ident!("{item}");
+        let spliced = |ty: &Type| quote!(<#ty as #krate::Row>::#item);
+        Self::joined(&item, pieces, krate, spliced)
+    }
+
+    /// Writes the list `item`, which holds `pieces`, with the list that
+    /// `of_type` writes for the type of each flattened field.
+    pub(super) fn joined(
+        item: &Ident,
+        pieces: &[Piece],
+        krate: &Path,
+        of_type: impl Fn(&Type) -> TokenStream,
+    ) -> Self {
         if pieces.iter().all(|piece| matches!(piece, Piece::Name(_))) {
             let names = pieces.iter().filter_map(|piece| match piece {
                 Piece::Name(name) => Some(name),
@@ -126,8 +145,9 @@ impl List {
                 }
                 Piece::Splice(ty) => {
                     flush(&mut names, &mut parts);
-                    parts.push(quote!(<#ty as #krate::Row>::#item));
-                    spliced.push(quote!(<#ty as #krate::Row>::#item.len()));
+                    let list = of_type(ty);
+                    spliced.push(quote!(#list.len()));
+                    parts.push(list);
                 }
             }
         }

@@ -71,6 +71,6 @@ fn check_tool_fails_on_an_uncut_column_that_is_not_a_column_of_the_row_type() {
     assert_eq!(
         panic_message(|| check_help(&shelf(), &TOOL, &[])).unwrap(),
         "the command tree breaks crumbkit's help rules:\n\
-         shelf books list: the row type's UNCUT_COLUMNS names `ids`, which is in neither COLUMNS nor LONG_COLUMNS, so the name keeps no column of the table whole; name a column from COLUMNS or LONG_COLUMNS, or remove the name"
+         shelf books list: the row type's UNCUT_COLUMNS names `ids`, which is in none of COLUMNS, LONG_COLUMNS and TEXT_COLUMNS, so the name keeps no column of the table whole; name a column from one of the three, or remove the name"
     );
 }

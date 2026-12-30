@@ -7,7 +7,7 @@ use std::process::ExitCode;
 
 use super::{State, Streaming};
 use crate::help::view::{Kind, Printed};
-use crate::output::{Run, children, fields, lines, table};
+use crate::output::{Run, fields, lines, table};
 use crate::row::problems::Marks;
 use crate::{Document, Row, Sink, Stream};
 
@@ -31,12 +31,7 @@ pub(super) fn open<R: Row, O: Write, W: Write>(
     let columns: Vec<Cow<'static, str>> = if let Some(names) = view.names() {
         names.iter().cloned().map(Cow::Owned).collect()
     } else {
-        let long = if view.is_long() { R::LONG_COLUMNS } else { &[] };
-        let mut names: Vec<&'static str> = R::COLUMNS.iter().chain(long).copied().collect();
-        // A JSON line holds the children field after the columns (ADR-0120).
-        if view.is_json() {
-            names.extend(children::json_field::<R>(&names));
-        }
+        let names = crate::output::columns::chosen::<R>(&view);
         names.into_iter().map(Cow::Borrowed).collect()
     };
     let mut streaming = Streaming {

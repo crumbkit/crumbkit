@@ -25,6 +25,8 @@ use crate::{Sink, Spelling, Tool};
 /// - `--json` prints a JSON document, on one line unless the tool record sets
 ///   [`JsonLayout::Pretty`](crate::JsonLayout::Pretty).
 /// - `--long` adds the row type's [`Row::LONG_COLUMNS`](crate::Row::LONG_COLUMNS).
+///   When the row type names [`Row::TEXT_COLUMNS`](crate::Row::TEXT_COLUMNS),
+///   it also adds the rest of `Row::COLUMNS` to the text.
 /// - `--full` prints every field of every row in declaration order, and needs `--json`.
 /// - `--fields a,b` prints exactly the named fields in that order, and
 ///   conflicts with `--long` and `--full`.
@@ -75,7 +77,7 @@ pub struct ViewFlags {
         global = true,
         value_name = "FIELD",
         value_delimiter = ',',
-        help = "Print only these comma-separated fields, in this order. The default prints the compact columns."
+        help = ViewFlags::FIELDS_HELP
     )]
     pub(crate) fields: Vec<String>,
 
@@ -84,7 +86,7 @@ pub struct ViewFlags {
         id = ViewFlags::LONG_ID,
         long = "long",
         global = true,
-        help = "Add the long columns after the compact ones. The default prints only the compact columns."
+        help = ViewFlags::LONG_HELP
     )]
     pub(crate) long: bool,
 
@@ -103,6 +105,15 @@ impl ViewFlags {
     /// names the flag with it, and a tool that declares the flag by hand
     /// gives its argument this id.
     pub const JSON_ID: &'static str = "crumbkit_json";
+
+    /// The help of `--fields`. `parse` replaces it on a leaf whose row type
+    /// names text columns.
+    pub(crate) const FIELDS_HELP: &'static str = "Print only these comma-separated fields, in this order. The default prints the compact columns.";
+
+    /// The help of `--long`, which `parse` replaces as it does that of
+    /// `--fields`.
+    pub(crate) const LONG_HELP: &'static str =
+        "Add the long columns after the compact ones. The default prints only the compact columns.";
 
     /// The clap id of `--fields`, `crumbkit_fields`. A
     /// [`Call`](crate::Call) names the flag with it, and a tool that
