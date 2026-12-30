@@ -4,9 +4,8 @@ use crate::tool_skill::tree::tests::whole;
 use crumbkit::RowReports as _;
 
 use super::usage::{Run, Usage};
-use super::{
-    Drafted, LISTS_OLDEST, Section, Status, Summary, TOOL_SKILL_DRAFT, described, drafted, release,
-};
+use super::version::{described, release};
+use super::{Drafted, LISTS_OLDEST, Section, Status, Summary, TOOL_SKILL_DRAFT, drafted};
 use crate::error::SkillError;
 use crate::tool_skill::tree::Tree;
 
