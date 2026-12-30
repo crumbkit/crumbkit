@@ -69,7 +69,7 @@ pub(crate) trait Deliver {
     /// Returns the error of the write or the flush.
     fn message(&mut self, kind: Message, text: &Printable) -> io::Result<()>;
 
-    /// Reports whether output with `role` is written with clap's styles.
+    /// Reports whether output with `role` is written with styles.
     fn styles(&self, role: Role) -> bool;
 
     /// Returns the number of columns that a text table with `role` fits,

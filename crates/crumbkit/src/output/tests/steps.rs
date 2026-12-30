@@ -13,7 +13,7 @@ use super::{
 };
 use crate::conforms::conforms;
 use crate::schemas::document_schema;
-use crate::{Call, Listing, Program, Step};
+use crate::{Call, Error, Listing, Program, Sink, Step, finish_to};
 
 /// The program that the tests' steps run beside the tool's own commands.
 const GIT: Program = Program::new("git");
@@ -260,4 +260,28 @@ fn a_step_left_out_of_the_text_is_not_counted_when_the_json_holds_no_next_steps(
     let finished = finish_with(&[], bare, listing);
 
     assert_eq!(finished.err, "2 of 8; `tool list --all` prints every one\n");
+}
+
+#[test]
+fn a_step_s_commands_are_bold_on_a_sink_whose_error_writer_wants_styles() {
+    let (mut out, mut err) = (Vec::new(), Vec::new());
+    let mut sink = Sink::new(&mut out, &mut err).styled_errors(true);
+    let listing = two_of_eight().note("Planets.").step(commit_step());
+
+    let code = finish_to(
+        &mut sink,
+        parse_against(Cli::command(), &[]),
+        PLANET_LISTING,
+        Ok::<_, Error>(listing),
+    );
+
+    assert_eq!(code, 0);
+    let expected = "\
+2 of 8; `tool list --all` prints every one
+Planets.
+Next: Commit the planets, then show them.
+  \u{1b}[1mgit commit -m 'Add planets'\u{1b}[0m
+  \u{1b}[1mtool show <NAME>...\u{1b}[0m
+";
+    assert_eq!(String::from_utf8(err).unwrap(), expected);
 }

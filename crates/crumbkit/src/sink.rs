@@ -3,11 +3,11 @@
 
 use std::io::{self, BufRead, Empty, IsTerminal as _, Stderr, StdinLock, StdoutLock, Write};
 
-pub(crate) use self::colour::stdout_styles;
 #[cfg(test)]
 use self::colour::{
     ColorVariables, clicolor_off, color_forced, color_off, term_dumb, wants_styles,
 };
+pub(crate) use self::colour::{stderr_styles, stdout_styles};
 use self::role::{Deliver, Message, Role};
 use crate::printable::Printable;
 
@@ -50,10 +50,10 @@ mod tests;
 /// `Sink::styled` asks for them, so a test or a pipe receives plain text.
 ///
 /// A sink says separately whether its error writer wants styles, which
-/// [`Sink::styled_errors`] sets. A refusal and the group page printed for
-/// it carry clap's styles on the error writer only then, and every other
-/// message prints as plain text. A sink from [`Sink::new`] or
-/// [`Sink::with_input`] wants no error styles (ADR-0131).
+/// [`Sink::styled_errors`] sets. A refusal, the group page printed for it, a
+/// failure and a `Next:` line carry styles only then, and every other message
+/// prints as plain text. A sink from [`Sink::new`] or [`Sink::with_input`]
+/// wants no error styles (ADR-0131, ADR-0316).
 #[derive(Debug)]
 pub struct Sink<O, E, I = Empty> {
     /// Receives each piece of output whose role is the result.
@@ -70,9 +70,9 @@ pub struct Sink<O, E, I = Empty> {
     /// styles while it is `None`, and a parse over the standard streams may
     /// decide for itself.
     styled: Option<bool>,
-    /// Whether a refusal and its group page are written to the error
-    /// writer with clap's styles (ADR-0131).
-    styled_errors: bool,
+    /// Whether a refusal, its group page, a failure and a note are written
+    /// with styles, or `None` when the caller has not said (ADR-0316).
+    styled_errors: Option<bool>,
     /// Whether the writers are the process's standard streams, which only
     /// `Sink::standard` sets. Help for a styled sink then prints
     /// through clap's `Error::print`, and a picker uses the process's
@@ -96,7 +96,7 @@ impl<O: Write, E: Write> Sink<O, E> {
             input: io::empty(),
             interactive: false,
             styled: None,
-            styled_errors: false,
+            styled_errors: None,
             standard: false,
             width: None,
             result_bytes: 0,
@@ -123,7 +123,7 @@ impl<O: Write, E: Write, I: BufRead> Sink<O, E, I> {
             input,
             interactive,
             styled: None,
-            styled_errors: false,
+            styled_errors: None,
             standard: false,
             width: None,
             result_bytes: 0,
@@ -134,11 +134,10 @@ impl<O: Write, E: Write, I: BufRead> Sink<O, E, I> {
 impl<O, E, I> Sink<O, E, I> {
     /// Sets whether the result wants styles: clap's styles in help, such as
     /// bold headings and literals, and the styles of a text table's cells.
-    /// With `styled`,
-    /// [`parse_to`](crate::parse_to) writes help to the output writer with
-    /// the ANSI escape codes that clap's `Error::print` writes at a
-    /// terminal, and otherwise it writes plain text. The version and a
-    /// topic carry no styles, so they print as plain text either way.
+    /// With `styled`, [`parse_to`](crate::parse_to) writes help to the output
+    /// writer with the ANSI escape codes that clap's `Error::print` writes at
+    /// a terminal, and otherwise it writes plain text. The version and a topic
+    /// carry no styles, so they print as plain text either way.
     ///
     /// A tool that owns its output streams decides it, for example from
     /// whether its writer is a terminal, and honours `NO_COLOR` itself:
@@ -147,8 +146,8 @@ impl<O, E, I> Sink<O, E, I> {
     /// them only with its own `color` feature, which turns clap's on.
     /// Without it, a styled sink receives plain text. This setting covers
     /// the result alone. [`Sink::styled_errors`] decides the styles of a
-    /// refusal on the error writer, and every other message prints as
-    /// plain text (ADR-0131).
+    /// refusal, a failure and a `Next:` line on the error writer, and every
+    /// other message prints as plain text (ADR-0131, ADR-0316).
     ///
     /// The same flag makes [`finish_to`](crate::finish_to) write the
     /// styles that [`Row::cell_style`](crate::Row::cell_style) gives the
@@ -182,27 +181,26 @@ impl<O, E, I> Sink<O, E, I> {
         matches!(self.styled, Some(true))
     }
 
-    /// Sets whether the error writer wants clap's styles for a refusal and
-    /// for the group page printed in its place. With `styled`, a refusal's
-    /// text carries clap's styles: the `error:` label, and the values and
-    /// literals that clap styles in its own error, such as a refused value
-    /// and the flag it was given to. A refused command line that stops at
-    /// a group prints the group's page with clap's styles. Stripping the
-    /// escape codes leaves the plain bytes. Every other message, such as
-    /// the text form of a failure or a note, prints as plain text whatever
-    /// this says (ADR-0131).
+    /// Sets whether the error writer wants styles. With `styled`, a
+    /// refusal's text carries clap's styles, as clap's own error does, and
+    /// so does the group page printed in its place (ADR-0131). In a
+    /// failure's text, the `error:` label is bold red, a command on a
+    /// `help:` line is bold and the `code:` line is dim. The commands under
+    /// a `Next:` line are bold (ADR-0316). Stripping the escape codes leaves
+    /// the plain bytes. Every other message prints as plain text whatever
+    /// this says.
     ///
     /// The setter checks no terminal, as [`Sink::styled`] checks none. A
     /// tool that owns its error stream decides it, for example from whether
     /// standard error is a terminal, and honours `NO_COLOR` itself:
-    /// crumbkit writes the styles whenever the sink asks for them. clap
-    /// renders styles only with its `color` feature, and crumbkit writes
-    /// them only with its own `color` feature, which turns clap's on.
-    /// Without it, a refusal prints as plain text.
+    /// crumbkit writes the styles whenever the sink asks for them. A
+    /// refusal needs crumbkit's `color` feature, which turns clap's on, and
+    /// prints as plain text without it.
     ///
-    /// [`parse`](crate::parse), [`parse_from`](crate::parse_from) and
-    /// [`Refused::print`](crate::Refused::print) build a sink over the
-    /// process's standard streams that asks for error styles when
+    /// A sink from [`Sink::standard`] whose caller has not called this
+    /// setter decides for itself when it prints a refusal, a failure or a
+    /// `Next:` line, except that a refusal from [`parse_to`](crate::parse_to)
+    /// or [`Run::new`](crate::Run::new) stays plain. It asks for styles when
     /// `CLICOLOR_FORCE` is set, or when standard error is a terminal whose
     /// `TERM` is not `dumb` and `CLICOLOR` is not `0`. It never asks for
     /// them under `NO_COLOR`, with the command's `ColorChoice` set to
@@ -215,16 +213,16 @@ impl<O, E, I> Sink<O, E, I> {
     /// ```
     #[must_use]
     pub const fn styled_errors(mut self, styled: bool) -> Self {
-        self.styled_errors = styled;
+        self.styled_errors = Some(styled);
         self
     }
 
-    /// Reports whether the error writer wants clap's styles for a refusal
-    /// and its group page, which [`Sink::styled_errors`] sets. A new sink
-    /// asks for none.
+    /// Reports whether the error writer wants styles for a refusal, a
+    /// failure and a `Next:` line, which [`Sink::styled_errors`] sets. A new
+    /// sink asks for none.
     #[must_use]
     pub const fn is_styled_errors(&self) -> bool {
-        self.styled_errors
+        matches!(self.styled_errors, Some(true))
     }
 
     /// Sets `width`, the number of columns that a text table in the result
@@ -411,10 +409,10 @@ impl<O: Write, E: Write, I> Deliver for Sink<O, E, I> {
     fn styles(&self, role: Role) -> bool {
         match role {
             Role::Result => self.is_styled(),
-            // A refusal and its group page carry clap's styles when the
-            // error writer wants them (ADR-0131). Every other message prints
-            // plain text.
-            Role::Message(Message::Refusal | Message::RefusalHelp) => self.styled_errors,
+            // The other messages print plain text (ADR-0131, ADR-0316).
+            Role::Message(
+                Message::Refusal | Message::RefusalHelp | Message::Failure | Message::Note,
+            ) => self.is_styled_errors(),
             Role::Message(_) => false,
         }
     }
@@ -454,10 +452,11 @@ impl Sink<StdoutLock<'static>, Stderr> {
     /// (RUST-4). A crate that prints a response without `finish`, such as
     /// crumbkit-child, prints through it, so it opens no stream itself.
     ///
-    /// The sink asks for no styles. [`try_parse_to`](crate::try_parse_to)
+    /// The sink asks for no styles of the result. [`try_parse_to`](crate::try_parse_to)
     /// styles help for one parse when standard output is a terminal and the
     /// tool record keeps terminal detection on, and leaves the sink unstyled
-    /// afterwards. [`Sink::styled`] decides the styles in place of that rule.
+    /// afterwards. [`Sink::styled`] decides the styles in place of that rule,
+    /// and [`Sink::styled_errors`] says when a message has them.
     #[must_use]
     pub fn standard() -> Self {
         #[expect(

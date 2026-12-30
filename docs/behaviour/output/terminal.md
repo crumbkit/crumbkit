@@ -8,18 +8,19 @@ describes the setting itself.
 
 ## What detection changes
 
-A tool's result, failure or note prints the same bytes whether a stream is a
+A result, failure or note prints the same bytes whether a stream is a
 terminal or a pipe, and whether or not a coding agent runs the tool
-(OUTPUT-1). The exceptions in a result are a text table's width and its
-cells' styles, which wrap the same text. A golden file of a piped run
-therefore pins what a person reads at a terminal wider than the table.
+(OUTPUT-1). The exceptions are a text table's width and styles, which wrap
+the same text. A golden file of a piped run therefore pins what a person
+reads at a terminal wider than the table.
 
 Detection changes only these:
 
 - Help keeps clap's colours for one parse when standard output is a
   terminal and the sink comes from `Sink::standard`. `Sink::styled` decides
   in place of that rule ([help](../help/README.md)).
-- A refusal and the group page printed for it keep clap's styles when
+- A refusal and its group page keep clap's styles, and a failure and a
+  `Next:` line [crumbkit's](styles/README.md#on-standard-error), when
   `CLICOLOR_FORCE` is set, or when standard error is a terminal whose
   `TERM` is not `dumb` and `CLICOLOR` is not `0`. They never keep them
   under `NO_COLOR` ([parsing](../parsing/README.md#refused-command-lines)).
@@ -35,7 +36,7 @@ Detection changes only these:
 - The usage log's `caller` field reads detection. The usage log is not
   output that a caller reads ([usage log](../usage-log/README.md)).
 
-Why: ADR-0049, ADR-0102, ADR-0121, ADR-0131, ADR-0133, ADR-0150.
+Why: ADR-0049, ADR-0102, ADR-0121, ADR-0131, ADR-0133, ADR-0150, ADR-0316.
 
 ## The table's width
 
@@ -83,14 +84,14 @@ A tool turns detection off with `tool::Output::without_terminal_detection`,
 which takes the tool's reason. crumbkit-test's `check_opt_outs` lists the
 setting as `terminal-detection/off` with that reason and its costs: a person at
 a terminal is never asked and must type every argument and `--yes`, progress,
-help, refusal and cell colours never show, and a text table never fits the
+help, message and cell colours never show, and a text table never fits the
 terminal's width ([opt-outs](../adoption/opt-outs.md)). The `Run` that
 `parse` returns, the `Run` inside a `Stop` and the `Run` that
 `Run::new` builds copy the setting from the tool, as they copy the tool's
 JSON layout.
 
 The setting belongs to the tool and has no environment variable. A caller
-already turns colour off with `NO_COLOR`, and the colours of help, a refusal
+already turns colour off with `NO_COLOR`, and the colours of help, messages
 and cells with `TERM=dumb` or `CLICOLOR=0`,
 questions off with `--no-input`, and progress off with `--json`.
 
@@ -102,18 +103,18 @@ shelf's `tests/terminal.rs` runs each of shelf's examples with standard input
 and standard output on one pseudo-terminal and standard error on another,
 each 500 columns wide. Standard output without its escape codes, and under
 `NO_COLOR` exactly, must equal the example's `.txt` golden file, and
-standard error its `.stderr` file, or nothing when the example has none
+standard error its `.stderr` file, if any
 ([golden files](../checks/golden-files.md)). A first test checks that help
-there has clap's colours, which proves the run reaches a terminal. Another
-runs `shelf books list --all` 40 columns wide and checks that the titles
-are cut and each id is whole.
+there has clap's colours. Another runs `shelf books list --all` 40 columns
+wide and checks that the titles are cut and each id is whole.
 
 Five tests run `shelf books list --all`. Its titles are bold, also at a
 pipe under `CLICOLOR_FORCE`, and under `NO_COLOR`, `TERM=dumb` or
 `CLICOLOR=0` it prints its golden file exactly (ADR-0150). Four tests run
 the refused `shelf books list --limit 101`, whose standard error carries
 clap's styles and otherwise equals its `.stderr` golden file, exactly
-under those three variables (ADR-0131, ADR-0133).
+under those three variables (ADR-0131, ADR-0133). Two do the same for the
+failing `shelf books show 7`.
 
 The test uses rustix's safe `pty` and `termios` functions, which need no
 `unsafe` code (RUST-2) and add no crate to the lock file. It runs on macOS

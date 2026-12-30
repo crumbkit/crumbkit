@@ -25,6 +25,24 @@ impl Sink<StdoutLock<'static>, Stderr> {
     }
 }
 
+impl<O, E, I> Sink<O, E, I> {
+    /// Decides the error styles with `detects`, when the sink is over the
+    /// process's standard streams and the caller has not called
+    /// [`Sink::styled_errors`]. Any other sink keeps what the caller set.
+    pub(crate) fn decide_error_styles(&mut self, detects: impl FnOnce() -> bool) {
+        if self.standard && self.styled_errors.is_none() {
+            self.styled_errors = Some(detects());
+        }
+    }
+}
+
+/// Reports whether a failure and a `Next:` line on standard error carry
+/// styles, by the rule of [`stdout_styles`] applied to standard error
+/// (ADR-0316).
+pub(crate) fn stderr_styles(choice: ColorChoice, detection: bool) -> bool {
+    detection && wants_styles(variables(), stderr_is_terminal(), choice, detection)
+}
+
 /// Reports whether the result on standard output carries the styles of a
 /// text table's cells, which [`finish`](crate::finish) asks its sink for:
 /// [`wants_styles`] decides from the colour variables, whether standard
@@ -75,9 +93,10 @@ pub(crate) struct ColorVariables {
     pub(crate) term_dumb: bool,
 }
 
-/// Reports whether a stream carries styles: a refusal and its group page on
-/// standard error (ADR-0131, ADR-0133), and a text table's cell styles in
-/// the result on standard output (ADR-0150). The rule is the same for both:
+/// Reports whether a stream carries styles: a refusal, its group page, a
+/// failure and a `Next:` line on standard error (ADR-0131, ADR-0133,
+/// ADR-0316), and a text table's cell styles in the result on standard
+/// output (ADR-0150). The rule is the same for each:
 ///
 /// - never when terminal `detection` is off or the command's `choice` is
 ///   `ColorChoice::Never`, as help is never styled then (ADR-0102);

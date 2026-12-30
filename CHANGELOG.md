@@ -22,6 +22,18 @@ the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - crumbkit: at a terminal that allows colour, the problem cell of each row
   that reports a problem is bold red without a `Row::cell_style`
   ([behaviour/output/styles]).
+- crumbkit: at a terminal, a failure's `error:` label is bold red, its
+  commands are bold and its `code:` line is dim, and the commands under
+  `Next:` are bold. Pipes receive the same text as before, unless
+  `CLICOLOR_FORCE` is set ([behaviour/output/styles]).
+- crumbkit: `Sink::styled_errors(true)` also styles failures and `Next:`
+  lines, and a sink from `Sink::standard` follows the terminal for them
+  ([behaviour/output/styles]).
+
+### Fixed
+
+- crumbkit: a table's cells carry their styles at a terminal also when clap
+  is built without its `color` feature ([behaviour/output/styles]).
 
 ## [0.9.6](https://github.com/crumbkit/crumbkit/compare/v0.9.5...v0.9.6) - 2026-12-29
 

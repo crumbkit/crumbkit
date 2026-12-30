@@ -7,7 +7,7 @@ use serde::ser::{Serialize, SerializeMap, Serializer};
 
 use crate::help::quote;
 use crate::printable::{Printable, holds_escaped};
-use crate::{Call, Program};
+use crate::{Call, Program, Style};
 
 #[cfg(test)]
 mod tests;
@@ -169,11 +169,14 @@ impl RenderedStep<'_> {
     }
 
     /// Writes the text lines of the step to `out`, each with its line feed:
-    /// the line `Next: {sentence}`, then each command indented by two spaces.
+    /// the line `Next: {sentence}`, then each command indented by two spaces,
+    /// in bold when `out` carries styles.
     pub(crate) fn write_lines(&self, out: &mut Printable) {
         out.line(format_args!("Next: {}", self.sentence));
         for command in &self.commands {
-            out.line(format_args!("  {}", command.line()));
+            out.text(format_args!("  "));
+            out.styled(Style::Emphasis, format_args!("{}", command.line()));
+            out.line(format_args!(""));
         }
     }
 }

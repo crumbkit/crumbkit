@@ -26,6 +26,7 @@ impl Run {
         failure: &dyn Failure,
     ) {
         let printing = self.printing();
+        sink.decide_error_styles(|| self.read_error_styles());
         failure::print(
             sink,
             self.is_json(),
@@ -104,6 +105,7 @@ impl Run {
         refusal: &Refusal,
     ) -> ExitCode {
         let printing = self.printing();
+        sink.decide_error_styles(|| self.read_error_styles());
         let exit = refusal.print(
             sink,
             self.is_json(),

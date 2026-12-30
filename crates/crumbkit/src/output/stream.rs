@@ -51,7 +51,9 @@ pub fn stream<R: Row>(
     run: Run,
     document: Document<Stream<R>>,
 ) -> Result<Streaming<R, StdoutLock<'static>, Stderr>, ExitCode> {
-    open(Sink::standard(), run, document)
+    let mut sink = Sink::standard();
+    sink.decide_error_styles(|| run.read_error_styles());
+    open(sink, run, document)
 }
 
 /// Opens the stream of `document` on `sink`, in the format that `run`
@@ -172,6 +174,7 @@ pub fn stream_to<R: Row, O: Write, W: Write>(
     run: Run,
     document: Document<Stream<R>>,
 ) -> Result<Streaming<R, &mut O, &mut W>, ExitCode> {
+    sink.decide_error_styles(|| run.read_error_styles());
     open(sink.by_ref(), run, document)
 }
 
@@ -179,9 +182,8 @@ pub fn stream_to<R: Row, O: Write, W: Write>(
 /// [`Streaming::item`] and ends with [`Streaming::end`].
 ///
 /// [`stream`] and [`stream_to`] open it, and it owns the view and the
-/// command tree of the `Run` that they took. A stream that is dropped
-/// without `end` has printed every line that it was given, and records no
-/// exit code.
+/// command tree of the `Run` that they took. A stream dropped without `end` has
+/// printed every line that it was given, and records no exit code.
 ///
 /// A stream ends with exit code 0, 1, or the code that the tool record
 /// declares for its first failure, as [`Streaming::end`] describes.
@@ -339,15 +341,14 @@ impl<R: Row, O: Write, W: Write> Streaming<R, O, W> {
     /// failure chose the code.
     ///
     /// A stream without a failure whose printed items report a problem, as
-    /// [`Row::PROBLEM`] decides, exits with 1, and in
-    /// text, while the pipe is open, it prints a note such as `note: 2 of
-    /// the rows report a problem, so the command exits with 1.` on the error
-    /// writer (ADR-0050). With `--json`, while the pipe is open, it prints a
-    /// note when `--long` or `--full` adds nothing to the JSON (ADR-0149),
-    /// also when the output budget stopped the stream and when `result` is
-    /// an `Err`, because the stream has printed result lines by then.
-    /// `finish` prints no such note for an `Err`, which prints only the
-    /// failure.
+    /// [`Row::PROBLEM`] decides, exits with 1, and in text, while the pipe is
+    /// open, it prints a note such as `note: 2 of the rows report a problem, so
+    /// the command exits with 1.` on the error writer (ADR-0050). With `--json`,
+    /// while the pipe is open, it prints a note when `--long` or `--full` adds
+    /// nothing to the JSON (ADR-0149), also when the output budget stopped the
+    /// stream and when `result` is an `Err`, because the stream has printed
+    /// result lines by then. `finish` prints no such note for an `Err`, which
+    /// prints only the failure.
     #[must_use = "the exit code reports how the stream ended, so return it from main"]
     #[expect(
         clippy::needless_pass_by_value,
@@ -403,9 +404,8 @@ impl<R: Row, O: Write, W: Write> Streaming<R, O, W> {
     }
 
     /// Delivers `text` and a line feed as one message of the kind `kind`.
-    /// The last line was delivered before it, so a reader that merges the
-    /// two streams sees the note after the rows. A message is the last thing
-    /// to report, so a failure to deliver it goes unreported.
+    /// The last line was delivered before it, so a reader that merges the two
+    /// streams sees the note after the rows. A failed delivery goes unreported.
     fn note(&mut self, kind: Message, text: fmt::Arguments<'_>) {
         let _ = self.sink.message(kind, &Printable::of_line(text));
     }

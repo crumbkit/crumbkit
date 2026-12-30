@@ -6,9 +6,10 @@
 //! terminal as through a pipe (ADR-0049, OUTPUT-1), and exactly those bytes
 //! under `NO_COLOR`, except that a text
 //! table fits the width of a narrow terminal (ADR-0121), a table's cells
-//! carry their row type's styles (ADR-0150), and a refusal on standard error
-//! carries clap's styles. Removing the escape codes of either gives the piped
-//! bytes (ADR-0131).
+//! carry their row type's styles (ADR-0150), a refusal on standard error
+//! carries clap's styles (ADR-0131), and a failure and a `Next:` line there
+//! carry crumbkit's (ADR-0316). Removing the escape codes gives the piped
+//! bytes.
 //!
 //! The test opens the pseudo-terminals with rustix's safe functions and runs
 //! on macOS and Linux only. Each terminal is in raw mode, so the terminal
@@ -139,6 +140,23 @@ fn shelf(args: &[&str], columns: u16) -> io::Result<Run> {
 /// Runs the built `shelf` binary as [`shelf`] does, with the environment
 /// variables `env` added.
 fn shelf_with(args: &[&str], columns: u16, env: &[(&str, &str)]) -> io::Result<Run> {
+    shelf_on(args, columns, env, Piped::Neither)
+}
+
+/// The output stream of a run that is a pipe in place of a terminal.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Piped {
+    /// Both streams are terminals.
+    Neither,
+    /// Only standard output is a pipe.
+    Stdout,
+    /// Only standard error is a pipe.
+    Stderr,
+}
+
+/// Runs the built `shelf` binary as [`shelf_with`] does, with the stream
+/// `piped` on a pipe.
+fn shelf_on(args: &[&str], columns: u16, env: &[(&str, &str)], piped: Piped) -> io::Result<Run> {
     let home = TempDir::new()?;
     let out = pty(columns)?;
     let err = pty(columns)?;
@@ -150,8 +168,16 @@ fn shelf_with(args: &[&str], columns: u16, env: &[(&str, &str)]) -> io::Result<R
         .env("TERM", TERM)
         .envs(env.iter().copied())
         .stdin(Stdio::from(input))
-        .stdout(Stdio::from(out.terminal))
-        .stderr(Stdio::from(err.terminal));
+        .stdout(if piped == Piped::Stdout {
+            Stdio::piped()
+        } else {
+            Stdio::from(out.terminal)
+        })
+        .stderr(if piped == Piped::Stderr {
+            Stdio::piped()
+        } else {
+            Stdio::from(err.terminal)
+        });
     for (variable, dir) in [
         ("XDG_CONFIG_HOME", "config"),
         ("XDG_DATA_HOME", "data"),
@@ -164,8 +190,8 @@ fn shelf_with(args: &[&str], columns: u16, env: &[(&str, &str)]) -> io::Result<R
     // The command holds the test's copies of the terminal sides, and
     // dropping it closes them, so reading ends when the run exits.
     drop(command);
-    let stdout = drain(out.main);
-    let stderr = drain(err.main);
+    let stdout = drain(child.stdout.take().map_or(out.main, OwnedFd::from));
+    let stderr = drain(child.stderr.take().map_or(err.main, OwnedFd::from));
     let status = wait(&mut child)?;
     let mut stdout = String::from_utf8_lossy(&collect(stdout)?).into_owned();
     for (variable, dir) in [
@@ -275,9 +301,14 @@ fn every_example_prints_its_piped_text_at_a_terminal_and_its_piped_bytes_under_n
             let stderr_golden = golden.replace(".txt", ".stderr");
             let expected_stderr = std::fs::read(&stderr_golden).unwrap_or_default();
             assert!(
-                run.stderr == expected_stderr,
-                "{line} writes different bytes to standard error at a terminal than {stderr_golden} holds:\n{}",
+                strip(&run.stderr) == String::from_utf8_lossy(&expected_stderr),
+                "{line} writes different text to standard error at a terminal than {stderr_golden} holds:\n{}",
                 String::from_utf8_lossy(&run.stderr)
+            );
+            assert!(
+                plain.stderr == expected_stderr,
+                "{line} under NO_COLOR writes different bytes to standard error at a terminal than {stderr_golden} holds:\n{}",
+                String::from_utf8_lossy(&plain.stderr)
             );
             compared += 1;
         }
@@ -393,6 +424,86 @@ fn a_refusal_at_a_terminal_under_clicolor_0_prints_its_piped_bytes() {
         "{:?}",
         String::from_utf8_lossy(&run.stderr)
     );
+}
+
+/// The failing command line whose piped standard error
+/// `golden/books-show-7.stderr` holds.
+const FAILED: [&str; 3] = ["books", "show", "7"];
+
+#[test]
+fn a_failure_at_a_terminal_carries_crumbkit_s_styles_and_otherwise_its_piped_bytes() {
+    let expected = std::fs::read_to_string("tests/golden/books-show-7.stderr").unwrap();
+
+    let run = shelf(&FAILED, WIDE).unwrap();
+
+    assert_eq!(run.status.code(), Some(1));
+    let printed = String::from_utf8_lossy(&run.stderr);
+    for styled in [
+        "\u{1b}[1m\u{1b}[31merror:\u{1b}[0m the catalogue",
+        "`\u{1b}[1mshelf books list\u{1b}[0m`",
+        "\u{1b}[2mcode:  shelf::books::not_found\u{1b}[0m",
+    ] {
+        assert!(printed.contains(styled), "{styled:?} is not in {printed:?}");
+    }
+    assert_eq!(strip(&run.stderr), expected);
+}
+
+#[test]
+fn a_failure_at_a_terminal_without_colour_prints_its_piped_bytes() {
+    let expected = std::fs::read("tests/golden/books-show-7.stderr").unwrap();
+
+    for variable in [("NO_COLOR", "1"), ("TERM", "dumb"), ("CLICOLOR", "0")] {
+        let run = shelf_with(&FAILED, WIDE, &[variable]).unwrap();
+
+        assert_eq!(run.status.code(), Some(1));
+        assert!(
+            run.stderr == expected,
+            "{variable:?}: {:?}",
+            String::from_utf8_lossy(&run.stderr)
+        );
+    }
+}
+
+#[test]
+fn a_failure_on_a_pipe_is_plain_when_only_standard_output_is_a_terminal() {
+    let expected = std::fs::read_to_string("tests/golden/books-show-7.stderr").unwrap();
+
+    let run = shelf_on(&FAILED, WIDE, &[], Piped::Stderr).unwrap();
+
+    assert_eq!(run.status.code(), Some(1));
+    assert_eq!(String::from_utf8_lossy(&run.stderr), expected);
+}
+
+#[test]
+fn a_failure_at_a_terminal_is_styled_when_standard_output_is_a_pipe() {
+    let expected = std::fs::read_to_string("tests/golden/books-show-7.stderr").unwrap();
+
+    let run = shelf_on(&FAILED, WIDE, &[], Piped::Stdout).unwrap();
+
+    assert_eq!(run.status.code(), Some(1));
+    let printed = String::from_utf8_lossy(&run.stderr);
+    assert!(
+        printed.contains("\u{1b}[31merror:"),
+        "a failure at a terminal is plain: {printed:?}"
+    );
+    assert_eq!(strip(&run.stderr), expected);
+}
+
+#[test]
+fn a_table_follows_standard_output_whatever_standard_error_is() {
+    let expected = std::fs::read_to_string(LIST_ALL).unwrap();
+    let list = ["books", "list", "--all"];
+
+    let piped = shelf_on(&list, WIDE, &[], Piped::Stdout).unwrap();
+    let shown = shelf_on(&list, WIDE, &[], Piped::Stderr).unwrap();
+
+    assert_eq!(String::from_utf8_lossy(&piped.stdout), expected);
+    assert!(
+        String::from_utf8_lossy(&shown.stdout).contains("\u{1b}[1mPride and Prejudice"),
+        "a table at a terminal is plain: {:?}",
+        String::from_utf8_lossy(&shown.stdout)
+    );
+    assert_eq!(strip(&shown.stdout), expected);
 }
 
 /// The piped table of `shelf books list --all`, which

@@ -165,8 +165,8 @@ The `error:` label takes clap's error style, and a refused value, a flag, a
 suggestion and the usage take the styles that clap's own error gives them.
 Removing the escape codes gives the plain bytes, so the golden file of a
 piped run also pins the text at a terminal. A refusal in JSON carries no
-styles, and every other message on standard error, such as a failure or a
-note, stays plain. Help decides from standard output and clap's own
+styles. A failure and a `Next:` line carry
+[crumbkit's own](../output/styles/README.md#on-standard-error). Help decides from standard output and clap's own
 reading of the environment, so the two can differ. Help ignores
 `CLICOLOR_FORCE` at a pipe and `NO_COLOR` under `ColorChoice::Always`, and
 treats `CLICOLOR_FORCE=0` as a request for colour. Help also stays plain

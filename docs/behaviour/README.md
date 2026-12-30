@@ -16,7 +16,7 @@ that names the decision records holding its reasons.
   [child processes](output/child-processes.md),
   [terminal detection](output/terminal.md),
   [text columns](output/text-columns/README.md),
-  [cell styles](output/styles/README.md) and the
+  [styles](output/styles/README.md) and the
   [JSON layout](output/json-layout.md).
 - [Failures](failures/README.md): the failure model, codes and recoveries,
   [recoveries and alternatives](failures/recoveries/README.md),
