@@ -35,6 +35,37 @@ key before it asks for the old key to be deleted.
 
 Why: ADR-0012, ADR-0011, ADR-0013.
 
+## The release trial
+
+Every release pull request runs the `trial` workflow, which builds
+crumbkit/trew against the last published crumbkit and against the pull
+request's checkout, runs its default commands with both builds and writes
+the outputs and their differences to the run's summary. It runs on a branch
+that starts with `release-plz-` or `trial-`, so a release pull request
+opened by hand uses a `trial-` branch.
+
+Whoever merges the release pull request reads the trial summary first. A
+changed screen that the candidate's changelog section does not describe is
+fixed on `main` first, by a changelog entry or by a code change, and so is
+a failed build in a release that is not breaking. A failed build in a
+breaking release is expected. A trial that says it is void, because trew
+does not build at the last release, does not hold the release.
+
+Why: ADR-0317.
+
+## How often apps move
+
+An app in the crumbkit organisation takes at most one new crumbkit version
+per UTC day. The day is the day the first pull request that carries the new
+version merges, and Dependabot's merges count. The app's other pull requests
+for that version, such as its lock file, its CI's cargo-crumbkit pin and its
+adoption map, may follow the same day. A later release waits until the next
+UTC day, and the app then moves straight to the newest release. A release
+whose changelog section lists a fix under `### Security` may move at once,
+and so may a move that the owner orders for that day by naming the version.
+
+Why: ADR-0317.
+
 ## Frozen schemas
 
 Before the release pull request merges, a person runs

@@ -6,17 +6,21 @@
 //! wall time of whole shelf runs. `cargo xtask standards-map` moves the
 //! adoption map to the release that the workspace version names, once that
 //! release's tag exists. `cargo xtask users` checks that each feature in
-//! users.toml has two repositories that use it. This module reads the
+//! users.toml has two repositories that use it. `cargo xtask trial` builds
+//! the trial app against the last published crumbkit and against this
+//! checkout, and compares its default screens. This module reads the
 //! command line, lists and reads the repository's files, runs `gh`, `git`,
 //! `cargo` and shelf, prints the results and sets the exit code;
-//! [`standards_map::run`] and [`users::run`] hold the effects of their
-//! commands. The checks and decisions themselves are pure functions in
-//! [`check`], [`ci_time`], [`run_time`], [`standards_map`] and [`users`].
+//! [`standards_map::run`], [`trial::run`] and [`users::run`] hold the
+//! effects of their commands. The checks and decisions themselves are pure
+//! functions in [`check`], [`ci_time`], [`run_time`], [`standards_map`],
+//! [`trial`] and [`users`].
 
 mod check;
 mod ci_time;
 mod run_time;
 mod standards_map;
+mod trial;
 mod users;
 
 use std::fs;
@@ -29,6 +33,7 @@ use clap::{Parser, Subcommand};
 
 use crate::check::{Commit, File, History, Selection};
 use crate::standards_map::run::run_standards_map;
+use crate::trial::run::run_trial;
 use crate::users::run::check_users;
 
 #[cfg(test)]
@@ -71,6 +76,11 @@ enum Cli {
     /// Fails when a feature in users.toml is older than 60 days, has fewer
     /// than two repositories that use it and gives no reason.
     Users,
+    /// Clones crumbkit/trew without a token, builds it against the last
+    /// published crumbkit and against this checkout, and prints how its
+    /// default screens differ. Fails only when the build against this
+    /// checkout fails.
+    Trial,
 }
 
 /// A part of the repository checks that `check` can run on its own.
@@ -102,6 +112,7 @@ fn main() -> ExitCode {
         Cli::RunTime => check_run_time(&mut stderr),
         Cli::StandardsMap { trew, standards } => run_standards_map(&trew, &standards, &mut stderr),
         Cli::Users => check_users(&mut stderr),
+        Cli::Trial => run_trial(&mut stderr),
     };
     match outcome {
         Ok(true) => ExitCode::SUCCESS,
