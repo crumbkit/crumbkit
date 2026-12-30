@@ -748,3 +748,51 @@ fn a_remote_mirror_gives_a_newtype_the_same_output_as_a_hand_written_impl() {
     assert_eq!(text.0, 1);
     assert!(text.1.contains("RUNNAME"), "{}", text.1);
 }
+
+/// A site whose access list comes from a flattened field.
+mod emptied {
+    use schemars::JsonSchema;
+    use serde::Serialize;
+
+    /// Who may read a site.
+    #[derive(Serialize, JsonSchema, crumbkit_derive::Row)]
+    #[row(crate = ::crumbkit)]
+    pub(super) struct Access {
+        /// The people.
+        #[row(column, empty = "nobody")]
+        pub(super) people: Vec<&'static str>,
+        /// The teams.
+        #[row(column)]
+        pub(super) teams: Vec<&'static str>,
+    }
+
+    /// A site.
+    #[derive(Serialize, JsonSchema, crumbkit_derive::Row)]
+    #[row(crate = ::crumbkit)]
+    pub(super) struct Site {
+        /// The site's name.
+        #[row(column, empty = "unnamed")]
+        pub(super) name: &'static str,
+        /// Who may read the site.
+        #[serde(flatten)]
+        #[row(flatten)]
+        pub(super) access: Access,
+    }
+}
+
+#[test]
+fn a_row_shows_the_words_of_its_own_fields_and_of_its_flattened_type() {
+    const SITES: Document<Listing<emptied::Site>> =
+        Document::new("shelf", "sites", 1, "The sites.");
+    let site = emptied::Site {
+        name: "",
+        access: emptied::Access {
+            people: Vec::new(),
+            teams: Vec::new(),
+        },
+    };
+
+    let printed = print(SITES, vec![site], &[]).unwrap();
+
+    assert_eq!(printed.1, "NAME     PEOPLE\nunnamed  nobody\n");
+}

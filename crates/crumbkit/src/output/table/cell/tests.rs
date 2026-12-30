@@ -1,0 +1,93 @@
+//! Tests for the text of one table cell.
+
+use proptest::prelude::*;
+use serde_json::{Value, json};
+
+use super::cell;
+use crate::printable::is_escaped;
+
+/// Returns the text of the cell of `value` in a column without a word for
+/// its empty cells.
+fn text(value: &Value) -> String {
+    cell(Some(value), None).into_owned()
+}
+
+#[test]
+fn a_list_of_text_numbers_and_booleans_prints_with_commas_between_its_items() {
+    for (value, expected) in [
+        (
+            json!(["PORT=22158", "port.http=22157"]),
+            "PORT=22158, port.http=22157",
+        ),
+        (json!(["gothic"]), "gothic"),
+        (json!([22157, -3, 0.5, true]), "22157, -3, 0.5, true"),
+        (
+            json!(["Austen, Jane", "say \"hi\""]),
+            "Austen, Jane, say \"hi\"",
+        ),
+    ] {
+        assert_eq!(text(&value), expected);
+    }
+}
+
+#[test]
+fn a_list_that_holds_null_an_empty_text_or_a_nested_value_prints_as_json() {
+    for value in [
+        json!(["a", null]),
+        json!([""]),
+        json!(["a", ""]),
+        json!([["a"], ["b"]]),
+        json!([{"name": "db"}]),
+        json!(["a", []]),
+    ] {
+        assert_eq!(text(&value), value.to_string());
+    }
+}
+
+#[test]
+fn an_object_with_fields_prints_as_json() {
+    assert_eq!(text(&json!({"PORT": 22157})), r#"{"PORT":22157}"#);
+    assert_eq!(text(&json!({"base64": "/w=="})), r#"{"base64":"/w=="}"#);
+}
+
+#[test]
+fn an_empty_list_and_an_empty_object_print_as_a_missing_value_does() {
+    for value in [json!([]), json!({}), Value::Null] {
+        assert_eq!(text(&value), "-", "{value}");
+    }
+    assert_eq!(cell(None, None), "-");
+    assert_eq!(text(&json!("")), "");
+}
+
+#[test]
+fn a_columns_word_shows_in_its_empty_cells_and_never_for_null_or_a_missing_field() {
+    for value in [json!([]), json!({}), json!("")] {
+        assert_eq!(cell(Some(&value), Some("none")), "none", "{value}");
+    }
+    assert_eq!(cell(Some(&Value::Null), Some("none")), "-");
+    assert_eq!(cell(None, Some("none")), "-");
+    for (value, expected) in [
+        (json!(["ana@example.com"]), "ana@example.com"),
+        (json!(0), "0"),
+        (json!(false), "false"),
+    ] {
+        assert_eq!(cell(Some(&value), Some("none")), expected);
+    }
+}
+
+#[test]
+fn an_item_and_a_word_print_their_control_characters_as_escapes() {
+    let value = json!(["a\nb", "c\u{202e}d"]);
+
+    assert_eq!(text(&value), r"a\nb, c\u{202e}d");
+    assert_eq!(cell(Some(&json!([])), Some("no\tone")), r"no\tone");
+    // A list that prints as JSON keeps JSON's own escapes.
+    assert_eq!(text(&json!(["a\u{202e}", null])), r#"["a\u202e",null]"#);
+}
+
+proptest! {
+    #[test]
+    fn a_list_never_prints_a_character_that_leaves_its_line(items in prop::collection::vec(any::<String>(), 0..5)) {
+        prop_assert!(!text(&json!(items)).chars().any(is_escaped));
+    }
+}

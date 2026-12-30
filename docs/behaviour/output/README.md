@@ -45,11 +45,8 @@ characters, U+2028 and U+2029, so each
 row stays on one line and no line ends in padding. A format character is one
 of Unicode category Cf, such as a zero-width space. Each
 prints as its escape, such as `\u{202e}`. Cell widths count characters, so a
-wide character misaligns a column. A cell shows `null` or a missing field as
-`-`, and an array or an object as compact JSON, with these characters as
-`\u202e`. A field of a
-[value type](values/README.md), such as `Age` or `Elapsed`, shows its
-text form, such as `3h`, and every JSON form holds its JSON form.
+wide character misaligns a column. [Cells](cells/README.md) describes how a
+list, a missing value and an empty one print.
 
 The table that `finish` prints leaves out a column, header included, when no
 row that the table shows fills it: each field is `null`, missing, `""`, `[]` or
@@ -60,7 +57,9 @@ table leaves it out when no shown row reports a problem and the field is empty
 in each. The rule applies to the text columns, the compact columns and those of
 `--long`. With `--fields`, every named column prints, because the caller named
 it, and `--json` holds every selected field in every view. A table that shows
-no rows keeps every column in its header. A
+no rows keeps every column in its header, and a column with a
+[word for its empty cells](cells/README.md#a-word-for-an-empty-cell) always
+prints. A
 [stream](streams.md#text-and-json-lines) prints every column, because its
 header prints before any row arrives.
 

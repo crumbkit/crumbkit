@@ -355,10 +355,10 @@ impl<'a, T: Rows> Prepared<'a, T> {
         let table = (text && value.prose().is_none() && lines.is_none() && headed).then(|| {
             let children = children::blocks(settings.view, shown.iter().copied());
             // A pipe never prints styles, so it never asks the rows for them.
-            let styles = settings
-                .styled
-                .then(|| table::styles(columns, shown.iter().copied()));
-            Table::new(columns, values, settings.view.names().is_none())
+            let of_rows = || table::styles(columns, shown.iter().copied());
+            let styles = settings.styled.then(of_rows);
+            let chosen = settings.view.names().is_none();
+            Table::new(columns, values, chosen, T::Row::empty_cell)
                 .keeping_whole(columns, T::Row::UNCUT_COLUMNS)
                 .with_children(children, spaced)
                 .with_styles(styles.unwrap_or_default())

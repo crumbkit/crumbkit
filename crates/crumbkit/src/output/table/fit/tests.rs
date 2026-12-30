@@ -17,7 +17,7 @@ fn header(names: &[&'static str]) -> Vec<Cow<'static, str>> {
 /// `uncut` kept whole.
 fn table(columns: &[&str], uncut: &[&str], rows: &[Value], width: Option<usize>) -> String {
     let mut out = Vec::new();
-    Table::new(columns, rows, true)
+    Table::new(columns, rows, true, |_| None)
         .keeping_whole(columns, uncut)
         .write(&mut out, rows.len(), width, false)
         .unwrap();

@@ -6,6 +6,20 @@ the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- crumbkit: `Row::empty_cell`, or `#[row(empty = "none")]` with the derive,
+  gives a column a word for its empty cells. The table then always prints the
+  column, and `null` still shows `-` ([behaviour/output/cells]).
+- crumbkit-derive: a row that flattens a type now writes `empty_cell`, so it
+  needs the crumbkit of the same release ([behaviour/output/cells]).
+
+### Changed
+
+- crumbkit: a text cell prints a list as `a, b` in place of `["a","b"]`, and an
+  empty list or object as `-`, through a pipe too. A script reads the list from
+  `--json`, which does not change ([behaviour/output/cells]).
+
 ## [0.10.0](https://github.com/crumbkit/crumbkit/compare/v0.9.6...v0.10.0) - 2026-12-30
 
 ### Added
@@ -2736,6 +2750,7 @@ rustdoc, or at the page in docs/ that describes the behaviour. -->
 [behaviour/help/weight]: docs/behaviour/help/weight.md
 [behaviour/output]: docs/behaviour/output/README.md
 [behaviour/output/values]: docs/behaviour/output/values/README.md
+[behaviour/output/cells]: docs/behaviour/output/cells/README.md
 [behaviour/output/budget]: docs/behaviour/output/budget/README.md
 [behaviour/output/child-processes]: docs/behaviour/output/child-processes.md
 [behaviour/output/json-layout]: docs/behaviour/output/json-layout.md

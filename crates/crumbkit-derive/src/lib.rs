@@ -210,6 +210,7 @@ pub fn derive_failure(input: proc_macro::TokenStream) -> proc_macro::TokenStream
 /// | `long` | field | The field's name in `LONG_COLUMNS`. A field gives `column` or `long`, and never both. |
 /// | `text` | field | The field's name in `TEXT_COLUMNS`, the columns of the default text. When a field gives it, the field that gives `problem` or `warning` gives it too. |
 /// | `uncut` | field that gives `column`, `long` or `text` | The field's name in `UNCUT_COLUMNS` as well. |
+/// | `empty = "WORD"` | field that gives `column`, `long` or `text` | The word that `empty_cell` returns for the field, which the text shows in place of `""`, `[]` or `{}`. A field that is `null` or missing still shows `-`. |
 /// | `problem` | field that gives `column` | The field's name in `PROBLEM`, as `Problem::field`. At most one field gives `problem` or `problem_by`. |
 /// | `problem_by = EXPR` | field that gives `column` | The field's name in `PROBLEM`, as `Problem::by`, with `EXPR` deciding which rows report a problem. |
 /// | `warning` | field that gives `column` | The field's name in `WARNING`, as `Warning::field`. At most one field gives `warning` or `warning_by`, and never the field that gives `problem` or `problem_by`. |
@@ -238,8 +239,8 @@ pub fn derive_failure(input: proc_macro::TokenStream) -> proc_macro::TokenStream
 /// for a hand-written impl with an empty `COLUMNS`.
 ///
 /// The derive writes `COLUMNS`, `LONG_COLUMNS`, `UNCUT_COLUMNS`, `PROBLEM`
-/// and `WARNING`, and `TEXT_COLUMNS`, `CHILDREN` and `WHOLE` when a key sets
-/// them, and leaves every other item of `Row` to its default. A row that sets `LINE` or
+/// and `WARNING`, and `TEXT_COLUMNS`, `CHILDREN`, `WHOLE` and `empty_cell`
+/// when a key sets them, and leaves every other item of `Row` to its default. A row that sets `LINE` or
 /// overrides `cell_style` or `in_default_text` writes `impl Row` by hand. So
 /// does an enum, and a row whose `Serialize` impl is written by hand, because
 /// the derive reads the names from serde's attributes.
@@ -325,7 +326,8 @@ pub fn derive_failure(input: proc_macro::TokenStream) -> proc_macro::TokenStream
 ///
 /// When a field of the outer row gives `text` or the flattened type names
 /// `TEXT_COLUMNS`, each of the two gives the text its text columns, or its
-/// `COLUMNS` when it names none.
+/// `COLUMNS` when it names none. `empty_cell` asks the flattened type for the
+/// word of each column that no key of the outer row gives one.
 ///
 /// The build fails when the flattened type sets `PROBLEM`, `WARNING` or
 /// `CHILDREN`, because the outer row would drop the setting, and set it on

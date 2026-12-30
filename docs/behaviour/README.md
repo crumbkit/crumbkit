@@ -14,7 +14,7 @@ that names the decision records holding its reasons.
   [value types](output/values/README.md), [streams](output/streams.md), the
   [output budget](output/budget/README.md),
   [child processes](output/child-processes.md),
-  [terminal detection](output/terminal.md),
+  [terminal detection](output/terminal.md), [cells](output/cells/README.md),
   [text columns](output/text-columns/README.md),
   [styles](output/styles/README.md) and the
   [JSON layout](output/json-layout.md).

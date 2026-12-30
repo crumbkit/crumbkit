@@ -190,7 +190,8 @@ fn text_leaves_out_a_column_of_empty_texts_lists_or_maps_and_keeps_false_and_0()
 }
 
 #[test]
-fn text_keeps_a_column_that_holds_one_text_list_or_map_and_prints_the_empty_ones_as_before() {
+fn text_keeps_a_column_that_holds_one_text_list_or_map_and_prints_a_blank_or_a_dash_for_the_empty_ones()
+ {
     let filled = Workspace {
         branch: "fix",
         cloned: vec!["app"],
@@ -202,9 +203,9 @@ fn text_keeps_a_column_that_holds_one_text_list_or_map_and_prints_the_empty_ones
 
     assert_eq!(
         finished.out,
-        "NAME  BRANCH  CLONED   PORTS          ARCHIVED  RUNNING\n\
-         api           []       {}             false     0\n\
-         web   fix     [\"app\"]  {\"http\":4000}  false     0\n"
+        "NAME  BRANCH  CLONED  PORTS          ARCHIVED  RUNNING\n\
+         api           -       -              false     0\n\
+         web   fix     app     {\"http\":4000}  false     0\n"
     );
 }
 
@@ -217,7 +218,7 @@ fn fields_prints_a_named_column_that_is_empty_in_every_row_and_json_holds_it() {
     );
     let json = finish_with(&["--json"], WORKSPACES, vec![workspace("api")]);
 
-    assert_eq!(named.out, "NAME  CLONED\napi   []\n");
+    assert_eq!(named.out, "NAME  CLONED\napi   -\n");
     let document: Value = serde_json::from_str(&json.out).unwrap();
     assert_eq!(document["data"][0]["branch"], "");
     assert_eq!(document["data"][0]["cloned"], serde_json::json!([]));

@@ -6,8 +6,9 @@
 
 use proc_macro2::{Span, TokenStream};
 use syn::ext::IdentExt;
-use syn::{Data, DeriveInput, Expr, Field, Fields, Ident, Path, Type};
+use syn::{Data, DeriveInput, Expr, Field, Fields, Ident, LitStr, Path, Type};
 
+mod empty;
 mod keys;
 mod nested;
 mod serde;
@@ -54,6 +55,9 @@ struct RowType {
     /// lists when no field gives `text`, and [`text::TextColumns`] then
     /// reads `columns` in its place.
     text: Vec<Piece>,
+    /// The names of the columns that give `empty`, each with its word, in
+    /// field order.
+    empty: Vec<(String, LitStr)>,
     /// The types of the flattened fields, in field order.
     flattened: Vec<Type>,
     /// The field that decides `problem`, which `PROBLEM` holds.
@@ -127,6 +131,7 @@ fn read(input: &DeriveInput) -> syn::Result<RowType> {
         long: Vec::new(),
         uncut: Vec::new(),
         text: Vec::new(),
+        empty: Vec::new(),
         problem: None,
         warning: None,
         children: None,
@@ -228,6 +233,9 @@ fn read_field(row: &mut RowType, field: &Field, ident: &Ident, rule: RenameAll) 
                 ));
             }
         }
+    }
+    if let Some(word) = empty::read(&keys, ident)? {
+        row.empty.push((name.clone(), word));
     }
     if keys.uncut.is_some() {
         row.uncut.push(Piece::Name(name.clone()));

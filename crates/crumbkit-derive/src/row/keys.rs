@@ -8,14 +8,15 @@ use syn::{Attribute, Expr, Ident, LitInt, LitStr, Path, Type};
 
 /// The keys that `#[row(...)]` accepts, as the message about an unknown key
 /// lists them.
-const KEYS: &str = "`column`, `long`, `text`, `uncut`, `problem`, `problem_by`, `warning`, `warning_by`, `children` and `flatten` on a field, and `crate`, `whole` and `remote` on the type";
+const KEYS: &str = "`column`, `long`, `text`, `uncut`, `empty`, `problem`, `problem_by`, `warning`, `warning_by`, `children` and `flatten` on a field, and `crate`, `whole` and `remote` on the type";
 
 /// The keys that `#[row(...)]` accepts on a field.
-const FIELD_KEYS: [&str; 10] = [
+const FIELD_KEYS: [&str; 11] = [
     "column",
     "long",
     "text",
     "uncut",
+    "empty",
     "problem",
     "problem_by",
     "warning",
@@ -155,6 +156,8 @@ pub(super) struct Keys {
     pub(super) long: Option<Span>,
     pub(super) text: Option<Span>,
     pub(super) uncut: Option<Span>,
+    /// `empty = "..."`, with the word that an empty cell shows.
+    pub(super) empty: Option<(Span, LitStr)>,
     pub(super) problem: Option<Span>,
     /// `problem_by = EXPR`, with the expression.
     pub(super) problem_by: Option<(Span, Expr)>,
@@ -198,6 +201,12 @@ impl Keys {
                 }
                 *slot = Some(span);
             }
+            "empty" => {
+                if self.empty.is_some() {
+                    return Err(twice());
+                }
+                self.empty = Some((span, meta.value()?.parse()?));
+            }
             "problem_by" | "warning_by" => {
                 let slot = if key == "problem_by" {
                     &mut self.problem_by
@@ -239,6 +248,7 @@ impl Keys {
             ("long", self.long),
             ("text", self.text),
             ("uncut", self.uncut),
+            ("empty", self.empty.as_ref().map(|(span, _)| *span)),
             ("problem", self.problem),
             ("problem_by", by(&self.problem_by)),
             ("warning", self.warning),

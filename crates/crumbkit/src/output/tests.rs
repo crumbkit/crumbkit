@@ -26,6 +26,7 @@ mod count_line;
 mod default_text;
 mod direct;
 mod empty;
+mod empty_cells;
 mod empty_columns;
 mod exits;
 mod failed;
