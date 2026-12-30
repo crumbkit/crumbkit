@@ -6,7 +6,7 @@ use std::io::{self, Write};
 use serde_json::Value;
 
 use crate::printable::{escaped, escaped_json};
-use crate::{Row, Style};
+use crate::{Problem, Row, Style};
 
 mod fit;
 #[cfg(test)]
@@ -19,9 +19,9 @@ pub(super) struct Table<'a> {
     /// The header line and then one line of cells for each row.
     lines: Vec<Vec<Cow<'a, str>>>,
     /// For each row in order, one entry per column that reports whether the
-    /// row's field holds a value other than `null`. A missing field and
-    /// `null` both print `-`, and only this flag tells them apart from a
-    /// string that holds `-`.
+    /// row's field holds something, as [`is_filled`] decides. A missing
+    /// field and `null` both print `-`, and only this flag tells them apart
+    /// from a string that holds `-`.
     filled: Vec<bool>,
     /// Whether a column that every written row lacks is left out, which
     /// holds when crumbkit chose the columns and not when `--fields` named
@@ -62,11 +62,7 @@ impl<'a> Table<'a> {
         let mut filled = Vec::with_capacity(rows.len() * columns.len());
         for row in rows {
             lines.push(columns.iter().map(|name| cell(row.get(name))).collect());
-            filled.extend(
-                columns
-                    .iter()
-                    .map(|name| !matches!(row.get(name), None | Some(Value::Null))),
-            );
+            filled.extend(columns.iter().map(|name| is_filled(row.get(name))));
         }
         Self {
             lines,
@@ -113,8 +109,9 @@ impl<'a> Table<'a> {
     /// unchanged, including any spaces at its end.
     ///
     /// When the table was built with `omits_empty` and writes at least one
-    /// row, a column whose field is `null` or missing in every written row
-    /// is left out, header included. A column that names no field of the
+    /// row, a column whose field holds nothing in every written row, as
+    /// [`is_filled`] decides, is left out, header included, unless that
+    /// holds for every column. A column that names no field of the
     /// row type is missing in every row, so it is left out too.
     /// crumbkit-test's `check_help` fails a leaf whose columns name such a
     /// field.
@@ -153,6 +150,11 @@ impl<'a> Table<'a> {
             for (shown, &filled) in self.shown.iter_mut().zip(row) {
                 *shown |= filled;
             }
+        }
+        // Rows that fill no column print them all, so the reader still sees
+        // the headers and that the rows hold nothing.
+        if !self.shown.contains(&true) {
+            self.shown.fill(true);
         }
         // RUST-10: the width of a cell is its number of characters, and the
         // padding that `write!` adds counts characters too. This aligns text
@@ -273,18 +275,42 @@ fn write_cells<'c>(
 /// Returns the style of each cell of `rows` in `columns`, one entry per
 /// column for each row in order, as [`Row::cell_style`] gives them, or an
 /// empty list when no cell has a style, so a table without styles keeps no
-/// entries.
+/// entries. A cell that the row type leaves plain is [`Style::Error`] when
+/// it is in the column of [`Row::PROBLEM`] and its row reports a problem
+/// (ADR-0315).
 pub(super) fn styles<'r, R: Row + 'r>(
     columns: &[&str],
     rows: impl Iterator<Item = &'r R>,
 ) -> Vec<Option<Style>> {
     let styles: Vec<Option<Style>> = rows
-        .flat_map(|row| columns.iter().map(move |column| row.cell_style(column)))
+        .flat_map(|row| {
+            let problem = R::PROBLEM
+                .filter(|problem| problem.reports(row))
+                .map(Problem::get_column);
+            columns.iter().map(move |column| {
+                let marks = || (problem == Some(*column)).then_some(Style::Error);
+                row.cell_style(column).or_else(marks)
+            })
+        })
         .collect();
     if styles.iter().all(Option::is_none) {
         return Vec::new();
     }
     styles
+}
+
+/// Reports whether `value`, a row's field, holds something. A missing
+/// field, `null`, an empty string, an empty array and an empty object hold
+/// nothing, so a column that holds only such values tells the reader
+/// nothing (ADR-0119, ADR-0314).
+fn is_filled(value: Option<&Value>) -> bool {
+    match value {
+        None | Some(Value::Null) => false,
+        Some(Value::String(text)) => !text.is_empty(),
+        Some(Value::Array(items)) => !items.is_empty(),
+        Some(Value::Object(fields)) => !fields.is_empty(),
+        Some(Value::Bool(_) | Value::Number(_)) => true,
+    }
 }
 
 /// Returns the text of one cell. A string shows as it is, except that each

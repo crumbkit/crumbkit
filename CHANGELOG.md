@@ -6,6 +6,15 @@ the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+
+- crumbkit: the text table leaves out a column whose cells are all empty: an
+  empty string, `[]` or `{}`, as it already did for `null`. `--fields` and
+  `--json` still hold it ([behaviour/output]).
+- crumbkit: at a terminal that allows colour, the problem cell of each row
+  that reports a problem is bold red without a `Row::cell_style`
+  ([behaviour/output/styles]).
+
 ## [0.9.6](https://github.com/crumbkit/crumbkit/compare/v0.9.5...v0.9.6) - 2026-12-29
 
 ### Changed

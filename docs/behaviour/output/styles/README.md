@@ -10,7 +10,12 @@ when they show, and what they leave unchanged.
 A row type overrides `Row::cell_style(&self, column)` and returns a `Style`
 for each cell it marks, or `None`. The column is the field's name, as in
 `Row::COLUMNS`. A row type that does not override it prints every cell
-plain.
+plain, except its problem cells.
+
+In a row that reports a problem, the cell of the column that `Row::PROBLEM`
+names shows as `Error` when `cell_style` returns `None` for it, so every tool
+that declares its problem rows marks them at a terminal. A style that
+`cell_style` returns for the cell replaces it.
 
 | Style | Meaning | At a terminal |
 | --- | --- | --- |
@@ -55,4 +60,4 @@ marks the sink with `Sink::styled`, the same flag that keeps help's colours.
 - The header, `--json`, a row's text line, a stream and a child process's
   lines never carry styles.
 
-Why: ADR-0128, ADR-0131, ADR-0133, ADR-0150, ADR-0154.
+Why: ADR-0128, ADR-0131, ADR-0133, ADR-0150, ADR-0154, ADR-0315.

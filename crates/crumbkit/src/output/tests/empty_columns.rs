@@ -1,6 +1,7 @@
 //! Tests for the columns that the text table leaves out because every
 //! shown row lacks their field.
 
+use std::collections::BTreeMap;
 use std::process::ExitCode;
 
 use clap::CommandFactory as _;
@@ -143,4 +144,82 @@ fn a_listing_cut_by_the_budget_leaves_out_a_column_that_only_a_row_left_unshown_
     assert!(!finished.out.contains("lent"), "{}", finished.out);
     assert!(finished.out.len() <= 1024, "{}", finished.out.len());
     assert!(finished.err.starts_with("Showing "), "{}", finished.err);
+}
+
+/// A workspace whose fields can each hold nothing in their own way.
+#[derive(Clone, Default, Serialize, JsonSchema)]
+struct Workspace {
+    /// The workspace's name.
+    name: &'static str,
+    /// The branch, or an empty text when it has the workspace's name.
+    branch: &'static str,
+    /// The repositories that were cloned.
+    cloned: Vec<&'static str>,
+    /// The port of each unit.
+    ports: BTreeMap<&'static str, u16>,
+    /// Whether the workspace is archived.
+    archived: bool,
+    /// How many units run.
+    running: u32,
+}
+
+impl Row for Workspace {
+    const COLUMNS: &'static [&'static str] =
+        &["name", "branch", "cloned", "ports", "archived", "running"];
+}
+
+const WORKSPACES: Document<Vec<Workspace>> =
+    Document::new("tool", "workspaces", 1, "The test rows.");
+
+/// Returns the workspace `name` with every other field empty.
+fn workspace(name: &'static str) -> Workspace {
+    Workspace {
+        name,
+        ..Workspace::default()
+    }
+}
+
+#[test]
+fn text_leaves_out_a_column_of_empty_texts_lists_or_maps_and_keeps_false_and_0() {
+    let finished = finish_with(&[], WORKSPACES, vec![workspace("api"), workspace("web")]);
+
+    assert_eq!(
+        finished.out,
+        "NAME  ARCHIVED  RUNNING\napi   false     0\nweb   false     0\n"
+    );
+}
+
+#[test]
+fn text_keeps_a_column_that_holds_one_text_list_or_map_and_prints_the_empty_ones_as_before() {
+    let filled = Workspace {
+        branch: "fix",
+        cloned: vec!["app"],
+        ports: BTreeMap::from([("http", 4000)]),
+        ..workspace("web")
+    };
+
+    let finished = finish_with(&[], WORKSPACES, vec![workspace("api"), filled]);
+
+    assert_eq!(
+        finished.out,
+        "NAME  BRANCH  CLONED   PORTS          ARCHIVED  RUNNING\n\
+         api           []       {}             false     0\n\
+         web   fix     [\"app\"]  {\"http\":4000}  false     0\n"
+    );
+}
+
+#[test]
+fn fields_prints_a_named_column_that_is_empty_in_every_row_and_json_holds_it() {
+    let named = finish_with(
+        &["--fields", "name,cloned"],
+        WORKSPACES,
+        vec![workspace("api")],
+    );
+    let json = finish_with(&["--json"], WORKSPACES, vec![workspace("api")]);
+
+    assert_eq!(named.out, "NAME  CLONED\napi   []\n");
+    let document: Value = serde_json::from_str(&json.out).unwrap();
+    assert_eq!(document["data"][0]["branch"], "");
+    assert_eq!(document["data"][0]["cloned"], serde_json::json!([]));
+    assert_eq!(document["data"][0]["ports"], serde_json::json!({}));
 }
