@@ -42,11 +42,11 @@ use self::open::open;
 /// tool record lists another, after it prints the refusal of a view flag that
 /// the stream cannot use. `--fields` names only fields of `R`, and `--long`
 /// needs long columns or text columns in `R`. When the stream has no envelope
-/// or `R` sets `Row::WHOLE`, `--long` and `--full` with `--json` are accepted, print the
-/// lines that `--json` alone prints, and end with a note that the flag adds
-/// nothing (ADR-0149). The pairs that cannot work together, `--full` without
-/// `--json` and `--fields` with `--long` or `--full`, were refused when the
-/// `Run` was built (ADR-0093). `main` returns that code.
+/// or `R` sets `Row::WHOLE`, `--long` and `--full` with `--json` are accepted,
+/// print the lines that `--json` alone prints, and end with a note that the
+/// flag adds nothing (ADR-0149). The pairs that cannot work together, `--full`
+/// without `--json` and `--fields` with `--long` or `--full`, were refused
+/// when the `Run` was built (ADR-0093). `main` returns that code.
 pub fn stream<R: Row>(
     run: Run,
     document: Document<Stream<R>>,
