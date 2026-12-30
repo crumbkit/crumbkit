@@ -57,7 +57,7 @@ row that the table shows fills it: each field is `null`, missing, `""`, `[]` or
 cell that holds `-` keep their column. Rows that fill no column print them all.
 The problem field that `Row::PROBLEM` names is a column like any other, so the
 table leaves it out when no shown row reports a problem and the field is empty
-in each. The rule applies to the compact columns and to the columns of
+in each. The rule applies to the text columns, the compact columns and those of
 `--long`. With `--fields`, every named column prints, because the caller named
 it, and `--json` holds every selected field in every view. A table that shows
 no rows keeps every column in its header. A

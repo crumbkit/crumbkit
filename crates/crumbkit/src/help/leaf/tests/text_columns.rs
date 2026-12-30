@@ -10,7 +10,7 @@ use serde::Serialize;
 use super::{help, leaves};
 use crate::help::Leaf;
 use crate::parse::tests::parse_tree_to;
-use crate::{Document, Row, Sink, Tool, ViewFlags};
+use crate::{Document, Line, Row, Sink, Tool, ViewFlags};
 
 /// A planet whose text shows its name and distance.
 #[derive(Serialize, JsonSchema)]
@@ -60,13 +60,32 @@ impl Row for Comet {
     const WHOLE: bool = true;
 }
 
+/// A meteor, whose default text is a line of its own.
+#[derive(Serialize, JsonSchema)]
+struct Meteor {
+    /// The meteor's name.
+    name: String,
+    /// The meteor's speed in kilometres per second.
+    speed: u32,
+}
+
+impl Row for Meteor {
+    const COLUMNS: &'static [&'static str] = &["name", "speed"];
+    const TEXT_COLUMNS: &'static [&'static str] = &["name"];
+    const LINE: Option<Line<Self>> = Some(Line::new("<NAME> falls", |meteor| {
+        Some(format!("{} falls", meteor.name))
+    }));
+}
+
 const PLANETS: Document<Vec<Planet>> = Document::new("tool", "planets", 1, "The test rows.");
 const STARS: Document<Vec<Star>> = Document::new("tool", "stars", 1, "The test rows.");
 const COMETS: Document<Vec<Comet>> = Document::new("tool", "comets", 1, "The test rows.");
+const METEORS: Document<Vec<Meteor>> = Document::new("tool", "meteors", 1, "The test rows.");
 const TOOL: Tool = leaves(&[
     Leaf::new(&["planets", "list"]).document(PLANETS),
     Leaf::new(&["stars"]).document(STARS),
     Leaf::new(&["comets"]).document(COMETS),
+    Leaf::new(&["meteors"]).document(METEORS),
 ]);
 
 /// Returns the long help of the command at `path`, in a tree whose view
@@ -76,7 +95,8 @@ fn page(flags: fn(Command) -> Command, path: &[&str]) -> String {
     let tree = flags(Command::new("tool"))
         .subcommand(planets)
         .subcommand(Command::new("stars"))
-        .subcommand(Command::new("comets"));
+        .subcommand(Command::new("comets"))
+        .subcommand(Command::new("meteors"));
     let args = [&["tool"], path, &["--help"]].concat();
     let mut out = Vec::new();
     let mut err = Vec::new();
@@ -121,6 +141,19 @@ fn the_help_of_fields_and_long_describes_the_text_table() {
         assert!(page.contains(expected), "{page}");
     }
     assert!(!page.contains("compact"), "{page}");
+}
+
+#[test]
+fn the_help_of_a_leaf_with_a_text_line_says_that_the_default_prints_lines() {
+    let page = page(ViewFlags::augment_args, &["meteors"]);
+
+    for expected in [
+        "Print only these comma-separated fields, in this order. The default text prints a line for each row.",
+        "Print the text table, with the other columns after its own. The default text prints a line for each row.",
+    ] {
+        assert!(page.contains(expected), "{page}");
+    }
+    assert!(!page.contains("default text prints only"), "{page}");
 }
 
 #[test]

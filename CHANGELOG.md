@@ -13,6 +13,9 @@ the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   others, and no JSON changes ([behaviour/output/text-columns]).
 - crumbkit-test: `check_help` fails a text column that is not a documented
   field, and text columns that leave out the problem or warning column.
+- crumbkit-derive: a row that flattens a type now writes `TEXT_COLUMNS` and
+  calls the hidden `crumbkit::__text_columns`, so it needs the crumbkit of
+  the same release ([behaviour/output/text-columns]).
 
 ### Changed
 
