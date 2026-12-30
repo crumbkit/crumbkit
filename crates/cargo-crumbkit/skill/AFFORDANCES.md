@@ -110,7 +110,7 @@ runs. `check_recoveries` finds that case when a test provokes the failure.
 | `Row::PROBLEM`, `Problem` | Setting exit 1 by hand when a row is bad | A handler counts bad rows and exits | `ExitCode::FAILURE` | 0.1, `Problem` 0.5 | `problem-rows` |
 | `Document::only_problems` | A `--problems` filter | A flag that hides healthy rows | `only_problems` `problems:\s*bool` | 0.1 | `problem-rows` |
 | `Row::in_default_text` | Filtering rows before `finish`, which also drops them from JSON | A handler filters rows only for text | `is_json\(\)` | 0.1 | `row-shape` |
-| `Row::TEXT_COLUMNS`, `#[row(text)]` | A wide table, or a `Row::LINE` that only hides a column | The text shows fields that only a program reads | Read `Row` impls: `COLUMNS` with ids, hashes or paths beside a name and a state | 0.9.7 | `row-shape` |
+| `Row::TEXT_COLUMNS`, `#[row(text)]` | A wide table, or a `Row::LINE` that only hides a column | The text shows fields that only a program reads | Read `Row` impls: `COLUMNS` with ids, hashes or paths beside a name and a state | 0.10.0 | `row-shape` |
 | `Row::UNCUT_COLUMNS` | Widening a table so an id survives | Read: rows with a copyable id | Read `Row` impls | 0.1 | `row-shape` |
 | `Row::cell_style`, `Style` | Colour crates and escape codes | ANSI codes in a cell | `\\x1b` `\\u\{1b\}` `owo_colors` `colored::` | 0.1 | `row-shape` |
 | `Row::CHILDREN`, `Children`, `Children::lines`, `Children::long_lines` | Indented lines built by hand | A cell holds `\n` or leading spaces | `(format\|writeln?)!\([^"]*" {2}` | 0.1, `Children` 0.2.0 | `row-shape` |
