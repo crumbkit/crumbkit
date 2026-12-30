@@ -41,6 +41,19 @@ pub(crate) const TOOL_SKILL_DRAFT: Document<Listing<Drafted, Summary>> = Documen
 /// The skill file in the binary's package, when `--skill` names none.
 const SKILL: &str = "skill/SKILL.md";
 
+/// The oldest crumbkit release whose `commands list` and `schemas list`
+/// print what the lists section says by default. A change to the wording
+/// in `render::lists`, or to `crumbkit::TEXT_ROWS`, moves this to the first
+/// release that behaves as the new wording says, and the test
+/// `the_lists_wording_belongs_to_its_oldest_release` holds the two
+/// together.
+pub(crate) const LISTS_OLDEST: &str = "0.10.0";
+
+/// This cargo-crumbkit's own release, which is the release of the crumbkit
+/// it is built with, and the newest whose behaviour the lists section can
+/// describe.
+const LISTS_NEWEST: &str = env!("CARGO_PKG_VERSION");
+
 /// One generated section of a skill file.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, JsonSchema)]
 #[serde(rename_all = "lowercase")]
@@ -51,6 +64,8 @@ pub(crate) enum Section {
     Jobs,
     /// The most-used commands, from exported usage.
     Usage,
+    /// The paragraph about what `commands list` and `schemas list` print.
+    Lists,
 }
 
 impl Section {
@@ -60,6 +75,7 @@ impl Section {
             Self::Description => "description",
             Self::Jobs => "jobs",
             Self::Usage => "usage",
+            Self::Lists => "lists",
         }
     }
 }
@@ -74,7 +90,7 @@ pub(crate) enum Status {
     Written,
     /// The section already held the text that the draft would write.
     Unchanged,
-    /// The draft had no usage to rank, so the section keeps its text.
+    /// The draft had no usage to rank or no `commands list` to describe.
     Kept,
     /// The file has no markers for the section, so the draft leaves it out.
     Unmarked,
@@ -83,10 +99,10 @@ pub(crate) enum Status {
 /// One generated section of the skill file and what the draft did to it.
 #[derive(Debug, PartialEq, Eq, Serialize, JsonSchema, Row)]
 pub(crate) struct Drafted {
-    /// The section's name: description, jobs or usage.
+    /// The section's name: description, jobs, usage or lists.
     #[row(column)]
     section: Section,
-    /// What the draft did: written, unchanged, would-change under --check, kept without usage, or unmarked when the file has no markers for the section.
+    /// What the draft did: written, unchanged, would-change under --check, kept without text to write, or unmarked when the file has no markers for the section.
     #[row(column, problem_by = |row: &Self| row.status == Status::WouldChange)]
     status: Status,
 }
@@ -164,12 +180,19 @@ struct Draft {
 /// it writes nothing, and each section that a rerun would change reports a
 /// problem.
 ///
+/// When the file marks the lists section, it first reads the crumbkit
+/// release that the binary's package depends on directly from `cargo
+/// metadata`, and refuses a release that the section's wording does not
+/// describe: one older than [`LISTS_OLDEST`] or newer than this
+/// cargo-crumbkit.
+///
 /// # Errors
 ///
 /// Returns the [`SkillError`] of a build that fails, of a binary that
 /// cannot run or lists no commands, of a skill file or usage file that
-/// cannot be read, of a section marker without its end marker, or of a
-/// skill file that cannot be written.
+/// cannot be read, of a crumbkit release that cannot be found or that the
+/// lists section does not describe, of a section marker without its end
+/// marker, or of a skill file that cannot be written.
 pub(crate) fn draft(args: &ToolSkillDraftArgs) -> Result<Listing<Drafted, Summary>, SkillError> {
     let built = cargo::build(&cargo::program(), &args.bin)?;
     let file = args
@@ -188,6 +211,17 @@ pub(crate) fn draft(args: &ToolSkillDraftArgs) -> Result<Listing<Drafted, Summar
         ),
         None => None,
     };
+    let marks_lists = existing.as_deref().is_some_and(|text| {
+        !matches!(
+            sections::rewrite(text, Section::Lists.name(), ""),
+            Ok(Rewrite::Unmarked)
+        )
+    });
+    if marks_lists {
+        let found = cargo::crumbkit_version(&cargo::program(), &built.package_id)
+            .map_err(|reason| SkillError::VersionUnknown { reason })?;
+        described(&found, LISTS_OLDEST, LISTS_NEWEST)?;
+    }
     let tool = Tool::new(&built.executable, &std::env::temp_dir())?;
     let document = tool.document()?;
     let tree = Tree::read(&document).map_err(|error| tool.unreadable_commands_list(&error))?;
@@ -265,6 +299,7 @@ fn drafted(
     let description = render::description(tree);
     let jobs = render::jobs(tree);
     let most_used = (!ranked.is_empty()).then(|| render::most_used(tree, &ranked));
+    let lists = render::lists(tree);
     let changed = if check {
         Status::WouldChange
     } else {
@@ -282,6 +317,7 @@ fn drafted(
                 (Section::Description, changed),
                 (Section::Jobs, changed),
                 (Section::Usage, usage),
+                (Section::Lists, Status::Unmarked),
             ] {
                 rows.push(Drafted { section, status });
             }
@@ -298,6 +334,7 @@ fn drafted(
                 (Section::Description, Some(description)),
                 (Section::Jobs, Some(jobs)),
                 (Section::Usage, most_used),
+                (Section::Lists, lists),
             ] {
                 let status = match body {
                     None => Status::Kept,
@@ -326,6 +363,44 @@ fn drafted(
         runs: count(ours.len()),
         ignored,
     })
+}
+
+/// Checks that the lists section's wording describes `found`, the crumbkit
+/// release that the tool depends on: it is no older than `oldest` and no
+/// newer than `newest`.
+///
+/// # Errors
+///
+/// Returns [`SkillError::VersionSkew`] when `found` is outside the range or
+/// is no release number.
+fn described(found: &str, oldest: &'static str, newest: &'static str) -> Result<(), SkillError> {
+    let inside = match (release(found), release(oldest), release(newest)) {
+        (Some(found), Some(oldest), Some(newest)) => oldest <= found && found <= newest,
+        _ => false,
+    };
+    if inside {
+        Ok(())
+    } else {
+        Err(SkillError::VersionSkew {
+            found: found.to_owned(),
+            oldest,
+            newest,
+        })
+    }
+}
+
+/// Returns the major, minor and patch numbers of `version`, such as
+/// `0.10.0`, or `None` when it does not start with three numbers.
+//
+// RUST-10: a pre-release or build suffix, such as `-rc.1` in
+// `0.11.0-rc.1`, is ignored, so a pre-release counts as its release. The
+// semver crate would order pre-releases; the guard needs only whole
+// releases, because crumbkit publishes no pre-releases.
+fn release(version: &str) -> Option<(u64, u64, u64)> {
+    let core = version.split(['-', '+']).next()?;
+    let mut numbers = core.split('.').map(|part| part.parse::<u64>().ok());
+    let triple = (numbers.next()??, numbers.next()??, numbers.next()??);
+    numbers.next().is_none().then_some(triple)
 }
 
 /// Returns `n` as a `u64`. A `usize` always fits in a `u64` on the 32-bit

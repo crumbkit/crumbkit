@@ -4,7 +4,10 @@ use crate::tool_skill::tree::tests::whole;
 use crumbkit::RowReports as _;
 
 use super::usage::{Run, Usage};
-use super::{Drafted, Section, Status, Summary, TOOL_SKILL_DRAFT, drafted};
+use super::{
+    Drafted, LISTS_OLDEST, Section, Status, Summary, TOOL_SKILL_DRAFT, described, drafted, release,
+};
+use crate::error::SkillError;
 use crate::tool_skill::tree::Tree;
 
 /// A `shelf/commands-list/v1` document of shelf's root with one goal
@@ -50,6 +53,7 @@ fn a_missing_file_becomes_a_skeleton_whose_usage_section_is_empty_without_usage(
             (Section::Description, Status::Written),
             (Section::Jobs, Status::Written),
             (Section::Usage, Status::Kept),
+            (Section::Lists, Status::Unmarked),
         ]
     );
     assert!(draft.text.contains("description: \"Browse books\"\n"));
@@ -78,6 +82,7 @@ fn a_redraft_of_a_drafted_file_changes_nothing() {
             (Section::Description, Status::Unchanged),
             (Section::Jobs, Status::Unchanged),
             (Section::Usage, Status::Kept),
+            (Section::Lists, Status::Kept),
         ]
     );
 }
@@ -95,6 +100,7 @@ fn a_check_puts_the_sections_that_would_change_first() {
             (Section::Jobs, Status::WouldChange),
             (Section::Description, Status::Unmarked),
             (Section::Usage, Status::Kept),
+            (Section::Lists, Status::Kept),
         ]
     );
     assert!(draft.rows[0].reports_problem());
@@ -222,4 +228,95 @@ fn the_skill_draft_document_with_every_field_has_the_schema_of_the_compact_docum
         crumbkit::schemas::full_document_schema(TOOL_SKILL_DRAFT),
         crumbkit::schemas::document_schema(TOOL_SKILL_DRAFT)
     );
+}
+
+/// A `trew/commands-list/v1` document of a tool with crumbkit's `commands
+/// list`, `schemas list` and `schemas show`, as trew has them.
+const LISTING: &str = r#"{"schema":"trew/commands-list/v1","data":[
+{"path":"trew","about":"Lint standards","arguments":[]},
+{"path":"trew commands","arguments":[]},
+{"path":"trew commands list","arguments":[{"name":"--limit","defaults":["25"]},{"name":"--all"}]},
+{"path":"trew schemas","arguments":[]},
+{"path":"trew schemas list","arguments":[{"name":"--limit","defaults":["25"]},{"name":"--all"}]},
+{"path":"trew schemas show","arguments":[{"name":"ids"}]}
+]}"#;
+
+/// The wording of the lists section for [`LISTING`], with the oldest
+/// crumbkit release that prints what it says.
+///
+/// When this test fails because the wording or `crumbkit::TEXT_ROWS`
+/// changed, find the first crumbkit release whose `commands list` and
+/// `schemas list` print what the new wording says, set `LISTS_OLDEST` to
+/// it, and update both values here in the same change.
+const WORDING: (&str, &str) = (
+    "0.10.0",
+    "`trew commands list` prints the first 20 top-level groups with the number of commands in each, \
+     and `trew commands list --all` prints one row for each command. \
+     `trew commands list --all --json --full` adds each command's arguments, examples and columns. \
+     `trew schemas list` prints the first 20 document ids, one on each line, \
+     and `trew schemas list --all` prints every one. \
+     `trew schemas show <ID>...` prints the JSON Schema of each.\n",
+);
+
+#[test]
+fn the_lists_wording_belongs_to_its_oldest_release() {
+    let tree = Tree::read(&whole(LISTING)).unwrap();
+
+    let text = super::render::lists(&tree).unwrap();
+
+    assert_eq!((LISTS_OLDEST, text.as_str()), WORDING);
+}
+
+#[test]
+fn a_file_that_marks_the_lists_section_gets_the_paragraph_and_a_redraft_keeps_it() {
+    let tree = Tree::read(&whole(LISTING)).unwrap();
+    let text = "# trew\n\nHand-written.\n\n<!-- crumbkit:generated lists -->\nold\n<!-- /crumbkit:generated lists -->\n\nMore.\n";
+
+    let first = drafted(Some(text), &tree, None, 10, false).unwrap();
+    let second = drafted(Some(&first.text), &tree, None, 10, true).unwrap();
+
+    assert_eq!(
+        first.text,
+        format!(
+            "# trew\n\nHand-written.\n\n<!-- crumbkit:generated lists -->\n{}<!-- /crumbkit:generated lists -->\n\nMore.\n",
+            WORDING.1
+        )
+    );
+    assert!(statuses(&first.rows).contains(&(Section::Lists, Status::Written)));
+    assert!(statuses(&second.rows).contains(&(Section::Lists, Status::Unchanged)));
+}
+
+#[test]
+fn a_stale_lists_paragraph_would_change_under_check() {
+    let tree = Tree::read(&whole(LISTING)).unwrap();
+    let text = "<!-- crumbkit:generated lists -->\n`trew commands list` prints one row for each top-level group.\n<!-- /crumbkit:generated lists -->\n";
+
+    let draft = drafted(Some(text), &tree, None, 10, true).unwrap();
+
+    assert_eq!(draft.rows[0].section, Section::Lists);
+    assert_eq!(draft.rows[0].status, Status::WouldChange);
+    assert!(draft.rows[0].reports_problem());
+}
+
+#[test]
+fn the_lists_section_describes_releases_from_the_oldest_to_cargo_crumbkit_s_own() {
+    assert!(described("0.10.0", "0.10.0", "0.10.1").is_ok());
+    assert!(described("0.10.1", "0.10.0", "0.10.1").is_ok());
+    for found in ["0.9.5", "0.10.2", "0.11.0", "1.0.0", "not a version"] {
+        let error = described(found, "0.10.0", "0.10.1").unwrap_err();
+        assert!(
+            matches!(&error, SkillError::VersionSkew { found: named, oldest: "0.10.0", newest: "0.10.1" } if named == found),
+            "{error}"
+        );
+    }
+}
+
+#[test]
+fn a_release_number_is_three_numbers_and_ignores_a_pre_release_suffix() {
+    assert_eq!(release("0.10.0"), Some((0, 10, 0)));
+    assert_eq!(release("0.11.0-rc.1"), Some((0, 11, 0)));
+    assert_eq!(release("1.2.3+build"), Some((1, 2, 3)));
+    assert_eq!(release("0.10"), None);
+    assert_eq!(release("0.10.0.1"), None);
+    assert_eq!(release("x.y.z"), None);
 }

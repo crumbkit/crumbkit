@@ -6,6 +6,17 @@ the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- cargo-crumbkit: `tool-skill draft` writes a `lists` paragraph about
+  `commands list` and `schemas list` into a file that marks it, and fails
+  with `crumbkit::skill::version_skew` for a crumbkit release the wording
+  does not describe ([behaviour/help/skill-draft]).
+- cargo-crumbkit: the `crumbkit/tool-skill-draft/v1` document has a new
+  section value, `lists`.
+- crumbkit: `TEXT_ROWS`, the most rows that a listing's default text
+  prints, is public.
+
 ## [0.10.0](https://github.com/crumbkit/crumbkit/compare/v0.9.6...v0.10.0) - 2026-12-30
 
 ### Added

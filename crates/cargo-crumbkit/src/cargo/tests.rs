@@ -7,13 +7,13 @@ use crumbkit::{Failure as _, Spelling};
 
 #[cfg(unix)]
 use super::build_within;
-use super::{Built, build, built};
+use super::{Built, build, built, crumbkit_dependency};
 
 /// cargo's messages for a build of shelf: a library artifact, the binary's
 /// artifact and the closing message.
 const MESSAGES: &str = r#"{"reason":"compiler-artifact","manifest_path":"/work/crates/crumbkit/Cargo.toml","target":{"kind":["lib"],"name":"crumbkit"},"executable":null}
 not JSON
-{"reason":"compiler-artifact","manifest_path":"/work/examples/shelf/Cargo.toml","target":{"kind":["bin"],"name":"shelf"},"executable":"/work/target/debug/shelf"}
+{"reason":"compiler-artifact","package_id":"path+file:///work/examples/shelf#0.1.0","manifest_path":"/work/examples/shelf/Cargo.toml","target":{"kind":["bin"],"name":"shelf"},"executable":"/work/target/debug/shelf"}
 {"reason":"build-finished","success":true}
 "#;
 
@@ -24,6 +24,7 @@ fn the_binary_s_artifact_message_gives_its_executable_and_its_package_directory(
         Some(Built {
             executable: PathBuf::from("/work/target/debug/shelf"),
             package: PathBuf::from("/work/examples/shelf"),
+            package_id: "path+file:///work/examples/shelf#0.1.0".to_owned(),
         })
     );
 }
@@ -110,10 +111,63 @@ fn a_cargo_that_prints_past_the_limit_is_stopped_and_fails_with_build_output_lim
 #[test]
 fn a_cargo_that_prints_the_binary_s_message_and_exits_gives_its_executable() {
     let dir = tempfile::tempdir().unwrap();
-    let message = r#"{"reason":"compiler-artifact","manifest_path":"/work/examples/shelf/Cargo.toml","target":{"kind":["bin"],"name":"shelf"},"executable":"/work/target/debug/shelf"}"#;
+    let message = r#"{"reason":"compiler-artifact","package_id":"path+file:///work/examples/shelf#0.1.0","manifest_path":"/work/examples/shelf/Cargo.toml","target":{"kind":["bin"],"name":"shelf"},"executable":"/work/target/debug/shelf"}"#;
     let cargo = fake_cargo(dir.path(), &format!("echo '{message}'"));
 
     let built = build(cargo.as_os_str(), "shelf").unwrap();
 
     assert_eq!(built.executable, PathBuf::from("/work/target/debug/shelf"));
+}
+
+/// The `cargo metadata` output of a workspace whose lock holds two
+/// crumbkits: `atlas` depends on crumbkit 0.10.0 directly under the name
+/// `ck`, and on crumbkit 0.6.17 through `deadband`, and only as a
+/// dev-dependency on crumbkit 0.11.0.
+const METADATA: &str = r#"{"packages":[
+{"id":"path+file:///w/atlas#0.1.0","name":"atlas","version":"0.1.0"},
+{"id":"registry+https://github.com/rust-lang/crates.io-index#crumbkit@0.10.0","name":"crumbkit","version":"0.10.0"},
+{"id":"registry+https://github.com/rust-lang/crates.io-index#crumbkit@0.6.17","name":"crumbkit","version":"0.6.17"},
+{"id":"registry+https://github.com/rust-lang/crates.io-index#crumbkit@0.11.0","name":"crumbkit","version":"0.11.0"},
+{"id":"registry+https://github.com/rust-lang/crates.io-index#deadband@0.4.0","name":"deadband","version":"0.4.0"}],
+"resolve":{"nodes":[
+{"id":"path+file:///w/atlas#0.1.0","deps":[
+{"name":"deadband","pkg":"registry+https://github.com/rust-lang/crates.io-index#deadband@0.4.0","dep_kinds":[{"kind":null,"target":null}]},
+{"name":"crumbkit","pkg":"registry+https://github.com/rust-lang/crates.io-index#crumbkit@0.11.0","dep_kinds":[{"kind":"dev","target":null}]},
+{"name":"ck","pkg":"registry+https://github.com/rust-lang/crates.io-index#crumbkit@0.10.0","dep_kinds":[{"kind":null,"target":null}]}]},
+{"id":"registry+https://github.com/rust-lang/crates.io-index#deadband@0.4.0","deps":[
+{"name":"crumbkit","pkg":"registry+https://github.com/rust-lang/crates.io-index#crumbkit@0.6.17","dep_kinds":[{"kind":null,"target":null}]}]}]}}"#;
+
+#[test]
+fn the_crumbkit_of_a_binary_is_its_package_s_direct_normal_dependency_by_package_name() {
+    assert_eq!(
+        crumbkit_dependency(METADATA.as_bytes(), "path+file:///w/atlas#0.1.0"),
+        Ok("0.10.0".to_owned())
+    );
+}
+
+#[test]
+fn a_package_that_the_resolve_graph_lacks_gives_why() {
+    let error = crumbkit_dependency(METADATA.as_bytes(), "path+file:///w/other#0.1.0").unwrap_err();
+
+    assert!(error.contains("path+file:///w/other#0.1.0"), "{error}");
+}
+
+#[test]
+fn a_package_whose_only_crumbkit_is_a_dev_dependency_gives_why() {
+    let metadata = METADATA.replace(
+        r#""kind":null,"target":null}]}]},"#,
+        r#""kind":"build","target":null}]}]},"#,
+    );
+
+    let error = crumbkit_dependency(metadata.as_bytes(), "path+file:///w/atlas#0.1.0").unwrap_err();
+
+    assert!(
+        error.contains("no direct dependency on crumbkit"),
+        "{error}"
+    );
+}
+
+#[test]
+fn metadata_that_is_not_json_gives_why() {
+    assert!(crumbkit_dependency(b"not json", "x").is_err());
 }

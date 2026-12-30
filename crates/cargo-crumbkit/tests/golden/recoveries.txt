@@ -20,10 +20,12 @@ codes that no start provokes:
   crumbkit::docs::*: Each code needs a built tool whose reference cannot be rendered or written, and these unit tests have no built cargo-crumbkit to run.
     crumbkit::docs::unrenderable
     crumbkit::docs::write_failed
-  crumbkit::skill::*: Each code needs a built tool and a skill file that cannot be read, closed or written, or two installed tools that read the same command lines, and these unit tests have no built cargo-crumbkit to run.
+  crumbkit::skill::*: Each code needs a built tool and a skill file that cannot be read, closed or written, a tool whose crumbkit release the lists section does not describe or cannot be found, or two installed tools that read the same command lines, and these unit tests have no built cargo-crumbkit to run.
     crumbkit::skill::unreadable
     crumbkit::skill::unclosed_section
     crumbkit::skill::write_failed
+    crumbkit::skill::version_skew
+    crumbkit::skill::version_unknown
     crumbkit::skill::shared_root
   crumbkit::usage::*: The code needs a built tool and a usage directory that cannot be read, and these unit tests have no built cargo-crumbkit to run.
     crumbkit::usage::unreadable

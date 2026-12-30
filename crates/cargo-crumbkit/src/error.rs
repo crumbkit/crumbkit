@@ -78,6 +78,13 @@ const SKILL_UNREADABLE: Code<'static> = Code::from_spelling("crumbkit::skill::un
 /// start with one name.
 const SHARED_ROOT: Code<'static> = Code::from_spelling("crumbkit::skill::shared_root");
 
+/// The code of a failure whose tool depends on a crumbkit release that the
+/// draft's lists section does not describe.
+const VERSION_SKEW: Code<'static> = Code::from_spelling("crumbkit::skill::version_skew");
+
+/// The code of a failure whose tool's crumbkit release cannot be found.
+const VERSION_UNKNOWN: Code<'static> = Code::from_spelling("crumbkit::skill::version_unknown");
+
 /// The code of a failure whose skill file has a section marker without its
 /// end marker.
 const UNCLOSED_SECTION: Code<'static> = Code::from_spelling("crumbkit::skill::unclosed_section");
@@ -523,6 +530,31 @@ pub(crate) enum SkillError {
         /// Why it cannot be read.
         error: io::Error,
     },
+    /// The skill file marks the lists section, and the tool depends on a
+    /// crumbkit release older than the oldest that the section's wording
+    /// describes or newer than cargo-crumbkit itself.
+    #[failure(
+        code = VERSION_SKEW,
+        hint = "install the cargo-crumbkit release that matches crumbkit {found}, or move the tool to a crumbkit release from {oldest} to {newest}",
+    )]
+    VersionSkew {
+        /// The crumbkit release that the tool depends on.
+        found: String,
+        /// The oldest crumbkit release that the wording describes.
+        oldest: &'static str,
+        /// This cargo-crumbkit's own release, the newest it describes.
+        newest: &'static str,
+    },
+    /// The skill file marks the lists section, and cargo crumbkit cannot
+    /// find the crumbkit release that the tool depends on.
+    #[failure(
+        code = VERSION_UNKNOWN,
+        hint = "run cargo metadata --format-version 1 in the workspace, and give the binary's package a direct dependency on crumbkit",
+    )]
+    VersionUnknown {
+        /// Why the release cannot be found.
+        reason: String,
+    },
     /// Two tools that `--installed` names both read the command lines that
     /// start with one name, so a line could not say which tool it runs.
     #[failure(
@@ -579,6 +611,18 @@ impl fmt::Display for SkillError {
                 f,
                 "the tools {first} and {second} both read command lines that start with `{root}`"
             ),
+            Self::VersionSkew {
+                found,
+                oldest,
+                newest,
+            } => write!(
+                f,
+                "the tool depends on crumbkit {found}, and the lists section describes crumbkit {oldest} to {newest}"
+            ),
+            Self::VersionUnknown { reason } => write!(
+                f,
+                "cargo crumbkit cannot find the crumbkit release that the tool depends on: {reason}"
+            ),
         }
     }
 }
@@ -591,7 +635,10 @@ impl std::error::Error for SkillError {
             Self::Unreadable { error, .. }
             | Self::WriteFailed { error, .. }
             | Self::UsageUnreadable { error, .. } => Some(error),
-            Self::Unclosed { .. } | Self::SharedRoot { .. } => None,
+            Self::Unclosed { .. }
+            | Self::SharedRoot { .. }
+            | Self::VersionSkew { .. }
+            | Self::VersionUnknown { .. } => None,
         }
     }
 }

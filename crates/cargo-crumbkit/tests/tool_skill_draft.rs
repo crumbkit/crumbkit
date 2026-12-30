@@ -63,7 +63,8 @@ fn a_draft_into_a_missing_file_writes_the_skeleton_with_every_section() {
              SECTION      STATUS\n\
              description  written\n\
              jobs         written\n\
-             usage        written\n",
+             usage        written\n\
+             lists        unmarked\n",
             file.display()
         )
     );
@@ -123,4 +124,94 @@ fn a_check_of_a_stale_file_names_the_section_writes_nothing_and_exits_1() {
         "{stdout}"
     );
     assert_eq!(std::fs::read_to_string(&file).unwrap(), stale);
+}
+
+/// The skill file of shelf with `lists` markers that a draft fills, as
+/// `lists_drafted` holds it.
+const LISTS: &str = concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/tests/fixtures/shelf-lists-drafted.md"
+);
+
+/// cargo crumbkit's own skill file.
+const OWN_SKILL: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/skill/SKILL.md");
+
+/// Runs shelf, built by `tool-skill draft` in [`TARGET_DIR`], with `args`,
+/// and returns its output.
+fn shelf_run(args: &[&str]) -> std::io::Result<Output> {
+    let binary = Path::new(TARGET_DIR).join("debug").join("shelf");
+    Command::new(binary)
+        .args(args)
+        .env("NO_COLOR", "1")
+        .output()
+}
+
+#[test]
+fn a_draft_fills_the_lists_markers_with_the_paragraph_that_shelf_s_commands_bear_out() {
+    let dir = tempfile::tempdir().unwrap();
+    let file = dir.path().join("README.md");
+    let expected = std::fs::read_to_string(LISTS).unwrap();
+    let empty = format!(
+        "{}<!-- crumbkit:generated lists -->\n<!-- /crumbkit:generated lists -->\n",
+        expected
+            .split("<!-- crumbkit:generated lists -->\n")
+            .next()
+            .unwrap()
+    );
+    std::fs::write(&file, empty).unwrap();
+
+    let output = draft(&file, &[]).unwrap();
+
+    let stdout = String::from_utf8(output.stdout).unwrap();
+    assert_eq!(output.status.code(), Some(0), "{stdout}");
+    assert!(stdout.contains("lists        written\n"), "{stdout}");
+    let drafted = std::fs::read_to_string(&file).unwrap();
+    assert_eq!(drafted, expected);
+    let shelf = |args: &[&str]| {
+        let output = shelf_run(args).unwrap();
+        assert_eq!(output.status.code(), Some(0));
+        String::from_utf8(output.stdout).unwrap()
+    };
+    // Each claim of the paragraph holds for shelf: commands list prints
+    // its groups with a count, --all one row per command, schemas list one
+    // id on each line, and --all every id.
+    assert!(drafted.contains("`shelf commands list` prints the first 20 top-level groups"));
+    let groups = shelf(&["commands", "list"]);
+    assert!(groups.starts_with("GROUP"), "{groups}");
+    assert!(groups.lines().count() <= 21, "{groups}");
+    let every = shelf(&["commands", "list", "--all", "--json"]);
+    let commands: serde_json::Value = serde_json::from_str(&every).unwrap();
+    let rows = shelf(&["commands", "list", "--all"]);
+    assert_eq!(
+        rows.lines().count(),
+        commands["data"].as_array().unwrap().len() + 1,
+        "{rows}"
+    );
+    let ids = shelf(&["schemas", "list"]);
+    let all = shelf(&["schemas", "list", "--all", "--json"]);
+    let documents: serde_json::Value = serde_json::from_str(&all).unwrap();
+    let every_id: Vec<&str> = documents["data"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|row| row["id"].as_str().unwrap())
+        .collect();
+    assert_eq!(ids.lines().collect::<Vec<_>>(), every_id);
+}
+
+#[test]
+fn cargo_crumbkit_s_own_skill_holds_the_paragraph_that_a_draft_writes() {
+    let output = skill([
+        "draft",
+        "--bin",
+        "cargo-crumbkit",
+        "--skill",
+        OWN_SKILL,
+        "--check",
+    ])
+    .unwrap();
+
+    let stdout = String::from_utf8(output.stdout).unwrap();
+    assert_eq!(output.status.code(), Some(0), "{stdout}");
+    assert!(stdout.contains("lists        unchanged\n"), "{stdout}");
 }
