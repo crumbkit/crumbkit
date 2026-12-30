@@ -16,6 +16,7 @@ mod guides;
 mod lines;
 mod notes;
 mod problems;
+mod text_columns;
 mod uncut;
 mod views;
 mod warnings;

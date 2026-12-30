@@ -137,17 +137,29 @@ pub(super) fn columns<T: Rows>(view: &View, document: Document<T>, prose: bool) 
     } else if let Some(names) = view.names() {
         names.iter().map(String::as_str).collect()
     } else {
-        let long = if view.is_long() {
-            T::Row::LONG_COLUMNS
-        } else {
-            &[]
-        };
-        let mut names: Vec<&str> = T::Row::COLUMNS.iter().chain(long).copied().collect();
-        if view.is_json() {
-            names.extend(super::children::json_field::<T::Row>(&names));
-        }
-        names
+        chosen::<T::Row>(view)
     }
+}
+
+/// Returns the columns that crumbkit chooses for rows of type `R` in `view`
+/// when the caller typed no `--fields`: `Row::COLUMNS`, and with `--long`
+/// also `Row::LONG_COLUMNS`. A JSON row holds the field that
+/// [`Row::CHILDREN`] names after them (ADR-0120). When the row type names
+/// [`Row::TEXT_COLUMNS`], the text shows those in place of `COLUMNS`, and
+/// `--long` adds each other column after them (ADR-0313).
+pub(super) fn chosen<R: Row>(view: &View) -> Vec<&'static str> {
+    let long = if view.is_long() { R::LONG_COLUMNS } else { &[] };
+    let compact = R::COLUMNS.iter().chain(long).copied();
+    if view.is_json() {
+        let mut names: Vec<&str> = compact.collect();
+        names.extend(super::children::json_field::<R>(&names));
+        return names;
+    }
+    if R::TEXT_COLUMNS.is_empty() {
+        return compact.collect();
+    }
+    let others = compact.filter(|name| view.is_long() && !R::TEXT_COLUMNS.contains(name));
+    R::TEXT_COLUMNS.iter().copied().chain(others).collect()
 }
 
 /// Returns each of `rows` serialized once, so its fields can be looked up

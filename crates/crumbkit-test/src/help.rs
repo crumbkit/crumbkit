@@ -12,9 +12,12 @@ use crate::tree::{self, DASHED_NAME, is_dashed};
 mod children;
 mod document;
 mod guide;
+mod named_columns;
 mod notes;
 #[cfg(test)]
 mod tests;
+
+use named_columns::{Mark, check_text, check_uncut};
 
 /// Checks that `tool` names the commands of the tree of `command` as
 /// crumbkit's goal headings list them and as its leaves describe them, and
@@ -116,8 +119,11 @@ mod tests;
 /// - a leaf whose row type's `Children::help` is empty, holds a control
 ///   character or does not end with a full stop, because help prints it as
 ///   one sentence on one line (ADR-0137);
-/// - a name in a leaf's `Row::UNCUT_COLUMNS` that is in neither
-///   `Row::COLUMNS` nor `Row::LONG_COLUMNS`, because it then keeps no
+/// - a name in a leaf's `Row::TEXT_COLUMNS` that is not a field with a doc
+///   comment, and a list there that leaves out the column of `Row::PROBLEM`
+///   or `Row::WARNING`, because the default text then hides it;
+/// - a name in a leaf's `Row::UNCUT_COLUMNS` that is in none of
+///   `Row::COLUMNS`, `Row::LONG_COLUMNS` and `Row::TEXT_COLUMNS`, because it then keeps no
 ///   column of the table whole when the table fits a terminal (ADR-0121);
 /// - a leaf column without a description, naming the field whose doc
 ///   comment is missing, because `--help` lists the column without one;
@@ -364,6 +370,7 @@ fn check_leaves(
         check_line(&text, leaf, problems);
         children::check_children(&text, leaf, problems);
         notes::check_notes(&text, leaf, problems);
+        check_text(&text, leaf, problems);
         check_uncut(&text, leaf, problems);
     }
     for visit in tree::walk_visible(command) {
@@ -482,52 +489,6 @@ fn check_line(text: &str, leaf: &Leaf, problems: &mut Vec<String>) {
         problems.push(format!(
             "{text}: the row type declares LINE and the document is headed, so its text prints each row's bytes and never the line; remove LINE or the headed form"
         ));
-    }
-}
-
-/// Adds a problem to `problems` for each name in the row type's
-/// `Row::UNCUT_COLUMNS` of the leaf at `text` that is in neither
-/// `Row::COLUMNS` nor `Row::LONG_COLUMNS`, because such a name keeps no
-/// column of the table whole (ADR-0121).
-fn check_uncut(text: &str, leaf: &Leaf, problems: &mut Vec<String>) {
-    let Some(document) = leaf.get_document() else {
-        return;
-    };
-    let columns = document.column_descriptions();
-    for name in document.uncut_columns() {
-        if !columns.iter().any(|column| column.name() == *name) {
-            problems.push(format!(
-                "{text}: the row type's UNCUT_COLUMNS names `{name}`, which is in neither COLUMNS nor LONG_COLUMNS, so the name keeps no column of the table whole; name a column from COLUMNS or LONG_COLUMNS, or remove the name"
-            ));
-        }
-    }
-}
-
-/// What a column of a row type marks: a row that decides the exit, or a row
-/// that deserves attention and leaves the exit alone.
-#[derive(Clone, Copy)]
-enum Mark {
-    /// `Row::PROBLEM`.
-    Problem,
-    /// `Row::WARNING`.
-    Warning,
-}
-
-impl Mark {
-    /// Returns the word that names the mark in a message.
-    const fn word(self) -> &'static str {
-        match self {
-            Self::Problem => "problem",
-            Self::Warning => "warning",
-        }
-    }
-
-    /// Returns what the compact table hides when it leaves the column out.
-    const fn hides(self) -> &'static str {
-        match self {
-            Self::Problem => "the problem that decides the exit",
-            Self::Warning => "the warning that the note counts",
-        }
     }
 }
 

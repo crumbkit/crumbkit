@@ -14,7 +14,8 @@ that names the decision records holding its reasons.
   [value types](output/values/README.md), [streams](output/streams.md), the
   [output budget](output/budget/README.md),
   [child processes](output/child-processes.md),
-  [terminal detection](output/terminal.md), the
+  [terminal detection](output/terminal.md),
+  [text columns](output/text-columns/README.md),
   [cell styles](output/styles/README.md) and the
   [JSON layout](output/json-layout.md).
 - [Failures](failures/README.md): the failure model, codes and recoveries,
@@ -41,7 +42,7 @@ that names the decision records holding its reasons.
 - [Usage log](usage-log/README.md): the local usage log,
   [trace context](usage-log/trace-context.md) and the
   [usage report](usage-log/report.md).
-- [Checks](checks/README.md): what crumbkit-test's checks enforce on a
+- [Checks](checks/README.md): what crumbkit-test enforces on a
   tool, and [code coverage](checks/coverage/README.md) for declared codes.
 - [Process runs](process-runs/README.md): the states of a run, including the
   overdue report that leaves the child running.

@@ -33,7 +33,8 @@ Why: ADR-0024, ADR-0035, ADR-0039, ADR-0041, ADR-0080.
 
 - A leaf's `-h` lists the examples as full command lines and ends with a
   `Next:` line that points to `--help` for the columns.
-- A leaf's `--help` describes each example and each column.
+- A leaf's `--help` describes each example and each column, with a section
+  for [text columns](../output/text-columns/README.md).
 - A prose document has no columns, so its leaf has neither the `Next:` line
   nor the column sections, and `schemas show` describes its fields.
 - A [headed](../output/shapes/README.md#headed-bytes) document's text has no
@@ -55,7 +56,7 @@ schemars puts into the JSON Schema, so the doc comment is the only place a
 column is described. `--help` and crumbkit-test's `check_help` both read
 the columns through `LeafDocument::column_descriptions`, so the check sees what the
 page prints. `parse` builds the schema only when the typed words ask for
-`--help`, so a run that prints no long help never builds it.
+`--help`.
 
 Why: ADR-0024.
 

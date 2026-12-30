@@ -49,6 +49,7 @@ mod spelled;
 mod steps;
 mod styled;
 mod summary;
+mod text_columns;
 mod unwrapped;
 mod variants;
 mod views;

@@ -68,7 +68,7 @@ pub(crate) use fields::{can_be_empty, properties};
 /// `#[row(long)]`. The derive writes each name as serde serializes the
 /// field, so a column always names a field. It writes `COLUMNS`,
 /// `LONG_COLUMNS`, `UNCUT_COLUMNS`, `PROBLEM` and `WARNING`, and
-/// `CHILDREN` and `WHOLE` when the type's keys set them. It takes the
+/// `TEXT_COLUMNS`, `CHILDREN` and `WHOLE` when the type's keys set them. It takes the
 /// columns of a `#[serde(flatten)]` field's type, and writes the impl for a
 /// foreign type from a local mirror struct. crumbkit-derive documents its
 /// keys. A row that sets `LINE` or overrides `cell_style` or
@@ -93,6 +93,44 @@ pub trait Row: Serialize + JsonSchema {
     /// field in neither list appears only with `--json --full`.
     const LONG_COLUMNS: &'static [&'static str] = &[];
 
+    /// The columns that the default text shows, in display order, when they
+    /// differ from `COLUMNS`. The default names none, and the text then
+    /// shows `COLUMNS` (ADR-0313).
+    ///
+    /// A row type names them when its JSON holds more than a person reads
+    /// at first, such as a process id beside a name and a state. The text
+    /// table and a stream's text print these columns alone, and `--long`
+    /// adds the other names of `COLUMNS` and then those of `LONG_COLUMNS`.
+    /// `--json`, `--fields` and the document's schema read only `COLUMNS`
+    /// and `LONG_COLUMNS`, so naming text columns changes no JSON. A name
+    /// here that is in neither list is a field that the text shows and that
+    /// `--json` prints only with `--full` or `--fields`.
+    ///
+    /// crumbkit-test's `check_help` fails a name here that is not a field
+    /// with a doc comment, and a list that leaves out the column of
+    /// [`PROBLEM`](Row::PROBLEM) or [`WARNING`](Row::WARNING).
+    ///
+    /// ```
+    /// use crumbkit::Row;
+    /// use schemars::JsonSchema;
+    /// use serde::Serialize;
+    ///
+    /// /// A process of an app.
+    /// #[derive(Serialize, JsonSchema)]
+    /// struct Process {
+    ///     name: String,
+    ///     state: String,
+    ///     pid: Option<u32>,
+    /// }
+    ///
+    /// impl Row for Process {
+    ///     const COLUMNS: &'static [&'static str] = &["name", "state", "pid"];
+    ///     // The text leaves out `pid`, which `--json` and `--long` print.
+    ///     const TEXT_COLUMNS: &'static [&'static str] = &["name", "state"];
+    /// }
+    /// ```
+    const TEXT_COLUMNS: &'static [&'static str] = &[];
+
     /// The columns whose cells a fitted text table never cuts, such as an
     /// identifier that a person copies into the next command. The default
     /// names none (ADR-0121).
@@ -106,8 +144,8 @@ pub trait Row: Serialize + JsonSchema {
     /// other columns instead. When these columns and the headers of the
     /// others are wider than that width on their own, the table prints
     /// unfitted, so every cell is whole and a line is wider than the width.
-    /// crumbkit-test's `check_help` fails a name here that is in neither
-    /// `COLUMNS` nor `LONG_COLUMNS`.
+    /// crumbkit-test's `check_help` fails a name here that is in none of
+    /// `COLUMNS`, `LONG_COLUMNS` and `TEXT_COLUMNS`.
     const UNCUT_COLUMNS: &'static [&'static str] = &[];
 
     /// Returns the style of the row's cell in `column`, or `None` for a

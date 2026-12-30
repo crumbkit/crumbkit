@@ -20,6 +20,7 @@ mod exits;
 mod lines;
 mod problems;
 mod roles;
+mod text_columns;
 mod views;
 mod whole;
 

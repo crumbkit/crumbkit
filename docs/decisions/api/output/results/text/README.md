@@ -17,5 +17,6 @@ These records decided how a row's text line and a table cell print.
 - [ADR-0154. An error cell is bold red](0154-an-error-cell-is-bold-red.md)
 - [ADR-0213. A row declares its text line as one value](0213-a-row-declares-its-text-line-as-one-value.md)
 - [ADR-0268. Line and paragraph separators are escaped](0268-line-and-paragraph-separators-are-escaped.md)
+- [ADR-0313. A row type names the columns of its text apart from its JSON](0313-a-row-type-names-the-columns-of-its-text-apart-from-its-json.md)
 - [ADR-0314. A column of empty values is left out of the text table](0314-a-column-of-empty-values-is-left-out.md)
 - [ADR-0315. A problem cell is bold red by default](0315-a-problem-cell-is-bold-red-by-default.md)

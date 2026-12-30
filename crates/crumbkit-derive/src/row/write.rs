@@ -4,7 +4,7 @@ use proc_macro2::{Literal, TokenStream};
 use quote::{format_ident, quote};
 use syn::{DeriveInput, Path, Type};
 
-use super::{ChildLines, Decision, Piece, RowType};
+use super::{ChildLines, Decision, Piece, RowType, text};
 
 /// Writes the `impl Row` of `input` from what `row` says about it.
 pub(super) fn write(input: &DeriveInput, row: &RowType) -> TokenStream {
@@ -16,6 +16,7 @@ pub(super) fn write(input: &DeriveInput, row: &RowType) -> TokenStream {
         columns,
         long,
         uncut,
+        text,
         flattened,
         remote,
         fields,
@@ -38,12 +39,19 @@ pub(super) fn write(input: &DeriveInput, row: &RowType) -> TokenStream {
             const WHOLE: bool = true;
         )
     });
+    let gives_text = text::is_given(row);
     let lists = [
         List::new("COLUMNS", columns, krate),
         List::new("LONG_COLUMNS", long, krate),
         List::new("UNCUT_COLUMNS", uncut, krate),
     ];
     let [columns, long, uncut] = lists.each_ref().map(|list| &list.value);
+    let text = gives_text.then(|| List::new("TEXT_COLUMNS", text, krate));
+    let text_columns = text.as_ref().map(|List { value, .. }| {
+        quote!(
+            const TEXT_COLUMNS: &'static [&'static str] = #value;
+        )
+    });
     let target = remote
         .as_ref()
         .map_or_else(|| quote!(#name #type_generics), |remote| quote!(#remote));
@@ -57,6 +65,7 @@ pub(super) fn write(input: &DeriveInput, row: &RowType) -> TokenStream {
             const UNCUT_COLUMNS: &'static [&'static str] = #uncut;
             const PROBLEM: ::std::option::Option<#krate::Problem<Self>> = #problem;
             const WARNING: ::std::option::Option<#krate::Warning<Self>> = #warning;
+            #text_columns
             #children
             #whole
         }
@@ -72,19 +81,27 @@ pub(super) fn write(input: &DeriveInput, row: &RowType) -> TokenStream {
     if flattened.is_empty() {
         return quote!(#impl_row #mirror_use);
     }
-    let spliced = lists.iter().filter_map(|list| list.constant.as_ref());
+    let spliced = lists
+        .iter()
+        .chain(&text)
+        .filter_map(|list| list.constant.as_ref());
     let unset = flattened.iter().map(|ty| unset_assertions(ty, krate));
+    let unnamed = flattened
+        .iter()
+        .filter(|_| !gives_text)
+        .map(|ty| no_text_assertion(ty, krate));
     quote! {
         const _: () = {
             #(#spliced)*
             #(#unset)*
+            #(#unnamed)*
             #impl_row
         };
         #mirror_use
     }
 }
 
-/// One of the three column lists, as the impl holds it.
+/// One of the column lists, as the impl holds it.
 struct List {
     /// The value of the list's associated constant.
     value: TokenStream,
@@ -156,6 +173,22 @@ fn unset_assertions(ty: &Type, krate: &Path) -> TokenStream {
         quote!(::std::assert!(<#ty as #krate::Row>::#item.is_none(), #message);)
     });
     quote!(const _: () = { #(#assertions)* };)
+}
+
+/// Returns the assertion that fails the build when the flattened type `ty`
+/// sets `TEXT_COLUMNS` and the row that flattens it names no text column,
+/// because the row's text would then show the type's text columns and none
+/// of the row's own, or drop the setting.
+fn no_text_assertion(ty: &Type, krate: &Path) -> TokenStream {
+    let shown = quote!(#ty).to_string();
+    let message = format!(
+        "the flattened type `{shown}` sets TEXT_COLUMNS, and the row that flattens it names no text column, so mark the fields that the row's text shows with `text`"
+    );
+    quote!(
+        const _: () = {
+            ::std::assert!(<#ty as #krate::Row>::TEXT_COLUMNS.is_empty(), #message);
+        };
+    )
 }
 
 /// Returns the value of `PROBLEM` or `WARNING`, built with the `field` or

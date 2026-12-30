@@ -323,7 +323,10 @@ impl Leaf {
 /// Returns the sections of the `--help` of `leaf` that describe its
 /// columns: `Columns:` with the row type's [`Row::COLUMNS`] and
 /// `Columns that --long adds:` with its [`Row::LONG_COLUMNS`], each in
-/// declared order, leaving out a section with no names. It returns no
+/// declared order, leaving out a section with no names. When the row type
+/// names [`Row::TEXT_COLUMNS`], those come first under
+/// `Columns of the text table:`, and the other columns follow under the
+/// flags that add them (ADR-0313). It returns no
 /// section when the leaf has no document. A headed leaf has one section,
 /// `JSON fields that --fields selects:`. `header` styles each heading and
 /// `literal` each name.
@@ -333,19 +336,34 @@ impl Leaf {
 /// without a description prints its name alone. This builds the schema, so
 /// `parse` calls it only for `--help`.
 pub(crate) fn columns(leaf: &Leaf, header: Style, literal: Style) -> Vec<String> {
-    let columns = leaf
-        .get_document()
-        .map_or_else(Vec::new, LeafDocument::column_descriptions);
-    let mut sections = Vec::new();
-    let compact = match leaf.document {
-        Some(document) if document.document().is_headed() => "JSON fields that --fields selects:",
-        _ => "Columns:",
+    let Some(document) = leaf.get_document() else {
+        return Vec::new();
     };
-    for (heading, long) in [(compact, false), ("Columns that --long adds:", true)] {
-        let section_columns: Vec<&Column> = columns
-            .iter()
-            .filter(|column| column.long == long)
-            .collect();
+    let is_headed = document.document().is_headed();
+    let text = if is_headed {
+        Vec::new()
+    } else {
+        document.text_column_descriptions()
+    };
+    let in_text = |column: &Column| text.iter().any(|shown| shown.name == column.name);
+    let (long, compact): (Vec<Column>, Vec<Column>) = document
+        .column_descriptions()
+        .into_iter()
+        .filter(|column| !in_text(column))
+        .partition(|column| column.long);
+    let compact_heading = if is_headed {
+        "JSON fields that --fields selects:"
+    } else if text.is_empty() {
+        "Columns:"
+    } else {
+        "Columns that --long or --json adds:"
+    };
+    let mut sections = Vec::new();
+    for (heading, section_columns) in [
+        ("Columns of the text table:", text),
+        (compact_heading, compact),
+        ("Columns that --long adds:", long),
+    ] {
         let Some(width) = section_columns
             .iter()
             .map(|column| column.name.chars().count())

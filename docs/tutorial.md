@@ -39,8 +39,8 @@ fn main() {
 In [`step_1.rs`](../examples/tutorial/src/bin/step_1.rs), the handler
 returns its rows, and crumbkit prints them as a table or as JSON. A row
 type derives `Serialize`, `JsonSchema` and `Row`, and `#[row(column)]`
-marks each field that the table shows. A `Document` names the JSON
-document that the command prints:
+marks each field that the table and `--json` show. A `Document` names the
+JSON document that the command prints:
 
 ```rust
 #[derive(Serialize, JsonSchema, Row)]
@@ -64,6 +64,15 @@ const JARS_LIST: Document<Listing<Jar>> = Document::new(
     "One page of the jars in the pantry.",
 );
 ```
+
+Choose the columns for the reader who wants to know what to do next: what the
+row is, what state it is in, and what to open or run. A table of up to 80
+columns fits most terminals. Mark a field that only some readers want
+`#[row(long)]`, which moves it to `--long`. Mark the fields that the text
+shows `#[row(text)]` when `--json` holds more of them
+([text columns](behaviour/output/text-columns/README.md)). Mark the field that
+says what is wrong `#[row(problem)]`, and the command then exits with 1 when a
+row has one.
 
 The root flattens `ViewFlags`, which adds `--json`, `--fields`, `--long` and
 `--full`. The list command flattens `Page`, which adds `--limit` and

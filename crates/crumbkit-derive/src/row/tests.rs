@@ -1,6 +1,7 @@
 mod expansion;
 mod keys;
 mod refusals;
+mod text;
 
 use proc_macro2::TokenStream;
 
