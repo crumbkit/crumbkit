@@ -28,8 +28,8 @@ use crate::{AsFailure, Batch, Document, Row, Rows};
 /// when the batch has no failure, because each failure only adds bytes. A
 /// handler that stops when `has_room` returns false therefore never stops
 /// before the row at which `finish` would cut the batch, except when the text
-/// table leaves out a column that every printed row lacks, which the count
-/// still includes.
+/// table leaves out a column that is empty in every printed row, which the
+/// count still includes.
 ///
 /// ```
 /// # #[derive(serde::Serialize, schemars::JsonSchema)]

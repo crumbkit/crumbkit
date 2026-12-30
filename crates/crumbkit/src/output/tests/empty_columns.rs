@@ -1,5 +1,5 @@
-//! Tests for the columns that the text table leaves out because every
-//! shown row lacks their field.
+//! Tests for the columns that the text table leaves out because they are
+//! empty in every shown row.
 
 use std::collections::BTreeMap;
 use std::process::ExitCode;

@@ -23,7 +23,7 @@ pub(super) struct Table<'a> {
     /// field and `null` both print `-`, and only this flag tells them apart
     /// from a string that holds `-`.
     filled: Vec<bool>,
-    /// Whether a column that every written row lacks is left out, which
+    /// Whether a column that is empty in every written row is left out, which
     /// holds when crumbkit chose the columns and not when `--fields` named
     /// them.
     omits_empty: bool,
