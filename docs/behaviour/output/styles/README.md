@@ -49,7 +49,9 @@ instead ([parsing](../../parsing/README.md#refused-command-lines)).
 The rule below decides for standard error as it does for standard output. A
 sink from `Sink::standard` applies it when `finish_to`, `stream_to` or
 `Run::fail` prints to it. `Sink::styled_errors` decides in place of the rule,
-and a tool's own sink prints plain text without it.
+and a tool's own sink prints plain text without it. A tool built without
+clap's `color` feature stays plain, and keeps terminal detection, when it
+passes `Sink::standard().styled(false).styled_errors(false)` to `finish_to`.
 
 ## When styles show
 
