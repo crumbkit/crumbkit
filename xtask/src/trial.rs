@@ -150,7 +150,9 @@ pub(crate) fn breaking(last: &str, candidate: &str) -> Result<bool, String> {
 /// Returns the header of the table that `line` opens, such as
 /// `dependencies` for `[dependencies]`, or `None` when it opens none.
 fn header(line: &str) -> Option<&str> {
-    let line = line.trim();
+    // A header line may end in a comment. A `#` inside a quoted key of a
+    // header would be cut too; `unrewritten` then names what was missed.
+    let line = line.split('#').next().unwrap_or_default().trim();
     let inner = line
         .strip_prefix("[[")
         .and_then(|rest| rest.strip_suffix("]]"));
@@ -400,9 +402,10 @@ pub(crate) struct Trial {
 
 impl Trial {
     /// Returns whether the check passes. It fails only when the candidate
-    /// build fails; a changed screen or a void trial passes.
+    /// build fails and the published build succeeds; a changed screen
+    /// passes, and so does a void trial, whose published build failed.
     pub(crate) fn passes(&self) -> bool {
-        self.candidate.screens.is_ok()
+        self.candidate.screens.is_ok() || self.published.screens.is_err()
     }
 
     /// Returns the commands whose screen differs between the two builds,
@@ -423,17 +426,17 @@ impl Trial {
     fn verdict(&self) -> String {
         let (last, candidate) = (&self.published.version, &self.candidate.version);
         match (&self.published.screens, &self.candidate.screens) {
-            (_, Err(_)) if self.breaking => format!(
+            (Err(_), _) => format!(
+                "{BIN} does not build against the published crumbkit {last}, so this trial is \
+                 void and the release may merge."
+            ),
+            (Ok(_), Err(_)) if self.breaking => format!(
                 "{BIN} does not build against the candidate crumbkit {candidate}. {candidate} is \
                  a breaking release after {last}, so a failed build is expected."
             ),
-            (_, Err(_)) => format!(
+            (Ok(_), Err(_)) => format!(
                 "{BIN} does not build against the candidate crumbkit {candidate}, which is not a \
                  breaking release after {last}. Fix this on main before the release merges."
-            ),
-            (Err(_), Ok(_)) => format!(
-                "{BIN} does not build against the published crumbkit {last}, so this trial is \
-                 void and the release may merge."
             ),
             (Ok(_), Ok(_)) => {
                 let changed = self.changed();
@@ -585,6 +588,8 @@ impl fmt::Display for Trial {
                     "The same with both builds; it exits with {}.",
                     code(old.code)
                 )?;
+                writeln!(f)?;
+                block(f, "text", &old.output)?;
                 continue;
             }
             if old.code == new.code {

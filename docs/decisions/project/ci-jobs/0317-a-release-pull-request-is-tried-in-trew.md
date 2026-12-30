@@ -16,16 +16,18 @@ change to those screens was first seen in the apps, after the release.
 - A `trial` workflow, in `.github/workflows/trial.yml`, runs on every pull
   request whose branch starts with `release-plz-`, which release-plz gives
   its release pull requests, or with `trial-`. `cargo xtask trial` clones
-  crumbkit/trew's main without a token and builds `trew` twice in one target
-  directory, with trew's own toolchain: once with every crumbkit requirement
+  crumbkit/trew's main without a token into a folder outside the checkout
+  and builds `trew` twice in one target directory, with trew's own
+  toolchain: once with every crumbkit requirement
   pinned exactly to the last published version, which the newest release
   tag names, and once pinned to the workspace version with a
   `[patch.crates-io]` table that points every published crate at the
   checkout. It runs `trew`, `trew commands list`, `trew schemas list` and
   `trew report` with both builds and writes the outputs and their
   differences to the run's summary.
-- The check is red only when the build against the checkout fails. A
-  changed screen or a warning leaves it green. The summary's first line
+- The check is red only when the build against the checkout fails and the
+  build against the last release succeeds. A changed screen or a warning
+  leaves it green. The summary's first line
   says when a failed build is expected because the release is breaking,
   and when the trial is void because trew does not build at the last
   release.
@@ -36,7 +38,7 @@ change to those screens was first seen in the apps, after the release.
   and uses no cache. trew's code therefore cannot reach the `crates-io`
   environment that publishing uses.
 - Whoever merges a release pull request reads the trial summary first, as
-  [Releases](../../project/releases.md#the-release-trial) states, and the
+  [Releases](../../../project/releases.md#the-release-trial) states, and the
   page also states how often an app in the crumbkit organisation takes a
   new crumbkit version.
 

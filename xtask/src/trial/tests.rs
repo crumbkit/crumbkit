@@ -196,14 +196,11 @@ fn a_member_that_sets_publish_false_is_left_out_and_the_others_are_kept() {
 fn the_committed_workspace_lists_every_crate_under_crates_and_no_example() {
     let root = std::path::Path::new(crate::ROOT);
     let manifest = std::fs::read_to_string(root.join("Cargo.toml")).unwrap();
-    let mut names = Vec::new();
-    for member in members(&manifest).unwrap() {
-        let dir = root.join(&member);
-        let text = std::fs::read_to_string(dir.join("Cargo.toml")).unwrap();
-        if let Some(krate) = published(dir, &text).unwrap() {
-            names.push(krate.name);
-        }
-    }
+    let mut names: Vec<String> = super::run::workspace_crates(root, &manifest)
+        .unwrap()
+        .into_iter()
+        .map(|krate| krate.name)
+        .collect();
     let mut folders: Vec<String> = std::fs::read_dir(root.join("crates"))
         .unwrap()
         .map(|entry| entry.unwrap().file_name().to_string_lossy().into_owned())
@@ -211,6 +208,17 @@ fn the_committed_workspace_lists_every_crate_under_crates_and_no_example() {
     names.sort_unstable();
     folders.sort_unstable();
     assert_eq!(names, folders);
+}
+
+#[test]
+fn a_table_header_with_a_comment_is_still_read() {
+    let crates = crates(&["crumbkit"]);
+    let manifest = "[dependencies] # the kit\ncrumbkit = \"0.10.0\"\n";
+    let rewritten = rewrite(manifest, &crates, "0.10.1");
+    assert_eq!(
+        rewritten,
+        "[dependencies] # the kit\ncrumbkit = \"=0.10.1\"\n"
+    );
 }
 
 #[test]
@@ -384,6 +392,33 @@ fn a_failed_published_build_makes_the_trial_void_and_passes() {
             .to_string()
             .contains("this trial is void and the release may merge")
     );
+}
+
+#[test]
+fn a_trial_whose_two_builds_fail_is_void_and_passes() {
+    let trial = Trial {
+        published: failed("0.10.0", "error: published"),
+        candidate: failed("0.10.1", "error: candidate"),
+        breaking: false,
+    };
+    assert!(trial.passes());
+    let summary = trial.to_string();
+    let first = summary.lines().nth(2).unwrap();
+    assert!(
+        first.contains("this trial is void and the release may merge"),
+        "{summary}"
+    );
+    assert!(summary.contains("error: published") && summary.contains("error: candidate"));
+}
+
+#[test]
+fn the_summary_shows_the_output_of_an_unchanged_screen() {
+    let trial = Trial {
+        published: built("0.10.0", SAME),
+        candidate: built("0.10.1", SAME),
+        breaking: false,
+    };
+    assert!(trial.to_string().contains("```text\na  one\nb  two\n```"));
 }
 
 #[test]

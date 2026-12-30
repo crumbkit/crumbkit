@@ -4,9 +4,10 @@
 # against the last published crumbkit and against this checkout in one
 # target directory, runs its default commands with both builds and writes
 # the outputs and their differences to the run's summary. The job is red
-# only when the build against this checkout fails. It is in neither `gate`
-# nor `compliance`, so it blocks no merge, and it lives outside ci.yml so
-# that `cargo xtask ci-time` does not count it.
+# only when the build against this checkout fails and the build against the
+# last release succeeds. It is in neither `gate` nor `compliance`, so it
+# blocks no merge, and it lives outside ci.yml so that `cargo xtask ci-time`
+# does not count it.
 name: Trial
 
 on:

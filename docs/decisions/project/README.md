@@ -27,4 +27,3 @@ chain and releases, documentation, and the repository layout.
 - [ADR-0274. Lints](lints/README.md)
 - [ADR-0289. Features](features/README.md)
 - [ADR-0290. Limits](limits/README.md)
-- [ADR-0317. A release pull request is tried in trew](0317-a-release-pull-request-is-tried-in-trew.md)

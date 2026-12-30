@@ -63,10 +63,8 @@ calls each one. xtask parses its arguments with clap. Its rustdoc in
 - `cargo xtask users` checks the features that `users.toml` records for
   API-1. It clones each named repository anonymously under `target/users/`
   and searches its `.rs` files, and the weekly `users` workflow runs it.
-- `cargo xtask trial` builds crumbkit/trew against the last published
-  crumbkit and against the checkout under `target/trial/`, and prints how
-  its default screens differ. The `trial` workflow runs it on release pull
-  requests, and [Releases](releases.md#the-release-trial) says who reads it.
+- `cargo xtask trial` runs the release trial of
+  [Releases](releases.md#the-release-trial) in the system's temporary folder.
 
 Why: ADR-0010, ADR-0017, ADR-0074, ADR-0287, ADR-0288, ADR-0317.
 

@@ -21,9 +21,11 @@ const GITHUB: &str = "https://github.com";
 /// The lines of cargo's output that the summary keeps from a failed build.
 const KEPT_LINES: usize = 60;
 
-/// The variables that rustup and cargo set for xtask and that would make
-/// the app's build use crumbkit's toolchain or settings in place of the
-/// app's own.
+/// The variables that rustup and cargo set for xtask, or that a person may
+/// have set, and that would make the app's build use crumbkit's toolchain
+/// or settings in place of the app's own. The app's folder lies outside
+/// the checkout, so crumbkit's `.cargo/config.toml` and
+/// `rust-toolchain.toml` do not apply to it either.
 const CLEARED: [&str; 7] = [
     "RUSTUP_TOOLCHAIN",
     "RUSTC",
@@ -48,7 +50,10 @@ pub(crate) fn run_trial(out: &mut impl Write) -> io::Result<bool> {
     })?;
     let breaking = breaking(&last, &candidate).map_err(io::Error::other)?;
 
-    let dir = root.join("target/trial");
+    // The trial's folder is outside the checkout, so cargo and rustup read
+    // no configuration or toolchain file of crumbkit's when they build the
+    // app.
+    let dir = std::env::temp_dir().join("crumbkit-trial");
     #[expect(
         clippy::disallowed_methods,
         reason = "this module owns the trial's file effects and resets the directory that it owns"
@@ -83,7 +88,7 @@ fn read(path: &Path) -> io::Result<String> {
 
 /// Returns the workspace's published crates, each with its folder in this
 /// checkout.
-fn workspace_crates(root: &Path, manifest: &str) -> io::Result<Vec<Crate>> {
+pub(super) fn workspace_crates(root: &Path, manifest: &str) -> io::Result<Vec<Crate>> {
     let root = root.canonicalize()?;
     let mut crates = Vec::new();
     for member in members(manifest).map_err(io::Error::other)? {
