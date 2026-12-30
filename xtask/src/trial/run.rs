@@ -5,6 +5,7 @@
 //! summary. The decisions are the pure functions of [`trial`](super).
 
 use std::fs;
+use std::hash::{DefaultHasher, Hash, Hasher};
 use std::io::{self, Write};
 use std::path::Path;
 use std::process::{Command, Output, Stdio};
@@ -37,7 +38,8 @@ const CLEARED: [&str; 7] = [
 ];
 
 /// Runs the trial and writes its summary to `out`. Returns whether the
-/// candidate build succeeded. A trial that cannot run, such as one whose
+/// check passes: it fails only when the candidate build fails and the
+/// published build succeeds. A trial that cannot run, such as one whose
 /// clone fails, is an error.
 pub(crate) fn run_trial(out: &mut impl Write) -> io::Result<bool> {
     let root = Path::new(ROOT);
@@ -52,8 +54,12 @@ pub(crate) fn run_trial(out: &mut impl Write) -> io::Result<bool> {
 
     // The trial's folder is outside the checkout, so cargo and rustup read
     // no configuration or toolchain file of crumbkit's when they build the
-    // app.
-    let dir = std::env::temp_dir().join("crumbkit-trial");
+    // app. Its name holds a hash of the checkout's path, so trials of two
+    // checkouts on one machine use two folders. The folder stays after the
+    // run, and `cargo clean` does not remove it.
+    let mut hasher = DefaultHasher::new();
+    root.hash(&mut hasher);
+    let dir = std::env::temp_dir().join(format!("crumbkit-trial-{:016x}", hasher.finish()));
     #[expect(
         clippy::disallowed_methods,
         reason = "this module owns the trial's file effects and resets the directory that it owns"

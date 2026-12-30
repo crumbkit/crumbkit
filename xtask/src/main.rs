@@ -79,7 +79,7 @@ enum Cli {
     /// Clones crumbkit/trew without a token, builds it against the last
     /// published crumbkit and against this checkout, and prints how its
     /// default screens differ. Fails only when the build against this
-    /// checkout fails.
+    /// checkout fails and the build against the last release succeeds.
     Trial,
 }
 
