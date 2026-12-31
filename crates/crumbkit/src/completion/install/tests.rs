@@ -337,3 +337,40 @@ fn install_refuses_an_unset_or_unknown_shell_and_a_shell_without_a_directory() {
         .map(crate::Code::to_buf)
     );
 }
+
+#[test]
+fn install_skips_a_file_that_appears_after_it_found_none_and_leaves_that_file() {
+    let home = Home::new();
+    let file = home.fish_file();
+    let appeared = file.clone();
+    super::guard::interrupt(move |_| write(&appeared, "a person's completions\n"));
+
+    let listing = home.install(Shell::Fish, false);
+
+    let row = only(&listing);
+    assert_eq!(row.state, Installed::Skipped);
+    assert_eq!(
+        row.reason.as_deref(),
+        Some("created by something else during install")
+    );
+    assert_eq!(fs::read_to_string(&file).unwrap(), "a person's completions\n");
+}
+
+#[test]
+fn install_skips_its_own_file_that_changes_after_it_read_it_and_leaves_that_file() {
+    let home = Home::new();
+    let file = home.fish_file();
+    write(&file, &format!("{}# an older line\n", text(Shell::Fish)));
+    let changed = file.clone();
+    super::guard::interrupt(move |_| write(&changed, "a person's completions\n"));
+
+    let listing = home.install(Shell::Fish, false);
+
+    let row = only(&listing);
+    assert_eq!(row.state, Installed::Skipped);
+    assert_eq!(
+        row.reason.as_deref(),
+        Some("changed by something else during install")
+    );
+    assert_eq!(fs::read_to_string(&file).unwrap(), "a person's completions\n");
+}

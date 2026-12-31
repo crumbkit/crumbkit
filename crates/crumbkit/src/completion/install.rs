@@ -16,6 +16,7 @@ use super::shell::{Env, Shell, chosen, target};
 use crate::files::display;
 use crate::{Error, Listing};
 
+mod guard;
 #[cfg(test)]
 mod tests;
 
@@ -54,11 +55,14 @@ fn write(shell: Shell, bin: &str, file: &Path, text: &str, force: bool) -> Insta
         path: display(path),
         reason,
     };
-    let written = |path: &Path, reason: Option<String>| match write_atomically(
+    let written = |path: &Path, reason: Option<String>| match {
+        guard::before_write(path);
+        write_atomically(
         path,
         text.as_bytes(),
         Mode::Umask,
-    ) {
+    )
+    } {
         Ok(()) => row(Installed::Written, path, reason),
         Err(error) => row(Installed::Failed, path, Some(error.source.to_string())),
     };

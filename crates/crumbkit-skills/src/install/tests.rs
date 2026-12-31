@@ -78,6 +78,7 @@ fn forced() -> SkillsInstall {
     }
 }
 
+mod race;
 mod several;
 
 fn states(rows: &[InstallRow]) -> Vec<Installed> {

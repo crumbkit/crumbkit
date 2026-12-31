@@ -23,6 +23,7 @@ use serde::Serialize;
 use crate::skill::{Skill, Writer};
 use crate::targets::{self, Place, Target, shown, shown_all};
 
+mod guard;
 #[cfg(test)]
 mod tests;
 
@@ -357,12 +358,14 @@ fn write_file(skill: &Skill, text: &str, dirs: &[PathBuf], file: &Path, force: b
         if fs::read_to_string(&path).is_ok_and(|current| current == *body) {
             continue;
         }
+        guard::before_write(&path);
         if let Err(error) = write_atomically(&path, body.as_bytes(), Mode::Umask) {
             return row(Installed::Failed, Some(error.source.to_string()), &path);
         }
         written = true;
     }
     if old.as_deref() != Some(text) {
+        guard::before_write(file);
         if let Err(error) = write_atomically(file, text.as_bytes(), Mode::Umask) {
             return row(Installed::Failed, Some(error.source.to_string()), file);
         }
