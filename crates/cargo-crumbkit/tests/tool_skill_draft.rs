@@ -6,11 +6,9 @@ use std::ffi::OsStr;
 use std::path::Path;
 use std::process::{Command, Output};
 
-/// The target directory of the cargo builds in these tests, which the
-/// other end-to-end tests share. `tool-skill draft` builds shelf with shelf's
-/// own features, so a build in the shared target directory would replace
-/// the shelf binary that other tests run.
-const TARGET_DIR: &str = concat!(env!("CARGO_TARGET_TMPDIR"), "/weigh");
+mod shelf_target;
+
+use shelf_target::TARGET_DIR;
 
 /// Exported usage of shelf from two machines, which repeats one run and
 /// holds runs of `books lend`, a command that shelf does not have.
@@ -49,6 +47,7 @@ fn draft(file: &Path, args: &[&str]) -> std::io::Result<Output> {
 
 #[test]
 fn a_draft_into_a_missing_file_writes_the_skeleton_with_every_section() {
+    let _lock = shelf_target::lock().unwrap();
     let dir = tempfile::tempdir().unwrap();
     let file = dir.path().join("skill/SKILL.md");
 
@@ -76,6 +75,7 @@ fn a_draft_into_a_missing_file_writes_the_skeleton_with_every_section() {
 
 #[test]
 fn every_command_line_of_the_drafted_skill_passes_skill_check() {
+    let _lock = shelf_target::lock().unwrap();
     let output = skill(["check", "--bin", "shelf", "--skill", DRAFTED]).unwrap();
 
     let stdout = String::from_utf8(output.stdout).unwrap();
@@ -88,6 +88,7 @@ fn every_command_line_of_the_drafted_skill_passes_skill_check() {
 
 #[test]
 fn a_draft_rewrites_only_the_generated_sections_and_keeps_the_hand_written_text() {
+    let _lock = shelf_target::lock().unwrap();
     let dir = tempfile::tempdir().unwrap();
     let file = dir.path().join("SKILL.md");
     let drafted = std::fs::read_to_string(DRAFTED).unwrap();
@@ -108,6 +109,7 @@ fn a_draft_rewrites_only_the_generated_sections_and_keeps_the_hand_written_text(
 
 #[test]
 fn a_check_of_a_stale_file_names_the_section_writes_nothing_and_exits_1() {
+    let _lock = shelf_target::lock().unwrap();
     let dir = tempfile::tempdir().unwrap();
     let file = dir.path().join("SKILL.md");
     let stale = std::fs::read_to_string(DRAFTED)
@@ -148,6 +150,7 @@ fn shelf_run(args: &[&str]) -> std::io::Result<Output> {
 
 #[test]
 fn a_draft_fills_the_lists_markers_with_the_paragraph_that_shelf_s_commands_bear_out() {
+    let _lock = shelf_target::lock().unwrap();
     let dir = tempfile::tempdir().unwrap();
     let file = dir.path().join("README.md");
     let expected = std::fs::read_to_string(LISTS).unwrap();
@@ -201,6 +204,7 @@ fn a_draft_fills_the_lists_markers_with_the_paragraph_that_shelf_s_commands_bear
 
 #[test]
 fn cargo_crumbkit_s_own_skill_holds_the_paragraph_that_a_draft_writes() {
+    let _lock = shelf_target::lock().unwrap();
     let output = skill([
         "draft",
         "--bin",
