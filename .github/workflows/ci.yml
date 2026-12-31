@@ -2,9 +2,9 @@
 # lane, the crumbkit job runs the checks that the shared lane lacks, the
 # features job runs clippy on each feature alone, the profiles job checks the
 # rules that crumbkit publishes for its adopters, the standards job runs trew
-# on the standards crumbkit adopts, the file-size job checks REPO-12, and
-# the gate job reports whether all six passed. The docs-tree job judges
-# REPO-6, REPO-8 and REPO-9 and stays out of the gate. A push to main runs
+# on the standards crumbkit adopts, the file-size job checks REPO-12, the
+# docs-tree job judges REPO-6, REPO-8 and REPO-9 for the standards job, and
+# the gate job reports whether all seven passed. A push to main runs
 # them again on the merged code, where file-size compares the newest commit
 # with its first parent, and also runs the tests on macOS. On main, the
 # unmet job uploads the results file of the rules that no job checks with
@@ -196,12 +196,17 @@ jobs:
   # in standards/, and `trew report --gate` fails when a rule is failing or
   # cannot be read, such as an AGENTS.md over REPO-1's 200 words. It runs on
   # every event, so a push to main checks the merged code too; a rule that
-  # has no results is stale, and stale rules pass the gate.
+  # has no results is stale, and stale rules pass the gate. It waits for
+  # `docs-tree` and reports with its artifact, so a doc that breaks REPO-6,
+  # REPO-8 or REPO-9 fails this job. When `docs-tree` fails, this job is
+  # skipped, and the gate fails on both.
   standards:
+    needs: [docs-tree]
     permissions:
       contents: read # actions/checkout reads the repository.
     uses: crumbkit/trew/.github/workflows/compliance.yml@16e6aa0a8a2824a3da36bc54a9dad624fff3eac2 # v0.9.0
     with:
+      results-artifact: docs-tree
       gate: true
 
   # The file-size job runs crumbkit/standards' file-size.yml, which fails a
@@ -224,13 +229,13 @@ jobs:
   # and the pin below is that same commit, so the two move together. With
   # `gate: false` it uploads its results as the artifact `docs-tree` in
   # every run, its log names each doc that breaks a rule, and it fails only
-  # when the script cannot run. On main, `unmet` passes the results to
-  # `compliance`, so the compliance page shows the three rules. The
-  # `standards` job reads no results file, so a pull request passes while
-  # crumbkit's docs break REPO-8 and REPO-9, and the job stays out of the
-  # gate.
+  # when the script cannot run. `standards` passes the results to `trew
+  # report --gate`, so a pull request fails when DOCS.md, a doc's word
+  # budget or a link of the docs tree breaks one of the three rules. On
+  # main, `unmet` also passes them to `compliance`, so the compliance page
+  # shows the three rules. It runs on every event, because `standards` runs
+  # on every event and needs its artifact, and it is in the gate's `needs`.
   docs-tree:
-    if: github.event_name == 'pull_request' || github.event_name == 'merge_group' || github.ref == 'refs/heads/main'
     permissions:
       contents: read # The reusable workflow's actions/checkout reads the repository.
     uses: crumbkit/standards/.github/workflows/docs-tree.yml@4a577b7c8d7c425816483fe03c642a2d406b474a
@@ -245,7 +250,7 @@ jobs:
   # outside a pull request, which happens only in a run started by hand on a
   # branch other than main.
   gate:
-    needs: [lane, crumbkit, features, profiles, standards, file-size]
+    needs: [lane, crumbkit, features, profiles, standards, file-size, docs-tree]
     if: always()
     runs-on: ubuntu-slim
     timeout-minutes: 5

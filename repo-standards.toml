@@ -45,7 +45,7 @@ checks = ["review"]
 [[binding]]
 rule = "REPO-6"
 owners = ["DOCS.md", "AGENTS.md"]
-checks = ["crumbkit/standards' docs-tree.yml in the `docs-tree` job of .github/workflows/ci.yml, on every pull request and in every run on main, whose results `compliance` reports; the review of a pull request that changes DOCS.md checks that each line says what its doc covers"]
+checks = ["crumbkit/standards' docs-tree.yml in the `docs-tree` job of .github/workflows/ci.yml, in every run, whose results `trew report --gate` judges in the `standards` job and `compliance` reports on main; the review of a pull request that changes DOCS.md checks that each line says what its doc covers"]
 
 # Each DOCS.md holds at most 400 words.
 [[binding]]
@@ -57,14 +57,14 @@ checks = ["`trew report --gate` in the `standards` job of .github/workflows/ci.y
 [[binding]]
 rule = "REPO-8"
 owners = ["DOCS.md", "docs/"]
-checks = ["crumbkit/standards' docs-tree.yml in the `docs-tree` job of .github/workflows/ci.yml, on every pull request and in every run on main, whose results `compliance` reports"]
+checks = ["crumbkit/standards' docs-tree.yml in the `docs-tree` job of .github/workflows/ci.yml, in every run, whose results `trew report --gate` judges in the `standards` job and `compliance` reports on main"]
 
 # A chain of relative links from DOCS.md reaches each doc of the docs
 # tree, and every relative link in those docs leads to a file that exists.
 [[binding]]
 rule = "REPO-9"
 owners = ["DOCS.md", "docs/"]
-checks = ["crumbkit/standards' docs-tree.yml in the `docs-tree` job of .github/workflows/ci.yml, on every pull request and in every run on main, whose results `compliance` reports"]
+checks = ["crumbkit/standards' docs-tree.yml in the `docs-tree` job of .github/workflows/ci.yml, in every run, whose results `trew report --gate` judges in the `standards` job and `compliance` reports on main"]
 
 # A pull request or a commit on main adds no source file over 400 lines,
 # takes no source file past 400 lines and makes no source file over 400

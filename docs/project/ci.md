@@ -11,8 +11,9 @@ reviewed. Every Rust job runs on a GitHub image that includes rustup, and
 ## The pull-request lane
 
 The fast lane's median wall time stays within the limit of CI-3, because a
-slow pull-request run delays every change. It has five work jobs, `lane`,
-`crumbkit`, `features`, `profiles` and `standards`, which run in parallel.
+slow pull-request run delays every change. It has seven work jobs: `lane`,
+`crumbkit`, `features`, `profiles`, `file-size` and `docs-tree` run in
+parallel, and `standards` starts when `docs-tree` ends.
 
 - `lane` calls `rust-lane.yml` from crumbkit/rust-standards at commit
   7ad4ffe, with `library: false` and `timeout-minutes: 10`, and shows as
@@ -35,12 +36,21 @@ slow pull-request run delays every change. It has five work jobs, `lane`,
 - `standards` calls trew's `compliance.yml` at the commit of its tag v0.9.0
   with `gate: true`. It runs `trew validate` and `trew report --gate`, which
   fails when an `AGENTS.md` has more than 200 words (DOCS-1, REPO-1 of
-  crumbkit/standards). Run `trew report --gate` locally to see the same
-  result.
-- `gate` needs `[lane, crumbkit, features, profiles, standards]`, runs even
-  when one of them failed or was cancelled, and fails unless all of them
-  succeeded. The ruleset requires `gate` alone, so a job that joins the fast
-  lane needs no change to the ruleset.
+  crumbkit/standards). It also reports with the results of `docs-tree`, so
+  it fails when DOCS.md, a doc's word budget or a link of the docs tree
+  breaks REPO-6, REPO-8 or REPO-9. Run `trew report --gate` locally to see
+  the same result.
+- `file-size` calls crumbkit/standards' `file-size.yml`, which fails a pull
+  request that adds a source file over 400 lines, takes one past 400 or
+  makes one already over 400 longer (REPO-12).
+- `docs-tree` calls crumbkit/standards' `docs-tree.yml` at the commit that
+  `standards/repo-standards.toml` names. It runs `bin/docs-tree` from that
+  commit and uploads the results for `standards`. Run that script with
+  `--gate` locally to see which doc breaks a rule.
+- `gate` needs `[lane, crumbkit, features, profiles, standards, file-size,
+  docs-tree]`, runs even when one of them failed or was cancelled, and
+  fails unless all of them succeeded. The ruleset requires `gate` alone, so
+  a job that joins the fast lane needs no change to the ruleset.
   `gate` runs on `ubuntu-slim`, because it only reads results.
 
 `ci.yml` also runs these jobs on each push to `main`, so the merged code is
