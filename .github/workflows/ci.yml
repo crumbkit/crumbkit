@@ -3,11 +3,13 @@
 # features job runs clippy on each feature alone, the profiles job checks the
 # rules that crumbkit publishes for its adopters, the standards job runs trew
 # on the standards crumbkit adopts, the file-size job checks REPO-12, and
-# the gate job reports whether all six passed. A push to main runs them
-# again on the merged code, where file-size compares the newest commit with
-# its first parent, and also runs the tests on macOS. On main, the unmet job
-# uploads the results file of the rules that no job checks, and the
-# compliance job uploads trew's report of standards.toml.
+# the gate job reports whether all six passed. The docs-tree job judges
+# REPO-6, REPO-8 and REPO-9 and stays out of the gate. A push to main runs
+# them again on the merged code, where file-size compares the newest commit
+# with its first parent, and also runs the tests on macOS. On main, the
+# unmet job uploads the results file of the rules that no job checks with
+# the docs-tree job's results, and the compliance job uploads trew's report
+# of standards.toml.
 name: CI
 
 on:
@@ -217,6 +219,24 @@ jobs:
       contents: read # actions/checkout reads the repository.
     uses: crumbkit/standards/.github/workflows/file-size.yml@4a577b7c8d7c425816483fe03c642a2d406b474a
 
+  # REPO-6, REPO-8 and REPO-9: crumbkit/standards' docs-tree.yml runs
+  # bin/docs-tree from the commit that standards/repo-standards.toml names,
+  # and the pin below is that same commit, so the two move together. With
+  # `gate: false` it uploads its results as the artifact `docs-tree` in
+  # every run, its log names each doc that breaks a rule, and it fails only
+  # when the script cannot run. On main, `unmet` passes the results to
+  # `compliance`, so the compliance page shows the three rules. The
+  # `standards` job reads no results file, so a pull request passes while
+  # crumbkit's docs break REPO-8 and REPO-9, and the job stays out of the
+  # gate.
+  docs-tree:
+    if: github.event_name == 'pull_request' || github.event_name == 'merge_group' || github.ref == 'refs/heads/main'
+    permissions:
+      contents: read # The reusable workflow's actions/checkout reads the repository.
+    uses: crumbkit/standards/.github/workflows/docs-tree.yml@4a577b7c8d7c425816483fe03c642a2d406b474a
+    with:
+      gate: false
+
   # The repository ruleset requires this one check, so a job that joins the
   # fast lane joins this job's `needs` and the ruleset stays the same. The job
   # runs even when a needed job failed or was cancelled, and it fails unless
@@ -283,11 +303,15 @@ jobs:
   # crumbkit-standards.toml binds and excepts because cargo-crumbkit does
   # not meet them yet. No job checks them, so the committed
   # standards/unmet-results.json fails each of them with an output that
-  # points at its exception, and this job uploads it as the artifact
-  # `unmet-results`, which `compliance` reports with. A rule leaves the file
-  # in the change that deletes its exception and binds it to a check that a
-  # job runs, and that job's `[[job]]` in standards.toml then judges it.
+  # points at its exception. A rule leaves the file in the change that
+  # deletes its exception and binds it to a check that a job runs, and that
+  # job's `[[job]]` in standards.toml then judges it. trew's compliance
+  # workflow reads one artifact, so this job downloads the `docs-tree`
+  # job's results file and uploads both files as the artifact
+  # `report-results`, which `compliance` reports with. When `docs-tree`
+  # uploaded no artifact, this job fails, and so does `compliance`.
   unmet:
+    needs: [docs-tree]
     if: >-
       !cancelled()
       && github.event_name != 'pull_request'
@@ -301,10 +325,16 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: docs-tree
+          path: docs-tree
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: unmet-results
-          path: standards/unmet-results.json
+          name: report-results
+          path: |
+            standards/unmet-results.json
+            docs-tree/docs-tree.json
           if-no-files-found: error
 
   # trew's report of standards.toml, which compliance-site's
@@ -312,7 +342,8 @@ jobs:
   # reusable workflow runs `trew validate`, then `trew results from-jobs`
   # with GitHub's `needs`, which gives each rule and case that the `[[job]]`
   # entries of standards.toml list the result of its job, then `trew report`
-  # with that file and the `unmet` job's file, and uploads the report. It
+  # with that file and the files of the `unmet` job's artifact, and uploads
+  # the report. It
   # runs after the five jobs that test crumbkit, `unmet` and `file-size`,
   # whatever their results, in every run on main that is not a pull request:
   # a push, a run started by hand on main and the daily schedule, so a
@@ -333,4 +364,4 @@ jobs:
     uses: crumbkit/trew/.github/workflows/compliance.yml@16e6aa0a8a2824a3da36bc54a9dad624fff3eac2 # v0.9.0
     with:
       needs: ${{ toJSON(needs) }}
-      results-artifact: unmet-results
+      results-artifact: report-results

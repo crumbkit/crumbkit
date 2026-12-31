@@ -8,8 +8,8 @@
 #
 # docs/standards/README.md holds the rules for crumbkit's own code, each
 # with its gate, and crumbkit keeps no rust-standards.toml map, so this file
-# adopts crumbkit's own standard and repo-standards. It holds no [[review]]
-# rows.
+# adopts crumbkit's own standard and repo-standards. Its one [[review]] row
+# is REPO-5's.
 schema = "trew/standards/v3"
 repository = "crumbkit/crumbkit"
 set = "crumbkit/standards"
@@ -24,7 +24,9 @@ index = "standards/crumbkit.toml"
 
 # repo-standards, whose REPO-1 holds each AGENTS.md to 200 words, whose
 # REPO-2 to REPO-4 judge .github/dependabot.yml's entries and groups, whose
-# REPO-10 needs a record in secrets.toml for each secret, whose REPO-11
+# REPO-5 holds Dependabot security updates for 24 hours, whose REPO-6 to
+# REPO-9 hold the docs tree under DOCS.md to its word budgets and links,
+# whose REPO-10 needs a record in secrets.toml for each secret, whose REPO-11
 # needs a rotation script for each secret that gives access, and whose
 # REPO-12 fails a pull request or a commit on main that grows a source file
 # past 400 lines.
@@ -91,7 +93,9 @@ judges = ["gates/macos"]
 # The `unmet` job uploads standards/unmet-results.json, which fails KIT-8,
 # KIT-USE-1 and KIT-USE-2 whatever the jobs' results, because
 # cargo-crumbkit does not meet them yet and crumbkit-standards.toml records
-# an exception for each. Its own result judges nothing.
+# an exception for each. It uploads the `docs-tree` job's results file
+# beside it, which judges REPO-6, REPO-8 and REPO-9. Its own result judges
+# nothing.
 [[job]]
 name = "unmet"
 judges = []
@@ -102,3 +106,16 @@ judges = []
 [[job]]
 name = "file-size"
 judges = ["repo-standards/REPO-12"]
+
+# trew cannot judge REPO-5, so the review of the pull request that bound
+# it checked every Dependabot security-update pull request merged in the
+# year before 2026-12-31, with the time its release was published and the
+# time it merged. crumbkit had merged none: GitHub listed no Dependabot
+# alert for the repository, so each Dependabot pull request merged in that
+# year was a version update. The review stays in date for 365 days, and its
+# renewal lists the merges of the year since.
+[[review]]
+rule = "repo-standards/REPO-5"
+by = "the review report of the pull request that bound REPO-5 to REPO-9"
+on = 2026-12-31
+max_age_days = 365

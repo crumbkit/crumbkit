@@ -1,6 +1,6 @@
 # Working on crumbkit
 
-Start at [docs/README.md](docs/README.md) to find anything and why.
+Start at [DOCS.md](DOCS.md) to find anything and why.
 
 A change is ready when these pass:
 
