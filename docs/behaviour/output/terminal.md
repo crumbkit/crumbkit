@@ -23,7 +23,7 @@ Detection changes only these:
   `Next:` line [crumbkit's](styles/README.md#on-standard-error), when
   `CLICOLOR_FORCE` is set, or when standard error is a terminal whose
   `TERM` is not `dumb` and `CLICOLOR` is not `0`. They never keep them
-  under `NO_COLOR` ([parsing](../parsing/README.md#refused-command-lines)).
+  under `NO_COLOR` ([parsing](../parsing/refusals/README.md#refused-command-lines)).
 - `Run::progress_allowed` is true only when `--json` is off and standard
   error is a terminal ([output](README.md#following-the-callers-format)).
 - `Run::confirm` asks only when standard input and standard error are

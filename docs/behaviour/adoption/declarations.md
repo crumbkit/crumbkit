@@ -33,7 +33,7 @@ Why: ADR-0056.
   call that renders and parses becomes the refusal's recovery in place of
   `-h`, and the rest follow `-h` among the alternatives, except for a
   `--limit` above its bound
-  ([refused command lines](../failures/README.md#refused-command-lines)). No
+  ([refused command lines](../failures/refused-command-lines/README.md#refused-command-lines)). No
   check reaches these calls before a run, because the function needs a
   refusal, so a tool provokes the refusal in a `check_recoveries` start to
   see them.
@@ -42,7 +42,7 @@ Why: ADR-0056.
   caller to put an unknown flag after `--`. The sentence becomes the
   refusal's recovery as a hint before any call, and `-h` and the calls
   follow it among the alternatives, except for a `--limit` above its bound
-  ([refused command lines](../failures/README.md#refused-command-lines)).
+  ([refused command lines](../failures/refused-command-lines/README.md#refused-command-lines)).
 - A document whose name is not its command's path keeps a name that scripts
     already read ([schemas](../schemas/README.md#document-ids)).
 
