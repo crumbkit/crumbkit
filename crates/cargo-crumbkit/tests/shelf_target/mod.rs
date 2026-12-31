@@ -26,8 +26,10 @@ pub(crate) const TARGET_DIR: &str = concat!(env!("CARGO_TARGET_TMPDIR"), "/weigh
 const LOCK: &str = concat!(env!("CARGO_TARGET_TMPDIR"), "/weigh.lock");
 
 /// How long a test waits for the lock. The tests that hold it run one after
-/// another, and the first of them compiles shelf.
-const WAIT: Duration = Duration::from_secs(30 * 60);
+/// another, and the first of them compiles shelf. A test that waits longer
+/// fails and names the lock file, well before CI's macOS job reaches its
+/// 25-minute limit, so a hung holder shows as a lock failure.
+const WAIT: Duration = Duration::from_secs(10 * 60);
 
 /// Waits until no other test uses [`TARGET_DIR`] and returns the lock,
 /// which the test keeps until it no longer builds or starts shelf.
