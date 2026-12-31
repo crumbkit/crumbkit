@@ -37,6 +37,7 @@ crumbkit is a virtual workspace.
 | `crates/crumbkit-client` | The published crate that reads another crumbkit tool's JSON documents and failure document. |
 | `crates/crumbkit-clock` | The published crate that reads the monotonic clock and the wall clock and sleeps. |
 | `crates/crumbkit-value` | The published crate whose `text_type!` macro writes the conversions of a checked text type. |
+| `crates/crumbkit-query` | The published search parser. |
 | `examples/shelf` | An unpublished example package with a `shelf` binary. |
 | `examples/reading` | An unpublished example package with a `reading` binary that adds a command for each reading list at run time. |
 | `examples/tutorial` | An unpublished package with one `pantry` binary for each step of the [tutorial](../tutorial.md). |

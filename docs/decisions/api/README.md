@@ -43,3 +43,4 @@ its trace context.
 - [ADR-0308. File reads](file-reads/README.md)
 - [ADR-0294. Clock](clock/README.md)
 - [ADR-0297. Values](values/README.md)
+- [ADR-0323. Queries](queries/README.md)

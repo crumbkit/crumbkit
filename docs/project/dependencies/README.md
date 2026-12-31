@@ -58,6 +58,7 @@ Why: ADR-0003, ADR-0001, ADR-0284, ADR-0043.
 | crumbkit-signal | libc with no default features on Unix, which signal-hook already brings into the lock file. crumbkit-usage and crumbkit-process's `forward` feature depend on it (ADR-0273). |
 | crumbkit-durable | rustix's `fs` feature on Unix, for `O_NOFOLLOW` and `O_NONBLOCK`, new outside the workspace. |
 | crumbkit-clock | Nothing in the default build. The `jiff` feature adds jiff with `std`, which crumbkit-usage already builds (ADR-0295). |
+| crumbkit-query | serde with `derive` and `std`, which crumbkit already builds, and strsim, which clap's `suggestions` feature already builds, so the lock file gains no third-party crate. The crate is separate, so only a tool that parses a search builds it. |
 | crumbkit-client | serde alone in the default build, so Board's board-types can re-export its failure types. The `envelope` feature adds serde_json with `raw_value`, and `run` adds crumbkit-process. |
 | crumbkit-test's `contracts` | jsonschema with no default features, at a version from 0.58.5 to 0.61, which brings about 50 crates, such as regex, fancy-regex, referencing and num, into the lock file. The feature is off by default, so only a tool that checks a reader of another tool's documents builds them. |
 | crumbkit-skills | No new dependency. The crate is separate, so only a tool with an agent skill builds its commands. |

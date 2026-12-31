@@ -1,8 +1,8 @@
 # Behaviour
 
 These pages state what crumbkit does now: what a tool's callers see and
-which conventions crumbkit enforces on a tool. An item's contract lives in
-its rustdoc, which each page links to. Each section ends with a "Why:" line
+which conventions crumbkit enforces. Each page links to its items'
+rustdoc. Each section ends with a "Why:" line
 that names the decision records holding its reasons.
 
 - [Parsing](parsing/README.md): `parse`, its stops and refused command
@@ -57,3 +57,4 @@ that names the decision records holding its reasons.
   and failure document with crumbkit-client.
 - [Clock](clock/README.md): reading the clock, with crumbkit-clock.
 - [Text types](text-types/README.md): checked text, with crumbkit-value.
+- [Queries](queries/README.md): crumbkit-query's search parser.

@@ -380,6 +380,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "crumbkit-query"
+version = "0.10.0"
+dependencies = [
+ "proptest",
+ "serde",
+ "serde_json",
+ "strsim",
+]
+
+[[package]]
 name = "crumbkit-signal"
 version = "0.10.0"
 dependencies = [
