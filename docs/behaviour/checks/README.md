@@ -3,7 +3,8 @@
 crumbkit-test checks a tool against crumbkit's conventions from ordinary
 `#[test]` functions. This page lists what each check enforces on a tool and
 where its full contract lives. Each check's rustdoc lists every problem it
-finds.
+finds. `check_process_starts` reads source files and has
+[its own page](process-starts/README.md).
 
 ## How every check reports
 
