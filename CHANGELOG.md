@@ -34,8 +34,8 @@ the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - crumbkit-query: a new crate parses a search of words, phrases, filters,
   comma lists and a leading minus into a `Query` generic over a tool's
   `Fields`, with every error's code, span and fix ([behaviour/queries]).
-- crumbkit-query: `cases/search-cases.json` holds the inputs every parser of
-  the syntax must agree on, and ships in the crate ([behaviour/queries]).
+- crumbkit-query: `CASES` gives the shared case file, the inputs every
+  parser of the syntax must agree on ([behaviour/queries]).
 - cargo-crumbkit: `tool-skill draft` writes a `lists` paragraph about
   `commands list` and `schemas list` into a file that marks it, and fails
   with `crumbkit::skill::version_skew` or `version_unknown` when the tool's

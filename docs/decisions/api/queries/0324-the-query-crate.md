@@ -32,8 +32,9 @@ errors and the codes of each tool's own checks after parsing.
 - An unknown filter's sentence lists the tool's filters from `ALL`, and
   names the filters that later versions of the syntax add as not there
   yet.
-- The case file ships in the crate, and the crate's tests pass every case
-  with a two-filter `Fields` of their own.
+- The case file ships in the crate, and the constant `CASES` gives its
+  text, so a tool's tests read the one copy. The crate's tests pass every
+  case with a two-filter `Fields` of their own.
 
 ## Consequences
 

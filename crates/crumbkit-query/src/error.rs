@@ -106,7 +106,7 @@ const LATER: [&str; 8] = [
 
 /// The tool's filters as the sentence of an unknown filter lists them, such
 /// as `type:, from: or path:`.
-fn listed<F: Fields>() -> String {
+pub(crate) fn listed<F: Fields>() -> String {
     let names: Vec<String> = F::ALL
         .iter()
         .map(|field| format!("{}:", field.name()))

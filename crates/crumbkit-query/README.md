@@ -21,7 +21,7 @@ values, and a longer one is refused with one error.
   parser in another language counts them alike.
 - `cases/search-cases.json` holds the inputs that every parser of the
   syntax must agree on: each input's parts and canonical text, or its error
-  codes and spans. It ships in the crate.
+  codes and spans. [`CASES`] gives its text, for a tool's tests.
 
 The crate depends on serde and strsim, and on no other crumbkit crate.
 

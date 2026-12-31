@@ -44,6 +44,6 @@ A query's `Display` joins the parts with one space, prints field names in
 lower case, and quotes a value only when it holds whitespace or a comma or
 starts with a quote. Printing a query and parsing the text again gives the
 same parts. `cases/search-cases.json` holds the inputs that every parser
-of the syntax must agree on, and ships in the crate.
+of the syntax must agree on, and `CASES` gives its text.
 
 Why: ADR-0324.

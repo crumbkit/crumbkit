@@ -14,7 +14,10 @@ pub trait Fields: Copy + Eq + Hash + fmt::Debug + 'static {
     /// Every filter, in the order an error that lists them names them.
     const ALL: &'static [Self];
 
-    /// The filter's name in lower case, as the canonical text spells it.
+    /// The filter's name in lower case, as the canonical text spells it. It
+    /// starts with an ASCII letter and holds only ASCII letters, digits and
+    /// dashes, because the parser reads no other `name:` as a filter, and a
+    /// printed filter with another name parses back as a word.
     fn name(self) -> &'static str;
 
     /// The filter that `name` spells, in any ASCII case.

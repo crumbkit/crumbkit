@@ -1,4 +1,6 @@
-use crate::{ErrorCode, QueryError, Span};
+use crate::error::listed;
+use crate::example::Field;
+use crate::{ErrorCode, Fields, QueryError, Span};
 
 #[test]
 fn an_error_code_is_spelled_without_any_tool_s_prefix() {
@@ -31,4 +33,35 @@ fn an_error_prints_its_sentence() {
     assert_eq!(error.to_string(), "Remove the text.");
     let source: &dyn std::error::Error = &error;
     assert!(source.source().is_none());
+}
+
+#[test]
+fn the_filters_an_unknown_filter_lists_join_with_commas_and_a_last_or() {
+    #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+    enum Three {
+        Type,
+        From,
+        Path,
+    }
+    impl Fields for Three {
+        const ALL: &'static [Self] = &[Self::Type, Self::From, Self::Path];
+        fn name(self) -> &'static str {
+            match self {
+                Self::Type => "type",
+                Self::From => "from",
+                Self::Path => "path",
+            }
+        }
+    }
+    #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+    struct One;
+    impl Fields for One {
+        const ALL: &'static [Self] = &[Self];
+        fn name(self) -> &'static str {
+            "type"
+        }
+    }
+    assert_eq!(listed::<Three>(), "type:, from: or path:");
+    assert_eq!(listed::<Field>(), "type: or from:");
+    assert_eq!(listed::<One>(), "type:");
 }

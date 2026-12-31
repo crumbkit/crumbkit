@@ -8,12 +8,10 @@
 
 mod support;
 
-use crumbkit_query::{Part, Query, QueryError, Span, parse};
+use crumbkit_query::{CASES, Part, Query, QueryError, Span, parse};
 use serde::Deserialize;
 use serde_json::Value;
 use support::Field;
-
-const CASES: &str = include_str!("../cases/search-cases.json");
 
 #[derive(Debug, Deserialize)]
 struct File {
@@ -67,6 +65,16 @@ fn found(errors: &[QueryError]) -> Vec<Expected> {
             span: error.span,
         })
         .collect()
+}
+
+#[test]
+fn the_crate_gives_the_case_file_it_ships() {
+    let shipped = std::fs::read_to_string(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/cases/search-cases.json"
+    ))
+    .unwrap();
+    assert_eq!(CASES, shipped);
 }
 
 #[test]
