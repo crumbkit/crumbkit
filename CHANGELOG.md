@@ -12,12 +12,22 @@ the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `Tool::get_picker`, `Leaf::choices`, `Leaf::get_choices`,
   `Observer::picked` and `Printed::Failure`. A missing required argument is
   always refused. `NoInput` stays.
-- crumbkit: `Expect` and `fetch_each` are removed. crumbkit-test drops
-  `Rule::Expect` and `Rule::ExpectFlag`, so delete any opt-out that names
-  them.
+- crumbkit: `Expect` and `fetch_each` are removed.
+- crumbkit-test: `Rule::Expect` and `Rule::ExpectFlag` are removed, so
+  delete any opt-out that names them.
 - crumbkit: `complete_to`, `complete_with`, `complete_with_words` and
   `declare_completion_variable` are private. `complete` is unchanged.
-- crumbkit: help's `Writes:` line no longer says "without a version check".
+- crumbkit: help's `Writes:` line no longer says "without a version check",
+  and the `expect` field of a command's `writes` object in `commands list`
+  is always `false`.
+- crumbkit: a text cell prints a list as `a, b`, a map as `a=1, b=2` and an
+  empty one as `-` in place of JSON, through a pipe too. Scripts read the
+  values from `--json`, which does not change ([behaviour/output/cells]).
+- crumbkit-derive: a row that flattens a type now writes `empty_cell`, so it
+  needs the crumbkit of the same release ([behaviour/output/cells]).
+- cargo-crumbkit: the 0.10.0 schema of `crumbkit/tool-skill-draft/v1`
+  rejects the new section value `lists`, so a program that validates the
+  document against that schema must change to accept `lists`.
 
 ### Added
 
@@ -32,17 +42,6 @@ the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - crumbkit: `Row::empty_cell`, or `#[row(empty = "none")]` with the derive,
   gives a column a word for its empty cells. The table then always prints the
   column, and `null` still shows `-` ([behaviour/output/cells]).
-- crumbkit-derive: a row that flattens a type now writes `empty_cell`, so it
-  needs the crumbkit of the same release ([behaviour/output/cells]).
-
-### Changed
-
-- cargo-crumbkit: the 0.10.0 schema of `crumbkit/tool-skill-draft/v1`
-  rejects the new section value `lists`, so a program that validates the
-  document against that schema must change to accept `lists`.
-- crumbkit: a text cell prints a list as `a, b`, a map as `a=1, b=2` and an
-  empty one as `-` in place of JSON, through a pipe too. Scripts read the
-  values from `--json`, which does not change ([behaviour/output/cells]).
 
 ## [0.10.0](https://github.com/crumbkit/crumbkit/compare/v0.9.6...v0.10.0) - 2026-12-30
 
