@@ -23,6 +23,7 @@ file = "crumbkit-standards.toml"
 index = "standards/crumbkit.toml"
 
 # repo-standards, whose REPO-1 holds each AGENTS.md to 200 words, whose
+# REPO-2 to REPO-4 judge .github/dependabot.yml's entries and groups, whose
 # REPO-10 needs a record in secrets.toml for each secret, whose REPO-11
 # needs a rotation script for each secret that gives access, and whose
 # REPO-12 fails a pull request or a commit on main that grows a source file

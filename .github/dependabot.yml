@@ -2,7 +2,9 @@
 # once a week and puts all its version updates in one pull request, so each
 # week costs at most one CI run per ecosystem. The 7-day cooldown proposes a
 # release only once it is 7 days old, which gives the ecosystem time to find
-# and yank a compromised release before it reaches crumbkit.
+# and yank a compromised release before it reaches crumbkit. Each ecosystem
+# that GitHub gives security updates for, cargo and github-actions, also
+# puts its security updates in one pull request (REPO-4 of repo-standards).
 version: 2
 updates:
   - package-ecosystem: cargo
@@ -13,6 +15,9 @@ updates:
       default-days: 7
     groups:
       cargo:
+        patterns: ["*"]
+      cargo-security:
+        applies-to: security-updates
         patterns: ["*"]
     # gungraun's version must match the gungraun-runner binary that the
     # nightly bench job installs, and a new version can change the counts
@@ -41,9 +46,15 @@ updates:
     groups:
       github-actions:
         patterns: ["*"]
+      github-actions-security:
+        applies-to: security-updates
+        patterns: ["*"]
   - package-ecosystem: rust-toolchain
     directory: /
     schedule:
       interval: weekly
     cooldown:
       default-days: 7
+    groups:
+      rust-toolchain:
+        patterns: ["*"]

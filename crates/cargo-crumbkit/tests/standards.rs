@@ -788,10 +788,11 @@ fn no_job_or_script_of_crumbkit_writes_a_results_file() {
     );
 }
 
-/// REPO-10 and REPO-11 are bound to secrets.toml, and REPO-11 also to the
-/// script that replaces the release App's key.
+/// REPO-2, REPO-3 and REPO-4 are bound to .github/dependabot.yml, REPO-10
+/// and REPO-11 to secrets.toml, and REPO-11 also to the script that replaces
+/// the release App's key.
 #[test]
-fn repo_standards_toml_binds_repo_1_to_agents_md_repo_12_to_ci_and_the_secrets_rules() {
+fn repo_standards_toml_binds_its_rules_to_agents_md_dependabot_yml_ci_and_the_secrets_files() {
     let map = document("repo-standards.toml");
     assert_eq!(string(&map, "schema"), "repo-standards/adoption/v1");
     let bindings: Vec<(&str, Vec<String>)> = tables(&map, "binding")
@@ -802,6 +803,9 @@ fn repo_standards_toml_binds_repo_1_to_agents_md_repo_12_to_ci_and_the_secrets_r
         bindings,
         [
             ("REPO-1", vec!["AGENTS.md".to_owned()]),
+            ("REPO-2", vec![".github/dependabot.yml".to_owned()]),
+            ("REPO-3", vec![".github/dependabot.yml".to_owned()]),
+            ("REPO-4", vec![".github/dependabot.yml".to_owned()]),
             ("REPO-12", vec![".github/workflows/ci.yml".to_owned()]),
             ("REPO-10", vec!["secrets.toml".to_owned()]),
             (

@@ -92,9 +92,13 @@ source. It bans these:
 cargo-deny's advisories check runs in the nightly lane, because a new
 advisory can appear when no code has changed.
 
-Dependabot checks the cargo and GitHub Actions dependencies weekly and puts
-each ecosystem's version updates in one pull request. It proposes a release
-only after a 7-day cooldown, so the ecosystem has time to find and yank a
-compromised release.
+Dependabot checks the cargo and GitHub Actions dependencies and the Rust
+toolchain weekly and puts each ecosystem's version updates in one pull
+request. It proposes a release only after a 7-day cooldown, so the
+ecosystem has time to find and yank a compromised release. It also puts the
+security updates of cargo and of GitHub Actions in one pull request each.
+REPO-2 to REPO-4 of repo-standards hold `.github/dependabot.yml` to this,
+and the `standards` job's `trew report --gate` fails a pull request that
+breaks them.
 
 Why: ADR-0012, ADR-0003, ADR-0284.
