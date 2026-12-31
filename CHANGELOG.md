@@ -6,6 +6,8 @@ the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.11.0](https://github.com/crumbkit/crumbkit/compare/v0.10.0...v0.11.0) - 2026-12-31
+
 ### Breaking
 
 - crumbkit: pickers are removed: `crumbkit::pick`, `Tool::picker`,
