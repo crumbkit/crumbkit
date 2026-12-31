@@ -76,3 +76,22 @@ fn install_skips_a_file_beside_the_skill_that_appears_after_it_found_none() {
     assert_eq!(read(&agents, "REFERENCE.md"), "a person's notes\n");
     assert!(!agents.join("shelf/SKILL.md").exists());
 }
+
+#[test]
+fn install_skips_a_file_beside_its_own_skill_file_that_appears_after_it_found_none() {
+    let home = Home::new();
+    let agents = agents(&home);
+    home.install_skill(&WITH_FILES, &SkillsInstall::default());
+    std::fs::remove_file(agents.join("shelf/REFERENCE.md")).unwrap();
+    interrupt_at("REFERENCE.md", "a person's notes\n");
+
+    let rows = home.install_skill(&WITH_FILES, &SkillsInstall::default());
+
+    assert_eq!(states(&rows), [Installed::Skipped]);
+    assert_eq!(
+        rows[0].reason.as_deref(),
+        Some("created by something else during install")
+    );
+    assert_eq!(read(&agents, "REFERENCE.md"), "a person's notes\n");
+    assert_eq!(installed(&agents), WITH_FILES.installed());
+}
