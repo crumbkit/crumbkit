@@ -6,6 +6,8 @@ the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.11.1](https://github.com/crumbkit/crumbkit/compare/v0.11.0...v0.11.1) - 2026-12-31
+
 ### Added
 
 - crumbkit-clock: `Deadline` holds the instant by which work must end,
