@@ -10,6 +10,27 @@ rule = "REPO-1"
 owners = ["AGENTS.md"]
 checks = ["`trew report --gate` in the `standards` job of .github/workflows/ci.yml, on every pull request"]
 
+# .github/dependabot.yml has an `updates` entry for every package ecosystem
+# that the repository's tracked files imply.
+[[binding]]
+rule = "REPO-2"
+owners = [".github/dependabot.yml"]
+checks = ["`trew report --gate` in the `standards` job of .github/workflows/ci.yml, on every pull request"]
+
+# Every .github/dependabot.yml entry checks weekly, waits 7 days and has
+# one version group.
+[[binding]]
+rule = "REPO-3"
+owners = [".github/dependabot.yml"]
+checks = ["`trew report --gate` in the `standards` job of .github/workflows/ci.yml, on every pull request"]
+
+# Every .github/dependabot.yml entry of an ecosystem that GitHub gives
+# security updates for has one security-updates group.
+[[binding]]
+rule = "REPO-4"
+owners = [".github/dependabot.yml"]
+checks = ["`trew report --gate` in the `standards` job of .github/workflows/ci.yml, on every pull request"]
+
 # A pull request or a commit on main adds no source file over 400 lines,
 # takes no source file past 400 lines and makes no source file over 400
 # lines longer.
