@@ -11,9 +11,9 @@ reviewed. Every Rust job runs on a GitHub image that includes rustup, and
 ## The pull-request lane
 
 The fast lane's median wall time stays within the limit of CI-3, because a
-slow pull-request run delays every change. It has six work jobs: `lane`,
-`crumbkit`, `features`, `profiles` and `docs-tree` run in parallel, and
-`standards` starts when `docs-tree` ends.
+slow pull-request run delays every change. It has seven work jobs: `lane`,
+`crumbkit`, `features`, `profiles`, `file-size` and `docs-tree` run in
+parallel, and `standards` starts when `docs-tree` ends.
 
 - `lane` calls `rust-lane.yml` from crumbkit/rust-standards at commit
   7ad4ffe, with `library: false` and `timeout-minutes: 10`, and shows as
@@ -40,6 +40,9 @@ slow pull-request run delays every change. It has six work jobs: `lane`,
   it fails when DOCS.md, a doc's word budget or a link of the docs tree
   breaks REPO-6, REPO-8 or REPO-9. Run `trew report --gate` locally to see
   the same result.
+- `file-size` calls crumbkit/standards' `file-size.yml`, which fails a pull
+  request that adds a source file over 400 lines, takes one past 400 or
+  makes one already over 400 longer (REPO-12).
 - `docs-tree` calls crumbkit/standards' `docs-tree.yml` at the commit that
   `standards/repo-standards.toml` names. It runs `bin/docs-tree` from that
   commit and uploads the results for `standards`. Run that script with
