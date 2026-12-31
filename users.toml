@@ -34,3 +34,9 @@ item = "Row::empty_cell"
 search = 'empty = "'
 added = "2026-12-30"
 users = ["crumbkit/multiverse", "crumbkit/flare"]
+
+[[feature]]
+item = "crumbkit_query::Fields"
+search = "crumbkit_query::"
+added = "2026-12-31"
+users = ["crumbkit/flare", "crumbkit/board"]

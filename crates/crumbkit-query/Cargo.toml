@@ -1,0 +1,35 @@
+[package]
+name = "crumbkit-query"
+description = "Parse and print a search syntax of words, quoted phrases, field filters, comma lists and a leading minus, with every error's code, span and fix"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+readme = "README.md"
+keywords = ["search", "query", "parser", "filter"]
+categories = ["parser-implementations", "text-processing"]
+include = ["src/**/*.rs", "cases/search-cases.json", "README.md", "LICENSE-APACHE", "LICENSE-MIT"]
+
+# The crate depends on no other crumbkit crate, so any tool, including one
+# that does not use crumbkit, can parse its searches with it (ADR-0324).
+
+[dependencies]
+# serde reads and writes the JSON of the parsed parts, which the shared case
+# file and a tool's search answer hold. crumbkit already builds serde with
+# `derive`.
+serde = { workspace = true, features = ["derive", "std"] }
+# strsim measures how far an unknown filter's name is from each of the
+# tool's filters, so the error suggests the closest one. clap's
+# `suggestions` feature already builds it, so the lock file gains no
+# third-party crate.
+strsim = { workspace = true }
+
+[dev-dependencies]
+# The case tests read the shared case file, and compare the parts' JSON.
+serde_json = { workspace = true, features = ["std"] }
+# The round-trip tests print and parse generated queries.
+proptest = { workspace = true, features = ["std"] }
+
+[lints]
+workspace = true
