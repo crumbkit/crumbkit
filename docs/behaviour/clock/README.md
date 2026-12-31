@@ -66,11 +66,14 @@ Why: ADR-0296.
   back therefore never makes an age smaller than the monotonic time
   elapsed, and a suspend or a wall clock set forward makes it larger.
 - `task::serving(deadline, work)`, behind the `task` feature, returns a
-  future that runs `work` with `deadline` set for the thread during each
-  poll, and puts back the previous value after each poll, even on a panic.
+  `Serving` future that runs `work` with `deadline` set for the thread
+  during each poll and while it drops unfinished work, and puts back the
+  previous value afterwards, even on a panic.
   Inside another request it keeps the earlier deadline.
   `task::remaining(limit)` returns the time left of the current deadline,
-  at most `limit`, or `limit` outside any request. Work spawned onto
-  another task does not see the deadline. Any executor runs the future.
+  at most `limit`, or `limit` outside any request. A client calls it when
+  it sends, inside the work, and refuses the call itself when it is zero.
+  Work spawned onto another task does not see the deadline. Any executor
+  runs the future.
 
 Why: ADR-0322.

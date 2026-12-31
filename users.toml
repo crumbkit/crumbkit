@@ -46,3 +46,9 @@ item = "crumbkit_clock::Moment"
 search = ".age_at("
 added = "2026-12-31"
 users = ["crumbkit/flare", "crumbkit/crumbkit-aws"]
+
+[[feature]]
+item = "crumbkit_clock::task"
+search = "task::remaining("
+added = "2026-12-31"
+users = ["crumbkit/flare", "crumbkit/crumbkit-aws"]

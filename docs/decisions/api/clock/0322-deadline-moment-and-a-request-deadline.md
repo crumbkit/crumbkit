@@ -29,10 +29,11 @@ cargo-deny bans tokio across every feature.
   on Linux and macOS, still ages a reading. `Moment` has no constructor
   from raw readings: a test that moves the wall clock alone implements
   `Clock`, as ADR-0296 says.
-- A `task` feature adds the module `task` with `serving(deadline, work)`
-  and `remaining(limit)`. `serving` returns a future that sets the
-  deadline in a thread-local cell for the length of each poll and puts the
-  previous value back afterwards, even when the work panics. It behaves as
+- A `task` feature adds the module `task` with `serving(deadline, work)`,
+  `remaining(limit)` and `Serving`, the future that `serving` returns. It
+  sets the deadline in a thread-local cell for the length of each poll,
+  and while it drops work that has not ended, and puts the previous value
+  back afterwards, even when the work panics. It behaves as
   a Tokio task-local value does, runs on any executor and adds no
   dependency, so ADR-0003 holds. Inside another request the work keeps the
   earlier of the two deadlines, so nested work never extends the request

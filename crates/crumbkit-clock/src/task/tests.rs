@@ -119,6 +119,7 @@ fn the_outer_deadline_returns_when_an_inner_request_ends() {
         remaining(LIMIT)
     }));
     assert!(after_inner > Duration::from_secs(14), "{after_inner:?}");
+    assert!(after_inner <= Duration::from_secs(15), "{after_inner:?}");
 }
 
 #[test]
@@ -129,4 +130,46 @@ fn a_request_whose_work_panics_leaves_no_deadline_behind() {
     }));
     assert!(caught.is_err());
     assert_eq!(remaining(LIMIT), LIMIT);
+}
+
+/// A future that records what `remaining` gives when it is dropped, as a
+/// client's cleanup after a cancelled call does.
+struct RecordsOnDrop<'a> {
+    seen: &'a std::cell::Cell<Option<Duration>>,
+}
+
+impl Future for RecordsOnDrop<'_> {
+    type Output = ();
+
+    fn poll(self: Pin<&mut Self>, _: &mut Context<'_>) -> Poll<()> {
+        Poll::Pending
+    }
+}
+
+impl Drop for RecordsOnDrop<'_> {
+    fn drop(&mut self) {
+        self.seen.set(Some(remaining(LIMIT)));
+    }
+}
+
+#[test]
+fn work_dropped_before_it_ends_still_sees_the_request_deadline() {
+    let seen = std::cell::Cell::new(None);
+    let deadline = Deadline::after(Duration::from_secs(5));
+    let mut work = Box::pin(serving(deadline, RecordsOnDrop { seen: &seen }));
+    let mut context = Context::from_waker(Waker::noop());
+    assert!(work.as_mut().poll(&mut context).is_pending());
+    drop(work);
+    let left = seen.get().unwrap();
+    assert!(left <= Duration::from_secs(5), "{left:?}");
+    assert_eq!(remaining(LIMIT), LIMIT);
+}
+
+#[test]
+fn a_request_whose_work_can_move_between_threads_can_move_too() {
+    fn sendable<T: Send>(_: &T) {}
+    let work = serving(Deadline::after(Duration::from_secs(5)), async {
+        remaining(LIMIT)
+    });
+    sendable(&work);
 }
