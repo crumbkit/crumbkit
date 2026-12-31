@@ -5,8 +5,9 @@
 //! workspace version, points every binding and exception at files that
 //! exist, and CI runs trew's compliance workflow on it with the gate on.
 //! On main, CI also uploads trew's report with the results of the suite
-//! `gates`, whose cases are the jobs that test crumbkit, and the `file-size`
-//! job's result for REPO-12.
+//! `gates`, whose cases are the jobs that test crumbkit, the `file-size`
+//! job's result for REPO-12 and the `docs-tree` job's results for REPO-6,
+//! REPO-8 and REPO-9.
 //!
 //! The library crates and the examples of the workspace are what the
 //! profiles describe, so the map leaves them out and records that choice as
@@ -77,9 +78,19 @@ const UNMET_RULES: [&str; 3] = ["KIT-8", "KIT-USE-1", "KIT-USE-2"];
 /// The committed results file that fails `UNMET_RULES`.
 const UNMET_RESULTS: &str = "standards/unmet-results.json";
 
-/// The job of ci.yml that uploads `UNMET_RESULTS` as the artifact of the
-/// same name, which the `compliance` job reports with.
+/// The job of ci.yml that uploads `UNMET_RESULTS` and the `docs-tree`
+/// job's results file together as the artifact `REPORT_RESULTS`, which the
+/// `compliance` job reports with.
 const UNMET_JOB: &str = "unmet";
+
+/// The artifact of the `unmet` job. trew's compliance workflow reads one
+/// artifact, so it holds every results file that `compliance` passes.
+const REPORT_RESULTS: &str = "report-results";
+
+/// The job of ci.yml that runs crumbkit/standards' docs-tree.yml, which
+/// judges REPO-6, REPO-8 and REPO-9 and uploads its results file as the
+/// artifact of the same name.
+const DOCS_TREE_JOB: &str = "docs-tree";
 
 /// The job of ci.yml that checks REPO-12 on pull requests and in each run
 /// on main, and whose `[[job]]` in standards.toml gives REPO-12 its result.
@@ -108,8 +119,8 @@ fn text(name: &str) -> String {
 
 /// Returns the TOML file `name` under the repository root as JSON, so the
 /// tests look values up with `serde_json`. A datetime becomes its text, and
-/// an integer or a float becomes its text too, because no declaration these
-/// tests read holds a number.
+/// an integer or a float becomes its text too, so a test compares a number
+/// as text.
 fn document(name: &str) -> Value {
     let text = text(name);
     let table = DeTable::parse(&text)
@@ -712,9 +723,13 @@ fn the_unmet_results_file_fails_each_excepted_rule_that_no_job_checks() {
 }
 
 #[test]
-fn the_unmet_job_uploads_the_committed_results_file_on_main() {
+fn the_unmet_job_uploads_the_committed_results_file_and_the_docs_tree_results_on_main() {
     let ci = text(".github/workflows/ci.yml");
     let unmet = job(&ci, UNMET_JOB);
+    assert!(
+        unmet.contains(&format!("    needs: [{DOCS_TREE_JOB}]\n")),
+        "the `unmet` job waits for the `docs-tree` job: {unmet}"
+    );
     for condition in MAIN_ONLY {
         assert!(
             unmet.contains(condition),
@@ -722,10 +737,20 @@ fn the_unmet_job_uploads_the_committed_results_file_on_main() {
         );
     }
     assert!(
-        unmet.contains("name: unmet-results")
-            && unmet.contains(&format!("path: {UNMET_RESULTS}"))
+        unmet.contains(&format!(
+            "          name: {DOCS_TREE_JOB}\n          path: {DOCS_TREE_JOB}\n"
+        )),
+        "the `unmet` job downloads the `docs-tree` artifact: {unmet}"
+    );
+    assert!(
+        unmet.contains(&format!("name: {REPORT_RESULTS}"))
+            && unmet.contains(&format!(
+                "path: |\n            {UNMET_RESULTS}\n            \
+                 {DOCS_TREE_JOB}/docs-tree.json\n"
+            ))
             && unmet.contains("if-no-files-found: error"),
-        "the `unmet` job uploads {UNMET_RESULTS} as the artifact `unmet-results`: {unmet}"
+        "the `unmet` job uploads {UNMET_RESULTS} and the docs-tree results as the artifact \
+         `{REPORT_RESULTS}`: {unmet}"
     );
     assert!(
         !unmet.contains("run:"),
@@ -755,7 +780,7 @@ fn the_compliance_job_reports_with_the_jobs_results_and_runs_every_day() {
         compliance.contains(&format!(
             "uses: crumbkit/trew/.github/workflows/compliance.yml@{TREW_V0_9_0} # v0.9.0"
         )) && compliance.contains("\n      needs: ${{ toJSON(needs) }}\n")
-            && compliance.contains("\n      results-artifact: unmet-results"),
+            && compliance.contains(&format!("\n      results-artifact: {REPORT_RESULTS}")),
         "the `compliance` job calls trew's compliance workflow at v0.9.0 with GitHub's `needs` \
          and the `unmet` job's artifact: {compliance}"
     );
@@ -766,6 +791,80 @@ fn the_compliance_job_reports_with_the_jobs_results_and_runs_every_day() {
     assert!(
         ci.contains("  schedule:\n    - cron: \"43 6 * * *\"\n"),
         "ci.yml runs every day, so the newest report on main is at most a day old"
+    );
+}
+
+/// The `docs-tree` job runs on each pull request and in each run on main
+/// without `gate`, so it uploads its results in every run and fails only
+/// when the script cannot run. Until crumbkit's docs meet REPO-8 and REPO-9,
+/// the `standards` job reads no results file, so a pull request passes, and
+/// only the compliance page shows the three rules.
+#[test]
+fn the_docs_tree_job_runs_the_standards_commit_that_the_index_names_without_the_gate() {
+    let commit = string(&document("standards/repo-standards.toml"), "commit").to_owned();
+    let ci = text(".github/workflows/ci.yml");
+    let docs_tree = job(&ci, DOCS_TREE_JOB);
+    assert!(
+        docs_tree.contains(&format!(
+            "uses: crumbkit/standards/.github/workflows/docs-tree.yml@{commit}\n    with:\n      \
+             gate: false"
+        )),
+        "the `docs-tree` job calls docs-tree.yml at the commit the index names, with `gate: \
+         false`: {docs_tree}"
+    );
+    assert!(
+        docs_tree.contains(
+            "    if: github.event_name == 'pull_request' || github.event_name == 'merge_group' \
+             || github.ref == 'refs/heads/main'\n"
+        ),
+        "the `docs-tree` job's condition admits pull requests, merge-queue runs and runs on \
+         main: {docs_tree}"
+    );
+    let standards = job(&ci, "standards");
+    assert!(
+        !standards.contains("results-artifact"),
+        "the `standards` job reads no results file yet: {standards}"
+    );
+}
+
+/// trew cannot judge REPO-5, so standards.toml holds the review of the pull
+/// request that bound it, which stays in date for a year.
+#[test]
+fn standards_toml_holds_a_review_of_repo_5_that_stays_in_date_for_a_year() {
+    let standards = document("standards.toml");
+    let reviews: Vec<[&str; 4]> = tables(&standards, "review")
+        .into_iter()
+        .map(|review| {
+            [
+                string(review, "rule"),
+                string(review, "by"),
+                string(review, "on"),
+                string(review, "max_age_days"),
+            ]
+        })
+        .collect();
+    assert_eq!(
+        reviews,
+        [[
+            "repo-standards/REPO-5",
+            "the review report of the pull request that bound REPO-5 to REPO-9",
+            "2026-12-31",
+            "365",
+        ]]
+    );
+}
+
+/// DOCS.md at the root indexes the docs, and AGENTS.md links it.
+#[test]
+fn agents_md_links_docs_md_which_replaces_docs_readme_md_as_the_index() {
+    assert!(
+        text("AGENTS.md").contains("[DOCS.md](DOCS.md)"),
+        "AGENTS.md links DOCS.md"
+    );
+    assert!(root().join("DOCS.md").exists(), "DOCS.md exists");
+    assert!(
+        !root().join("docs/README.md").exists(),
+        "DOCS.md replaces docs/README.md"
     );
 }
 
@@ -788,11 +887,12 @@ fn no_job_or_script_of_crumbkit_writes_a_results_file() {
     );
 }
 
-/// REPO-2, REPO-3 and REPO-4 are bound to .github/dependabot.yml, REPO-10
-/// and REPO-11 to secrets.toml, and REPO-11 also to the script that replaces
-/// the release App's key.
+/// REPO-2, REPO-3 and REPO-4 are bound to .github/dependabot.yml, REPO-5
+/// to a review, REPO-6 to REPO-9 to DOCS.md and the docs tree, REPO-10 and
+/// REPO-11 to secrets.toml, and REPO-11 also to the script that replaces the
+/// release App's key.
 #[test]
-fn repo_standards_toml_binds_its_rules_to_agents_md_dependabot_yml_ci_and_the_secrets_files() {
+fn repo_standards_toml_binds_its_rules_to_agents_md_dependabot_yml_docs_md_ci_and_secrets_toml() {
     let map = document("repo-standards.toml");
     assert_eq!(string(&map, "schema"), "repo-standards/adoption/v1");
     let bindings: Vec<(&str, Vec<String>)> = tables(&map, "binding")
@@ -806,6 +906,14 @@ fn repo_standards_toml_binds_its_rules_to_agents_md_dependabot_yml_ci_and_the_se
             ("REPO-2", vec![".github/dependabot.yml".to_owned()]),
             ("REPO-3", vec![".github/dependabot.yml".to_owned()]),
             ("REPO-4", vec![".github/dependabot.yml".to_owned()]),
+            (
+                "REPO-5",
+                vec!["whoever merges a Dependabot security-update pull request".to_owned()]
+            ),
+            ("REPO-6", vec!["DOCS.md".to_owned(), "AGENTS.md".to_owned()]),
+            ("REPO-7", vec!["DOCS.md".to_owned()]),
+            ("REPO-8", vec!["DOCS.md".to_owned(), "docs/".to_owned()]),
+            ("REPO-9", vec!["DOCS.md".to_owned(), "docs/".to_owned()]),
             ("REPO-12", vec![".github/workflows/ci.yml".to_owned()]),
             ("REPO-10", vec!["secrets.toml".to_owned()]),
             (

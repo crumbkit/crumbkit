@@ -73,7 +73,7 @@ Why: ADR-0013, ADR-0017, ADR-0074.
 ## The tutorial
 
 The getting-started tutorial is [`docs/tutorial.md`](../tutorial.md), and
-the crate README and `docs/README.md` link to it. It is outside the crate
+the crate README and `DOCS.md` link to it. It is outside the crate
 README, because a README holds one example within its word limit. Each step is a whole
 binary in the `tutorial` example package, and the page shows parts of each
 file. A test in that package fails when a block of Rust on the page differs
