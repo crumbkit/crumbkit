@@ -29,7 +29,7 @@ Why: ADR-0250.
 ## Quoting of command lines
 
 crumbkit prints each command line with
-[`help::quote`](../../../../crates/crumbkit/src/help/words.rs), which writes
+[`help::quote`](../../../../crates/crumbkit-codes/src/quote.rs), which writes
 each value as one word for sh, bash, zsh and fish. A single quote and a
 backslash stand outside the quoted parts, as in `'C:'\\'books'`, and a word
 that starts with `=` or `%` is quoted. On Windows, help prints the same
