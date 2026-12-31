@@ -77,9 +77,10 @@ links the new file to the path, which fails when a file appeared there in
 the meantime. Where it found its own file, it renames the new file over it
 only when the file's length, modification time and, on Unix, device and
 inode number are still those it read. Either way, a file that something
-else wrote during install stays, and the row is skipped. The zsh file also calls its completion function, so the
-first Tab press of a session completes. `check` lists only a missing,
-differing or unreadable file and exits with 1 when there is one.
+else wrote during install stays, and the row is skipped. The zsh file
+also calls its completion function, so the first Tab press of a session
+completes. `check` lists only a missing, differing or unreadable file and
+exits with 1 when there is one.
 
 Why: ADR-0195, ADR-0192, ADR-0027.
 

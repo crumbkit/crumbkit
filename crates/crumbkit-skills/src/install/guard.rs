@@ -89,11 +89,12 @@ pub(super) fn overwrite(path: &Path, bytes: &[u8]) -> Result<(), Refused> {
 /// holds it, and returns whether it wrote anything. `old` is the text of
 /// `SKILL.md` when install read it, and `before` what the file was then.
 ///
-/// Without `force`, a folder with no `SKILL.md` gets each file created
-/// where install found nothing, and a `SKILL.md` of install's own is
-/// replaced only while it is unchanged. The other files of install's own
-/// copy belong to install, so they are replaced as they are. A write that
-/// is refused names its path, and the files after it stay unwritten.
+/// Without `force`, each file is created where install found nothing, in a
+/// folder with no `SKILL.md` and beside install's own `SKILL.md` alike, and
+/// a `SKILL.md` of install's own is replaced only while it is unchanged. A
+/// file beside install's own `SKILL.md` that differs belongs to install, so
+/// it is replaced as it is. A write that is refused names its path, and
+/// the files after it stay unwritten.
 pub(super) fn write_copy(
     files: &[(&str, &str)],
     file: &Path,
@@ -107,10 +108,12 @@ pub(super) fn write_copy(
     let mut written = false;
     for (name, body) in files {
         let path = folder.join(name);
-        if fs::read_to_string(&path).is_ok_and(|current| current == *body) {
+        let current = fs::read_to_string(&path);
+        if current.as_ref().is_ok_and(|current| current == body) {
             continue;
         }
-        let wrote = if claim {
+        let absent = current.is_err_and(|error| error.kind() == io::ErrorKind::NotFound);
+        let wrote = if claim || (absent && !force) {
             create(&path, body.as_bytes())
         } else {
             before_write(&path);
