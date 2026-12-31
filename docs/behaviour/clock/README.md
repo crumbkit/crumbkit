@@ -72,7 +72,8 @@ Why: ADR-0296.
   Inside another request it keeps the earlier deadline.
   `task::remaining(limit)` returns the time left of the current deadline,
   at most `limit`, or `limit` outside any request. A client calls it when
-  it sends, inside the work, and refuses the call itself when it is zero.
+  it sends, inside the work, and refuses the call itself when `remaining`
+  returns zero.
   Work spawned onto another task does not see the deadline. Any executor
   runs the future.
 
