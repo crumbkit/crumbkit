@@ -8,7 +8,7 @@ errors and the `miette` feature. Other pages here cover
 [source excerpts and failure readers](excerpts-and-readers.md) and
 [exit codes](exit-codes.md).
 [`Failure`](../../../crates/crumbkit/src/failure.rs),
-[`Code`](../../../crates/crumbkit/src/code.rs) and
+[`Code`](../../../crates/crumbkit-codes/src/code.rs) and
 [`crumbkit::codes`](../../../crates/crumbkit/src/codes.rs) describe the items
 themselves.
 
@@ -123,7 +123,7 @@ time, such as a plugin's. The area is a noun from the tool's domain, such as `bo
 code does not change a code (OUTPUT-2). Each error type lists its codes in a
 `CODES` list, which crumbkit-test's `check_twins` and `check_recoveries` read.
 
-Every code prints in [`Spelling::COLONS`](../../../crates/crumbkit/src/code.rs),
+Every code prints in [`Spelling::COLONS`](../../../crates/crumbkit-codes/src/code.rs),
 which joins the segments with `::`. `parse` and `Run::new` carry the spelling in
 the `Run`, so `finish`, `stream` and `hand_over` print in it. `Code` has no
 `Display`, so every printed code goes through the spelling, which writes the
@@ -183,7 +183,7 @@ Why: ADR-0079.
 ## Codes learned at run time
 
 A tool that learns a code only at run time, such as from a plugin's answer, gets
-it from [`Code::runtime`](../../../crates/crumbkit/src/code/runtime.rs), which
+it from [`Code::runtime`](../../../crates/crumbkit-codes/src/code/runtime.rs), which
 takes the one spelled text, checks its segments by the same rule and returns a
 `Code<'a>` that borrows the text. crumbkit keeps no copy of a run-time code, so a
 tool makes any number of them. Text that does not split into three segments
@@ -307,7 +307,7 @@ code, the recovery and the url still come from `Failure`.
 
 With the feature, a `miette::Report` converts into `Error` with the code
 `<tool>::report::unchecked`
-([`report`](../../../crates/crumbkit/src/report.rs)), so `?` works on a
+([`report`](../../../crates/crumbkit-codes/src/report.rs)), so `?` works on a
 `miette::Result`. The code tells the caller only that the failure was not
 classified, so a tool that wants its own failure back calls
 `report.downcast` before converting.
@@ -323,7 +323,7 @@ Why: ADR-0001, ADR-0016.
 
 ## Unclassified errors
 
-[`Error::unclassified`](../../../crates/crumbkit/src/unclassified.rs)
+[`Error::unclassified`](../../../crates/crumbkit-codes/src/unclassified.rs)
 holds any `std::error::Error` or message with the code
 `<tool>::report::unchecked` and a `Recovery::None`. A tool that uses an
 error library such as anyhow therefore reaches `finish` without a

@@ -15,7 +15,7 @@ for each place that prints the value:
 | The row's JSON Schema | the schema of the JSON form |
 | A tool that serializes the value itself | JSON |
 
-[`Shown`](../../../../crates/crumbkit/src/shown.rs) is the trait of a value
+[`Shown`](../../../../crates/crumbkit-codes/src/shown.rs) is the trait of a value
 type and `crumbkit::shown!` writes its `Serialize` and `JsonSchema`.
 crumbkit switches the form with a mode that it sets on the current thread
 only while it serializes rows into text cells, so a tool never sets it.

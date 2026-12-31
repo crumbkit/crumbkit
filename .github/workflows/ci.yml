@@ -343,11 +343,10 @@ jobs:
   # with GitHub's `needs`, which gives each rule and case that the `[[job]]`
   # entries of standards.toml list the result of its job, then `trew report`
   # with that file and the files of the `unmet` job's artifact, and uploads
-  # the report. It
-  # runs after the five jobs that test crumbkit, `unmet` and `file-size`,
-  # whatever their results, in every run on main that is not a pull request:
-  # a push, a run started by hand on main and the daily schedule, so a
-  # failing job fails its case or rule on the page. `trew report` exits with
+  # the report. It runs after the five jobs that test crumbkit, `unmet` and
+  # `file-size`, whatever their results, in every run on main that is not a
+  # pull request: a push, a run started by hand on main and the daily
+  # schedule, so a failing job fails its case or rule on the page. `trew report` exits with
   # 0 whatever state the rules are in, so the job fails only when
   # standards.toml, an index, the `needs` document or the results file is
   # invalid, or when `unmet` failed and its artifact is missing; then no
