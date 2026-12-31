@@ -72,7 +72,7 @@ pub(super) fn replace(path: &Path, bytes: &[u8], before: Option<&Seen>) -> Resul
     // file's length, modification time or, on Unix, device or inode number.
     // It misses an in-place write that keeps the length and lands within the
     // file system's timestamp resolution, which is 1 second on HFS+ and 2
-    // seconds on FAT and exFAT. It also misses a write between the check and
+    // seconds on FAT. It also misses a write between the check and
     // the rename, a window that includes writing and syncing the temporary
     // file. A rename that fails when the target changed would close the
     // window, and std has none.
