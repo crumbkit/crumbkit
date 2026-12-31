@@ -131,11 +131,14 @@ pub(super) fn write_copy(
     Ok(written)
 }
 
+/// What a test runs between install's read of a path and its write.
+#[cfg(test)]
+type Hook = Box<dyn FnMut(&Path)>;
+
 #[cfg(test)]
 thread_local! {
-    /// What a test runs between install's read of a path and its write.
-    static HOOK: std::cell::RefCell<Option<Box<dyn FnMut(&Path)>>> =
-        const { std::cell::RefCell::new(None) };
+    /// The hook that [`interrupt`] set on this thread, if any.
+    static HOOK: std::cell::RefCell<Option<Hook>> = const { std::cell::RefCell::new(None) };
 }
 
 /// Makes `hook` run on this thread with the path of each later write, just
