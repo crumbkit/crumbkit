@@ -18,6 +18,13 @@ the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   future and `task::remaining`, which bound a request's async calls by its
   deadline on any executor ([behaviour/clock]).
 
+### Fixed
+
+- crumbkit and crumbkit-skills: `completion install` and `skills install`
+  leave a file that something else writes at the path between their read
+  and their write, and report the row as skipped
+  ([behaviour/parsing/completion]).
+
 ## [0.11.0](https://github.com/crumbkit/crumbkit/compare/v0.10.0...v0.11.0) - 2026-12-31
 
 ### Breaking

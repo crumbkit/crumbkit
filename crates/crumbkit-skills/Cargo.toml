@@ -15,8 +15,8 @@ include = ["src/**/*.rs", "schemas/*.json", "schemas/full/*.json", "README.md", 
 # `install` and `check` return crumbkit's `Listing` of rows, and `print`
 # returns crumbkit's `Prose`.
 crumbkit = { workspace = true }
-# `install` writes each skill file through crumbkit-durable's
-# `write_atomically`.
+# `install` creates each skill file through crumbkit-durable's
+# `create_atomically` and replaces one through `write_atomically`.
 crumbkit-durable = { workspace = true }
 # `SkillsInstall` and `SkillsCheck` derive `clap::Args`.
 clap = { workspace = true, features = ["derive"] }

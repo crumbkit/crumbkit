@@ -6,8 +6,8 @@ use std::io;
 use std::path::Path;
 
 use clap::Command;
-use crumbkit_durable::{Mode, write_atomically};
 
+use self::guard::Refused;
 use super::CompletionInstall;
 use super::place::{Place, place};
 use super::rows::{InstallRow, Installed};
@@ -47,7 +47,9 @@ pub(crate) fn install_in(
 }
 
 /// Writes `text` to `file`, the completion file of `bin` for `shell`, as
-/// [`install`](super::install) describes, and returns the row.
+/// [`install`](super::install) describes, and returns the row. A file that
+/// appears or changes between install's read and its write is left there,
+/// and the row is skipped.
 fn write(shell: Shell, bin: &str, file: &Path, text: &str, force: bool) -> InstallRow {
     let row = |state, path: &Path, reason: Option<String>| InstallRow {
         state,
@@ -55,27 +57,23 @@ fn write(shell: Shell, bin: &str, file: &Path, text: &str, force: bool) -> Insta
         path: display(path),
         reason,
     };
-    let written = |path: &Path, reason: Option<String>| match {
-        guard::before_write(path);
-        write_atomically(
-        path,
-        text.as_bytes(),
-        Mode::Umask,
-    )
-    } {
+    let done = |path: &Path, wrote: Result<(), Refused>, reason: Option<String>| match wrote {
         Ok(()) => row(Installed::Written, path, reason),
-        Err(error) => row(Installed::Failed, path, Some(error.source.to_string())),
+        Err(Refused::Raced(why)) => row(Installed::Skipped, path, Some(why.to_owned())),
+        Err(Refused::Failed(why)) => row(Installed::Failed, path, Some(why)),
     };
     let foreign = |reason: String| {
         if force {
-            written(file, Some(format!("replaced: {reason}")))
+            let replaced = Some(format!("replaced: {reason}"));
+            done(file, guard::overwrite(file, text.as_bytes()), replaced)
         } else {
             row(Installed::Skipped, file, Some(reason))
         }
     };
+    let before = guard::seen(file);
     match place(file, bin) {
         Place::Absent => match create_parent(file) {
-            Ok(()) => written(file, None),
+            Ok(()) => done(file, guard::create(file, text.as_bytes()), None),
             Err(error) => row(Installed::Failed, file, Some(error.to_string())),
         },
         Place::File {
@@ -83,7 +81,11 @@ fn write(shell: Shell, bin: &str, file: &Path, text: &str, force: bool) -> Insta
         } if old == text => row(Installed::Unchanged, &path, None),
         Place::File {
             path, own: true, ..
-        } => written(&path, None),
+        } => done(
+            &path,
+            guard::replace(&path, text.as_bytes(), before.as_ref()),
+            None,
+        ),
         Place::File { .. } => foreign(format!("not written by {bin} completion install")),
         Place::Linked { to } => foreign(format!("linked to {}", display(&to))),
         Place::NotFile => {

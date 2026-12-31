@@ -44,7 +44,10 @@ fn install_skips_a_skill_file_that_appears_after_it_found_none_and_leaves_that_f
 fn install_skips_its_own_skill_file_that_changes_after_it_read_it_and_leaves_that_file() {
     let home = Home::new();
     let agents = agents(&home);
-    home.install_skill(&Skill::new("shelf", "0.2.0", super::TEXT), &SkillsInstall::default());
+    home.install_skill(
+        &Skill::new("shelf", "0.2.0", super::TEXT),
+        &SkillsInstall::default(),
+    );
     interrupt_at("SKILL.md", "a person's skill\n");
 
     let rows = home.install_skill(&SKILL, &SkillsInstall::default());

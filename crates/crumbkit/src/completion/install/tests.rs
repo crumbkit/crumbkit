@@ -353,7 +353,10 @@ fn install_skips_a_file_that_appears_after_it_found_none_and_leaves_that_file() 
         row.reason.as_deref(),
         Some("created by something else during install")
     );
-    assert_eq!(fs::read_to_string(&file).unwrap(), "a person's completions\n");
+    assert_eq!(
+        fs::read_to_string(&file).unwrap(),
+        "a person's completions\n"
+    );
 }
 
 #[test]
@@ -372,5 +375,8 @@ fn install_skips_its_own_file_that_changes_after_it_read_it_and_leaves_that_file
         row.reason.as_deref(),
         Some("changed by something else during install")
     );
-    assert_eq!(fs::read_to_string(&file).unwrap(), "a person's completions\n");
+    assert_eq!(
+        fs::read_to_string(&file).unwrap(),
+        "a person's completions\n"
+    );
 }

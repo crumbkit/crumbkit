@@ -16,10 +16,10 @@ use std::path::{Path, PathBuf};
 
 use clap::Args;
 use crumbkit::{Document, Listing, Problem, Row};
-use crumbkit_durable::{Mode, write_atomically};
 use schemars::JsonSchema;
 use serde::Serialize;
 
+use self::guard::Refused;
 use crate::skill::{Skill, Writer};
 use crate::targets::{self, Place, Target, shown, shown_all};
 
@@ -134,8 +134,12 @@ impl Row for InstallRow {
 /// `SKILL.md` last, so an agent never loads a skill whose files are
 /// missing, and a row is `unchanged` only when every file already matches.
 ///
-/// Each write goes to a temporary file in the same folder, which install
-/// then renames over the file, so an agent never reads half a file. A
+/// Each write goes to a temporary file in the same folder, so an agent never
+/// reads half a file. Install links it to a path where it found no file,
+/// and renames it over its own `SKILL.md` only while that file's length,
+/// modification time and, on Unix, device and inode number are those it
+/// read, so a file that something else writes during install stays there
+/// and the row is skipped. A
 /// directory that install cannot read or write gives a `failed` row with
 /// the reason, and the command exits with 1. Rows that failed come first.
 #[must_use]
@@ -325,6 +329,7 @@ fn write_file(skill: &Skill, text: &str, dirs: &[PathBuf], file: &Path, force: b
         reason,
         path: shown(path),
     };
+    let before = guard::seen(file);
     let old = match fs::read_to_string(file) {
         Ok(old) => Some(old),
         Err(error) if error.kind() == io::ErrorKind::NotFound => None,
@@ -351,32 +356,13 @@ fn write_file(skill: &Skill, text: &str, dirs: &[PathBuf], file: &Path, force: b
         }
         _ => {}
     }
-    let mut written = false;
-    let folder = file.parent().unwrap_or(file);
-    for (name, body) in skill.get_files() {
-        let path = folder.join(name);
-        if fs::read_to_string(&path).is_ok_and(|current| current == *body) {
-            continue;
-        }
-        guard::before_write(&path);
-        if let Err(error) = write_atomically(&path, body.as_bytes(), Mode::Umask) {
-            return row(Installed::Failed, Some(error.source.to_string()), &path);
-        }
-        written = true;
+    let files = skill.get_files();
+    match guard::write_copy(files, file, text, old.as_deref(), before.as_ref(), force) {
+        Ok(true) => row(Installed::Written, None, file),
+        Ok(false) => row(Installed::Unchanged, None, file),
+        Err((path, Refused::Raced(why))) => row(Installed::Skipped, Some(why.to_owned()), &path),
+        Err((path, Refused::Failed(why))) => row(Installed::Failed, Some(why), &path),
     }
-    if old.as_deref() != Some(text) {
-        guard::before_write(file);
-        if let Err(error) = write_atomically(file, text.as_bytes(), Mode::Umask) {
-            return row(Installed::Failed, Some(error.source.to_string()), file);
-        }
-        written = true;
-    }
-    let state = if written {
-        Installed::Written
-    } else {
-        Installed::Unchanged
-    };
-    row(state, None, file)
 }
 
 /// Returns the row of `skill` in a directory that install could not read

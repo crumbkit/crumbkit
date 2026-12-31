@@ -1,22 +1,110 @@
-//! Test hook stub.
+//! The writes of `completion install`, which create the completion file
+//! only where nothing is, and replace it only while it is still the file
+//! that install read.
 
+use std::fs;
+use std::io;
 use std::path::Path;
+use std::time::SystemTime;
+
+use crumbkit_durable::{Mode, WriteError, WriteStep, create_atomically, write_atomically};
+
+/// The reason of a row whose file appeared after install found none.
+const CREATED: &str = "created by something else during install";
+/// The reason of a row whose file changed after install read it.
+const CHANGED: &str = "changed by something else during install";
+
+/// What a file was when install read it: its length and modification time,
+/// and on Unix its device and inode number, so a file that something else
+/// wrote or put at the path afterwards no longer matches.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(super) struct Seen {
+    len: u64,
+    modified: Option<SystemTime>,
+    #[cfg(unix)]
+    node: (u64, u64),
+}
+
+/// Returns what the file at `path` is now, after any symbolic link, or
+/// `None` when nothing that can be read is there.
+pub(super) fn seen(path: &Path) -> Option<Seen> {
+    let metadata = fs::metadata(path).ok()?;
+    Some(Seen {
+        len: metadata.len(),
+        modified: metadata.modified().ok(),
+        #[cfg(unix)]
+        node: {
+            use std::os::unix::fs::MetadataExt;
+            (metadata.dev(), metadata.ino())
+        },
+    })
+}
+
+/// Why install wrote nothing.
+#[derive(Debug, PartialEq, Eq)]
+pub(super) enum Refused {
+    /// Something else wrote the path after install read it, so install
+    /// leaves the file there, for this reason.
+    Raced(&'static str),
+    /// The write failed, for this reason.
+    Failed(String),
+}
+
+/// Creates the file at `path` holding `bytes`, where install found nothing.
+/// Anything at `path` by then is left as it is.
+pub(super) fn create(path: &Path, bytes: &[u8]) -> Result<(), Refused> {
+    before_write(path);
+    create_atomically(path, bytes, Mode::Umask).map_err(|error| match error {
+        WriteError {
+            step: WriteStep::Link,
+            ref source,
+            ..
+        } if source.kind() == io::ErrorKind::AlreadyExists => Refused::Raced(CREATED),
+        error => Refused::Failed(error.source.to_string()),
+    })
+}
+
+/// Replaces the file at `path`, which `before` describes as install read
+/// it, with `bytes`, unless the file changed since.
+pub(super) fn replace(path: &Path, bytes: &[u8], before: Option<&Seen>) -> Result<(), Refused> {
+    before_write(path);
+    // RUST-10: this check catches a write that ends before it, and misses one
+    // between it and the rename, a window of a few system calls. A rename
+    // that fails when the target changed would close it, and std has none.
+    if before.is_none() || seen(path).as_ref() != before {
+        return Err(Refused::Raced(CHANGED));
+    }
+    overwrite(path, bytes)
+}
+
+/// Replaces whatever is at `path` with `bytes`, as `--force` asks.
+pub(super) fn overwrite(path: &Path, bytes: &[u8]) -> Result<(), Refused> {
+    write_atomically(path, bytes, Mode::Umask)
+        .map_err(|error| Refused::Failed(error.source.to_string()))
+}
 
 #[cfg(test)]
 thread_local! {
-    static HOOK: std::cell::RefCell<Option<Box<dyn FnMut(&Path)>>> = const { std::cell::RefCell::new(None) };
+    /// What a test runs between install's read of a path and its write.
+    static HOOK: std::cell::RefCell<Option<Box<dyn FnMut(&Path)>>> =
+        const { std::cell::RefCell::new(None) };
 }
 
+/// Makes `hook` run on this thread with the path of each later write, just
+/// before install checks the path and writes it.
 #[cfg(test)]
-pub(crate) fn interrupt(hook: impl FnMut(&Path) + 'static) {
+pub(super) fn interrupt(hook: impl FnMut(&Path) + 'static) {
     HOOK.with(|slot| *slot.borrow_mut() = Some(Box::new(hook)));
 }
 
-pub(crate) fn before_write(_path: &Path) {
+/// Runs the hook that a test set with [`interrupt`], and nothing elsewhere.
+fn before_write(path: &Path) {
     #[cfg(test)]
     HOOK.with(|slot| {
         if let Some(hook) = slot.borrow_mut().as_mut() {
-            hook(_path);
+            hook(path);
         }
     });
+    #[cfg(not(test))]
+    let _ = path;
 }
