@@ -100,9 +100,8 @@ pub trait Shown: fmt::Display {
 ///
 /// crumbkit sets the text mode on the current thread only, for the duration
 /// of the serialization whose value becomes the cells of a text table, of a
-/// stream's text line, of the table that `crumbkit::Room` measures, of
-/// the labels of `crumbkit::pick::from_rows`, or of the
-/// default child lines. A tool that serializes a value itself, with
+/// stream's text line, of the table that `crumbkit::Room` measures, or of
+/// the default child lines. A tool that serializes a value itself, with
 /// `serde_json` or another serializer, always gets the JSON form.
 ///
 /// The tool's own code that runs inside such a serialization sees the text
@@ -221,9 +220,8 @@ thread_local! {
 ///
 /// crumbkit calls it only around the serialization of rows whose value
 /// becomes the cells of a text table, of a stream's text line, of the table
-/// that `crumbkit::Room` measures, of the labels of
-/// `crumbkit::pick::from_rows`, or the default child lines
-/// of a row (ADR-0147).
+/// that `crumbkit::Room` measures, or the default child lines of a row
+/// (ADR-0147).
 #[doc(hidden)]
 pub fn text_cells<T>(build: impl FnOnce() -> T) -> T {
     /// The mode that the thread had before the call, which the drop

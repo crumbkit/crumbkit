@@ -124,9 +124,6 @@ impl Output {
     ///   feature.
     /// - [`Run::progress_allowed`](crate::Run::progress_allowed) is
     ///   false.
-    /// - The tool record's [picker](crate::Tool::picker) never runs, and `parse`
-    ///   refuses a command line that leaves out a required argument as it
-    ///   does without a picker.
     /// - [`Run::confirm`](crate::Run::confirm) and
     ///   [`Run::confirm_to`](crate::Run::confirm_to) never ask, and
     ///   fail with `<tool>::confirmation::needs_yes` as they do with

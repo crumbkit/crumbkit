@@ -1,4 +1,4 @@
-cargo has 7 opt-outs from the conventions and sets 4 budgets.
+cargo has 5 opt-outs from the conventions and sets 4 budgets.
 
 examples/run: cargo crumbkit docs
   Reason: Each run of the example writes shelf's reference into the workspace, so tests/docs.rs runs docs with a file in a temporary directory instead.
@@ -19,17 +19,9 @@ effects/yes: cargo crumbkit docs
   Reason: docs refreshes the reference that it renders from the tool's commands, as a person or CI asks it to, so a question before each write would stop every refresh and confirm nothing a rerun cannot restore.
   Cost: An agent without a terminal cannot run the command, or the command runs without asking anyone.
 
-effects/expect: cargo crumbkit docs
-  Reason: docs renders the whole reference from the tool's commands, so two writers write the same text and the file has no version for --expect to compare.
-  Cost: Two concurrent writers can lose each other's changes, because the command replaces data without checking that it is the version the caller read.
-
 effects/yes: cargo crumbkit tool-skill draft
   Reason: draft rewrites only the sections between the crumbkit:generated markers and keeps the rest of the file, and --check writes nothing, so there is nothing for --yes to confirm.
   Cost: An agent without a terminal cannot run the command, or the command runs without asking anyone.
-
-effects/expect: cargo crumbkit tool-skill draft
-  Reason: draft renders each generated section from the tool's commands and usage and keeps the text outside the markers, so a person's edits survive and the file has no version for --expect to compare.
-  Cost: Two concurrent writers can lose each other's changes, because the command replaces data without checking that it is the version the caller read.
 
 help-budget/command: cargo crumbkit
   Budget: 850 bytes, where the default is 800 bytes.

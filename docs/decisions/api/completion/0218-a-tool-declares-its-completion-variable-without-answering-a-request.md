@@ -1,7 +1,7 @@
 # ADR-0218. A tool declares its completion variable without answering a request
 
 - Date: 2026-11-13
-- Status: accepted
+- Status: amended by ADR-0293
 - Supersedes: ADR-0056, which it amends
 
 ## Context

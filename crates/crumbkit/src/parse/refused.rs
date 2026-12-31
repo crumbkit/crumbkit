@@ -27,8 +27,8 @@ mod tests;
 #[derive(Debug)]
 #[non_exhaustive]
 pub enum Unparsed {
-    /// crumbkit printed help, the version, a topic or the output of a
-    /// picker that ended the run, and the run ends with this `Stop`, whose
+    /// crumbkit printed help, the version or a topic, and the run ends with
+    /// this `Stop`, whose
     /// [`Stop::printed`] says which.
     Stopped(Stop),
     /// clap or crumbkit refused the command line, and nothing was printed.
@@ -237,7 +237,7 @@ impl Refused {
 
     /// Returns the words after the program name that crumbkit gave clap.
     /// They differ from [`Refused::typed`] when crumbkit turned the word
-    /// `help` into `--help` or added a value that a picker picked. `tool help
+    /// `help` into `--help`. `tool help
     /// nonsense` gives `nonsense` and `--help`.
     #[must_use]
     pub fn parsed(&self) -> &[OsString] {
@@ -265,8 +265,7 @@ impl Refused {
     /// answered. So `tool help nonsense --format json` gives `format`, and
     /// the word `help`, which crumbkit gave clap as `--help`, gives no
     /// flag. A `--help` or `-h` that the caller typed gives clap's help id,
-    /// `help`. A value that a picker added gives no flag either. The words
-    /// are read as [`command_path`](crate::command_path) reads them, so
+    /// `help`. The words are read as [`command_path`](crate::command_path) reads them, so
     /// the value of an option is never read as a flag (ADR-0136).
     #[must_use]
     pub fn flags(&self) -> Vec<String> {
@@ -282,8 +281,7 @@ impl Refused {
     /// the name in the flag's own word, as in `--format=json`, `-fjson` and
     /// `-f=json`. It comes back as one word, so a value that the option
     /// splits at its value delimiter comes back unsplit. The words are the
-    /// ones that [`Refused::flags`] reads, read in the same way, so a value
-    /// that a picker added comes back as `None` (ADR-0136). A tool that
+    /// ones that [`Refused::flags`] reads, read in the same way (ADR-0136). A tool that
     /// prints its own refusal reads a global option such as `--format`
     /// here to choose how to print it.
     #[must_use]

@@ -105,6 +105,6 @@ option.
 [`PathLock::still_current`]: src/lock.rs
 [`PathLock::waited`]: src/lock.rs
 [`LockError`]: src/lock.rs
-[ADR-0221]: ../../docs/decisions/api/effects/0221-the-durable-crate.md
-[ADR-0222]: ../../docs/decisions/api/effects/0222-a-path-lock-checks-its-file-is-still-at-the-path.md
+[ADR-0221]: ../../docs/decisions/api/effects/durable/0221-the-durable-crate.md
+[ADR-0222]: ../../docs/decisions/api/effects/durable/0222-a-path-lock-checks-its-file-is-still-at-the-path.md
 [durable files docs]: ../../docs/behaviour/durable-files.md

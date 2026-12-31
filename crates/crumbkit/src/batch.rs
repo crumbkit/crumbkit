@@ -18,8 +18,7 @@ mod tests;
 /// the order of the keys, with [`Batch::push`] or `extend`. A tool whose
 /// backend has a batch lookup, such as an SQL `IN` query, pushes the results
 /// of that one call in key order. A tool that looks up one key per call
-/// runs its lookups with `crumbkit::fetch_each` and extends the batch with
-/// them.
+/// pushes each result as its lookup returns.
 ///
 /// A handler returns `Result<Batch<R, E>, E2>`. The outer `Err` is a failure
 /// of the whole command, such as an unreachable server, and each failure

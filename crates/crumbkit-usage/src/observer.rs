@@ -32,10 +32,6 @@ impl Observer for UsageLog {
         recorder::report(|recorder| shape::parsed(&mut recorder.run, command, matches));
     }
 
-    fn picked(&self, count: usize) {
-        recorder::report(|recorder| recorder.run.picked = Some(count));
-    }
-
     fn helped(&self, command: &Command, path: &[String], long: bool, exit: u8) {
         recorder::report(|recorder| recorder.helped(command, path, long, exit));
     }

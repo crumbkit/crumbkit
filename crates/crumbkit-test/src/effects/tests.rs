@@ -170,22 +170,6 @@ fn a_root_without_subcommands_is_a_leaf() {
     );
 }
 
-/// A picker that picks nothing.
-struct Nobody;
-
-impl crumbkit::pick::Picker for Nobody {
-    fn pick(
-        &self,
-        _question: &crumbkit::pick::Question<'_>,
-        _input: &mut dyn std::io::BufRead,
-        _output: &mut dyn std::io::Write,
-    ) -> std::io::Result<crumbkit::pick::Answer> {
-        Ok(crumbkit::pick::Answer::Cancelled)
-    }
-}
-
-static NOBODY: Nobody = Nobody;
-
 /// Returns `shelf books` with `list` and `remove`, without `--no-input`.
 fn without_no_input(remove: impl IntoIterator<Item = Arg>) -> Command {
     Command::new("shelf").subcommand(
@@ -212,19 +196,6 @@ fn a_tool_with_yes_and_without_crumbkit_s_no_input_fails_unless_an_opt_out_names
 }
 
 #[test]
-fn a_tool_with_a_picker_needs_crumbkit_s_no_input() {
-    const TOOL: Tool = Tool::new()
-        .help(Help::new().leaves(&[
-            Leaf::new(&["books", "list"]).effects(Effects::read_only()),
-            Leaf::new(&["books", "remove"]).effects(Effects::additive()),
-        ]))
-        .picker(&NOBODY);
-
-    assert!(panic_message(|| check_effects(&without_no_input([]), &TOOL, &[])).is_some());
-    check_effects(&shelf([]), &TOOL, &[]);
-}
-
-#[test]
 fn a_tool_that_never_asks_needs_no_no_input() {
     const TOOL: Tool = Tool::new().help(Help::new().leaves(&[
         Leaf::new(&["books", "list"]).effects(Effects::read_only()),
@@ -232,14 +203,6 @@ fn a_tool_that_never_asks_needs_no_no_input() {
     ]));
 
     check_effects(&without_no_input([]), &TOOL, &[]);
-}
-
-/// Returns crumbkit's `--expect`, with the id that `crumbkit::Expect` gives
-/// it.
-fn crumbkit_expect() -> Arg {
-    Arg::new("crumbkit_expect")
-        .long("expect")
-        .value_name("VERSION")
 }
 
 /// Returns a tool's own `--expect`.
@@ -270,63 +233,9 @@ const REPLACING: Tool = Tool::new().help(Help::new().leaves(&[
 ]));
 
 #[test]
-fn a_replacing_leaf_with_crumbkit_s_expect_passes() {
-    check_effects(&editable([crumbkit_expect()]), &REPLACING, &[]);
-}
-
-#[test]
-fn a_replacing_leaf_without_crumbkit_s_expect_fails_unless_an_opt_out_names_it() {
-    const ALLOW: &[Allow] = &[Allow::new(
-        Rule::Expect,
-        "books edit",
-        "The command replaces a file that only one person edits.",
-    )];
-
-    assert_eq!(
-        panic_message(|| check_effects(&editable([]), &REPLACING, &[])).unwrap(),
-        "the command tree breaks crumbkit's effects rules:\n\
-         shelf books edit: the command replaces existing data and has no `--expect` from crumbkit's `Expect`, so two writers can lose each other's changes"
-    );
-    check_effects(&editable([]), &REPLACING, ALLOW);
-}
-
-#[test]
-fn a_tool_s_own_expect_fails_unless_an_opt_out_names_its_command() {
-    const TOOL: Tool = Tool::new().help(Help::new().leaves(&[
-        Leaf::new(&["books", "list"]).effects(Effects::read_only()),
-        Leaf::new(&["books", "edit"]).effects(Effects::destructive()),
-    ]));
-    const ALLOW: &[Allow] = &[Allow::new(
-        Rule::ExpectFlag,
-        "books edit",
-        "The flag takes a date, which the tool compared before crumbkit had `Expect`.",
-    )];
-
-    assert_eq!(
-        panic_message(|| check_effects(&editable([own_expect()]), &TOOL, &[])).unwrap(),
-        "the command tree breaks crumbkit's effects rules:\n\
-         shelf books edit: the command has its own `--expect`, and crumbkit's `Expect` gives that flag one meaning in every tool"
-    );
-    check_effects(&editable([own_expect()]), &TOOL, ALLOW);
-}
-
-#[test]
-fn crumbkit_s_expect_on_a_read_only_leaf_fails() {
-    const TOOL: Tool = Tool::new().help(Help::new().leaves(&[
-        Leaf::new(&["books", "list"]).effects(Effects::read_only()),
-        Leaf::new(&["books", "edit"]).effects(Effects::additive()),
-    ]));
-    let shelf = Command::new("shelf").subcommand(
-        Command::new("books")
-            .subcommand(Command::new("list").arg(crumbkit_expect()))
-            .subcommand(Command::new("edit")),
-    );
-
-    assert_eq!(
-        panic_message(|| check_effects(&shelf, &TOOL, &[])).unwrap(),
-        "the command tree breaks crumbkit's effects rules:\n\
-         shelf books list: the command is read-only and takes crumbkit's `--expect`, which has nothing to guard"
-    );
+fn a_replacing_leaf_with_or_without_a_tool_s_own_expect_needs_no_opt_out() {
+    check_effects(&editable([own_expect()]), &REPLACING, &[]);
+    check_effects(&editable([]), &REPLACING, &[]);
 }
 
 #[test]

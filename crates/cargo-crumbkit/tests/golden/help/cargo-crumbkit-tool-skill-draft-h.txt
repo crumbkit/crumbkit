@@ -15,6 +15,6 @@ Examples:
   cargo crumbkit tool-skill draft --bin shelf --skill tests/fixtures/shelf-skill-drafted.md --check --json
 
 Effects: destructive, idempotent, open-world, runs a program the caller names.
-Writes: replaces existing data, without a version check.
+Writes: replaces existing data.
 Global flags: --json, --fields <FIELD>, --full, --no-input. `cargo crumbkit tool-skill draft --help` describes them.
 Next: cargo crumbkit tool-skill draft --help explains each column.

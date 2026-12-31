@@ -1,7 +1,7 @@
 # ADR-0043. Pickers and interactive input
 
 - Date: 2026-10-12
-- Status: amended by ADR-0095
+- Status: amended by ADR-0095; superseded by ADR-0293, apart from `NoInput` and who can answer a question
 
 ## Context
 

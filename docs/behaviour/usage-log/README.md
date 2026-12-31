@@ -49,9 +49,8 @@ Why: ADR-0029, ADR-0057.
   command, clap's suggested real flag, the exit code of a refused command line,
   and the code `<tool>::cli::usage`.
 - For a parsed command line they report how many values the command's
-  positional arguments with the value name `ID` received, and, as `picked`,
-  how many arguments a [picker](../effects/pickers.md) filled, without the
-  picked values.
+  positional arguments with the value name `ID` received. Only an older
+  crumbkit wrote `picked`.
 - `finish` and `finish_to` report the exit code as the number they return,
   including a tool's code that the tool record declares for the run's first
   failure, the code of a failure or refusal, the bytes written to standard

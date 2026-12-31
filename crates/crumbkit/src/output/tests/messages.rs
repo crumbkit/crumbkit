@@ -9,14 +9,13 @@ use clap::CommandFactory as _;
 
 use super::{Cli, PLANET_LISTING, Planet, parse_against};
 use crate::output::respond::respond;
-use crate::parse::pick::echo;
 use crate::printable::is_escaped;
 use crate::sink::role::{Deliver as _, Message, Recorded, Role};
 use crate::{Code, Failure, Field, Listing, Recovery, Sink, Tool, Yes};
 
 /// Every kind of message. [`printed`] matches on the kind without a
 /// wildcard, so a new kind does not compile without a case there.
-const KINDS: [Message; 9] = [
+const KINDS: [Message; 8] = [
     Message::Refusal,
     Message::RefusalHelp,
     Message::Failure,
@@ -24,7 +23,6 @@ const KINDS: [Message; 9] = [
     Message::DebugWarning,
     Message::DryRun,
     Message::Prompt,
-    Message::Echo,
     Message::FailedWrite,
 ];
 
@@ -121,11 +119,6 @@ fn printed(kind: Message) -> (String, bool) {
             let mut text = String::from_utf8(err).unwrap();
             text.push('\n');
             (text, true)
-        }
-        Message::Echo => {
-            let mut recorded = Recorded::default();
-            echo(&mut recorded, &Cli::command(), &[TITLE.into()]);
-            (of_kind(&recorded, kind), false)
         }
         Message::FailedWrite => {
             let mut recorded = Recorded::default();
