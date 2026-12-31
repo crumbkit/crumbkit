@@ -6,6 +6,18 @@ the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- crumbkit-clock: `Deadline` holds the instant by which work must end,
+  with `after`, `at`, `left`, `passed`, `earlier` and `instant`
+  ([behaviour/clock]).
+- crumbkit-clock: `Moment` reads both clocks, and `age_at` is never smaller
+  than the monotonic time elapsed, even when the wall clock is set back
+  ([behaviour/clock]).
+- crumbkit-clock: the `task` feature adds `task::serving`, its `Serving`
+  future and `task::remaining`, which bound a request's async calls by its
+  deadline on any executor ([behaviour/clock]).
+
 ## [0.11.0](https://github.com/crumbkit/crumbkit/compare/v0.10.0...v0.11.0) - 2026-12-31
 
 ### Breaking

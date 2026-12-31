@@ -9,8 +9,11 @@
 //! [`pause`]: crate::pause
 //! [`Clock`]: crate::Clock
 //! [`SystemClock`]: crate::SystemClock
+//! [`Deadline`]: crate::Deadline
+//! [`Moment`]: crate::Moment
 //! [ADR-0295]: https://github.com/crumbkit/crumbkit/blob/main/docs/decisions/api/clock/0295-the-clock-crate.md
 //! [ADR-0296]: https://github.com/crumbkit/crumbkit/blob/main/docs/decisions/api/clock/0296-a-clock-trait-and-a-manual-clock.md
+//! [ADR-0322]: https://github.com/crumbkit/crumbkit/blob/main/docs/decisions/api/clock/0322-deadline-moment-and-a-request-deadline.md
 // docs.rs builds the docs on nightly with `--cfg docsrs`, and rustdoc's
 // `doc_cfg` then marks the items that a feature adds.
 #![cfg_attr(docsrs, feature(doc_cfg))]
@@ -20,13 +23,20 @@ use std::thread;
 use std::time::{Duration, Instant, SystemTime};
 
 mod clock;
+mod deadline;
 #[cfg(feature = "testing")]
 mod manual;
+mod moment;
+#[cfg(feature = "task")]
+#[cfg_attr(docsrs, doc(cfg(feature = "task")))]
+pub mod task;
 
 pub use crate::clock::{Clock, SystemClock};
+pub use crate::deadline::Deadline;
 #[cfg(feature = "testing")]
 #[cfg_attr(docsrs, doc(cfg(feature = "testing")))]
 pub use crate::manual::ManualClock;
+pub use crate::moment::Moment;
 
 #[cfg(test)]
 mod tests;
