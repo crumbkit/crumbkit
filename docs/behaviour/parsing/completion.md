@@ -71,11 +71,16 @@ writes only under the XDG directories that it names. Install marks its
 file with a comment that names the tool, after zsh's `#compdef` line, and
 replaces only a marked file. It skips any other file, or a link to one,
 unless `--force` replaces the file or the link itself. It writes through a
-new temporary file and a rename, as
-[durable files](../durable-files.md) describes, and skips a temporary name
-that is already taken. The zsh file also calls its completion function, so the
-first Tab press of a session completes. `check` lists only a missing,
-differing or unreadable file and exits with 1 when there is one.
+new temporary file, as [durable files](../durable-files.md) describes, and
+skips a temporary name that is already taken. Where it found no file, it
+links the new file to the path, which fails when a file appeared there in
+the meantime. Where it found its own file, it renames the new file over it
+only when the file's length, modification time and, on Unix, device and
+inode number are still those it read. Either way, a file that something
+else wrote during install stays, and the row is skipped. The zsh file
+also calls its completion function, so the first Tab press of a session
+completes. `check` lists only a missing, differing or unreadable file and
+exits with 1 when there is one.
 
 Why: ADR-0195, ADR-0192, ADR-0027.
 
