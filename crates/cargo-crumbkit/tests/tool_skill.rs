@@ -10,11 +10,9 @@ use std::process::{Command, Output};
 
 use serde_json::Value;
 
-/// The target directory of the cargo builds of `tool-skill check` in these
-/// tests, which weigh's and docs' end-to-end tests share. `tool-skill check`
-/// builds shelf with shelf's own features, so a build in the shared target
-/// directory would replace the shelf binary that other tests run.
-const TARGET_DIR: &str = concat!(env!("CARGO_TARGET_TMPDIR"), "/weigh");
+mod shelf_target;
+
+use shelf_target::TARGET_DIR;
 
 /// A skill file with one passing command line in prose, three failing ones
 /// in a fenced block and one more passing one in prose.
@@ -58,6 +56,7 @@ fn check_path(skill: &str, args: &[&str]) -> std::io::Result<Output> {
 
 #[test]
 fn a_skill_with_failing_command_lines_prints_each_failure_and_exits_1() {
+    let _lock = shelf_target::lock().unwrap();
     let output = check(&[]).unwrap();
     let stdout = String::from_utf8(output.stdout).unwrap();
 
@@ -75,6 +74,7 @@ fn a_skill_with_failing_command_lines_prints_each_failure_and_exits_1() {
 
 #[test]
 fn json_holds_every_command_line_with_the_failing_ones_first() {
+    let _lock = shelf_target::lock().unwrap();
     let output = check(&["--json"]).unwrap();
     let document: Value = serde_json::from_slice(&output.stdout).unwrap();
 
@@ -101,6 +101,7 @@ fn json_holds_every_command_line_with_the_failing_ones_first() {
 
 #[test]
 fn a_skill_folder_prints_the_failures_of_every_markdown_file_in_it_and_exits_1() {
+    let _lock = shelf_target::lock().unwrap();
     let output = check_path(FOLDER, &[]).unwrap();
     let stdout = String::from_utf8(output.stdout).unwrap();
     let review = Path::new(FOLDER).join("REVIEW.md");
@@ -121,6 +122,7 @@ fn a_skill_folder_prints_the_failures_of_every_markdown_file_in_it_and_exits_1()
 
 #[test]
 fn every_command_line_of_cargo_crumbkit_s_own_skill_passes_tool_skill_check() {
+    let _lock = shelf_target::lock().unwrap();
     let output = Command::new(env!("CARGO_BIN_EXE_cargo-crumbkit"))
         .args(["crumbkit", "tool-skill", "check", "--bin", "cargo-crumbkit"])
         .args(["--long"])
@@ -177,6 +179,7 @@ fn installed(args: &[&str], path: &OsStr, folder: &Path) -> std::io::Result<Outp
 
 #[test]
 fn an_installed_tool_is_checked_without_a_build() {
+    let _lock = shelf_target::lock().unwrap();
     let path = built_shelf_folder().unwrap().into_os_string();
 
     let output = installed(
@@ -211,6 +214,7 @@ fn proof_skill(command: &str) -> String {
 #[cfg(unix)]
 #[test]
 fn a_removed_command_put_back_into_a_linked_skill_folder_fails_naming_its_file_and_line() {
+    let _lock = shelf_target::lock().unwrap();
     let path = built_shelf_folder().unwrap().into_os_string();
     let temp = tempfile::tempdir().unwrap();
     let real = temp.path().join("real");

@@ -8,14 +8,13 @@ use std::process::Command;
 
 use serde_json::Value;
 
-/// The target directory of weigh's cargo builds in these tests, which only
-/// these tests use. weigh builds shelf with shelf's own features, so a build
-/// in the shared target directory would replace the shelf binary that other
-/// tests run, and Windows cannot replace a running executable.
-const TARGET_DIR: &str = concat!(env!("CARGO_TARGET_TMPDIR"), "/weigh");
+mod shelf_target;
+
+use shelf_target::TARGET_DIR;
 
 #[test]
 fn a_failed_build_shows_cargo_s_own_error_on_standard_error() {
+    let _lock = shelf_target::lock().unwrap();
     let output = Command::new(env!("CARGO_BIN_EXE_cargo-crumbkit"))
         .args(["crumbkit", "weigh", "--bin", "no-such-binary"])
         .env("CARGO_TARGET_DIR", TARGET_DIR)
@@ -45,6 +44,7 @@ const FIXTURE: &str = concat!(
 
 #[test]
 fn log_joins_the_figures_of_a_usage_log_to_each_command_and_leaves_the_log_unchanged() {
+    let _lock = shelf_target::lock().unwrap();
     let before = fs::read(FIXTURE).unwrap();
     let output = Command::new(env!("CARGO_BIN_EXE_cargo-crumbkit"))
         .args(["crumbkit", "weigh", "--bin", "shelf", "--json"])
@@ -53,9 +53,11 @@ fn log_joins_the_figures_of_a_usage_log_to_each_command_and_leaves_the_log_uncha
         .env("CARGO_TARGET_DIR", TARGET_DIR)
         .output()
         .unwrap();
+    // A failure of `--json` is a document on standard output.
     assert!(
         output.status.success(),
-        "{}",
+        "{}{}",
+        String::from_utf8_lossy(&output.stdout),
         String::from_utf8_lossy(&output.stderr)
     );
     let document: Value = serde_json::from_slice(&output.stdout).unwrap();

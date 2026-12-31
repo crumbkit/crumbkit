@@ -5,12 +5,9 @@
 use std::fs;
 use std::process::Command;
 
-/// The target directory of the cargo builds of `docs` and `weigh` in these
-/// tests. weigh's end-to-end test uses the same directory, and cargo's lock
-/// on it makes the builds wait for each other. `docs` builds shelf with
-/// shelf's own features, so a build in the shared target directory would
-/// replace the shelf binary that other tests run.
-const TARGET_DIR: &str = concat!(env!("CARGO_TARGET_TMPDIR"), "/weigh");
+mod shelf_target;
+
+use shelf_target::TARGET_DIR;
 
 /// The reference that shelf checks in, which its conventions test keeps in
 /// step with its help.
@@ -21,6 +18,7 @@ const SHELF_REFERENCE: &str = concat!(
 
 #[test]
 fn docs_writes_the_reference_that_shelf_checks_in_and_names_the_file() {
+    let _lock = shelf_target::lock().unwrap();
     let dir = tempfile::tempdir().unwrap();
     let file = dir.path().join("reference").join("commands.md");
     let output = Command::new(env!("CARGO_BIN_EXE_cargo-crumbkit"))
@@ -51,6 +49,7 @@ fn docs_writes_the_reference_that_shelf_checks_in_and_names_the_file() {
 
 #[test]
 fn docs_writes_a_bare_output_file_name_in_the_current_directory() {
+    let _lock = shelf_target::lock().unwrap();
     // The binary runs in a directory inside the workspace's target
     // directory, so cargo finds the workspace by searching the parents of
     // the current directory when `docs` builds shelf.
