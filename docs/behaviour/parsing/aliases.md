@@ -78,7 +78,7 @@ built-in aliases and the entries of every source, with the source of each row
 in its `from` column and the problem of each entry that does not expand. A
 source that cannot be read has one row with the reason as its problem. The
 command exits with 1 while a row has a problem
-([rows that report a problem](../output/listings/README.md#rows-that-report-a-problem)).
+([rows that report a problem](../output/listing-rows/README.md#rows-that-report-a-problem)).
 
 Why: ADR-0027, ADR-0029, ADR-0050, ADR-0228.
 

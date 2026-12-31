@@ -74,7 +74,7 @@ The report has nine findings. Each counts runs under one command path.
 | `short page` | A session followed a cut-short listing within 60 s with the same command and `--all` or `--limit`. The record holds no limit value, so any `--limit` counts, also one that asks for fewer rows than the default page. |
 | `heavy output` | The 95th percentile of a command's output is at least 20,000 bytes, which is about 5,000 tokens of a coding agent's context. |
 | `slow command` | The 95th percentile of a command's wall time is at least 1,000 ms. |
-| `mostly waiting` | A `slow command` whose runs of at least 1,000 ms spent at least half that time waiting on another system, as the tool's [facts](README.md#the-tools-own-facts) record, or on locks (`lock_ms`). It counts those runs, and its suggestion names locks when most of them waited mostly on locks. |
+| `mostly waiting` | A `slow command` whose runs of at least 1,000 ms spent at least half that time waiting on another system, as the tool's [facts](record/README.md#the-tools-own-facts) record, or on locks (`lock_ms`). It counts those runs, and its suggestion names locks when most of them waited mostly on locks. |
 
 The report reads only `waited_ms` from a record's facts, so no name or
 label from them reaches the report.

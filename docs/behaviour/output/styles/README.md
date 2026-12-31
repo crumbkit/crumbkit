@@ -44,7 +44,7 @@ crumbkit styles these pieces of a failure's text and of a listing's steps:
 
 The rest of a failure and every other note stay plain. A `help:` line with
 an odd number of backticks stays plain too. A refusal carries clap's styles
-instead ([parsing](../../parsing/README.md#refused-command-lines)).
+instead ([parsing](../../parsing/refusals/README.md#refused-command-lines)).
 
 The rule below decides for standard error as it does for standard output. A
 sink from `Sink::standard` applies it when `finish_to`, `stream_to` or
@@ -69,7 +69,7 @@ these hold, checked in this order:
    `0`, and standard output is a terminal.
 
 This is the rule that styles a refusal on standard error, applied to
-standard output ([parsing](../../parsing/README.md#refused-command-lines)).
+standard output ([parsing](../../parsing/refusals/README.md#refused-command-lines)).
 A tool that passes its own sink to `finish_to` shows the styles when it
 marks the sink with `Sink::styled`, the same flag that keeps help's colours.
 

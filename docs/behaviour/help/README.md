@@ -41,8 +41,8 @@ The lines print in this order, on the pages named:
    ([rows with children](../output/shapes/README.md#rows-with-children)),
    then `Problems:` on a leaf whose row type names a problem field, then
    `Warnings:` on a leaf whose row type names a warning field, then
-   `Rows:` when the document [lists only problem rows](../output/listings/README.md#a-listing-that-lists-only-its-problem-rows),
-   then `Long note:` for a declared [long note](../output/listings/README.md#a-note-for---long).
+   `Rows:` when the document [lists only problem rows](../output/listing-rows/README.md#a-listing-that-lists-only-its-problem-rows),
+   then `Long note:` for a declared [long note](../output/listing-rows/README.md#a-note-for---long).
 3. In `-h`, one line that names the visible global flags of the root and of
    each command on the way. `--help` lists those flags in full.
 4. On the root, a `Topics:` line that names the tool's topics and
@@ -145,7 +145,7 @@ start with `-` and is no option's value, also in the separate form
   `--json`. An unknown word gets clap's usual refusal with its suggestions.
   A tool that calls `try_parse_to` gets the refusal unprinted, with the words
   as typed, the words with `--help`, and the unknown word
-  ([parsing](../parsing/README.md#refused-command-lines)).
+  ([parsing](../parsing/refusals/README.md#refused-command-lines)).
 
 crumbkit-test's [`check_grammar`](../../../crates/crumbkit-test/src/grammar.rs)
 reserves the word `help` for asking for help.

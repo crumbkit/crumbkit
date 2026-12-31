@@ -25,7 +25,7 @@ as `finish` would print them. It reports the hand-over to the
 functions.
 
 The failure codes print with the tool's name, as crumbkit's own codes do
-([failures](../failures/README.md#the-tools-name)), as in
+([failures](../failures/codes/README.md#the-tools-name)), as in
 `<tool>::child::not_found`. crumbkit-child lists them in its own
 `codes::ALL`, which `crumbkit::codes::ALL` does not include. crumbkit-test
 lists them as add-on codes, so they need no twin and no declaration, and
@@ -45,7 +45,7 @@ the child's meanings. The command's leaf declares this with
 ([help](../help/README.md), [exit codes](../failures/exit-codes.md)). The
 declaration needs no reason, because help tells a caller where the code
 comes from. Such a leaf needs no document
-([view flags](README.md#view-flags)).
+([view flags](view-flags/README.md#view-flags)).
 
 `check_twin`, `check_twins` and `check_recoveries` let a failure of such a
 leaf end with any code but 0 when no exit lists the failure. A listed

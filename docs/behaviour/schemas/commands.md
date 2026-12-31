@@ -88,7 +88,7 @@ format, `schemas show` serves the schema of the file's type with the id as
 its title.
 
 With `--json --full`, each row also holds `full_schema`, the
-[full schema](README.md#versions) of the document that the command prints
+[full schema](versions.md#versions) of the document that the command prints
 with `--json --full`. A program that runs a command with those flags reads
 its types from this field. It is null when `schema` already describes that
 document, and always for the failure document and a file format.
@@ -124,7 +124,7 @@ crumbkit-test's
 [`check_schema_goldens`](../../../crates/crumbkit-test/src/schemas.rs)
 compares the schema of each document that `schemas show` serves with a golden
 file named after its id, such as `shelf-books-list-v1.json`, so a change to a
-document's shape shows in review, where the [version rule](README.md#versions)
+document's shape shows in review, where the [version rule](versions.md#versions)
 decides whether it needs a new id. A document with a full schema has a
 second golden file of the same name in the `full` folder of that directory.
 
