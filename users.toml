@@ -34,3 +34,15 @@ item = "Row::empty_cell"
 search = 'empty = "'
 added = "2026-12-30"
 users = ["crumbkit/multiverse", "crumbkit/flare"]
+
+[[feature]]
+item = "crumbkit_clock::Deadline"
+search = "Deadline::after("
+added = "2026-12-31"
+users = ["crumbkit/flare", "crumbkit/crumbkit-aws"]
+
+[[feature]]
+item = "crumbkit_clock::Moment"
+search = ".age_at("
+added = "2026-12-31"
+users = ["crumbkit/flare", "crumbkit/crumbkit-aws"]
