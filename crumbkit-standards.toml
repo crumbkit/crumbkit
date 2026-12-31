@@ -74,7 +74,7 @@ note = "The schema of each of cargo-crumbkit's four documents, weigh, docs, tool
 rule = "KIT-5"
 owners = ["crates/cargo-crumbkit/src/cli.rs"]
 checks = ["check_help and check_effects in crates/cargo-crumbkit/src/tests.rs, and check_examples in crates/cargo-crumbkit/tests/examples.rs"]
-note = "cargo-crumbkit's Help gives every visible leaf an example, its effects and its document. weigh and tool-skill check build and run the binary that --bin names, so they declare additive, idempotent effects that run a program the caller names; docs and tool-skill draft also replace the file they write, so they declare replacing, idempotent effects that run a program the caller names; commands list, schemas list and schemas show are read-only. docs and tool-skill draft opt out of --yes and --expect in cli.rs's ALLOW, each with its reason."
+note = "cargo-crumbkit's Help gives every visible leaf an example, its effects and its document. weigh and tool-skill check build and run the binary that --bin names, so they declare additive, idempotent effects that run a program the caller names; docs and tool-skill draft also replace the file they write, so they declare replacing, idempotent effects that run a program the caller names; commands list, schemas list and schemas show are read-only. docs and tool-skill draft opt out of --yes in cli.rs's ALLOW, each with its reason."
 
 [[binding]]
 rule = "KIT-6"

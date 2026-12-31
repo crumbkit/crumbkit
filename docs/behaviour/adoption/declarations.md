@@ -113,8 +113,7 @@ the tool's reason on a `Reason:` line. When a tool declares root verbs, the line
 that counts the declarations no longer says that they need no reason.
 
 The section is left out when the tool declares nothing, and the JSON holds it
-as a `declarations` array beside `data`. The report does not list the
-completion variable, because the tool record does not hold it.
+as a `declarations` array beside `data`.
 
 Why: ADR-0056, ADR-0036, ADR-0035, ADR-0064, ADR-0081, ADR-0086, ADR-0120,
 ADR-0123, ADR-0163, ADR-0165, ADR-0186.
