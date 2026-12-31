@@ -3,7 +3,8 @@
 //! map binds each rule of the profiles of the crumbkit crates that
 //! cargo-crumbkit uses, follows cargo-crumbkit's dependencies and the
 //! workspace version, points every binding and exception at files that
-//! exist, and CI runs trew's compliance workflow on it with the gate on.
+//! exist, and CI runs trew's compliance workflow on it with the gate on and
+//! the `docs-tree` job's results for REPO-6, REPO-8 and REPO-9.
 //! On main, CI also uploads trew's report with the results of the suite
 //! `gates`, whose cases are the jobs that test crumbkit, the `file-size`
 //! job's result for REPO-12 and the `docs-tree` job's results for REPO-6,
@@ -566,8 +567,11 @@ fn the_standards_job_calls_trews_compliance_workflow_with_the_gate_on() {
     );
     let gate = job(&ci, "gate");
     assert!(
-        gate.contains("needs: [lane, crumbkit, features, profiles, standards, file-size]"),
-        "the gate waits for the `standards` and `file-size` jobs: {gate}"
+        gate.contains(&format!(
+            "needs: [lane, crumbkit, features, profiles, standards, {FILE_SIZE_JOB}, \
+             {DOCS_TREE_JOB}]"
+        )),
+        "the gate waits for the `standards`, `file-size` and `docs-tree` jobs: {gate}"
     );
 }
 
@@ -794,13 +798,15 @@ fn the_compliance_job_reports_with_the_jobs_results_and_runs_every_day() {
     );
 }
 
-/// The `docs-tree` job runs on each pull request and in each run on main
-/// without `gate`, so it uploads its results in every run and fails only
-/// when the script cannot run. Until crumbkit's docs meet REPO-8 and REPO-9,
-/// the `standards` job reads no results file, so a pull request passes, and
-/// only the compliance page shows the three rules.
+/// The `docs-tree` job runs on every event without `gate`, so it uploads
+/// its results in every run and fails only when the script cannot run. The
+/// `standards` job waits for it and passes its artifact to `trew report
+/// --gate`, so a pull request whose docs break REPO-6, REPO-8 or REPO-9
+/// fails `standards` and with it the gate. The job has no condition: the
+/// `standards` job runs on every event and needs its artifact, so a run
+/// started by hand on another branch still passes the gate.
 #[test]
-fn the_docs_tree_job_runs_the_standards_commit_that_the_index_names_without_the_gate() {
+fn the_docs_tree_job_runs_on_every_event_and_the_standards_job_gates_on_its_results() {
     let commit = string(&document("standards/repo-standards.toml"), "commit").to_owned();
     let ci = text(".github/workflows/ci.yml");
     let docs_tree = job(&ci, DOCS_TREE_JOB);
@@ -813,17 +819,16 @@ fn the_docs_tree_job_runs_the_standards_commit_that_the_index_names_without_the_
          false`: {docs_tree}"
     );
     assert!(
-        docs_tree.contains(
-            "    if: github.event_name == 'pull_request' || github.event_name == 'merge_group' \
-             || github.ref == 'refs/heads/main'\n"
-        ),
-        "the `docs-tree` job's condition admits pull requests, merge-queue runs and runs on \
-         main: {docs_tree}"
+        !docs_tree.contains("if:"),
+        "the `docs-tree` job runs on every event: {docs_tree}"
     );
     let standards = job(&ci, "standards");
     assert!(
-        !standards.contains("results-artifact"),
-        "the `standards` job reads no results file yet: {standards}"
+        standards.contains(&format!("    needs: [{DOCS_TREE_JOB}]\n"))
+            && standards.contains(&format!("\n      results-artifact: {DOCS_TREE_JOB}\n"))
+            && standards.contains("\n      gate: true"),
+        "the `standards` job waits for the `docs-tree` job and gates on its artifact: \
+         {standards}"
     );
 }
 
