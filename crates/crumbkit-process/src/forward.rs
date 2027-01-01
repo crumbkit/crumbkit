@@ -134,7 +134,7 @@ pub fn clean_up(clean_up: fn()) {
 /// child on the terminal.
 ///
 /// A tool that hands over the terminal beside the forwarder calls this just
-/// before `crumbkit_child::hand_over`.
+/// before `crumbkit::child::hand_over`.
 pub fn handed_over() {
     HANDED_OVER.store(true, Ordering::SeqCst);
 }

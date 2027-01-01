@@ -9,7 +9,6 @@
 //! [`Page`]: crate::Page
 //! [`Batch`]: crate::Batch
 //! [`Prose`]: crate::Prose
-//! [`Shown`]: crate::Shown
 //! [`Sink`]: crate::Sink
 //! [`Failure`]: crate::Failure
 //! [`Recovery`]: crate::Recovery
@@ -26,11 +25,8 @@
 //! [`schemas`]: crate::schemas
 //! [`trace`]: crate::trace
 //! [tutorial]: https://github.com/crumbkit/crumbkit/blob/main/docs/tutorial.md
-//! [golden files]: https://github.com/crumbkit/crumbkit/tree/main/examples/shelf/tests/golden
 //! [crumbkit-test]: https://github.com/crumbkit/crumbkit/blob/main/crates/crumbkit-test/README.md
 //! [crumbkit-derive]: https://github.com/crumbkit/crumbkit/blob/main/crates/crumbkit-derive/README.md
-//! [crumbkit-child]: https://github.com/crumbkit/crumbkit/blob/main/crates/crumbkit-child/README.md
-//! [behaviour docs]: https://github.com/crumbkit/crumbkit/blob/main/docs/behaviour/README.md
 // The README's example derives `Row`, so crumbkit's doctests run with the
 // `derive` feature.
 #![doc = include_str!("../README.md")]

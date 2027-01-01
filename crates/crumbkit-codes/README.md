@@ -81,4 +81,3 @@ pub enum ToolError {
 ```
 
 [crumbkit]: https://github.com/crumbkit/crumbkit/blob/main/crates/crumbkit/README.md
-[ADR-0284]: https://github.com/crumbkit/crumbkit/blob/main/docs/decisions/api/core/0284-crumbkit-codes-returns-for-library-crates.md

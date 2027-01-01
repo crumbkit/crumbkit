@@ -2,9 +2,7 @@
 //! a run to fail with one of them.
 //!
 //! Each constant is the code that crumbkit returns for one of its own
-//! failures, and [`ALL`] lists them, so crumbkit-test's recovery check
-//! follows a chain through a crumbkit failure without asking the tool to
-//! declare its codes ([ADR-0001]). A tool still spells each code with its own
+//! failures, and [`ALL`] lists them. A tool still spells each code with its own
 //! [`Spelling`](crate::Spelling), such as `<tool>::cli::usage` in the colon
 //! spelling.
 //!
@@ -14,8 +12,6 @@
 //!
 //! assert_eq!(Spelling::COLONS.spell(CLI_USAGE), "crumbkit::cli::usage");
 //! ```
-//!
-//! [ADR-0001]: https://github.com/crumbkit/crumbkit/blob/main/docs/decisions/api/failures/0001-error-model.md
 
 use crate::Code;
 

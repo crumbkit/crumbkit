@@ -321,8 +321,7 @@ pub fn parse_to<C: CommandFactory + FromArgMatches>(
 /// Each parse function hands clap's matches to `C::from_arg_matches_mut`,
 /// and a derived type takes each value out of them, so the matches no
 /// longer report each value's source. A tool that reads the sources wraps
-/// its type in one that clones the matches first, as the [parsing
-/// docs][keep-matches] show.
+/// its type in one that clones the matches first.
 ///
 /// A refused `help` command line keeps both of its forms. `shelf help
 /// comets` is refused as `shelf comets --help`, so [`Refused::typed`]
@@ -331,11 +330,9 @@ pub fn parse_to<C: CommandFactory + FromArgMatches>(
 ///
 /// # Errors
 ///
-/// Returns [`Unparsed::Stopped`] after crumbkit has printed help, the
-/// version or a topic, and [`Unparsed::Refused`] for a refused command line,
-/// which nothing has printed.
-///
-/// [keep-matches]: https://github.com/crumbkit/crumbkit/blob/main/docs/behaviour/parsing/README.md#reading-claps-matches-after-parsing
+/// Returns [`Unparsed::Stopped`] after crumbkit has printed help or the
+/// version, and [`Unparsed::Refused`] for a refused command line, which
+/// nothing has printed.
 pub fn try_parse_to<C: FromArgMatches>(
     sink: &mut Sink<impl Write, impl Write, impl BufRead>,
     command: Command,

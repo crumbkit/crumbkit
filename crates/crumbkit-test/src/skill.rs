@@ -189,24 +189,28 @@ fn is_env_assignment(word: &str) -> bool {
         && !name.as_bytes()[0].is_ascii_digit()
 }
 
-/// Drops shell I/O redirections (`> out.json`, `2>&1`, `<in.txt`, etc.) from a
-/// split command word list so they are not passed to clap as positional args.
-fn strip_redirections(words: Vec<String>) -> Vec<String> {
+/// Drops unquoted shell I/O redirections (`> out.json`, `2>&1`, `<in.txt`, etc.)
+/// from a split command word list so they are not passed to clap as positional
+/// args, while preserving quoted arguments (such as `'>5'`) and `<PLACEHOLDER>`
+/// tokens.
+fn strip_redirections(words: Vec<(String, bool)>) -> Vec<String> {
     let mut out = Vec::with_capacity(words.len());
     let mut skip_next = false;
 
-    for word in words {
+    for (word, quoted) in words {
         if skip_next {
             skip_next = false;
             continue;
         }
-        let body = word.trim_start_matches(|c: char| c.is_ascii_digit());
-        if matches!(body, ">" | ">>" | ">|" | "<" | "<>" | "&>" | "&>>") {
-            skip_next = true;
-            continue;
-        }
-        if body.starts_with('>') || body.starts_with('<') || body.starts_with("&>") {
-            continue;
+        if !quoted && !is_placeholder(&word) {
+            let body = word.trim_start_matches(|c: char| c.is_ascii_digit());
+            if matches!(body, ">" | ">>" | ">|" | "<" | "<>" | "&>" | "&>>") {
+                skip_next = true;
+                continue;
+            }
+            if body.starts_with('>') || body.starts_with('<') || body.starts_with("&>") {
+                continue;
+            }
         }
         out.push(word);
     }
@@ -273,11 +277,13 @@ fn split_shell_chain(line: &str) -> Vec<String> {
     parts
 }
 
-/// Splits one shell command into words, respecting single and double quotes.
-fn split_words(seg: &str) -> Vec<String> {
+/// Splits one shell command into `(word, was_quoted)` pairs, respecting single
+/// and double quotes.
+fn split_words(seg: &str) -> Vec<(String, bool)> {
     let mut words = Vec::new();
     let mut cur = String::new();
     let mut in_word = false;
+    let mut was_quoted = false;
     let mut chars = seg.chars().peekable();
     let mut quote: Option<char> = None;
 
@@ -299,17 +305,20 @@ fn split_words(seg: &str) -> Vec<String> {
                 '\'' | '"' => {
                     quote = Some(c);
                     in_word = true;
+                    was_quoted = true;
                 }
                 '\\' => {
                     in_word = true;
+                    was_quoted = true;
                     if let Some(next) = chars.next() {
                         cur.push(next);
                     }
                 }
                 c if c.is_whitespace() => {
                     if in_word {
-                        words.push(std::mem::take(&mut cur));
+                        words.push((std::mem::take(&mut cur), was_quoted));
                         in_word = false;
+                        was_quoted = false;
                     }
                 }
                 _ => {
@@ -320,7 +329,7 @@ fn split_words(seg: &str) -> Vec<String> {
         }
     }
     if in_word {
-        words.push(cur);
+        words.push((cur, was_quoted));
     }
     words
 }
@@ -333,11 +342,14 @@ mod tests {
 
     fn sample_cmd() -> Command {
         Command::new("shelf").subcommand(
-            Command::new("books").subcommand(
-                Command::new("list")
-                    .arg(Arg::new("json").long("json").action(ArgAction::SetTrue))
-                    .arg(Arg::new("limit").long("limit")),
-            ),
+            Command::new("books")
+                .subcommand(
+                    Command::new("list")
+                        .arg(Arg::new("json").long("json").action(ArgAction::SetTrue))
+                        .arg(Arg::new("limit").long("limit"))
+                        .arg(Arg::new("where").long("where")),
+                )
+                .subcommand(Command::new("show").arg(Arg::new("id").required(true))),
         )
     }
 
@@ -351,7 +363,8 @@ Use `shelf books` to browse the catalogue.
 ```sh
 $ shelf books list --json --limit 5 | jq .
 SHELF_USAGE_LOG=off shelf books list \\
-  --limit 10 > out.json 2>&1 &
+  --limit <N> --where '>5' > out.json 2>&1 &
+shelf books show <ID>
 ```
 
 ````bash
@@ -379,6 +392,13 @@ shelf books list --limit 3 2>/dev/null
     #[should_panic(expected = "line 2")]
     fn tilde_fence_checks_invocations() {
         let md = "~~~sh\nshelf books list --bogus\n~~~\n";
+        check_skill(&sample_cmd(), md);
+    }
+
+    #[test]
+    #[should_panic(expected = "line 2")]
+    fn unexpected_placeholder_argument_is_not_dropped_as_redirection() {
+        let md = "```sh\nshelf books list <EXTRA>\n```\n";
         check_skill(&sample_cmd(), md);
     }
 }
