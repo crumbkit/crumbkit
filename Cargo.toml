@@ -17,21 +17,21 @@ members = [
 ]
 
 [workspace.package]
-version = "0.11.0"
+version = "0.12.0"
 edition = "2024"
 rust-version = "1.89"
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/crumbkit/crumbkit"
 
 [workspace.dependencies]
-crumbkit-derive = { version = "0.11.0", path = "crates/crumbkit-derive" }
-crumbkit-codes = { version = "0.11.0", path = "crates/crumbkit-codes" }
-crumbkit = { version = "0.11.0", path = "crates/crumbkit" }
-crumbkit-test = { version = "0.11.0", path = "crates/crumbkit-test" }
-crumbkit-usage = { version = "0.11.0", path = "crates/crumbkit-usage" }
-crumbkit-skills = { version = "0.11.0", path = "crates/crumbkit-skills" }
-crumbkit-durable = { version = "0.11.0", path = "crates/crumbkit-durable" }
-crumbkit-process = { version = "0.11.0", path = "crates/crumbkit-process" }
+crumbkit-derive = { version = "0.12.0", path = "crates/crumbkit-derive" }
+crumbkit-codes = { version = "0.12.0", path = "crates/crumbkit-codes" }
+crumbkit = { version = "0.12.0", path = "crates/crumbkit" }
+crumbkit-test = { version = "0.12.0", path = "crates/crumbkit-test" }
+crumbkit-usage = { version = "0.12.0", path = "crates/crumbkit-usage" }
+crumbkit-skills = { version = "0.12.0", path = "crates/crumbkit-skills" }
+crumbkit-durable = { version = "0.12.0", path = "crates/crumbkit-durable" }
+crumbkit-process = { version = "0.12.0", path = "crates/crumbkit-process" }
 
 clap = { version = "4.6.7", default-features = false, features = ["std"] }
 serde = { version = "1.0.229", default-features = false }

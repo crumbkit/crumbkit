@@ -6,6 +6,8 @@ the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.12.0](https://github.com/crumbkit/crumbkit/compare/v0.11.0...v0.12.0) - 2027-01-01
+
 ### Breaking
 
 - Workspace slimmed from 16 crates to 9 focused crates:
