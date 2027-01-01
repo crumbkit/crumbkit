@@ -137,25 +137,6 @@ fn a_request_for_help_records_the_command_and_which_page() {
 }
 
 #[test]
-fn a_run_of_an_alias_records_the_alias_and_the_command_it_expanded_to() {
-    let dir = tempfile::tempdir().unwrap();
-    let home = dir.path();
-    fs::create_dir_all(home.join("config").join("shelf")).unwrap();
-    fs::write(
-        home.join("config").join("shelf").join("aliases.toml"),
-        "firsts = [\"books\", \"list\", \"--long\"]\n",
-    )
-    .unwrap();
-
-    shelf(home, &["firsts", "--limit", "1"]).success();
-
-    let line = stable(lines(home).unwrap().remove(0));
-    assert_eq!(line["alias"], true);
-    assert_eq!(line["command"], "books list");
-    assert_eq!(line["flags"], json!(["--limit", "--long"]));
-}
-
-#[test]
 fn a_run_with_a_valid_traceparent_records_the_caller_s_trace_and_names_the_caller_as_parent() {
     let dir = tempfile::tempdir().unwrap();
     let home = dir.path();

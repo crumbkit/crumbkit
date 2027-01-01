@@ -1,6 +1,6 @@
 [package]
 name = "crumbkit-usage"
-description = "A local usage log for crumbkit tools, with the self usage and self figures list commands that read it"
+description = "A local JSONL usage log recorder for crumbkit tools"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -9,73 +9,31 @@ repository.workspace = true
 readme = "README.md"
 keywords = ["cli", "clap", "usage", "log"]
 categories = ["command-line-interface"]
-include = ["src/**/*.rs", "schemas/*.json", "schemas/full/*.json", "README.md", "LICENSE-APACHE", "LICENSE-MIT"]
+include = ["src/**/*.rs", "README.md", "LICENSE-APACHE", "LICENSE-MIT"]
 
 [dependencies]
-# crumbkit tells the log what each run did through its run observer
-# (ADR-0057), and `self usage` and `self figures list` print crumbkit
-# listings with crumbkit's `Run` and `Page`.
 crumbkit = { workspace = true }
-# A trim replaces the log with its newest lines through crumbkit-durable's
-# `write_atomically`.
 crumbkit-durable = { workspace = true }
-# The record names commands and flags from the tool's `clap::Command`, and
-# `SelfUsage` and `SelfFigures` derive `clap::Args`.
-clap = { workspace = true, features = ["derive"] }
-# The usage record and the report rows derive `Serialize`, and the report
-# reads each line of the log through `Deserialize`.
+clap = { workspace = true }
 serde = { workspace = true, features = ["derive"] }
-# `std` gives `to_writer` and `from_str`, and serde_json needs `std` or
-# `alloc` to build at all.
 serde_json = { workspace = true, features = ["std"] }
-# The usage record and the report rows derive `JsonSchema`, because
-# crumbkit's `Row` and `Document` need it (ADR-0007).
 schemars = { workspace = true, features = ["derive"] }
-# is-ai-agent names the coding agent that ran the tool, and gives its
-# session id, in the record's `caller` and `session` (ADR-0029).
-is-ai-agent = { workspace = true }
-# siphasher computes the keyed hashes of the record's `session` and `args`
-# (ADR-0029).
 siphasher = { workspace = true }
-# etcetera finds the XDG state directory that holds the log (ADR-0029).
 etcetera = { workspace = true }
-# jiff writes and reads the record's time and parses `self usage --since`
-# (ADR-0029, ADR-0034).
 jiff = { workspace = true }
-# signal-hook runs the thread that writes the line when a run ends on a
-# signal (ADR-0029). `iterator` gives `Signals` on Unix and builds nothing
-# on Windows, where the log uses `flag`.
 signal-hook = { workspace = true, features = ["iterator"] }
 
-# crumbkit-signal tells the signal thread whether the tool started with
-# SIGINT or SIGTERM ignored, so the thread leaves that signal alone
-# (ADR-0273).
 [target.'cfg(unix)'.dependencies]
-crumbkit-signal = { workspace = true }
+crumbkit-process = { workspace = true }
 
-# Windows has no `/dev/urandom`, so the log reads its random bytes through
-# getrandom there (ADR-0029).
 [target.'cfg(windows)'.dependencies]
 getrandom = { workspace = true }
 
 [dev-dependencies]
-# The process tests hand the terminal to a child with crumbkit-child.
-# A path with no version, because `cargo publish` then leaves this out and
-# the crates need no publish order among their dev-dependencies (ADR-0012).
-crumbkit-child = { path = "../crumbkit-child" }
-# The signal tests run the log beside crumbkit's `interrupt` owner, and
-# enabling the feature here builds it in every workspace test and clippy run.
-crumbkit = { workspace = true, features = ["interrupt"] }
-# The report's property tests generate runs of the log (ADR-0006).
-proptest = { workspace = true, features = ["std"] }
-# The schema tests check a record's id against the pattern of the checked-in
-# schema, which names any tool's `<tool>/usage/v1` (ADR-0079).
-regex-lite = { workspace = true }
+clap = { workspace = true, features = ["derive"] }
+crumbkit = { workspace = true, features = ["child"] }
 
-# The signal tests run the log beside crumbkit-process's `forward` feature,
-# which exists on Unix only.
 [target.'cfg(unix)'.dev-dependencies]
-# A path with no version, for the same reason as crumbkit-child above.
 crumbkit-process = { path = "../crumbkit-process", features = ["forward"] }
 
 [lints]

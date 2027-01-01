@@ -37,7 +37,7 @@ fn completing_after_the_tool_name_offers_each_visible_resource_and_not_aliases()
 
     let offered = complete(dir.path(), &[""]);
 
-    for resource in ["books", "commands", "schemas", "self"] {
+    for resource in ["books", "commands", "schemas", "skills", "completion"] {
         assert!(offered.iter().any(|word| word == resource), "{offered:?}");
     }
     assert!(!offered.iter().any(|word| word == "aliases"), "{offered:?}");

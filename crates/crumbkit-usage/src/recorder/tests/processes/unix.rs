@@ -127,7 +127,7 @@ fn the_hand_over_test_s_child_hands_the_terminal_to_a_child_that_ctrl_c_ends() {
     );
     let mut shell = std::process::Command::new("sh");
     shell.args(["-c", "kill -INT 0; sleep 5"]);
-    let code = crumbkit_child::hand_over(super::bare_output(), shell);
+    let code = crumbkit::child::hand_over(super::bare_output(), shell);
     let number = if code == ExitCode::from(130) { 130 } else { 1 };
     std::process::exit(number);
 }
@@ -161,7 +161,7 @@ fn the_late_hand_over_test_s_child_raises_sigint_after_its_child_exits() {
     typed(&Command::new("late"), &["late".into()], Spelling::COLONS);
     let mut shell = std::process::Command::new("sh");
     shell.args(["-c", "exit 0"]);
-    let _ = crumbkit_child::hand_over(super::bare_output(), shell);
+    let _ = crumbkit::child::hand_over(super::bare_output(), shell);
     signal_hook::low_level::raise(signal_hook::consts::SIGINT).unwrap();
     std::thread::sleep(Duration::from_millis(200));
     std::process::exit(0);
@@ -290,8 +290,12 @@ fn the_listens_test_s_child_reads_what_the_log_took() {
         return;
     }
     let _log = start();
-    assert!(crumbkit_signal::is_ignored(signal_hook::consts::SIGINT));
-    assert!(!crumbkit_signal::is_ignored(signal_hook::consts::SIGTERM));
+    assert!(crumbkit_process::is_signal_ignored(
+        signal_hook::consts::SIGINT
+    ));
+    assert!(!crumbkit_process::is_signal_ignored(
+        signal_hook::consts::SIGTERM
+    ));
     assert!(crate::recorder::listens());
     assert!(crumbkit::events::handles_interrupt());
 }

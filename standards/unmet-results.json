@@ -1,8 +1,0 @@
-{
-  "schema": "trew/results/v1",
-  "rules": [
-    {"id": "crumbkit/KIT-8", "result": "fail", "output": "cargo-crumbkit does not meet this rule yet; the exception in crumbkit-standards.toml says why and what ends it"},
-    {"id": "crumbkit/KIT-USE-1", "result": "fail", "output": "cargo-crumbkit does not meet this rule yet; the exception in crumbkit-standards.toml says why and what ends it"},
-    {"id": "crumbkit/KIT-USE-2", "result": "fail", "output": "cargo-crumbkit does not meet this rule yet; the exception in crumbkit-standards.toml says why and what ends it"}
-  ]
-}

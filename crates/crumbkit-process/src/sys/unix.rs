@@ -50,10 +50,6 @@ pub(crate) const SWEEPS: bool = true;
 /// its scope.
 #[derive(Debug)]
 pub(crate) struct Child {
-    #[expect(
-        clippy::disallowed_types,
-        reason = "crumbkit-process implements KIT-PROC-1, and this is the standard library's child that its Child owns and reaps"
-    )]
     process: std::process::Child,
     pid: Pid,
     scope: Scope,

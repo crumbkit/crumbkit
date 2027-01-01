@@ -42,10 +42,6 @@ fn main() {
 /// directory of its own, so a change of profile already runs the script in
 /// that directory.
 fn is_release_build() -> bool {
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "the build script owns shelf's build-time environment and reads Cargo's PROFILE to decide whether to run git (BASE-60)"
-    )]
     let profile = std::env::var("PROFILE");
     profile.as_deref() == Ok("release")
 }

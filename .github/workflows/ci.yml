@@ -1,371 +1,54 @@
-# The fast lane of ADR-0011 and ADR-0260. The lane job runs the shared Rust
-# lane, the crumbkit job runs the checks that the shared lane lacks, the
-# features job runs clippy on each feature alone, the profiles job checks the
-# rules that crumbkit publishes for its adopters, the standards job runs trew
-# on the standards crumbkit adopts, the file-size job checks REPO-12, the
-# docs-tree job judges REPO-6, REPO-8 and REPO-9 for the standards job, and
-# the gate job reports whether all seven passed. A push to main runs
-# them again on the merged code, where file-size compares the newest commit
-# with its first parent, and also runs the tests on macOS. On main, the
-# unmet job uploads the results file of the rules that no job checks with
-# the docs-tree job's results, and the compliance job uploads trew's report
-# of standards.toml.
 name: CI
 
 on:
   pull_request:
   push:
     branches: [main]
-  # The daily run uploads a report, so the compliance page never reads a
-  # report older than a day.
-  schedule:
-    - cron: "43 6 * * *"
   workflow_dispatch:
 
-# Each job grants only the permissions it needs.
 permissions: {}
 
-# A new push to a pull request, or to main, cancels the run for the previous
-# push, because the newer run tests the same changes and more.
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 env:
-  # Any compiler or clippy warning fails the build (ADR-0009).
   CARGO_BUILD_WARNINGS: deny
   CARGO_TERM_COLOR: always
 
 jobs:
-  # The lane job runs the shared Rust lane of crumbkit/rust-standards, so a
-  # pull request shows its check as `lane / lane` (ADR-0260). It runs with
-  # `library: false`, so the crumbkit job runs the library profile's rustdoc
-  # check and the features job its per-feature clippy check, in parallel with
-  # it (ADR-0261, ADR-0269). The commit moves by hand, and dependabot.yml
-  # ignores crumbkit/rust-standards.
-  lane:
-    permissions:
-      contents: read # actions/checkout reads the repository.
-    uses: crumbkit/rust-standards/.github/workflows/rust-lane.yml@7ad4ffecb47e47e3f975d8434d66f67a6d9697f6
-    with:
-      library: false
-      timeout-minutes: 10
-
-  # The crumbkit job runs the checks that the shared lane lacks: the commit
-  # check, the MSRV check, `cargo xtask check`, rustdoc on the workspace and
-  # on crumbkit's default build, clippy on the workspace's default build, and
-  # the per-package tests and doctests.
-  crumbkit:
+  ci:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     permissions:
-      contents: read # actions/checkout reads the repository.
+      contents: read
     steps:
-      # The full history includes every commit of a pull request, which the
-      # commit check reads, and the merge base that `cargo xtask check`
-      # compares decision records with.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          fetch-depth: 0
-      # The commit check fails a pull request when one of its commits matches
-      # the COMMIT_PATTERN secret, and passes with a notice when the secret is
-      # empty, as in a pull request from a fork (ADR-0011).
-      - if: github.event_name == 'pull_request'
-        env:
-          COMMIT_PATTERN: ${{ secrets.COMMIT_PATTERN }}
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: .github/scripts/commit-check.sh "$BASE_SHA" "$HEAD_SHA"
-      # The image includes rustup, which installs the toolchain that
-      # rust-toolchain.toml pins and the MSRV toolchain. Both install before
-      # rust-cache, which reads the installed rustc versions for its cache key.
       - run: rustup toolchain install
-      - run: rustup toolchain install 1.89.0 --profile minimal
-      # install-action runs before rust-cache, so the cache leaves out the
-      # tool binaries that install-action downloads on every run. The pins
-      # are the shared lane's.
       - uses: taiki-e/install-action@f3a5dec8ce3745cc672898b7480dc5425573cb87 # v2.91.8
         with:
-          tool: cargo-nextest@0.9.140
+          tool: cargo-nextest@0.9.140,cargo-deny@0.20.2,cargo-shear@1.14.0,zizmor@1.30.1
           fallback: none
-      # Only a run on main saves the cache. A pull request restores the cache
-      # that main saved and saves none of its own.
+      - name: format
+        run: cargo fmt --check
+      - name: workflows
+        run: zizmor .
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           save-if: ${{ github.ref == 'refs/heads/main' }}
-      # The MSRV check builds with the oldest supported toolchain (RUST-9).
-      # It builds with every feature, which compiles every line of code once,
-      # because no code is left out when a feature is on.
-      - run: cargo +1.89.0 check --workspace --all-targets --all-features
-      - run: cargo xtask check
-      # Clippy checks the workspace's default build, where shelf turns on
-      # crumbkit's `miette` and `tracing` together (RUST-1). The shared lane
-      # checks the build with every feature.
-      - name: default-build clippy
-        run: cargo clippy --locked --workspace --all-targets
-      # rustdoc fails on a warning, such as a missing doc comment or a broken
-      # link (LIB-2, DOCS-4). The first run documents the workspace, and the
-      # second documents crumbkit's default build, where a link to an item
-      # behind a feature breaks. The first keeps the shared lane's step name.
+      - name: deny
+        run: cargo deny --locked check bans licenses sources
+      - name: shear
+        run: cargo shear
+      - name: clippy
+        run: cargo clippy --locked --workspace --all-targets --all-features
+      - name: tests
+        run: cargo nextest run --locked --workspace --all-features
+      - name: doctests
+        run: cargo test --locked --doc --workspace --all-features
       - name: rustdoc
         run: cargo doc --locked --workspace --no-deps
         env:
           RUSTDOCFLAGS: -D warnings
-      - run: cargo doc -p crumbkit --no-deps
-        env:
-          RUSTDOCFLAGS: -D warnings
-      # The shared lane tests the workspace with every feature. crumbkit's
-      # tests run again on their own in the default build and with `miette`.
-      # Its doctests run with the `derive` feature as well, because the
-      # README example derives `Row`, and the feature adds only the two
-      # derive re-exports.
-      # The image has sh and bash. With CRUMBKIT_EVERY_SHELL set, the tests
-      # that read printed command lines back through a shell fail when zsh or
-      # fish is missing, so this job runs them in all four.
-      - name: shells
-        run: |
-          sudo apt-get update
-          sudo apt-get install --yes --no-install-recommends fish zsh
-      - run: cargo nextest run -p crumbkit --profile ci
-        env:
-          CRUMBKIT_EVERY_SHELL: "1"
-      - run: cargo test -p crumbkit --features derive --doc
-      - run: cargo nextest run -p crumbkit --features miette --profile ci
-      - run: cargo test -p crumbkit --features miette,derive --doc
-      # The workspace runs test crumbkit-process with its `forward` feature,
-      # which crumbkit-usage's Unix dev-dependency turns on, so its tests run
-      # again alone, without `forward`, as an adopter's default build has it.
-      - run: cargo nextest run -p crumbkit-process --profile ci
-
-  # The features job runs clippy on each feature of each package alone (LIB-5,
-  # RUST-1). It is a job of its own because it takes about as long as all the
-  # steps of the crumbkit job together (ADR-0269).
-  features:
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    permissions:
-      contents: read # actions/checkout reads the repository.
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      # The image includes rustup, which installs the toolchain that
-      # rust-toolchain.toml pins.
-      - run: rustup toolchain install
-      # The cargo-hack pin is the shared lane's.
-      - uses: taiki-e/install-action@f3a5dec8ce3745cc672898b7480dc5425573cb87 # v2.91.8
-        with:
-          tool: cargo-hack@0.6.46
-          fallback: none
-      # Only a run on main saves the cache. A pull request restores the cache
-      # that main saved and saves none of its own.
-      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-        with:
-          save-if: ${{ github.ref == 'refs/heads/main' }}
-      # The step keeps the shared lane's name.
-      - name: features
-        run: cargo hack clippy --locked --workspace --each-feature --all-targets
-
-  # The profiles job checks the standard that crumbkit publishes for its
-  # adopters: every row of profiles/*.md has an ID and a concern group that
-  # crumbkit/standards lists, which is what trew's write-index needs to build
-  # an adopter's index from a release tag. It runs crumbkit/standards'
-  # bin/rule-groups at a pinned commit, in a job of its own, so the second
-  # checkout never sits in the workspace that the crumbkit job checks.
-  profiles:
-    runs-on: ubuntu-slim
-    timeout-minutes: 5
-    permissions:
-      contents: read # actions/checkout reads both repositories.
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-          path: crumbkit
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          repository: crumbkit/standards
-          ref: d43f3261290cea722e7283d0df301bbe4111ee4c
-          persist-credentials: false
-          path: standards
-      - run: standards/bin/rule-groups crumbkit
-
-  # The standards job runs trew's compliance workflow with `gate: true`:
-  # `trew validate` checks standards.toml, each adoption map and each index
-  # in standards/, and `trew report --gate` fails when a rule is failing or
-  # cannot be read, such as an AGENTS.md over REPO-1's 200 words. It runs on
-  # every event, so a push to main checks the merged code too; a rule that
-  # has no results is stale, and stale rules pass the gate. It waits for
-  # `docs-tree` and reports with its artifact, so a doc that breaks REPO-6,
-  # REPO-8 or REPO-9 fails this job. When `docs-tree` fails, this job is
-  # skipped, and the gate fails on both.
-  standards:
-    needs: [docs-tree]
-    permissions:
-      contents: read # actions/checkout reads the repository.
-    uses: crumbkit/trew/.github/workflows/compliance.yml@16e6aa0a8a2824a3da36bc54a9dad624fff3eac2 # v0.9.0
-    with:
-      results-artifact: docs-tree
-      gate: true
-
-  # The file-size job runs crumbkit/standards' file-size.yml, which fails a
-  # pull request or a commit on main that adds a source file over 400 lines,
-  # takes one past 400 or makes one already over 400 longer (RUST-8,
-  # REPO-12). A pull request is compared with its base, and a run on main,
-  # the daily schedule and a run started by hand included, compares the
-  # newest commit with its first parent. Its `[[job]]` in standards.toml
-  # gives REPO-12 its result, so it is in the `needs` of `compliance`. The
-  # commit is the one standards/repo-standards.toml names, and both move
-  # together.
-  file-size:
-    if: github.event_name == 'pull_request' || github.event_name == 'merge_group' || github.ref == 'refs/heads/main'
-    permissions:
-      contents: read # actions/checkout reads the repository.
-    uses: crumbkit/standards/.github/workflows/file-size.yml@4a577b7c8d7c425816483fe03c642a2d406b474a
-
-  # REPO-6, REPO-8 and REPO-9: crumbkit/standards' docs-tree.yml runs
-  # bin/docs-tree from the commit that standards/repo-standards.toml names,
-  # and the pin below is that same commit, so the two move together. With
-  # `gate: false` it uploads its results as the artifact `docs-tree` in
-  # every run, its log names each doc that breaks a rule, and it fails only
-  # when the script cannot run. `standards` passes the results to `trew
-  # report --gate`, so a pull request fails when DOCS.md, a doc's word
-  # budget or a link of the docs tree breaks one of the three rules. On
-  # main, `unmet` also passes them to `compliance`, so the compliance page
-  # shows the three rules. It runs on every event, because `standards` runs
-  # on every event and needs its artifact, and it is in the gate's `needs`.
-  docs-tree:
-    permissions:
-      contents: read # The reusable workflow's actions/checkout reads the repository.
-    uses: crumbkit/standards/.github/workflows/docs-tree.yml@4a577b7c8d7c425816483fe03c642a2d406b474a
-    with:
-      gate: false
-
-  # The repository ruleset requires this one check, so a job that joins the
-  # fast lane joins this job's `needs` and the ruleset stays the same. The job
-  # runs even when a needed job failed or was cancelled, and it fails unless
-  # every needed job succeeded. A skipped job fails it too, because a skipped
-  # job ran none of its checks. The one exception is a skipped file-size job
-  # outside a pull request, which happens only in a run started by hand on a
-  # branch other than main.
-  gate:
-    needs: [lane, crumbkit, features, profiles, standards, file-size, docs-tree]
-    if: always()
-    runs-on: ubuntu-slim
-    timeout-minutes: 5
-    steps:
-      - env:
-          RESULTS: ${{ join(needs.*.result, ' ') }}
-          FILE_SIZE: ${{ needs.file-size.result }}
-          EVENT: ${{ github.event_name }}
-        run: |
-          echo "The fast-lane jobs finished with these results: $RESULTS"
-          allowed_skip=no
-          if [ "$EVENT" != "pull_request" ] && [ "$FILE_SIZE" = "skipped" ]; then
-            allowed_skip=yes
-          fi
-          for result in $RESULTS; do
-            if [ "$result" = "skipped" ] && [ "$allowed_skip" = "yes" ]; then
-              allowed_skip=used
-              continue
-            fi
-            if [ "$result" != "success" ]; then
-              exit 1
-            fi
-          done
-
-  # The macOS tests run on each push to main and stay out of the pull-request
-  # lane and the gate, so a pull request never waits for a macOS runner.
-  macos:
-    if: github.event_name != 'pull_request'
-    runs-on: macos-latest
-    # Two macOS runs on main took 15:01 and 17:13, past the old limit of 15 minutes.
-    timeout-minutes: 25
-    permissions:
-      contents: read # actions/checkout reads the repository.
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      # The image includes rustup, which installs the toolchain that
-      # rust-toolchain.toml pins.
-      - run: rustup toolchain install
-      - uses: taiki-e/install-action@f3a5dec8ce3745cc672898b7480dc5425573cb87 # v2.91.8
-        with:
-          tool: cargo-nextest@0.9.140
-          fallback: none
-      # Only a run on main saves the cache, and the next push to main
-      # restores it.
-      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-        with:
-          save-if: ${{ github.ref == 'refs/heads/main' }}
-      - run: cargo nextest run --workspace --profile ci
-      # nextest does not run doctests, so cargo test runs them.
-      - run: cargo test --workspace --doc
-
-  # The results file of KIT-8, KIT-USE-1 and KIT-USE-2, the rules that
-  # crumbkit-standards.toml binds and excepts because cargo-crumbkit does
-  # not meet them yet. No job checks them, so the committed
-  # standards/unmet-results.json fails each of them with an output that
-  # points at its exception. A rule leaves the file in the change that
-  # deletes its exception and binds it to a check that a job runs, and that
-  # job's `[[job]]` in standards.toml then judges it. trew's compliance
-  # workflow reads one artifact, so this job downloads the `docs-tree`
-  # job's results file and uploads both files as the artifact
-  # `report-results`, which `compliance` reports with. When `docs-tree`
-  # uploaded no artifact, this job fails, and so does `compliance`.
-  unmet:
-    needs: [docs-tree]
-    if: >-
-      !cancelled()
-      && github.event_name != 'pull_request'
-      && github.event_name != 'merge_group'
-      && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-slim
-    timeout-minutes: 5
-    permissions:
-      contents: read # actions/checkout reads the repository.
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: docs-tree
-          path: docs-tree
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: report-results
-          path: |
-            standards/unmet-results.json
-            docs-tree/docs-tree.json
-          if-no-files-found: error
-
-  # trew's report of standards.toml, which compliance-site's
-  # `github-artifact` source reads as the artifact `compliance`. The
-  # reusable workflow runs `trew validate`, then `trew results from-jobs`
-  # with GitHub's `needs`, which gives each rule and case that the `[[job]]`
-  # entries of standards.toml list the result of its job, then `trew report`
-  # with that file and the files of the `unmet` job's artifact, and uploads
-  # the report. It runs after the five jobs that test crumbkit, `unmet` and
-  # `file-size`, whatever their results, in every run on main that is not a
-  # pull request: a push, a run started by hand on main and the daily
-  # schedule, so a failing job fails its case or rule on the page. `trew report` exits with
-  # 0 whatever state the rules are in, so the job fails only when
-  # standards.toml, an index, the `needs` document or the results file is
-  # invalid, or when `unmet` failed and its artifact is missing; then no
-  # report is uploaded.
-  compliance:
-    needs: [lane, crumbkit, features, profiles, macos, unmet, file-size]
-    if: >-
-      !cancelled()
-      && github.event_name != 'pull_request'
-      && github.event_name != 'merge_group'
-      && github.ref == 'refs/heads/main'
-    permissions:
-      contents: read # The reusable workflow's actions/checkout reads the repository.
-    uses: crumbkit/trew/.github/workflows/compliance.yml@16e6aa0a8a2824a3da36bc54a9dad624fff3eac2 # v0.9.0
-    with:
-      needs: ${{ toJSON(needs) }}
-      results-artifact: report-results

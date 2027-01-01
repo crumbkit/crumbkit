@@ -447,15 +447,7 @@ impl Sink<StdoutLock<'static>, Stderr> {
     /// and [`Sink::styled_errors`] says when a message has them.
     #[must_use]
     pub fn standard() -> Self {
-        #[expect(
-            clippy::disallowed_methods,
-            reason = "the sink owns standard output and locks it once for the whole result"
-        )]
         let out = io::stdout().lock();
-        #[expect(
-            clippy::disallowed_methods,
-            reason = "the sink owns standard error, where crumbkit prints a failure and reports a failed write or a bad flag"
-        )]
         let err = io::stderr();
         let mut sink = Self::new(out, err);
         sink.standard = true;
@@ -472,10 +464,6 @@ impl Sink<StdoutLock<'static>, Stderr, StdinLock<'static>> {
     /// a run that asks nothing leaves it unlocked and detects no agent.
     pub(crate) fn standard_with_input() -> Self {
         let Sink { out, err, .. } = Sink::standard();
-        #[expect(
-            clippy::disallowed_methods,
-            reason = "the sink owns standard input, where a person answers a question"
-        )]
         let input = io::stdin().lock();
         let terminals = input.is_terminal() && err.is_terminal();
         let interactive =
@@ -488,10 +476,6 @@ impl Sink<StdoutLock<'static>, Stderr, StdinLock<'static>> {
 /// [`try_parse_to`](crate::try_parse_to) reads for a standard sink to decide whether help
 /// and the version are styled.
 pub(crate) fn stdout_is_terminal() -> bool {
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "the sink owns standard output, and help needs to know whether it is a terminal"
-    )]
     let out = io::stdout();
     out.is_terminal()
 }
@@ -499,10 +483,6 @@ pub(crate) fn stdout_is_terminal() -> bool {
 /// Reports whether the process's standard error is a terminal, which
 /// [`Run::progress_allowed`](crate::Run::progress_allowed) reads.
 pub(crate) fn stderr_is_terminal() -> bool {
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "the sink owns standard error, and progress needs to know whether it is a terminal"
-    )]
     let err = io::stderr();
     err.is_terminal()
 }
@@ -511,10 +491,6 @@ pub(crate) fn stderr_is_terminal() -> bool {
 /// output is, which `finish` fits a text table to (ADR-0121), or `None` when
 /// standard output is not a terminal or the terminal reports a width of 0.
 pub(crate) fn stdout_width() -> Option<usize> {
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "the sink owns standard output, and a text table needs the width of its terminal"
-    )]
     let out = io::stdout();
     if !out.is_terminal() {
         return None;

@@ -47,6 +47,9 @@ mod answered;
 mod batch;
 mod bytes;
 mod call;
+#[cfg(feature = "child")]
+#[cfg_attr(docsrs, doc(cfg(feature = "child")))]
+pub mod child;
 pub mod codes;
 pub mod commands;
 mod complete;
@@ -63,8 +66,6 @@ mod failure;
 mod field;
 pub mod files;
 pub mod help;
-#[cfg(feature = "interrupt")]
-pub mod interrupt;
 mod lazy;
 mod lines;
 mod listing;

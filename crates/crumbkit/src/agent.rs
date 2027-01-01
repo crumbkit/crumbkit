@@ -59,10 +59,6 @@ impl Agent {
 /// ```
 #[must_use]
 pub fn detect() -> Option<Agent> {
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "the agent module owns the environment reads that detect a coding agent"
-    )]
     let env = |name: &str| std::env::var(name).ok();
     detect_from(env, |path| Path::new(path).exists())
 }

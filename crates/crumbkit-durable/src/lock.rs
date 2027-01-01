@@ -259,10 +259,6 @@ fn lock_opened(
     };
     let mut reopens = 0;
     loop {
-        #[expect(
-            clippy::disallowed_methods,
-            reason = "crumbkit-durable owns taking the lock on a lock file"
-        )]
         let tried = file.try_lock();
         match tried {
             Ok(()) => {}

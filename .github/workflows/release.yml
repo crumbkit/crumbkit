@@ -1,80 +1,31 @@
-# The release lane of ADR-0011 and ADR-0012. On each push to main, release-plz
-# opens or updates the release pull request, and publishes to crates.io every
-# version that crates.io does not have yet. release-plz.toml says which crates
-# it releases. After a release publishes, the standards-map job opens the
-# pull request that moves crumbkit's adoption map to it. Every job runs only
-# in this repository, so a push to a fork's main does nothing, and only while
-# the repository variable RELEASE_ENABLED is `true`, which the owner sets
-# after publishing 0.1.0 by hand. No job uses rust-cache,
-# because a poisoned cache would reach the published crates, and zizmor fails
-# a release workflow that restores a cache.
 name: Release
 
 on:
   push:
     branches: [main]
 
-# Each job grants only the permissions it needs.
 permissions: {}
 
-# The release-plz version that `publish` and `pull-request` run, and the
-# SHA-256 of its x86_64-unknown-linux-gnu archive. Change the two together.
-# The jobs do not use release-plz/action, because it downloads release-plz
-# without a checksum and can take the musl build instead.
 env:
   RELEASE_PLZ_VERSION: 0.4.3
   RELEASE_PLZ_SHA256: f4b0cc404cd9a58cd1b33f49e439bba65186773f63e323ea47f3ea57e557a3d3
 
 jobs:
-  # This job stops a release whose frozen copies of the released schemas are
-  # out of date (docs/project/releases.md). It repeats the freeze that a
-  # person ran before merging the release pull request, and fails when that
-  # changes a file or finds a break that no entry lists. It does nothing when
-  # the workspace's version has its tag, because then no release is due. It
-  # is a job of its own, so the tests never run beside publish's permissions.
-  shapes:
-    if: github.repository == 'crumbkit/crumbkit' && vars.RELEASE_ENABLED == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    permissions:
-      contents: read # actions/checkout reads the repository.
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          # The history holds the release tags.
-          fetch-depth: 0
-          persist-credentials: false
-      # The image includes rustup, which installs the toolchain that
-      # rust-toolchain.toml pins.
-      - run: rustup toolchain install
-      - name: frozen copies of the released schemas
-        run: .github/scripts/released-shapes.sh
-  # This job publishes the versions that the merged release pull request set,
-  # tags the release and creates its GitHub release. It has no concurrency
-  # group, because a newer push to main would cancel a publish halfway.
   publish:
-    needs: shapes
     if: github.repository == 'crumbkit/crumbkit' && vars.RELEASE_ENABLED == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    # crates.io trusted publishing accepts a token request only from this
-    # repository, this workflow file and this environment.
     environment: crates-io
     permissions:
-      contents: write # release-plz pushes the release tag and creates the GitHub release.
-      pull-requests: read # release-plz finds the merged release pull request and its commits.
-      id-token: write # release-plz exchanges the job's OIDC token for a crates.io token.
+      contents: write
+      pull-requests: read
+      id-token: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          # release-plz reads the history to find the commits of a release.
           fetch-depth: 0
           persist-credentials: false
-      # The image includes rustup, which installs the toolchain that
-      # rust-toolchain.toml pins. cargo publish builds each crate with it.
       - run: rustup toolchain install
-      # A failed download or a wrong checksum stops the job here. Later steps
-      # run the program by its path, so no other copy can run in its place.
       - name: install release-plz
         run: |
           archive="$RUNNER_TEMP/release-plz.tar.gz"
@@ -82,7 +33,6 @@ jobs:
             "https://github.com/release-plz/release-plz/releases/download/release-plz-v$RELEASE_PLZ_VERSION/release-plz-x86_64-unknown-linux-gnu.tar.gz"
           sha256sum --check --strict <<< "$RELEASE_PLZ_SHA256  $archive"
           tar -xzf "$archive" -C "$RUNNER_TEMP" release-plz
-      # git-config sets git's user to the token's account.
       - uses: release-plz/git-config@59144859caf016f8b817a2ac9b051578729173c4 # v0.1.2
         env:
           GITHUB_TOKEN: ${{ github.token }}
@@ -92,35 +42,21 @@ jobs:
           "$RUNNER_TEMP/release-plz" release --git-token "$GITHUB_TOKEN"
           --forge github -o json
 
-  # This job opens or updates the release pull request, which sets the next
-  # version, moves the changelog's entries under its heading and reports
-  # cargo-semver-checks against the last published version. It uses a token
-  # of the release GitHub App, because GitHub runs no workflow on a pull
-  # request that the job's own token opens, and the ruleset needs ci.yml's
-  # `gate` check.
   pull-request:
     if: github.repository == 'crumbkit/crumbkit' && vars.RELEASE_ENABLED == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
-      contents: read # actions/checkout reads the repository.
-    # A newer push to main waits for this run instead of cancelling it, so a
-    # half-written release branch is never left behind.
+      contents: read
     concurrency:
       group: release-pull-request
       cancel-in-progress: false
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          # release-plz reads the history to find the commits since the last
-          # release.
           fetch-depth: 0
           persist-credentials: false
-      # The image includes rustup, which installs the toolchain that
-      # rust-toolchain.toml pins. release-plz and cargo-semver-checks build
-      # the crates with it.
       - run: rustup toolchain install
-      # This is the same step as in `publish`.
       - name: install release-plz
         run: |
           archive="$RUNNER_TEMP/release-plz.tar.gz"
@@ -128,24 +64,17 @@ jobs:
             "https://github.com/release-plz/release-plz/releases/download/release-plz-v$RELEASE_PLZ_VERSION/release-plz-x86_64-unknown-linux-gnu.tar.gz"
           sha256sum --check --strict <<< "$RELEASE_PLZ_SHA256  $archive"
           tar -xzf "$archive" -C "$RUNNER_TEMP" release-plz
-      # release-plz skips the semver check when cargo-semver-checks is
-      # missing. install-action holds the SHA-256 of its archive.
       - uses: taiki-e/install-action@f3a5dec8ce3745cc672898b7480dc5425573cb87 # v2.91.8
         with:
           tool: cargo-semver-checks@0.52.0
           fallback: none
-      # The token can write only this repository's contents and pull
-      # requests, and the action revokes it when the job ends. The App's
-      # client ID is public, so it is a variable. secrets.toml records the
-      # private key, and scripts/rotate-release-key replaces it.
       - id: app-token
-        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
           client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
           private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
           permission-contents: write
           permission-pull-requests: write
-      # git-config sets git's user to the token's account.
       - uses: release-plz/git-config@59144859caf016f8b817a2ac9b051578729173c4 # v0.1.2
         env:
           GITHUB_TOKEN: ${{ steps.app-token.outputs.token }}
@@ -154,78 +83,3 @@ jobs:
         run: >-
           "$RUNNER_TEMP/release-plz" release-pr --git-token "$GITHUB_TOKEN"
           --repo-url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" --forge github -o json
-
-  # This job moves crumbkit-standards.toml and its index to the release that
-  # main's workspace version names, once publish has tagged that release, and
-  # opens a pull request with the change, so the next release pull request
-  # passes the standards test (docs/standards/adoption.md). It runs after
-  # publish on every push to main, so a run that failed is retried by the
-  # next push, and a run with nothing to do ends after the xtask step. When
-  # the profiles or the baseline changed between the two releases, the xtask
-  # step fails and names the changed files, and a person writes the pull
-  # request. .github/scripts/standards-map-pr.sh says when the job opens no
-  # pull request and which branch it pushes.
-  standards-map:
-    needs: publish
-    if: github.repository == 'crumbkit/crumbkit' && vars.RELEASE_ENABLED == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    permissions:
-      contents: read # actions/checkout reads this repository, crumbkit/trew and crumbkit/standards.
-    # A newer push to main waits for this run instead of cancelling it, so a
-    # pushed branch always gets its pull request.
-    concurrency:
-      group: release-standards-map
-      cancel-in-progress: false
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          # The full history holds the release tags and the commits that the
-          # profiles diff compares.
-          fetch-depth: 0
-          persist-credentials: false
-      # trew's write-index writes the index. The commit is the v0.9.0 tag,
-      # whose compliance workflow ci.yml's standards job calls. Both clones
-      # sit under target/, which git ignores.
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          repository: crumbkit/trew
-          ref: 16e6aa0a8a2824a3da36bc54a9dad624fff3eac2 # v0.9.0
-          persist-credentials: false
-          path: target/release-bot/trew
-      # write-index reads the group titles from crumbkit/standards at the
-      # groups_commit that the committed index names, so the clone holds the
-      # full history.
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          repository: crumbkit/standards
-          fetch-depth: 0
-          persist-credentials: false
-          path: target/release-bot/standards
-      # The image includes rustup, which installs the toolchain that
-      # rust-toolchain.toml pins. It builds xtask.
-      - run: rustup toolchain install
-      # xtask prints the version on standard output only when it moved the
-      # map. It runs before the job creates the App token, so no build script
-      # and no write-index run can read the token.
-      - id: map
-        run: |
-          version=$(cargo xtask standards-map --trew target/release-bot/trew --standards target/release-bot/standards)
-          echo "version=$version" >>"$GITHUB_OUTPUT"
-      # The token has the permissions of the pull-request job's token, and
-      # the action revokes it when the job ends. A pull request that this
-      # token opens runs ci.yml, whose `gate` check the ruleset needs.
-      - id: app-token
-        if: steps.map.outputs.version != ''
-        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
-        with:
-          client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
-          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
-          permission-contents: write
-          permission-pull-requests: write
-      - if: steps.map.outputs.version != ''
-        env:
-          GH_TOKEN: ${{ steps.app-token.outputs.token }}
-          VERSION: ${{ steps.map.outputs.version }}
-          REPOSITORY: ${{ github.repository }}
-        run: .github/scripts/standards-map-pr.sh

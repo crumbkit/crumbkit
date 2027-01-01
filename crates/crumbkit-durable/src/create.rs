@@ -56,10 +56,6 @@ pub(crate) fn create<E>(
     populate: impl FnOnce(&mut File) -> Result<(), Failed<E>>,
 ) -> Result<(), Failed<E>> {
     let (temporary, ()) = filled_temporary(path, mode, platform::Caller::current(), populate)?;
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "crumbkit-durable creates a file whole by linking its synced temporary file to the target, which fails when anything is there"
-    )]
     let linked = fs::hard_link(&temporary, path);
     remove_temporary(&temporary);
     linked.map_err(|e| Failed::Step(WriteStep::Link, e))?;

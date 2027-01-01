@@ -28,10 +28,6 @@ pub(crate) const BOOKS_REMOVE: Document<Vec<Book>> = Document::new(
 /// `shelf/removed.txt` in the person's XDG state directory, or `None` when
 /// neither `XDG_STATE_HOME` nor `HOME` names a directory.
 pub(crate) fn removed_file() -> Option<PathBuf> {
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "this module owns the file of removed books, and XDG_STATE_HOME names its directory"
-    )]
     let state_home = std::env::var_os("XDG_STATE_HOME");
     removed_file_in(state_home)
 }
@@ -89,10 +85,6 @@ fn write_removed(path: &Path, ids: &[u32]) -> Result<(), BooksError> {
         text.push_str(&id.to_string());
         text.push('\n');
     }
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "this module owns the file of removed books, which is shelf's only file write"
-    )]
     let written = match path.parent() {
         Some(parent) => fs::create_dir_all(parent).and_then(|()| fs::write(path, text)),
         None => fs::write(path, text),

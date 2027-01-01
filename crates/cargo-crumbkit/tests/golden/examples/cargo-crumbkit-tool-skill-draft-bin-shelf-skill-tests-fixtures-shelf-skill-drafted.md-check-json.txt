@@ -1,1 +1,0 @@
-{"schema":"crumbkit/tool-skill-draft/v1","data":[{"section":"description","status":"unchanged"},{"section":"jobs","status":"unchanged"},{"section":"usage","status":"kept"},{"section":"lists","status":"unmarked"}],"total":4,"truncated":false,"summary":{"file":"tests/fixtures/shelf-skill-drafted.md","tool":"shelf","check":true,"usage":null,"runs":0,"ignored":0,"unreadable":0}}

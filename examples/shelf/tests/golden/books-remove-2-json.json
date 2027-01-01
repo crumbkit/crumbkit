@@ -1,1 +1,0 @@
-{"schema":"shelf/failure/v1","code":"shelf::confirmation::needs_yes","message":"the command asks for confirmation, and no person can answer at a terminal, so it changed nothing","recovery":{"kind":"run","call":"shelf books remove 2 --json --yes"}}

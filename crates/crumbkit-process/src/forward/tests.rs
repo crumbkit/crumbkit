@@ -244,10 +244,6 @@ fn the_reap_of_a_child_scope_child_reaped_elsewhere_takes_no_lock() {
 
 /// Starts the tool that runs the test named `test`, as [`spawn_tool`] does,
 /// after `sh` sets SIGHUP's disposition with `trap <action> HUP`.
-#[expect(
-    clippy::disallowed_types,
-    reason = "the test runs this test binary again under sh as the tool, which ends by the signal that the test sends; the wait still has no deadline of its own"
-)]
 fn spawn_tool_after_trap(test: &str, action: &str) -> std::process::Child {
     sh(&format!("trap {action} HUP; exec \"$0\" \"$@\""))
         .arg(std::env::current_exe().unwrap())
@@ -260,10 +256,6 @@ fn spawn_tool_after_trap(test: &str, action: &str) -> std::process::Child {
 
 /// Starts this test binary as the tool that runs the test named `test`, in
 /// a process group of its own.
-#[expect(
-    clippy::disallowed_types,
-    reason = "the test runs this test binary again as the tool, which ends by SIGTERM; the wait still has no deadline of its own"
-)]
 fn spawn_tool(test: &str) -> std::process::Child {
     let mut tool = Command::new(std::env::current_exe().unwrap());
     tool.args(["--exact", test, "--nocapture"])

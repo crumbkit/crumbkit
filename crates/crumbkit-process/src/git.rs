@@ -177,10 +177,6 @@ impl Git {
         I: IntoIterator<Item = S>,
         S: AsRef<OsStr>,
     {
-        #[expect(
-            clippy::disallowed_methods,
-            reason = "the git runner builds the one command that it starts"
-        )]
         let mut command = Command::new(&self.program);
         if let Some(dir) = &self.dir {
             command.arg("-C").arg(dir);

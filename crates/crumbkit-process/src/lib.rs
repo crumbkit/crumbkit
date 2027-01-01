@@ -26,6 +26,8 @@ mod notice;
 mod outcome;
 mod overdue;
 mod run;
+#[cfg(unix)]
+mod signal;
 mod sys;
 #[cfg(test)]
 mod testing;
@@ -45,3 +47,5 @@ pub use self::run::{
     Capture, Captured, ChildFinished, DRAIN_GRACE, Input, LineCapture, LongLine, OverLimit,
     REAP_GRACE, RunError, RunOptions, Spawn, Spawned, WholeCapture, run,
 };
+#[cfg(unix)]
+pub use self::signal::is_signal_ignored;

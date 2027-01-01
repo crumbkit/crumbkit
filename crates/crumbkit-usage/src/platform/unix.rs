@@ -61,7 +61,7 @@ impl Interrupts {
     pub(crate) fn listen() -> Option<Self> {
         let taken: Vec<i32> = [SIGINT, SIGTERM]
             .into_iter()
-            .filter(|signal| !crumbkit_signal::is_ignored(*signal))
+            .filter(|signal| !crumbkit_process::is_signal_ignored(*signal))
             .collect();
         if taken.is_empty() {
             return None;

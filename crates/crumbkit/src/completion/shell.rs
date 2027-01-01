@@ -83,10 +83,6 @@ impl Env {
     /// system for the home directory, so a run with a cleared environment
     /// writes nowhere outside the directories that its variables name.
     pub(crate) fn read() -> Self {
-        #[expect(
-            clippy::disallowed_methods,
-            reason = "the completion module owns the reads of SHELL, XDG_CONFIG_HOME, XDG_DATA_HOME, BASH_COMPLETION_USER_DIR and FPATH that find the shell and its completion directory"
-        )]
         let read = |name: &str| std::env::var_os(name);
         Self {
             home: files::home(),

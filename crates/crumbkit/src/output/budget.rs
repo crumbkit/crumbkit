@@ -27,10 +27,6 @@ pub(crate) const VARIABLE: &str = "OUTPUT_BUDGET";
 /// the value of the tool's [`VARIABLE`], which lowers it and never raises
 /// it.
 pub(crate) fn from_environment(budget: usize, tool: ToolName) -> usize {
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "the output budget owns the variable that lowers it"
-    )]
     let value = std::env::var_os(tool.variable(VARIABLE));
     lowered(budget, value.as_deref())
 }

@@ -129,10 +129,6 @@ impl Row for Entry {
 /// file.
 #[must_use]
 pub(crate) fn dir() -> Option<PathBuf> {
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "this module owns reading's environment reads, which find its lists"
-    )]
     let variable = std::env::var_os(DIR_VARIABLE);
     match variable {
         Some(dir) if !dir.is_empty() => Some(PathBuf::from(dir)),
@@ -158,10 +154,6 @@ pub(crate) fn editor(dir: Option<&Path>, name: &str, chosen: &[String]) -> Comma
         EDITOR_VARIABLES
             .iter()
             .find_map(|name| {
-                #[expect(
-                    clippy::disallowed_methods,
-                    reason = "this module owns reading's environment reads, which find the editor"
-                )]
                 let value = std::env::var(name).ok()?;
                 (!value.trim().is_empty()).then_some(value)
             })
@@ -175,10 +167,6 @@ pub(crate) fn editor(dir: Option<&Path>, name: &str, chosen: &[String]) -> Comma
         chosen.iter().map(String::as_str).collect()
     };
     let mut words = words.into_iter();
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "this module builds the command that `reading <list> edit` hands the terminal to"
-    )]
     let mut command = Command::new(words.next().unwrap_or("vi"));
     command.args(words);
     command.arg(dir.unwrap_or(Path::new("")).join(format!("{name}.txt")));

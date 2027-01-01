@@ -80,10 +80,6 @@ pub(crate) fn set(run: &mut Run, dir: Option<&Path>, args: &EntriesSet) -> Resul
     }
     let mut written = lines.join("\n");
     written.push('\n');
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "this module owns the write of `reading entries set`, reading's only file write"
-    )]
     fs::write(&path, written).map_err(unreadable)?;
     Ok(entry)
 }

@@ -34,10 +34,6 @@ pub(super) struct Caller {
 /// read (RUST-4).
 pub(super) fn detect() -> Caller {
     let agent = crumbkit::agent::detect();
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "the caller module asks whether standard input is a terminal, to tell a person from a program"
-    )]
     let input = io::stdin();
     identify(agent, input.is_terminal(), platform::fallback_session)
 }
@@ -53,16 +49,8 @@ pub(super) fn detect() -> Caller {
 /// that answers a signal (ADR-0197). This module owns that environment read
 /// and that warning (RUST-4).
 pub(super) fn program(tool: ToolName) -> Option<Program> {
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "the caller module owns the environment read of the program that marked the run"
-    )]
     let mark = marked(tool, |name| std::env::var(name));
     if let Some(warning) = mark.warning(tool) {
-        #[expect(
-            clippy::disallowed_methods,
-            reason = "the caller module warns on standard error that it ignored the program variable"
-        )]
         let mut error = io::stderr();
         // A warning that cannot be written is dropped, as every other
         // usage-log failure is (ADR-0029).

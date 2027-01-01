@@ -1,3 +1,0 @@
-error: 3 more answers did not fit in the output budget of 200 bytes
-  help:  run `shelf books show 4 5 6`
-  code:  shelf::output::over_budget

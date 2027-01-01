@@ -94,10 +94,6 @@ pub(super) fn append(dir: &Path, line: &[u8], limits: &Limits) -> io::Result<()>
 /// Opens the log `usage.jsonl` in `dir` to read and append, and creates it
 /// so that only the user can read it.
 fn open_log(dir: &Path) -> io::Result<File> {
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "the usage log owns its file, which only this module writes"
-    )]
     platform::private_file(OpenOptions::new().read(true).append(true).create(true))
         .open(dir.join(LOG))
 }

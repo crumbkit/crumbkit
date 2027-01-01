@@ -104,9 +104,5 @@ fn create_parent(file: &Path) -> io::Result<()> {
     let Some(parent) = file.parent() else {
         return Ok(());
     };
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "the completion module owns the creation of the shell's completion directory, which install writes into"
-    )]
     fs::create_dir_all(parent)
 }

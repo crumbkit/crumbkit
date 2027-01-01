@@ -42,7 +42,7 @@ enum Resource {
 #[derive(Subcommand)]
 enum JarsCommand {
     /// List the jars, in id order.
-    #[command(visible_alias = "ls")]
+    #[command(alias = "ls")]
     List(JarsList),
 }
 

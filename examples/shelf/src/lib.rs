@@ -19,8 +19,7 @@ pub use crate::books::{
     UNREADABLE_IDS_FILE,
 };
 use crate::cli::{
-    ALIASES, AliasesCommand, BooksCommand, CommandsCommand, CompletionCommand, FiguresCommand,
-    Resource, RunsCommand, SKILL, SchemasCommand, SelfCommand,
+    BooksCommand, CommandsCommand, CompletionCommand, Resource, SKILL, SchemasCommand,
 };
 pub use crate::cli::{Cli, TOOL};
 
@@ -64,10 +63,7 @@ where
     I: IntoIterator<Item = T>,
     T: Into<OsString>,
 {
-    let mut command = Cli::command();
-    let args = ALIASES.expand(&mut command, args);
-    // The aliases needed the tree, so the parse takes that tree and the run
-    // builds it once.
+    let command = Cli::command();
     let parsed =
         crumbkit::try_parse_to::<Cli>(&mut crumbkit::Sink::standard(), command, &TOOL, args);
     let (cli, mut run) = match parsed.map_err(crumbkit::Unparsed::print) {
@@ -122,41 +118,8 @@ where
                 crumbkit::finish(run, document, result)
             }
         },
-        Resource::SelfCommand { command } => match command.into_inner() {
-            SelfCommand::Usage(args) => {
-                let result =
-                    Ok::<_, crumbkit::Error>(crumbkit_usage::findings(&mut run, &TOOL, &args));
-                let document = crumbkit_usage::SELF_USAGE;
-                crumbkit::finish(run, document, result)
-            }
-            SelfCommand::Figures {
-                command: FiguresCommand::List(args),
-            } => {
-                let result =
-                    Ok::<_, crumbkit::Error>(crumbkit_usage::figures(&mut run, &TOOL, &args));
-                let document = crumbkit_usage::SELF_FIGURES_LIST;
-                crumbkit::finish(run, document, result)
-            }
-            SelfCommand::Runs {
-                command: RunsCommand::List(args),
-            } => {
-                let result = Ok::<_, crumbkit::Error>(crumbkit_usage::runs(&mut run, &TOOL, &args));
-                let document = crumbkit_usage::SELF_RUNS_LIST;
-                crumbkit::finish(run, document, result)
-            }
-            SelfCommand::Runs {
-                command: RunsCommand::Export(args),
-            } => crumbkit_usage::export(run, &args),
-        },
         Resource::Skills { command } => crumbkit_skills::run(run, &[SKILL], command.into_inner()),
         Resource::Completion { command } => completion(run, command.into_inner()),
-        Resource::Aliases { command } => match command.into_inner() {
-            AliasesCommand::List(args) => {
-                let result = Ok::<_, crumbkit::Error>(ALIASES.list(&mut run, &args));
-                let document = crumbkit_aliases::ALIASES_LIST;
-                crumbkit::finish(run, document, result)
-            }
-        },
     }
 }
 

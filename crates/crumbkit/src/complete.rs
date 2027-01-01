@@ -49,10 +49,6 @@ pub(crate) fn variable() -> &'static str {
 /// Reports whether the run answers a shell's completion request, so
 /// [`crate::events::observe`] installs no observer (ADR-0048).
 pub(crate) fn completing() -> bool {
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "the complete module owns the reads of the completion variable"
-    )]
     completing_in(|name| std::env::var_os(name))
 }
 
@@ -166,18 +162,10 @@ pub(crate) fn complete_with_words(
     command: impl FnOnce(&[OsString]) -> Command,
 ) -> Option<ExitCode> {
     declare_completion_variable(variable);
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "completion owns its environment reads, and the completion variable names the shell that asks"
-    )]
     let shell = std::env::var_os(variable)?;
     if !requested(Some(&shell)) {
         return None;
     }
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "completion owns its environment reads, and the registration names the tool's path from the current directory"
-    )]
     let current_dir = std::env::current_dir().ok();
     let mut sink = Sink::standard();
     Some(complete_to(

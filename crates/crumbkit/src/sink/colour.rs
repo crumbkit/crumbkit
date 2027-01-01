@@ -68,10 +68,6 @@ fn variables() -> ColorVariables {
 /// variables that decide whether a refusal on standard error or a table's
 /// cells on standard output are styled.
 fn colour_variable(name: &str) -> Option<OsString> {
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "the sink owns the standard streams, and the colour variables decide whether a refusal or a table's cells on them are styled"
-    )]
     std::env::var_os(name)
 }
 

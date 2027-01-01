@@ -12,160 +12,46 @@ categories = ["command-line-interface"]
 include = ["src/**/*.rs", "schemas/*.json", "schemas/full/*.json", "README.md", "LICENSE-APACHE", "LICENSE-MIT"]
 
 [dependencies]
-# The failure model, the codes, the calls and the names that compile without
-# clap live in crumbkit-codes, and crumbkit re-exports each item at its own
-# path (ADR-0284).
 crumbkit-codes = { workspace = true }
-# `ViewFlags` and `Page` derive `clap::Args`. `Page` gives `--limit` a default
-# that it formats at runtime from its const parameter, and clap accepts a
-# default held in an owned `String` only with its `string` feature.
-# `help::extend` sets a help template, which clap offers only with its `help`
-# feature. Without `help`, clap also leaves out `-h` and `--help`, which
-# crumbkit's refusals tell the caller to run (ADR-0003). A refusal reads the
-# argument and value that clap refused through `Error::get`, which clap
-# offers only with its `error-context` feature (ADR-0003).
 clap = { workspace = true, features = ["derive", "string", "help", "error-context"] }
-# `Row`, `Rows`, `Listing` and `Batch` need `Serialize`, and crumbkit
-# implements `Serialize` by hand, so it needs no serde feature.
 serde = { workspace = true }
-# `std` gives `to_writer` over an `io::Write`, `FieldValue::from_json` reads
-# a failure field back from a `serde_json::Value`, and serde_json needs `std`
-# or `alloc` to build at all.
 serde_json = { workspace = true, features = ["std"] }
-# `Row` requires `JsonSchema`, so `--fields` and a leaf's columns can read a
-# row type's fields from its schema. `schema_for!`, `json_schema!` and the
-# `JsonSchema` trait need no schemars feature.
 schemars = { workspace = true }
-# The `miette` feature adds `Failure::diagnostic`, reads a failure's labels
-# through `miette::Diagnostic` and converts a `miette::Report` into `Error`
-# (ADR-0001). crumbkit needs no miette feature.
 miette = { workspace = true, optional = true }
-# The `derive` feature re-exports the `Failure` and `Row` derives (ADR-0001).
 crumbkit-derive = { workspace = true, optional = true }
-# The `miette` feature measures the text before and under a label with
-# unicode-width, so the caret underline lines up after wide characters
-# (ADR-0016). miette already depends on it.
 unicode-width = { workspace = true, optional = true }
-# is-ai-agent tells whether a coding agent runs the tool, so
-# `Run::confirm` asks it no question (ADR-0043). It has no dependencies.
 is-ai-agent = { workspace = true }
-# jiff writes an `Age` field's time in JSON as RFC 3339 with milliseconds,
-# the form of the usage log's record.
 jiff = { workspace = true }
-# The `tracing` feature puts `parse` and `finish` in spans of the tracing
-# crate (ADR-0030). crumbkit needs no tracing feature.
 tracing = { workspace = true, optional = true }
-
-# The `complete` feature answers a shell's completion request through
-# clap_complete's dynamic completion, which needs its `unstable-dynamic`
-# feature (ADR-0048).
 clap_complete = { workspace = true, optional = true, features = ["unstable-dynamic"] }
-# `completion install` creates the completion file through crumbkit-durable's
-# `create_atomically` and replaces it through `write_atomically`, so only
-# the `complete` feature builds it.
 crumbkit-durable = { workspace = true, optional = true }
-# The `interrupt` feature owns SIGINT and SIGTERM through signal-hook, whose
-# `iterator` feature gives `Signals` on Unix and builds nothing on Windows.
-# crumbkit-usage, crumbkit-child and crumbkit-process already build
-# signal-hook, so it adds no crate (ADR-0003, ADR-0240).
-signal-hook = { workspace = true, features = ["iterator"], optional = true }
+signal-hook = { workspace = true, optional = true }
+toml = { version = "1.1.8", default-features = false, optional = true, features = ["parse"] }
 
-# The `toml` feature adds `toml_problem`, which writes a toml parse
-# error in one line with its line and column. `parse` gives `de::Error`
-# and `de::DeTable`, as in crumbkit-aliases, so no crate joins the lock.
-toml = { workspace = true, optional = true, features = ["parse"] }
-
-# `finish` reads the number of columns of the terminal that standard output
-# is with rustix's safe `tcgetwinsize`, so a text table fits the terminal
-# without `unsafe` (ADR-0121). tempfile already brings rustix into the lock
-# file, so it adds no crate. `std` makes rustix take the standard library's
-# `AsFd`, which `Stdout` implements. Windows has no such call without
-# `unsafe` or a new crate, so a table there prints unfitted.
 [target.'cfg(unix)'.dependencies]
 rustix = { workspace = true, features = ["std", "termios"] }
-# crumbkit-signal tells the `interrupt` feature whether the tool started
-# with SIGINT or SIGTERM ignored, so the owner leaves that signal alone
-# (ADR-0273). It depends on no other crumbkit crate.
-crumbkit-signal = { workspace = true, optional = true }
 
 [features]
-# `miette` is off by default, so the default build has no miette code and no
-# miette dependency (ADR-0003). It adds `Failure::diagnostic` and the
-# conversion of a `miette::Report`, and unicode-width for the caret
-# underline.
 miette = ["dep:miette", "dep:unicode-width", "crumbkit-codes/miette"]
-# `tracing` is off by default, so the default build has no span code and no
-# tracing dependency (ADR-0003, ADR-0030).
 tracing = ["dep:tracing"]
-# `toml` is off by default, so the default build has no toml dependency
-# (ADR-0003). It adds `toml_problem` and `TomlProblem`.
 toml = ["dep:toml"]
-# `complete` is off by default, so the default build has no completion code
-# and no clap_complete (ADR-0003, ADR-0048). It follows clap_complete's
-# unstable dynamic completion, so a crumbkit minor release may change it
-# (ADR-0002).
 complete = ["dep:clap_complete", "dep:crumbkit-durable"]
-# `interrupt` is off by default, so the default build installs no signal
-# handler and has no signal-hook (ADR-0003, ADR-0240). It adds the
-# `interrupt` module.
-interrupt = ["dep:signal-hook", "dep:crumbkit-signal"]
-# `derive` is off by default, so a tool that writes its `Failure` and `Row`
-# impls by hand does not build crumbkit-derive. The feature adds no syn
-# build, because clap_derive, which crumbkit always enables, already builds
-# syn (ADR-0003). It re-exports `#[derive(Failure)]` and `#[derive(Row)]`
-# beside the traits of the same names, at `crumbkit::Failure` and
-# `crumbkit::Row`. `#[derive(Failure)]` comes through crumbkit-codes'
-# `derive` feature, beside the trait that crumbkit re-exports from there
-# (ADR-0284).
+child = ["dep:signal-hook", "derive"]
 derive = ["dep:crumbkit-derive", "crumbkit-codes/derive"]
-# `color` is off by default, so a binary chooses clap's colour (ADR-0003).
-# It turns on clap's `color` feature, whose `StyledStr::ansi` lets `parse_to`
-# write help with clap's styles to a sink that asks for them (ADR-0102).
 color = ["clap/color"]
 
 [dev-dependencies]
-# The tests compare the exact help pages and refusal messages that a tool
-# built with clap's default features prints. The normal dependency already
-# enables `help` and `error-context`, and these add the other default
-# features that change help pages and refusals. They change only the test
-# build, so a tool still chooses its own clap features.
 clap = { workspace = true, features = ["usage", "suggestions"] }
-# The tests and the README example derive `Serialize` and `JsonSchema` for
-# their rows.
 serde = { workspace = true, features = ["derive"] }
 schemars = { workspace = true, features = ["derive"] }
-# `std` builds proptest on the standard library and gives the strategies that
-# generate strings from a regular expression. The default features add
-# forking, timeouts and bit-set strategies, which the tests do not use.
 proptest = { workspace = true, features = ["std"] }
-# The example in the `trace` module's docs opens a span with
-# `tracing::info_span!`, and its doctest also builds without the `tracing`
-# feature. The span tests install their test subscriber with
-# `tracing::subscriber::set_global_default`, which needs no tracing feature.
 tracing = { workspace = true }
-# The duration tests check that the pattern of a duration's schema accepts
-# every form that `Elapsed` writes.
 regex-lite = { workspace = true }
-# The test subscriber names the entered span with `tracing_core::span::Current`.
 tracing-core = { workspace = true }
-# `tests/derive.rs` checks what `#[derive(Failure)]` and `#[derive(Row)]`
-# generate against the `Failure` and `Row` traits. The tests live here, so
-# crumbkit-derive needs no dependency on the crate that re-exports it.
 crumbkit-derive = { workspace = true }
-# `tests/library_failure.rs` derives a library's failure through
-# crumbkit-codes, as a crate without crumbkit does.
 crumbkit-codes = { workspace = true, features = ["derive"] }
-# The completion and files tests install into a temporary home of their
-# own, which tempfile removes when the test ends.
 tempfile = { workspace = true }
-# `tests/shells.rs` reads the command lines that `help::quote` writes back
-# through sh, bash, zsh and fish with crumbkit-test's `check_shell_words`. A
-# path with no version, so `cargo publish` leaves it out and crumbkit needs
-# no publish order with the crate that depends on it (ADR-0012).
-crumbkit-test = { path = "../crumbkit-test" }
 
-# docs.rs documents the crate with every feature on. `--cfg docsrs` turns on
-# the `doc_cfg` attribute in `lib.rs`, which labels each item behind a feature.
 [package.metadata.docs.rs]
 all-features = true
 rustdoc-args = ["--cfg", "docsrs"]

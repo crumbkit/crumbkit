@@ -1,7 +1,6 @@
 //! shelf's command-line grammar.
 
 use std::path::PathBuf;
-use std::sync::LazyLock;
 
 use clap::error::ErrorKind;
 use clap::{Args, Parser, Subcommand};
@@ -10,16 +9,11 @@ use crumbkit::completion::{
     COMPLETION_CHECK, COMPLETION_INSTALL, COMPLETION_PRINT, CompletionCheck, CompletionInstall,
     CompletionPrint,
 };
-use crumbkit::help::{Effects, Example, Goal, Group, Help, Leaf, Scope, Topic};
+use crumbkit::help::{Effects, Example, Goal, Group, Help, Leaf, Topic};
 use crumbkit::schemas::{SCHEMAS_LIST, SCHEMAS_SHOW, SchemasList, SchemasShow};
 use crumbkit::tool::RefusalContext;
 use crumbkit::{Call, DryRun, NoInput, Page, Tool, ViewFlags, Yes};
-use crumbkit_aliases::{Aliases, AliasesList, Source};
 use crumbkit_skills::Skill;
-use crumbkit_usage::{
-    SELF_FIGURES_LIST, SELF_RUNS_EXPORT, SELF_RUNS_EXPORT_EXAMPLES, SELF_RUNS_LIST,
-    SELF_RUNS_LIST_EXAMPLES, SELF_USAGE_EXAMPLES, SelfFigures, SelfRuns, SelfRunsExport, SelfUsage,
-};
 use schemars::JsonSchema;
 use serde::Serialize;
 
@@ -27,18 +21,6 @@ use crate::books::{BOOKS_LIST, BOOKS_REMOVE, BOOKS_SHOW, BOOKS_SUMMARIZE, MOST_I
 
 #[cfg(test)]
 mod tests;
-
-/// shelf's aliases: the entries of its aliases file.
-pub(crate) static ALIASES: LazyLock<Aliases> =
-    LazyLock::new(|| Aliases::new().source(Source::file(crumbkit_aliases::file("shelf"))));
-
-/// Returns the names that the root's help prints for shelf's aliases.
-fn alias_names(command: &clap::Command, scope: Scope) -> Vec<String> {
-    match scope {
-        Scope::All => ALIASES.names(command),
-        Scope::Shipped => ALIASES.shipped_names(command),
-    }
-}
 
 /// Browse a small catalogue of public-domain books.
 #[derive(Debug, Parser)]
@@ -89,7 +71,6 @@ pub const TOOL: Tool = Tool::new().help(
             &[
                 Goal::new("Browse the catalogue", &["books"]),
                 Goal::new("Explore the commands", &["commands", "schemas"]),
-                Goal::new("Review how shelf is used", &["self"]),
                 Goal::new("Install shelf's skill", &["skills"]),
                 Goal::new("Set up shell completion", &["completion"]),
             ],
@@ -151,29 +132,6 @@ pub const TOOL: Tool = Tool::new().help(
                 )])
                 .effects(Effects::read_only())
                 .document(SCHEMAS_SHOW),
-            crumbkit_usage::self_usage_leaf!(&["self", "usage"], "shelf", "SHELF_USAGE_LOG")
-                .examples(SELF_USAGE_EXAMPLES),
-            Leaf::new(&["self", "figures", "list"])
-                .examples(&[
-                    Example::new(
-                        &[],
-                        "Print the figures of each command over the last 7 days",
-                    ),
-                    Example::new(
-                        &["--log", "usage.jsonl"],
-                        "Print the figures of the commands in a copy of the usage log",
-                    ),
-                ])
-                .effects(Effects::read_only())
-                .document(SELF_FIGURES_LIST),
-            Leaf::new(&["self", "runs", "list"])
-                .examples(SELF_RUNS_LIST_EXAMPLES)
-                .effects(Effects::read_only())
-                .document(SELF_RUNS_LIST),
-            Leaf::new(&["self", "runs", "export"])
-                .examples(SELF_RUNS_EXPORT_EXAMPLES)
-                .effects(Effects::read_only())
-                .stream(SELF_RUNS_EXPORT),
             SkillsCommand::install_leaf(&["skills", "install"]),
             SkillsCommand::check_leaf(&["skills", "check"]),
             SkillsCommand::print_leaf(&["skills", "print"]),
@@ -206,9 +164,7 @@ pub const TOOL: Tool = Tool::new().help(
             "catalogue",
             "Where shelf's books come from and how their ids work",
             include_str!("cli/catalogue.txt"),
-        )])
-        .aliases(alias_names)
-        .alias_scope(Scope::All),
+        )]),
 );
 
 crumbkit_skills::skills_command!(
@@ -246,13 +202,6 @@ pub(crate) enum Resource {
         #[command(subcommand)]
         command: crumbkit::Lazy<SchemasCommand>,
     },
-    /// Review shelf's own use.
-    #[command(name = "self")]
-    SelfCommand {
-        /// What to review.
-        #[command(subcommand)]
-        command: crumbkit::Lazy<SelfCommand>,
-    },
     /// Give coding agents shelf's skill.
     Skills {
         /// What to do with the skill.
@@ -264,15 +213,6 @@ pub(crate) enum Resource {
         /// What to do with the completion.
         #[command(subcommand)]
         command: crumbkit::Lazy<CompletionCommand>,
-    },
-    /// Work with a person's aliases for shelf's commands.
-    // The group is hidden, because aliases are for people, and an agent
-    // reads only the real commands.
-    #[command(hide = true)]
-    Aliases {
-        /// What to do with the aliases.
-        #[command(subcommand)]
-        command: crumbkit::Lazy<AliasesCommand>,
     },
 }
 
@@ -308,41 +248,6 @@ pub(crate) enum SchemasCommand {
     Show(SchemasShow),
 }
 
-/// The commands that review shelf itself.
-#[derive(Debug, Subcommand)]
-pub(crate) enum SelfCommand {
-    /// Report the patterns in shelf's usage log where callers waste effort.
-    Usage(SelfUsage),
-    /// Work with the figures of each command in shelf's usage log.
-    Figures {
-        /// What to do with the figures.
-        #[command(subcommand)]
-        command: FiguresCommand,
-    },
-    /// Work with each run in shelf's usage log.
-    Runs {
-        /// What to do with the runs.
-        #[command(subcommand)]
-        command: RunsCommand,
-    },
-}
-
-/// The commands for the figures in shelf's usage log.
-#[derive(Debug, Subcommand)]
-pub(crate) enum FiguresCommand {
-    /// List the figures of each command in shelf's usage log.
-    List(SelfFigures),
-}
-
-/// The commands for the runs in shelf's usage log.
-#[derive(Debug, Subcommand)]
-pub(crate) enum RunsCommand {
-    /// List each run in shelf's usage log, grouped by session.
-    List(SelfRuns),
-    /// Print the records of shelf's usage log after a run, oldest first.
-    Export(SelfRunsExport),
-}
-
 /// The commands for shelf's shell completion.
 #[derive(Debug, Subcommand)]
 pub(crate) enum CompletionCommand {
@@ -352,13 +257,6 @@ pub(crate) enum CompletionCommand {
     Check(CompletionCheck),
     /// Print shelf's completion registration script for a shell.
     Print(CompletionPrint),
-}
-
-/// The commands for a person's aliases.
-#[derive(Debug, Subcommand)]
-pub(crate) enum AliasesCommand {
-    /// List the built-in aliases and the aliases in shelf's aliases file.
-    List(AliasesList),
 }
 
 /// The arguments of `shelf books list`.

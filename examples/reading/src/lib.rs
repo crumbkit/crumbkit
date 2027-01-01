@@ -77,7 +77,7 @@ where
             command: ListCommand::Edit(args),
         } => {
             let editor = lists::editor(dir.as_deref(), &name, &args.editor);
-            crumbkit_child::hand_over(run, editor)
+            crumbkit::child::hand_over(run, editor)
         }
         Parsed::Static(cli) => {
             match cli.resource {
