@@ -162,7 +162,7 @@ dependencies = [
 
 [[package]]
 name = "crumbkit"
-version = "0.11.0"
+version = "0.12.0"
 dependencies = [
  "clap",
  "clap_complete",
@@ -185,11 +185,11 @@ dependencies = [
 
 [[package]]
 name = "crumbkit-clock"
-version = "0.11.0"
+version = "0.12.0"
 
 [[package]]
 name = "crumbkit-codes"
-version = "0.11.0"
+version = "0.12.0"
 dependencies = [
  "crumbkit-derive",
  "miette",
@@ -201,7 +201,7 @@ dependencies = [
 
 [[package]]
 name = "crumbkit-derive"
-version = "0.11.0"
+version = "0.12.0"
 dependencies = [
  "crumbkit",
  "proc-macro2",
@@ -211,7 +211,7 @@ dependencies = [
 
 [[package]]
 name = "crumbkit-durable"
-version = "0.11.0"
+version = "0.12.0"
 dependencies = [
  "rustix",
  "tempfile",
@@ -219,7 +219,7 @@ dependencies = [
 
 [[package]]
 name = "crumbkit-process"
-version = "0.11.0"
+version = "0.12.0"
 dependencies = [
  "libc",
  "process-wrap",
@@ -230,7 +230,7 @@ dependencies = [
 
 [[package]]
 name = "crumbkit-skills"
-version = "0.11.0"
+version = "0.12.0"
 dependencies = [
  "clap",
  "crumbkit",
@@ -243,7 +243,7 @@ dependencies = [
 
 [[package]]
 name = "crumbkit-test"
-version = "0.11.0"
+version = "0.12.0"
 dependencies = [
  "clap",
  "crumbkit",
@@ -256,7 +256,7 @@ dependencies = [
 
 [[package]]
 name = "crumbkit-usage"
-version = "0.11.0"
+version = "0.12.0"
 dependencies = [
  "clap",
  "crumbkit",
@@ -588,7 +588,7 @@ dependencies = [
 
 [[package]]
 name = "reading"
-version = "0.11.0"
+version = "0.12.0"
 dependencies = [
  "clap",
  "crumbkit",
@@ -729,7 +729,7 @@ dependencies = [
 
 [[package]]
 name = "shelf"
-version = "0.11.0"
+version = "0.12.0"
 dependencies = [
  "clap",
  "crumbkit",
@@ -886,7 +886,7 @@ checksum = "35ce68ad442924d0ecb5b35745e9f6c4acff2825ebb76cfccafacef9eed5315f"
 
 [[package]]
 name = "tutorial"
-version = "0.11.0"
+version = "0.12.0"
 dependencies = [
  "clap",
  "crumbkit",
@@ -915,7 +915,7 @@ checksum = "7dd6e30e90baa6f72411720665d41d89b9a3d039dc45b8faea1ddd07f617f6af"
 
 [[package]]
 name = "units"
-version = "0.11.0"
+version = "0.12.0"
 dependencies = [
  "crumbkit",
 ]
