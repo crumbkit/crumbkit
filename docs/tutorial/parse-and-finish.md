@@ -35,10 +35,8 @@ Choose the columns for the reader who wants to know what to do next: what the
 row is, what state it is in, and what to open or run. A table of up to 80
 columns fits most terminals. Mark a field that only some readers want
 `#[row(long)]`, which moves it to `--long`. Mark the fields that the text
-shows `#[row(text)]` when `--json` holds more of them
-([text columns](../behaviour/output/text-columns/README.md)). Mark a list whose
-emptiness is the answer `#[row(column, empty = "none")]`
-([cells](../behaviour/output/cells/README.md)). Mark the field that
+shows `#[row(text)]` when `--json` holds more of them. Mark a list whose
+emptiness is the answer `#[row(column, empty = "none")]`. Mark the field that
 says what is wrong `#[row(problem)]`, and the command then exits with 1 when a
 row has one.
 
@@ -97,10 +95,5 @@ fn main() -> ExitCode {
 
 `pantry jars list --limit 2` now ends with the count line
 ``2 of 3 jars; `pantry jars list --all` prints every one`` on standard error.
-[ADR-0015] says why a tool keeps its own `main`, and the [output docs]
-describe how a result prints.
 
 Next: [2. A failure with a code and a recovery](failures.md).
-
-[ADR-0015]: ../decisions/api/adoption/0015-lightweight-adoption.md
-[output docs]: ../behaviour/output/README.md

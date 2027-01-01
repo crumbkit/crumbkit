@@ -25,13 +25,6 @@ allow = [
     # unicode-ident includes Unicode's character data, which is under the
     # Unicode-3.0 licence.
     "Unicode-3.0",
-    # jsonschema, behind crumbkit-test's `contracts` feature (ADR-0264),
-    # reaches borrow-or-share through referencing and fluent-uri, which is
-    # under MIT-0, MIT without the attribution clause.
-    "MIT-0",
-    # jsonschema's referencing and process-wrap's indexmap reach foldhash
-    # through hashbrown, which is under the zlib licence.
-    "Zlib",
 ]
 # A licence that no dependency uses any more fails the check, so the allow
 # list stays exactly the licences in use.
@@ -67,35 +60,25 @@ deny = [
     # clap, so only clap itself may depend on it. A new crate that parses a
     # command line joins the clap list.
     { crate = "clap", wrappers = [
-        "cargo-crumbkit",
         "clap_complete",
         "crumbkit",
-        "crumbkit-aliases",
-        "crumbkit-child",
         "crumbkit-skills",
         "crumbkit-test",
         "crumbkit-usage",
         "reading",
         "shelf",
         "tutorial",
-        "xtask",
     ], reason = "ADR-0284 keeps clap out of crumbkit-codes" },
     { crate = "clap_builder", wrappers = [
         "clap",
     ], reason = "ADR-0284 keeps clap out of crumbkit-codes" },
 ]
-# gungraun, which only the benchmarks use (ADR-0008), reaches syn 2 through
-# derive_more, while the rest of the graph uses syn 3. The skip lasts until
-# derive_more moves to syn 3, and it names the exact version, so another syn 2
-# release still fails the check.
-#
-# On Windows, process-wrap 11.1 reaches windows-link 0.101 through the windows
-# 0.101 crates, while rustix, tempfile and the other crates that use
-# windows-sys 0.61 reach windows-link 0.2. windows-link holds only a macro, so
-# the second copy adds almost no compile time. The skip lasts until those
-# crates move to windows-sys 0.101.
+# On Windows, windows-implement (reached through process-wrap) still depends
+# on syn 2 while the rest of the graph uses syn 3, and windows-sys 0.61 (used
+# by rustix and tempfile) reaches windows-link 0.2 while process-wrap 11.1 uses
+# windows-link 0.101.
 skip = [
-    { crate = "syn@2.0.119", reason = "derive_more, which gungraun uses, and windows-implement, which process-wrap reaches on Windows, still depend on syn 2" },
+    { crate = "syn@2.0.119", reason = "windows-implement, which process-wrap reaches on Windows, still depends on syn 2" },
     { crate = "windows-link@0.2.1", reason = "windows-sys 0.61, which rustix and tempfile use on Windows, still depends on windows-link 0.2, while process-wrap 11.1 uses windows-link 0.101" },
 ]
 
@@ -127,93 +110,32 @@ include-dependencies = true
 unknown-registry = "deny"
 unknown-git = "deny"
 
-# proptest, which only crumbkit's tests use, brings two crates whose published
-# sources hold scripts that the build check rejects: proptest itself, and
-# zerocopy, which proptest reaches through rand_chacha and ppv-lite86. The
-# scripts are their authors' test, CI and release helpers, and no build runs
-# them: proptest has no build script, and zerocopy's build script is Rust that
-# asks rustc for its version. Each entry allows only the paths of those
-# scripts, so a script elsewhere in either crate still fails the check.
+# proptest, which only crumbkit's tests use, holds test helper scripts that
+# no build runs (proptest has no build script).
 [[bans.build.bypass]]
 crate = "proptest"
 allow-globs = ["test-persistence-location/run-tests.*"]
-
-[[bans.build.bypass]]
-crate = "zerocopy"
-allow-globs = ["cargo.sh", "win-cargo.bat", "ci/*.sh"]
 
 # crumbkit-usage's signal tests bring crumbkit-process and so process-wrap into
 # the scan, through the dev-dependencies that `include-dependencies` counts.
 # process-wrap's published sources hold `tests/multiproc_helper.rs`, a helper
 # of its own tests with a `cargo -Zscript` shebang line, and no build runs it:
-# process-wrap has no build script and no procedural macro. The entry allows
-# only that path, so a script elsewhere in the crate still fails the check.
+# process-wrap has no build script and no procedural macro.
 [[bans.build.bypass]]
 crate = "process-wrap"
 allow-globs = ["tests/multiproc_helper.rs"]
 
 # crumbkit's optional `miette` feature depends on unicode-width, as miette
-# does, and its published sources hold `scripts/unicode.py`. The script
-# regenerates unicode-width's Unicode tables from Unicode's data files, and no
-# build runs it: unicode-width sets `build = false`. The entry allows only that
-# path, so a script elsewhere in the crate still fails the check.
+# does, and its published sources hold `scripts/unicode.py`. No build runs it:
+# unicode-width sets `build = false`.
 [[bans.build.bypass]]
 crate = "unicode-width"
 allow-globs = ["scripts/unicode.py"]
 
-# tracing, which crumbkit's optional `tracing` feature brings (ADR-0030), is in
-# the scan because shelf depends on it through crumbkit. tracing's published
-# sources hold `test-macros/bin/macro-results.sh`, which its authors use to
-# compare the output of its macro tests, and no build runs it: tracing sets
-# `build = false` and has no procedural macro. The entry allows only that
-# path, so a script elsewhere in the crate still fails the check.
-[[bans.build.bypass]]
-crate = "tracing"
-allow-globs = ["test-macros/bin/macro-results.sh"]
-
 # is_executable, which crumbkit's optional `complete` feature brings through
-# clap_complete (ADR-0048), ships `tests/i_am_executable_on_windows.bat`, an
-# empty file that its own tests check for, and no build runs it:
-# is_executable sets `build = false`. The entry allows only that path, so a
-# script elsewhere in the crate still fails the check.
+# clap_complete, ships `tests/i_am_executable_on_windows.bat`, an empty file
+# that its own tests check for, and no build runs it: is_executable sets
+# `build = false`.
 [[bans.build.bypass]]
 crate = "is_executable"
 allow-globs = ["tests/i_am_executable_on_windows.bat"]
-
-# jsonschema, behind crumbkit-test's off-by-default `contracts` feature
-# (ADR-0264), is in the scan through crumbkit-test's dependents, and brings
-# seven crates whose published sources hold scripts that the build check
-# rejects. Each is a helper of the crate's own tests, benchmarks, code
-# generation or wasm runtime, and no build of crumbkit runs it: bit-vec,
-# bytecount, micromap and redox_syscall have no build script that reads it,
-# email_address's file is a Rust test whose first line is `#![cfg(...)]`,
-# and the JavaScript workers of js-sys and wasm-bindgen-macro run only in a
-# wasm build. Each entry allows only those paths, so a script elsewhere in
-# the crate still fails the check.
-[[bans.build.bypass]]
-crate = "bit-vec"
-allow-globs = ["crusader.sh"]
-
-[[bans.build.bypass]]
-crate = "bytecount"
-allow-globs = ["ci/miri.sh"]
-
-[[bans.build.bypass]]
-crate = "email_address"
-allow-globs = ["tests/serde_tests"]
-
-[[bans.build.bypass]]
-crate = "js-sys"
-allow-globs = ["src/futures/task/worker.js"]
-
-[[bans.build.bypass]]
-crate = "micromap"
-allow-globs = ["rebuild_benchmark.sh"]
-
-[[bans.build.bypass]]
-crate = "redox_syscall"
-allow-globs = ["src/scheme/generate.sh"]
-
-[[bans.build.bypass]]
-crate = "wasm-bindgen-macro"
-allow-globs = ["src/worker.js"]

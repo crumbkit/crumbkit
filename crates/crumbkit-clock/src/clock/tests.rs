@@ -5,18 +5,18 @@ use crate::{Clock, SystemClock};
 
 #[test]
 fn the_system_clock_reads_the_monotonic_clock() {
-    let before = crate::now();
+    let before = Instant::now();
     let read = SystemClock.now();
-    let after = crate::now();
+    let after = Instant::now();
     assert!(read >= before);
     assert!(read <= after);
 }
 
 #[test]
 fn the_system_clock_reads_the_wall_clock() {
-    let before = crate::wall();
+    let before = std::time::SystemTime::now();
     let read = SystemClock.wall();
-    let after = crate::wall();
+    let after = std::time::SystemTime::now();
     assert!(read >= before);
     assert!(read <= after);
 }

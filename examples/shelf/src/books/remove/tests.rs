@@ -69,15 +69,6 @@ fn remove_with_yes_returns_the_books_and_list_and_show_skip_them_afterwards() {
             from: None,
         },
         Some(&file),
-        Run::new(
-            crumbkit::ViewFlags::new(),
-            crumbkit::DryRun::default(),
-            Cli::command(),
-            &Tool::new(),
-            ["shelf"],
-        )
-        .unwrap()
-        .room(crate::books::BOOKS_SHOW),
     )
     .unwrap();
     let failures: Vec<String> = shown.failures().iter().map(ToString::to_string).collect();

@@ -1,5 +1,0 @@
-NAME      COMMAND            PROBLEM                                                            FROM
-books     books show 1       the tool has a command or built-in alias of this name, which wins  [..]/config/shelf/aliases.toml
-broken                       the value must be a list of one or more words                      [..]/config/shelf/aliases.toml
-books ls  books list                                                                            shelf
-firsts    books list --long                                                                     [..]/config/shelf/aliases.toml

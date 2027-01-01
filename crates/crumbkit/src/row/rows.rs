@@ -8,12 +8,11 @@ use serde::Serialize;
 
 use super::Row;
 use super::problems::{self, Marks};
-use crate::{Call, Failure, Lines, Step};
+use crate::{Failure, Lines, Step};
 
 /// A result that `crumbkit::finish` prints: one [`Row`], a `Vec` of rows, a
 /// [`Listing`](crate::Listing) or a [`Batch`](crate::Batch), which print as
-/// a table, a [`Prose`](crate::Prose), which prints as text, or
-/// [`Bytes`](crate::Bytes), which print unchanged.
+/// a table, or a [`Prose`](crate::Prose), which prints as text.
 ///
 /// crumbkit implements this trait, and a tool cannot implement it, so crumbkit
 /// can add result shapes later without breaking a tool. A tool names the
@@ -152,15 +151,6 @@ pub trait Sealed {
         problems::count(self.rows())
     }
 
-    /// Returns the keys that a batch leaves out when it shows only its first
-    /// `shown` rows, in the order the caller gave them: the keys of the rows
-    /// after the first `shown`, then the keys the handler never fetched. A
-    /// row whose result was pushed after the last key has no key and is
-    /// `None`. Every other result leaves out nothing.
-    fn left_out(&self, _shown: usize) -> Vec<Option<&str>> {
-        Vec::new()
-    }
-
     /// Returns the position of each failure that [`Rows::failures`]
     /// returns among a batch's pushed results, counted from 0, which for a
     /// failure with a key is the position of its key. Every result that is
@@ -172,30 +162,6 @@ pub trait Sealed {
     /// Returns the key at `index` among a batch's keys, or `None` past the
     /// last key and for every result that is not a batch.
     fn key(&self, _index: usize) -> Option<&str> {
-        None
-    }
-
-    /// Returns the position of each row's result among a batch's pushed
-    /// results, which for a row with a key is the position of its key.
-    /// Every result that is not a batch returns no position.
-    fn row_indexes(&self) -> &[usize] {
-        &[]
-    }
-
-    /// Returns the position of the first answer that a batch leaves out
-    /// when it shows only its first `shown` rows, or `None` when it leaves
-    /// out nothing. Every answer from that position on that is not a
-    /// failure is left out. Every other result returns `None`.
-    fn left_out_from(&self, _shown: usize) -> Option<usize> {
-        None
-    }
-
-    /// Returns the call that fetches the keys a batch leaves out, with every
-    /// value of the over-budget failure's `left_out` field in one run, and
-    /// `None` when the result is not a batch. The recovery uses this call
-    /// only when it cannot find the keys among the caller's words, and
-    /// otherwise reruns those words with the keys left out.
-    fn fetch(&self) -> Option<Call> {
         None
     }
 
@@ -213,12 +179,6 @@ pub trait Sealed {
     fn prose_schema(_generator: &mut SchemaGenerator) -> Option<Schema> {
         None
     }
-
-    /// Returns the bytes that the text output prints unchanged when the
-    /// result is [`Bytes`](crate::Bytes), and `None` otherwise.
-    fn bytes(&self) -> Option<&[u8]> {
-        None
-    }
 }
 
 /// The kind of a [`Rows`] result, which decides the fields of its JSON
@@ -232,7 +192,7 @@ pub enum Shape {
     List,
     /// A [`Listing`](crate::Listing), whose `data` is an array beside
     /// `total` when the tool counted every matching row, `truncated`, and,
-    /// when the document holds them, `summary`, `next` and `cut`.
+    /// when the document holds them, `summary` and `next`.
     Listing,
     /// A [`Batch`](crate::Batch), whose `data` is an array beside
     /// `failures`.
@@ -240,9 +200,6 @@ pub enum Shape {
     /// A [`Prose`](crate::Prose), whose `data` is its value beside
     /// `failures`.
     Prose,
-    /// [`Bytes`](crate::Bytes), whose `data` is an object that holds the
-    /// bytes as `text` or `base64`.
-    Bytes,
 }
 
 impl<R: Row> Rows for R {

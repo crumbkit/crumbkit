@@ -13,23 +13,6 @@ mod tests;
 /// that answers `help` at its root has.
 pub(crate) const TOPIC: &str = "exit-codes";
 
-/// crumbkit's own exit codes and their meanings, which `<tool> help
-/// exit-codes` lists before the tool's codes (ADR-0002). It leaves out 2
-/// when the tool record gives a refused command line another code. The meaning
-/// of 1 names the rows that report a problem, because
-/// [`exit::problem_rows`](crate::exit::problem_rows) returns 1.
-const CRUMBKIT: [(u8, &str); 3] = [
-    (0, "The command did what it was asked."),
-    (
-        1,
-        "The command failed, or a row of its result reports a problem. A failure names its code and the next step.",
-    ),
-    (
-        2,
-        "The command line was refused. The refusal names the help to read.",
-    ),
-];
-
 /// An exit code that the tool declares, with what it means, such as 124 for
 /// a download that ran out of time, or a range of codes with one meaning,
 /// such as the codes that a command passes on from a test suite it runs.
@@ -231,70 +214,7 @@ impl Exit {
     }
 }
 
-/// Returns the text that `<tool> help exit-codes` prints, where `tool` is
-/// the tool's name: crumbkit's codes that `tool` keeps, then each code or
-/// range of `tool` in order,
-/// each with its meaning and, for a code that only some commands return,
-/// those commands, a line for each leaf that passes on a program's exit
-/// code, and a closing line about the codes that a shell reports.
-pub(crate) fn text(tool_name: &str, tool: &Tool) -> String {
-    let exits = tool.get_failures().get_exits();
-    let labels: Vec<String> = exits.iter().map(Exit::label).collect();
-    let width = labels
-        .iter()
-        .map(String::len)
-        .chain(std::iter::once(1))
-        .max()
-        .unwrap_or(1);
-    let mut text = String::from("Exit codes\n");
-    // Writing to a `String` cannot fail.
-    for (code, meaning) in CRUMBKIT {
-        if code == 2 && !refuses_with_2(tool) {
-            continue;
-        }
-        let _ = writeln!(text, "  {code:<width$}  {meaning}");
-    }
-    for (exit, label) in exits.iter().zip(&labels) {
-        let _ = write!(text, "  {label:<width$}  {}", exit.meaning);
-        for (index, path) in exit.commands.iter().enumerate() {
-            let lead = if index == 0 { " Commands: " } else { ", " };
-            let _ = write!(text, "{lead}`{tool_name}");
-            for name in *path {
-                let _ = write!(text, " {name}");
-            }
-            text.push('`');
-        }
-        if !exit.commands.is_empty() {
-            text.push('.');
-        }
-        text.push('\n');
-    }
-    let passing: Vec<_> = tool
-        .get_help()
-        .get_leaves()
-        .iter()
-        .filter_map(|leaf| Some((leaf.path().join(" "), leaf.get_passes_on_exit()?)))
-        .collect();
-    if !passing.is_empty() {
-        text.push('\n');
-    }
-    for (path, program) in passing {
-        let _ = writeln!(
-            text,
-            "`{tool_name} {path}` passes on the exit code of {program}."
-        );
-    }
-    let _ = writeln!(
-        text,
-        "\nA shell reports 126 and above for its own reasons, such as 127 when it cannot find {tool_name} and 130 when Ctrl-C ends it."
-    );
-    text
-}
-
-/// Returns the note that `commands list` prints after its table, which
-/// names the exit codes and the topic that describes them, such as
-/// ``Exit codes: 0, 1 and 2 apply to every command, and shelf adds 3 and
-/// 124-125. `shelf help exit-codes` describes them.``
+/// Returns the note that `commands list` prints after its table.
 pub(crate) fn note(tool_name: &str, tool: &Tool) -> String {
     let mut note = String::from(if refuses_with_2(tool) {
         "Exit codes: 0, 1 and 2 apply to every command"
@@ -345,9 +265,6 @@ pub(crate) fn failure_exit(exits: &[Exit], code: Code<'_>) -> u8 {
     }
     if code == crate::codes::CLI_USAGE {
         return 2;
-    }
-    if code == crate::codes::RUN_INTERRUPTED {
-        return 130;
     }
     1
 }

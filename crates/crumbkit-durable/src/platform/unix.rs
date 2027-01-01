@@ -72,10 +72,6 @@ pub(crate) fn open_new(path: &Path, bits: Bits) -> io::Result<File> {
         Bits::Masked(bits) => bits,
         Bits::Exact(bits) => bits & 0o600,
     };
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "crumbkit-durable owns the creation of its temporary file"
-    )]
     OpenOptions::new()
         .write(true)
         .create_new(true)
@@ -111,10 +107,6 @@ pub(crate) fn sync_directory(directory: &Path) -> io::Result<()> {
 /// retries on `EINTR`.
 pub(crate) fn open_lock(path: &Path) -> io::Result<File> {
     let flags = rustix::fs::OFlags::NOFOLLOW | rustix::fs::OFlags::NONBLOCK;
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "crumbkit-durable owns the creation of a lock file"
-    )]
     OpenOptions::new()
         .write(true)
         .create(true)

@@ -6,24 +6,33 @@ the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Breaking
+
+- Workspace slimmed from 16 crates to 9 focused crates:
+  - Removed `crumbkit-aliases`, `crumbkit-markdown`, `cargo-crumbkit`, and `crumbkit-client`.
+  - Folded `crumbkit-signal` into `crumbkit-process` as `crumbkit_process::is_signal_ignored` (renamed from `crumbkit_signal::is_ignored`), `crumbkit-value` into `crumbkit-codes::text_type!`, and `crumbkit-child` into `crumbkit::child` (behind the `child` feature).
+- crumbkit-usage: kept as a lean local JSONL usage recorder (`start`, `start_under`, `log_path`, `extend`, `context`, `lock_waited`, `Extension`, `Facts`, `Key`, `Label`), and removed the four `self *` subcommands (`self usage`, `self runs list`, `self runs export`, `self figures list`), the analytics report engine, and the checked-in `usage-v1.json` record schema. Tools no longer mount `self` subcommands; external readers read `~/.local/state/<tool>/usage.jsonl` directly.
+- crumbkit-test: replaced the 22-check golden/opt-out/convention framework (and the `contracts` feature) with fast, direct structural checks: `check_cli(command, tool)`, `check_mounts(command, tool)`, `check_document_ids(command, tool)`, `check_names(command)`, `check_listings(command, skip: &[&str])`, `check_skill(command, markdown)`, and opt-in `check_released_shapes`. `check_skill` verifies embedded `SKILL.md` fenced shell examples in-process against the clap `Command`, replacing `cargo crumbkit tool-skill check`.
+- crumbkit-clock: removed global free functions (`now`, `wall`, `pause`, `timestamp`, `since`, `left`, `deadline_in`); `since`, `left`, and `deadline_in` are now default methods on the `Clock` trait. Tools that do not need injectable time call `std::time` and `jiff` directly.
+- crumbkit: removed dynamic output byte-budgeting (`Run::budget`, `Run::DEFAULT_BUDGET`, `Run::room`, `Room`, `tool::Output::budget`, `Document::always_print_first`, `Document::get_always_print_first`, `codes::OUTPUT_OVER_BUDGET`, and `cut` in listing/list envelopes). **Schema upgrade note:** removing the optional `cut` property from `v1` listing/list document envelopes is reported as a breaking schema change by `check_released_shapes`; adopters checking frozen `v1` schemas need to add an entry to `released-breaks.json` or refresh their frozen schemas on upgrade.
+- crumbkit: simplified `Batch::new(keys)` to take only the keys (dropping unused command/arg/left-out rerun parameters and `Batch::left_out`).
+- crumbkit: removed `completion::install` and `completion::check` (including `COMPLETION_INSTALL`, `COMPLETION_CHECK`, `CompletionInstall`, `CompletionCheck`, `InstallRow`, `CheckRow`, `codes::SHELL_NO_DIRECTORY`, and the optional `crumbkit-durable` dependency), keeping `completion::print` (`COMPLETION_PRINT`, `CompletionPrint`, `Script`) and `complete`.
+- crumbkit: removed the `interrupt` feature (`interrupt::*`, `codes::RUN_INTERRUPTED`) and 0-caller / single-caller modules (`Elapsed`, `Size`, `Quoted`, `QuotedPath`, `Lazy`, `reach`, `Bytes`, `Headed`, `Leaf::headed`, `Stream`, `Streaming`, `Leaf::stream`, `stream`, `stream_to`, `queries`, `help::Topic`, `help::Scope`/`Help::aliases`, and `Printed::Topic`). Kept `Prose`, `Batch`, `Lines`, `Step`, `Children`, `Age`, `parse_duration`, `toml_problem`, `files`, `commands`, `schemas`, `agent`, `events`, and `trace`.
+
 ### Added
 
 - crumbkit-clock: `Deadline` holds the instant by which work must end,
-  with `after`, `at`, `left`, `passed`, `earlier` and `instant`
-  ([behaviour/clock]).
+  with `after`, `at`, `left`, `passed`, `earlier` and `instant`.
 - crumbkit-clock: `Moment` reads both clocks, and `age_at` is never smaller
-  than the monotonic time elapsed, even when the wall clock is set back
-  ([behaviour/clock]).
+  than the monotonic time elapsed, even when the wall clock is set back.
 - crumbkit-clock: the `task` feature adds `task::serving`, its `Serving`
   future and `task::remaining`, which bound a request's async calls by its
-  deadline on any executor ([behaviour/clock]).
+  deadline on any executor.
 
 ### Fixed
 
-- crumbkit and crumbkit-skills: `completion install` and `skills install`
-  leave a file that something else writes at the path between their read
-  and their write, and report the row as skipped
-  ([behaviour/parsing/completion]).
+- crumbkit-skills: `skills install` leaves a file that something else writes
+  at the path between its read and its write, and reports the row as skipped.
 
 ## [0.11.0](https://github.com/crumbkit/crumbkit/compare/v0.10.0...v0.11.0) - 2026-12-31
 

@@ -21,11 +21,6 @@
 //! [`cli.rs`]: https://github.com/crumbkit/crumbkit/blob/main/examples/shelf/src/cli.rs
 //! [`lib.rs`]: https://github.com/crumbkit/crumbkit/blob/main/examples/shelf/src/lib.rs
 //! [schemas]: https://github.com/crumbkit/crumbkit/tree/main/crates/crumbkit-skills/schemas
-//! [ADR-0192]: https://github.com/crumbkit/crumbkit/blob/main/docs/decisions/api/0192-agent-skills.md
-//! [ADR-0199]: https://github.com/crumbkit/crumbkit/blob/main/docs/decisions/api/help/skill/0199-skill-files.md
-//! [ADR-0201]: https://github.com/crumbkit/crumbkit/blob/main/docs/decisions/api/help/skill/0201-several-skills.md
-//! [ADR-0216]: https://github.com/crumbkit/crumbkit/blob/main/docs/decisions/api/help/skill/0216-a-tool-mounts-its-skills-commands-from-crumbkit-skills.md
-//! [ADR-0233]: https://github.com/crumbkit/crumbkit/blob/main/docs/decisions/api/help/skill/0233-skills-help-names-the-tool.md
 #![doc = include_str!("../README.md")]
 #![cfg_attr(test, allow(clippy::disallowed_methods, reason = "BASE-5: test code"))]
 

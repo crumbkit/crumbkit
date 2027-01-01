@@ -50,8 +50,6 @@ impl Row for PlainService {
 const SERVICES: Document<Vec<Service>> = Document::new("services", "services", 1, "The test rows.");
 const PLAIN_SERVICES: Document<Vec<PlainService>> =
     Document::new("services", "plain-services", 1, "The test rows.");
-const SERVICE_LISTING: Document<Listing<Service>> =
-    Document::new("services", "service-listing", 1, "The test rows.");
 
 /// The names and states of three services.
 const STATES: [(&str, &str); 3] = [
@@ -210,44 +208,6 @@ fn a_fitted_styled_table_cuts_the_text_inside_the_escape_codes() {
         narrow.out
     );
     assert_eq!(strip(&narrow.out), plain.out);
-}
-
-#[test]
-fn the_output_budget_shows_the_same_rows_with_and_without_styles() {
-    let tool =
-        Tool::new().output(crate::tool::Output::new().budget(1024, "the tests print little"));
-    let listing = || {
-        let rows: Vec<Service> = (0..60)
-            .map(|number| Service {
-                name: format!("service-{number:02}"),
-                state: "running",
-            })
-            .collect();
-        Listing::new(rows, 60).described("services")
-    };
-
-    let styled = finish_into(
-        built(&tool, &["--all"]),
-        SERVICE_LISTING,
-        listing(),
-        true,
-        None,
-    );
-    let plain = finish_into(
-        built(&tool, &["--all"]),
-        SERVICE_LISTING,
-        listing(),
-        false,
-        None,
-    );
-
-    assert_eq!(strip(&styled.out), plain.out);
-    assert_eq!(styled.err, plain.err);
-    assert!(
-        plain.err.starts_with("Showing "),
-        "the budget cut no row: {}",
-        plain.err
-    );
 }
 
 /// A check of a service, whose error field reports its problem.

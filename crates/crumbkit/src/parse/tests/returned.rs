@@ -84,25 +84,6 @@ fn a_tool_without_view_flags_parses_with_every_view_flag_off() {
     assert_eq!(output.view(), &View::Text(Table::Compact));
 }
 
-#[test]
-fn the_output_of_a_stopped_run_has_the_tool_s_output_budget() {
-    const TOOL: Tool =
-        Tool::new().output(crate::tool::Output::new().budget(1024, "the test sets it"));
-    let mut out = Vec::new();
-    let mut err = Vec::new();
-    let result = parse_tree_to::<Flags>(
-        &mut Sink::new(&mut out, &mut err),
-        tree(),
-        &TOOL,
-        ["tool", "--help"],
-    );
-
-    let Err(stop) = result else {
-        panic!("help did not stop the run");
-    };
-    assert_eq!(stop.run().budget(), 1024);
-}
-
 /// A tool whose `remove` command takes `--dry-run` and `--yes`.
 #[derive(clap::Parser)]
 #[command(name = "tool")]
@@ -175,14 +156,6 @@ fn short_help_long_help_and_the_word_help_report_that_help_printed() {
 #[test]
 fn the_version_reports_that_the_version_printed() {
     assert_eq!(printed_by(tree(), &["tool", "--version"]), Printed::Version);
-}
-
-#[test]
-fn a_topic_at_the_root_reports_that_a_topic_printed() {
-    assert_eq!(
-        printed_by(tree(), &["tool", "help", "exit-codes"]),
-        Printed::Topic
-    );
 }
 
 #[test]

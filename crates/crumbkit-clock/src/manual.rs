@@ -37,8 +37,8 @@ impl ManualClock {
     #[must_use]
     pub fn new() -> Self {
         Self {
-            start: crate::now(),
-            start_wall: crate::wall(),
+            start: Instant::now(),
+            start_wall: SystemTime::now(),
             passed: Arc::new(AtomicU64::new(0)),
         }
     }

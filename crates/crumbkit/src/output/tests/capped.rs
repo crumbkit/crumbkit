@@ -1,14 +1,10 @@
 //! Tests for how `finish_to` prints a listing from a capped source, which
 //! gives the number of rows the tool read as a lower bound (ADR-0130).
 
-use clap::{CommandFactory as _, Parser};
+use clap::Parser;
 
-use super::{
-    Cli, PLANET_LISTING, Planet, SHOW_STEP_LINES, built_with, finish_output, finish_with, mercury,
-    saturn, show_step,
-};
-use crate::tool::Output;
-use crate::{Listing, Page, Tool};
+use super::{PLANET_LISTING, Planet, SHOW_STEP_LINES, finish_with, mercury, saturn, show_step};
+use crate::{Listing, Page};
 
 /// Returns `count` planets, alternating Mercury and Saturn.
 fn planets(count: usize) -> Vec<Planet> {
@@ -163,28 +159,6 @@ fn a_capped_listing_prints_the_tools_note_and_next_step_after_its_footer() {
             "2 of at least 100 planets; `tool list --all` prints 100 of them\n\
              Read the newest 100 planets.\n\
              {SHOW_STEP_LINES}"
-        )
-    );
-}
-
-#[test]
-fn a_capped_listing_cut_by_the_budget_gives_no_count() {
-    let args = ["tool", "list"];
-    let tool = Tool::new().output(Output::new().budget(64, "the tests print little"));
-    let output = built_with(Cli::command(), &tool, &args);
-    let listing = Listing::new(planets(40), 40)
-        .capped(true)
-        .described("planets");
-
-    let finished = finish_output(output, PLANET_LISTING, listing);
-
-    let shown = finished.out.lines().count() - 1;
-    assert!(shown < 40, "{}", finished.out);
-    assert_eq!(
-        finished.err,
-        format!(
-            "Showing {shown} planets, because output stops at 64 bytes. \
-             Ask for less with --limit or --fields.\n"
         )
     );
 }

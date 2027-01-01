@@ -1,3 +1,0 @@
-error: --fields names an unknown field 'isbn'
-  help:  use the valid fields: author, form, id, pages, reading, title, year
-  code:  shelf::cli::usage

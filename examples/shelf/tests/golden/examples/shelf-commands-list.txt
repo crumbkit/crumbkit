@@ -1,7 +1,0 @@
-GROUP       COMMANDS  ABOUT
-books              4  Work with the books in the catalogue
-commands           1  Explore shelf's commands
-schemas            2  Explore the JSON documents that shelf prints
-self               6  Review shelf's own use
-skills             3  Give coding agents shelf's skill
-completion         3  Set up shelf's completion in a shell

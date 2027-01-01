@@ -4,26 +4,6 @@
   "description": "One branch of the tool's commands with their arguments, examples and columns.",
   "type": "object",
   "properties": {
-    "cut": {
-      "description": "Present when the output budget cut the result short, so data holds only its first rows.",
-      "type": "object",
-      "properties": {
-        "budget": {
-          "description": "The most bytes that the run printed on standard output.",
-          "type": "integer",
-          "minimum": 0
-        },
-        "code": {
-          "description": "The over-budget code.",
-          "type": "string"
-        }
-      },
-      "additionalProperties": false,
-      "required": [
-        "code",
-        "budget"
-      ]
-    },
     "data": {
       "description": "The rows of the page, up to the limit.",
       "type": "array",
@@ -97,7 +77,7 @@
       "minimum": 0
     },
     "truncated": {
-      "description": "True when the document leaves out rows that matched, because of the limit or the output budget, and false when data holds every row.",
+      "description": "True when the document leaves out rows that matched, and false when data holds every row.",
       "type": "boolean"
     }
   },
@@ -223,7 +203,7 @@
           }
         },
         "built_in": {
-          "description": "true for a command that the tool's command-line library or one of its add-on crates provides, because the tool record's leaf for the command declares a document that the library marks as its own, such as `commands list` or `self usage`, and for a group whose visible commands below it number at least one and are all built in. false for every other command, such as the tool's own command under its `self` group.",
+          "description": "true for a command that the tool's command-line library or one of its add-on crates provides, because the tool record's leaf for the command declares a document that the library marks as its own, such as `commands list`, and for a group whose visible commands below it number at least one and are all built in. false for every other command.",
           "type": "boolean"
         },
         "children": {
@@ -241,7 +221,7 @@
           ]
         },
         "columns": {
-          "description": "The columns of the result that the command prints, from the document of the tool record's leaf for the command. A headed command's text has no columns, so it lists the JSON fields that `--fields` selects, ending with `text` and `base64` when the row type has them.",
+          "description": "The columns of the result that the command prints, from the document of the tool record's leaf for the command.",
           "type": "array",
           "items": {
             "type": "object",
@@ -357,12 +337,9 @@
           }
         },
         "form": {
-          "description": "stream when the command prints a stream, one row on each line as each arrives, bytes when it prints one document that holds bytes, which its text prints unchanged, headed when it prints one document whose text prints each answer's bytes under a header, document when it prints any other document, and null when the tool record's leaf for the command declares no document.",
+          "description": "document when the command prints a document, and null when the tool record's leaf for the command declares no document.",
           "enum": [
-            "bytes",
             "document",
-            "headed",
-            "stream",
             null
           ]
         },

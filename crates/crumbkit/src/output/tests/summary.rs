@@ -3,16 +3,11 @@
 
 use std::fmt;
 
-use clap::CommandFactory as _;
 use schemars::JsonSchema;
 use serde::Serialize;
 
-use super::{
-    Cli, Planet, SHOW_STEP_LINES, built_with, finish_output, finish_with, mercury, saturn,
-    show_step,
-};
-use crate::tool::Output;
-use crate::{Document, Listing, Tool};
+use super::{Planet, SHOW_STEP_LINES, finish_with, mercury, saturn, show_step};
+use crate::{Document, Listing};
 
 /// The summary of a listing of planets.
 #[derive(Serialize, JsonSchema)]
@@ -143,18 +138,6 @@ fn a_summary_that_writes_only_whitespace_still_prints_its_line() {
         finished.out,
         " \nNAME     MOONS\nMercury  0\nSaturn   274\n"
     );
-}
-
-#[test]
-fn a_summary_that_writes_no_text_spends_none_of_the_output_budget() {
-    let table = "NAME     MOONS\nMercury  0\nSaturn   274\n";
-    let tool = Tool::new().output(Output::new().budget(table.len(), "the tests print little"));
-    let output = built_with(Cli::command(), &tool, &["tool", "list"]);
-
-    let finished = finish_output(output, QUIET, quiet(""));
-
-    assert_eq!(finished.out, table);
-    assert_eq!(finished.err, "");
 }
 
 /// Returns a listing of no planets out of none, with a summary.
@@ -323,30 +306,6 @@ fn the_json_of_a_summary_that_writes_several_lines_is_unchanged() {
             r#""total":2,"truncated":false,"summary":{"planets":2}}"#,
             "\n"
         )
-    );
-}
-
-#[test]
-fn the_output_budget_counts_every_summary_line() {
-    let whole = "2 planets.\n1 ringed.\nNAME     MOONS\nMercury  0\nSaturn   274\n";
-    let fits = Tool::new().output(Output::new().budget(whole.len(), "the tests print little"));
-    let short = Tool::new().output(Output::new().budget(whole.len() - 1, "the tests print little"));
-
-    let fitted = finish_output(
-        built_with(Cli::command(), &fits, &["tool", "list"]),
-        QUIET,
-        quiet("2 planets.\n1 ringed."),
-    );
-    let cut = finish_output(
-        built_with(Cli::command(), &short, &["tool", "list"]),
-        QUIET,
-        quiet("2 planets.\n1 ringed."),
-    );
-
-    assert_eq!(fitted.out, whole);
-    assert_eq!(
-        cut.out,
-        "2 planets.\n1 ringed.\nNAME     MOONS\nMercury  0\n"
     );
 }
 

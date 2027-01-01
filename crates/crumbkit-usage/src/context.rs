@@ -32,15 +32,7 @@ pub(super) struct Context {
 /// 24 random bytes from the operating system, or `None` when the bytes cannot be
 /// read or an id would be all zero.
 pub(super) fn read() -> Option<Context> {
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "the usage log owns its environment reads, which give the caller's trace context"
-    )]
     let env = |name: &str| std::env::var(name).ok();
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "the usage log owns its environment reads, which give the caller's trace context"
-    )]
     let state = std::env::var_os("TRACESTATE");
     let bytes: [u8; 24] = platform::random_bytes()?;
     let (trace, run) = bytes.split_first_chunk::<16>()?;

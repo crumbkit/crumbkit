@@ -315,10 +315,6 @@ pub(crate) fn filled_temporary<T, E>(
 /// gave its bytes a second name. A removal that fails leaves the file,
 /// whose name the next write skips.
 pub(crate) fn remove_temporary(temporary: &Path) {
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "crumbkit-durable removes its own temporary file"
-    )]
     let _ = fs::remove_file(temporary);
 }
 

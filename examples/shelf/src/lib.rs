@@ -19,8 +19,7 @@ pub use crate::books::{
     UNREADABLE_IDS_FILE,
 };
 use crate::cli::{
-    ALIASES, AliasesCommand, BooksCommand, CommandsCommand, CompletionCommand, FiguresCommand,
-    Resource, RunsCommand, SKILL, SchemasCommand, SelfCommand,
+    BooksCommand, CommandsCommand, CompletionCommand, Resource, SKILL, SchemasCommand,
 };
 pub use crate::cli::{Cli, TOOL};
 
@@ -64,10 +63,7 @@ where
     I: IntoIterator<Item = T>,
     T: Into<OsString>,
 {
-    let mut command = Cli::command();
-    let args = ALIASES.expand(&mut command, args);
-    // The aliases needed the tree, so the parse takes that tree and the run
-    // builds it once.
+    let command = Cli::command();
     let parsed =
         crumbkit::try_parse_to::<Cli>(&mut crumbkit::Sink::standard(), command, &TOOL, args);
     let (cli, mut run) = match parsed.map_err(crumbkit::Unparsed::print) {
@@ -83,8 +79,7 @@ where
                     crumbkit::finish(run, books::BOOKS_LIST, books::list(&args, removed))
                 }
                 BooksCommand::Show(args) => {
-                    let room = run.room(books::BOOKS_SHOW);
-                    let result = books::show(&args, removed, room);
+                    let result = books::show(&args, removed);
                     crumbkit::finish(run, books::BOOKS_SHOW, result)
                 }
                 BooksCommand::Summarize(args) => crumbkit::finish(
@@ -103,14 +98,14 @@ where
         // `commands list`, `schemas`, `self` and `aliases list` read the
         // command tree through `&mut run`, so each runs before
         // `finish` takes `run` in turn.
-        Resource::Commands { command } => match command.into_inner() {
+        Resource::Commands { command } => match command {
             CommandsCommand::List(args) => {
                 let result = crumbkit::commands::list(&mut run, &TOOL, &args);
                 let document = crumbkit::commands::COMMANDS_LIST;
                 crumbkit::finish(run, document, result)
             }
         },
-        Resource::Schemas { command } => match command.into_inner() {
+        Resource::Schemas { command } => match command {
             SchemasCommand::List(args) => {
                 let result = crumbkit::schemas::list(&mut run, &TOOL, &args);
                 let document = crumbkit::schemas::SCHEMAS_LIST;
@@ -122,56 +117,14 @@ where
                 crumbkit::finish(run, document, result)
             }
         },
-        Resource::SelfCommand { command } => match command.into_inner() {
-            SelfCommand::Usage(args) => {
-                let result =
-                    Ok::<_, crumbkit::Error>(crumbkit_usage::findings(&mut run, &TOOL, &args));
-                let document = crumbkit_usage::SELF_USAGE;
-                crumbkit::finish(run, document, result)
-            }
-            SelfCommand::Figures {
-                command: FiguresCommand::List(args),
-            } => {
-                let result =
-                    Ok::<_, crumbkit::Error>(crumbkit_usage::figures(&mut run, &TOOL, &args));
-                let document = crumbkit_usage::SELF_FIGURES_LIST;
-                crumbkit::finish(run, document, result)
-            }
-            SelfCommand::Runs {
-                command: RunsCommand::List(args),
-            } => {
-                let result = Ok::<_, crumbkit::Error>(crumbkit_usage::runs(&mut run, &TOOL, &args));
-                let document = crumbkit_usage::SELF_RUNS_LIST;
-                crumbkit::finish(run, document, result)
-            }
-            SelfCommand::Runs {
-                command: RunsCommand::Export(args),
-            } => crumbkit_usage::export(run, &args),
-        },
-        Resource::Skills { command } => crumbkit_skills::run(run, &[SKILL], command.into_inner()),
-        Resource::Completion { command } => completion(run, command.into_inner()),
-        Resource::Aliases { command } => match command.into_inner() {
-            AliasesCommand::List(args) => {
-                let result = Ok::<_, crumbkit::Error>(ALIASES.list(&mut run, &args));
-                let document = crumbkit_aliases::ALIASES_LIST;
-                crumbkit::finish(run, document, result)
-            }
-        },
+        Resource::Skills { command } => crumbkit_skills::run(run, &[SKILL], command),
+        Resource::Completion { command } => completion(run, command),
     }
 }
 
-/// Runs one of shelf's `completion` commands, which crumbkit's `complete`
-/// feature provides (ADR-0195), and returns the process's exit code.
+/// Runs one of shelf's `completion` commands and returns the process's exit code.
 fn completion(run: crumbkit::Run, command: CompletionCommand) -> ExitCode {
     match command {
-        CompletionCommand::Install(args) => {
-            let result = crumbkit::completion::install(Cli::command, &args);
-            crumbkit::finish(run, crumbkit::completion::COMPLETION_INSTALL, result)
-        }
-        CompletionCommand::Check(args) => {
-            let result = crumbkit::completion::check(Cli::command, &args);
-            crumbkit::finish(run, crumbkit::completion::COMPLETION_CHECK, result)
-        }
         CompletionCommand::Print(args) => {
             let result = crumbkit::completion::print(Cli::command, &args);
             crumbkit::finish(run, crumbkit::completion::COMPLETION_PRINT, result)

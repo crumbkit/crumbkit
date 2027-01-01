@@ -12,43 +12,43 @@ categories = ["os::unix-apis", "os::windows-apis"]
 include = ["src/**/*.rs", "README.md", "LICENSE-APACHE", "LICENSE-MIT"]
 
 [dependencies]
-# zeroize clears `Input::Bytes` when it drops, because a child's input can hold
-# a secret, and safe code cannot stop the compiler removing such a write.
 zeroize.workspace = true
 
 [target.'cfg(unix)'.dependencies]
-# rustix starts the child in a process group of its own, signals the group,
-# waits for the child without reaping it, and polls the child's pipes, all
-# through safe functions (ADR-0171). `std` gives `Pid::from_child`, `process`
-# gives the signals and `waitid`, and `event` gives `poll`.
+libc.workspace = true
 rustix = { workspace = true, features = ["std", "process", "event"] }
-# signal-hook runs the thread of the off-by-default `forward` feature, which
-# stops every live child group when the tool receives SIGINT, SIGTERM or
-# SIGHUP, and then ends the tool as the signal would have (ADR-0171). Its
-# `iterator` feature gives `Signals`, and `low_level` gives the default
-# action. crumbkit-usage and crumbkit-child already use it.
 signal-hook = { workspace = true, features = ["iterator"], optional = true }
-# crumbkit-signal tells the `forward` feature which of the three signals the
-# tool started with ignored, so the forwarder leaves those alone (ADR-0273).
-crumbkit-signal = { workspace = true, optional = true }
 
 [target.'cfg(windows)'.dependencies]
-# process-wrap runs the child in a job object, so ending the job ends the
-# child and every process that it starts (ADR-0171). `std` gives the wrapper of
-# `std::process::Command`, and `job-object` gives `JobObject`.
 process-wrap = { workspace = true, features = ["std", "job-object"] }
 
 [features]
-# Stops every live child group when the tool receives SIGINT, SIGTERM or
-# SIGHUP, on Unix only (ADR-0171, ADR-0172). Off by default.
-forward = ["dep:signal-hook", "dep:crumbkit-signal"]
-# Runs git so that git's password questions and ssh's askpass questions
-# fail at once, within byte limits and a deadline when the caller sets one
-# (ADR-0305). Off by default.
+forward = ["dep:signal-hook"]
 git = []
 
 [package.metadata.docs.rs]
 all-features = true
 
-[lints]
-workspace = true
+[lints.rust]
+# Only `signal::is_signal_ignored` uses unsafe (a single read-only `sigaction` call).
+unsafe_code = "deny"
+missing_docs = "warn"
+unreachable_pub = "warn"
+unused_qualifications = "warn"
+rust_2018_idioms = { level = "warn", priority = -1 }
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+pedantic = { level = "warn", priority = -1 }
+cargo = { level = "warn", priority = -1 }
+allow_attributes = "warn"
+allow_attributes_without_reason = "warn"
+unwrap_used = "warn"
+expect_used = "warn"
+panic = "warn"
+todo = "warn"
+unimplemented = "warn"
+dbg_macro = "warn"
+print_stdout = "warn"
+print_stderr = "warn"
+mod_module_files = "warn"

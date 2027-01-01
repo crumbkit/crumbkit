@@ -39,7 +39,7 @@ mod tests;
 ///
 /// An error from a library that does not depend on crumbkit goes through a
 /// newtype that implements `Failure`, which a variant forwards to with
-/// `forward`; docs/behaviour/failures/derive.md shows the pattern.
+/// `forward`.
 ///
 /// Each variant that does not forward needs `code` and exactly one of
 /// `recovery`, `hint` and `no_next_step`. A type marked `reviewed` also needs

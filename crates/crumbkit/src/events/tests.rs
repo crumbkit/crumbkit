@@ -16,8 +16,8 @@ use super::{
 };
 use crate::tool::{Exit, Failures};
 use crate::{
-    Code, CodeBuf, Document, Error, Failure, Listing, Recovery, Row, Run, Sink, Spelling, Stream,
-    Tool, ToolName, finish_to, parse_to, stream_to,
+    Code, CodeBuf, Document, Error, Failure, Listing, Recovery, Row, Run, Sink, Spelling, Tool,
+    ToolName, finish_to, parse_to,
 };
 
 /// An observer that names itself when it hears `aliased` and gives fixed
@@ -250,12 +250,10 @@ const TIMED_OUT: Code<'static> = Code::from_spelling("shelf::network::timed_out"
 
 /// A tool record that maps `TIMED_OUT` to 124 and refused command lines to 64
 /// (ADR-0037), with the smallest output budget.
-const TOOL: Tool = Tool::new()
-    .failures(Failures::new().exits(&[
-        Exit::new(124, "The catalogue ran out of time.").failures(&[TIMED_OUT]),
-        Exit::new(64, "The command line was refused.").failures(&[crate::codes::CLI_USAGE]),
-    ]))
-    .output(crate::tool::Output::new().budget(1024, "the tests print little"));
+const TOOL: Tool = Tool::new().failures(Failures::new().exits(&[
+    Exit::new(124, "The catalogue ran out of time.").failures(&[TIMED_OUT]),
+    Exit::new(64, "The command line was refused.").failures(&[crate::codes::CLI_USAGE]),
+]));
 
 /// A tool with `books list`, which takes `--all`, and `books show`, which
 /// takes ids.
@@ -507,51 +505,6 @@ fn finish_reports_the_failure_s_code_in_the_tool_s_spelling_and_the_tool_s_exit_
         [
             "failed shelf::network::timed_out",
             "finished 124 0 bytes truncated false empty false"
-        ]
-    );
-}
-
-#[test]
-fn a_listing_that_the_budget_cut_reports_the_budget_s_code_and_exits_with_0() {
-    let (seen, bytes) = finished(
-        &["shelf", "books", "list", "--all"],
-        BOOKS,
-        Ok::<_, Error>(books(2000, 2000)),
-    );
-
-    assert_eq!(
-        seen,
-        [
-            "failed shelf::output::over_budget".to_owned(),
-            format!("finished 0 {bytes} bytes truncated true empty false"),
-        ]
-    );
-}
-
-const STREAMED: Document<Stream<Book>> = Document::new("shelf", "books-watch", 1, "The books.");
-
-#[test]
-fn a_stream_reports_its_exit_its_bytes_and_whether_the_budget_stopped_it() {
-    let output = parse(&["shelf", "books", "list"]).unwrap();
-    let mut out = Vec::new();
-
-    let seen = watch(|| {
-        let sink = &mut Sink::new(&mut out, Vec::new());
-        let mut streaming = stream_to(sink, output, STREAMED).unwrap();
-        let _ = streaming.item(&Book {
-            title: "Dune".to_owned(),
-        });
-        let _ = streaming.end(Err(TimedOut));
-    });
-
-    assert_eq!(
-        seen,
-        [
-            "failed shelf::network::timed_out".to_owned(),
-            format!(
-                "finished 124 {} bytes truncated false empty false",
-                out.len()
-            ),
         ]
     );
 }

@@ -5,7 +5,7 @@ use std::fmt;
 use schemars::JsonSchema;
 use serde::Serialize;
 
-use crate::{Children, Elapsed, Row, Shown};
+use crate::{Children, Row, Shown};
 
 /// Returns the compact child lines of `row`, as its type's
 /// [`Row::CHILDREN`] builds them, and no lines without it.
@@ -20,7 +20,7 @@ struct Step {
     /// The step's name.
     name: &'static str,
     /// How long the step took.
-    took: Elapsed,
+    took: &'static str,
 }
 
 impl fmt::Display for Step {
@@ -53,11 +53,11 @@ fn job() -> Job {
         steps: vec![
             Step {
                 name: "fetch",
-                took: Elapsed::new(std::time::Duration::from_secs(3)),
+                took: "3s",
             },
             Step {
                 name: "build",
-                took: Elapsed::new(std::time::Duration::from_secs(250)),
+                took: "4m 10s",
             },
         ],
     }

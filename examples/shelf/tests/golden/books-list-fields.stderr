@@ -1,3 +1,0 @@
-4 of 6 books; `shelf books list --fields (not quoted) --all` prints every one
-Next: Show books by id, up to 100 in one call.
-  shelf books show <ID>...

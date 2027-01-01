@@ -25,7 +25,7 @@ impl Clock for Fixed {
 
 fn start() -> Fixed {
     Fixed {
-        now: crate::now(),
+        now: Instant::now(),
         wall: UNIX_EPOCH + Duration::from_secs(1_800_000_000),
     }
 }
@@ -98,6 +98,6 @@ fn a_moment_of_a_shared_clock_reads_through_the_trait_object() {
 #[test]
 fn a_moment_now_reads_the_system_clocks() {
     let earlier = Moment::now();
-    crate::pause(Duration::from_millis(5));
+    std::thread::sleep(Duration::from_millis(5));
     assert!(earlier.age_at(Moment::now()) >= Duration::from_millis(5));
 }

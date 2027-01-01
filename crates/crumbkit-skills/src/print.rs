@@ -34,7 +34,6 @@ pub const SKILLS_PRINT: Document<Prose<SkillText>> = Document::new(
     1,
     "One agent skill of the tool: the tool's name and version, the skill's name, the text of its SKILL.md and the names of its other files.",
 )
-.always_print_first()
 .built_in();
 
 /// A tool's skill as `skills print` prints it. The text output is the
@@ -66,9 +65,7 @@ impl fmt::Display for SkillText {
 ///
 /// The text is the skill as the tool embeds it, without the `metadata:`
 /// lines that [`install`](crate::install) adds, so it reads the same in
-/// every build of one version. The document always prints the text whole,
-/// even when it passes the tool's output budget, because a cut skill is of
-/// no use to an agent. The skill's other files, which [`Skill::files`]
+/// every build of one version. The skill's other files, which [`Skill::files`]
 /// names, are listed by name under `files`, and the text output names them
 /// in a note on standard error.
 ///

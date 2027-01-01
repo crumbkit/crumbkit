@@ -4,9 +4,9 @@ use crate::{Clock, ManualClock};
 
 #[test]
 fn a_manual_clock_starts_at_the_system_time() {
-    let before = (crate::now(), crate::wall());
+    let before = (std::time::Instant::now(), std::time::SystemTime::now());
     let clock = ManualClock::new();
-    let after = (crate::now(), crate::wall());
+    let after = (std::time::Instant::now(), std::time::SystemTime::now());
     assert!(clock.now() >= before.0 && clock.now() <= after.0);
     assert!(clock.wall() >= before.1 && clock.wall() <= after.1);
 }
@@ -15,7 +15,7 @@ fn a_manual_clock_starts_at_the_system_time() {
 fn a_manual_clock_stands_still_until_a_test_advances_it() {
     let clock = ManualClock::new();
     let first = (clock.now(), clock.wall());
-    crate::pause(Duration::from_millis(5));
+    std::thread::sleep(Duration::from_millis(5));
     assert_eq!((clock.now(), clock.wall()), first);
 }
 

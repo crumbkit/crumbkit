@@ -4,12 +4,11 @@
 //! schema and a failure's fields print them.
 
 use std::fmt;
-use std::time::Duration as Std;
 
 use clap::{Parser, Subcommand};
 use crumbkit::schemars::{JsonSchema, Schema, SchemaGenerator};
 use crumbkit::{
-    Call, Children, Code, Document, Elapsed, Failure, Field, Recovery, Row, Run, Shown, Sink, Tool,
+    Call, Children, Code, Document, Failure, Field, Recovery, Row, Run, Shown, Sink, Tool,
     ViewFlags,
 };
 use serde::{Serialize, Serializer};
@@ -32,7 +31,7 @@ enum Command {
 }
 
 /// A number of pages, which reads `432 pages` in text and `432` in JSON.
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Debug)]
 struct Pages(u32);
 
 impl fmt::Display for Pages {
@@ -54,7 +53,7 @@ impl Shown for Pages {
 crumbkit::shown!(Pages);
 
 /// A reminder sent about a loan, which prints as `reminded after 2w`.
-struct Reminder(Elapsed);
+struct Reminder(&'static str);
 
 impl fmt::Display for Reminder {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -73,14 +72,12 @@ struct Loan {
     title: &'static str,
     /// The book's length.
     pages: Pages,
-    /// How long the reader has had the book.
-    kept: Elapsed,
     /// The reminders sent about the loan.
     reminders: Vec<Reminder>,
 }
 
 impl Row for Loan {
-    const COLUMNS: &'static [&'static str] = &["title", "pages", "kept"];
+    const COLUMNS: &'static [&'static str] = &["title", "pages"];
     const CHILDREN: Option<Children<Self>> = Some(Children::field("reminders"));
 }
 
@@ -91,13 +88,13 @@ const OVERDUE: Code<'static> = Code::from_spelling("loans::loans::overdue");
 /// A loan kept past its term.
 #[derive(Debug)]
 struct Overdue {
-    /// How long past its term the loan is.
-    late: Elapsed,
+    /// How many pages the loan has.
+    pages: Pages,
 }
 
 impl fmt::Display for Overdue {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "the loan is {} past its term", self.late)
+        write!(f, "the loan of {} is past its term", self.pages)
     }
 }
 
@@ -113,17 +110,16 @@ impl Failure for Overdue {
     }
 
     fn fields(&self) -> Vec<Field<'_>> {
-        vec![Field::shown("late", &self.late)]
+        vec![Field::shown("pages", &self.pages)]
     }
 }
 
-/// One loan of 432 pages kept for 15 days and 3 hours, with one reminder.
+/// One loan of 432 pages with one reminder.
 fn loan() -> Loan {
     Loan {
         title: "Pride and Prejudice",
         pages: Pages(432),
-        kept: Elapsed::new(Std::from_secs(15 * 24 * 3_600 + 3 * 3_600)),
-        reminders: vec![Reminder(Elapsed::new(Std::from_secs(14 * 24 * 3_600)))],
+        reminders: vec![Reminder("2w")],
     }
 }
 
@@ -163,8 +159,8 @@ fn list(flags: &[&str]) -> Option<String> {
 #[test]
 fn the_text_table_shows_each_shown_value_as_its_display_and_its_children_under_it() {
     let expected = "\
-TITLE                PAGES      KEPT
-Pride and Prejudice  432 pages  2w 1d
+TITLE                PAGES
+Pride and Prejudice  432 pages
   reminded after 2w
 ";
     assert_eq!(list(&[]).unwrap(), expected);
@@ -179,7 +175,6 @@ fn json_holds_each_shown_value_in_its_own_json_form() {
         Some(&json!({
             "title": "Pride and Prejudice",
             "pages": 432,
-            "kept": "PT363H",
             "reminders": ["reminded after 2w"],
         }))
     );
@@ -190,11 +185,8 @@ fn fields_in_text_shows_the_display_and_fields_in_json_the_json_form() {
     assert_eq!(list(&["--fields", "pages"]).unwrap(), "PAGES\n432 pages\n");
 
     let json: Value =
-        serde_json::from_str(&list(&["--json", "--fields", "pages,kept"]).unwrap()).unwrap();
-    assert_eq!(
-        json.pointer("/data/0"),
-        Some(&json!({"pages": 432, "kept": "PT363H"}))
-    );
+        serde_json::from_str(&list(&["--json", "--fields", "pages"]).unwrap()).unwrap();
+    assert_eq!(json.pointer("/data/0"), Some(&json!({"pages": 432})));
 }
 
 #[test]
@@ -206,11 +198,6 @@ fn the_row_schema_describes_each_shown_value_in_its_json_form() {
         Some(&json!("integer"))
     );
     assert_eq!(
-        schema.pointer("/properties/kept/type"),
-        Some(&json!("string"))
-    );
-    assert!(schema.pointer("/properties/kept/pattern").is_some());
-    assert_eq!(
         schema.pointer("/properties/reminders/items"),
         Some(&json!({"type": "string"}))
     );
@@ -218,18 +205,21 @@ fn the_row_schema_describes_each_shown_value_in_its_json_form() {
 
 #[test]
 fn a_failure_prints_a_shown_field_as_text_in_its_message_and_json_in_its_fields() {
-    let late = Elapsed::new(Std::from_secs(3 * 24 * 3_600));
+    let pages = Pages(432);
 
-    let (code, _, err) = run(&[], Err(Overdue { late })).unwrap();
+    let (code, _, err) = run(&[], Err(Overdue { pages })).unwrap();
     assert_eq!(code, 1);
-    assert!(err.contains("the loan is 3d past its term"), "{err}");
+    assert!(
+        err.contains("the loan of 432 pages is past its term"),
+        "{err}"
+    );
 
-    let (code, out, _) = run(&["--json"], Err(Overdue { late })).unwrap();
+    let (code, out, _) = run(&["--json"], Err(Overdue { pages })).unwrap();
     assert_eq!(code, 1);
     let json: Value = serde_json::from_str(&out).unwrap();
     assert_eq!(
         json.pointer("/fields"),
-        Some(&json!({"late": "PT72H"})),
+        Some(&json!({"pages": 432})),
         "{json}"
     );
 }

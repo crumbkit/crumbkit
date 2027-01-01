@@ -4,14 +4,12 @@
 use std::collections::BTreeMap;
 use std::process::ExitCode;
 
-use clap::CommandFactory as _;
 use schemars::JsonSchema;
 use serde::Serialize;
 use serde_json::Value;
 
-use super::{Cli, built_with, finish_output, finish_with};
-use crate::tool::Output;
-use crate::{Document, Listing, Problem, Row, Tool};
+use super::finish_with;
+use crate::{Document, Problem, Row};
 
 /// A row with a state that only some books have, a long `series` column
 /// that the row leaves out when it has none, and a problem field.
@@ -35,8 +33,6 @@ impl Row for Book {
 }
 
 const BOOKS: Document<Vec<Book>> = Document::new("shelf", "books", 1, "The test rows.");
-const BOOK_LISTING: Document<Listing<Book>> =
-    Document::new("shelf", "book-listing", 1, "The test rows.");
 
 /// Returns a book on the shelf titled `title`, with no series and no
 /// problem.
@@ -125,25 +121,6 @@ fn json_keeps_a_column_that_is_null_in_every_row() {
     let document: Value = serde_json::from_str(&finished.out).unwrap();
     assert_eq!(document["data"][0]["state"], Value::Null);
     assert_eq!(document["data"][0]["problem"], Value::Null);
-}
-
-#[test]
-fn a_listing_cut_by_the_budget_leaves_out_a_column_that_only_a_row_left_unshown_fills() {
-    let mut rows: Vec<Book> = (0..40).map(|n| book(&"a".repeat(n + 60))).collect();
-    rows.push(Book {
-        state: Some("lent"),
-        ..book("last")
-    });
-    let args = ["tool", "list"];
-    let tool = Tool::new().output(Output::new().budget(1024, "the tests print little"));
-    let output = built_with(Cli::command(), &tool, &args);
-
-    let finished = finish_output(output, BOOK_LISTING, Listing::new(rows, 41));
-
-    assert!(finished.out.starts_with("TITLE\na"), "{}", finished.out);
-    assert!(!finished.out.contains("lent"), "{}", finished.out);
-    assert!(finished.out.len() <= 1024, "{}", finished.out.len());
-    assert!(finished.err.starts_with("Showing "), "{}", finished.err);
 }
 
 /// A workspace whose fields can each hold nothing in their own way.

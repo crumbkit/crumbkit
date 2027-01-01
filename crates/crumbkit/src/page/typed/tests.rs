@@ -68,20 +68,10 @@ fn every_one_keeps_a_path_that_a_message_would_quote() {
 }
 
 #[test]
-fn every_one_withholds_a_value_that_a_message_would_not_quote() {
+fn every_one_withholds_a_value_with_control_characters() {
     assert_eq!(
-        every_one(
-            "shelf",
-            &words(&["books", "list", "--owner", "op://vault/item"])
-        ),
+        every_one("shelf", &words(&["books", "list", "--owner", "bad\nvalue"])),
         "shelf books list --owner (not quoted) --all"
-    );
-    assert_eq!(
-        every_one(
-            "shelf",
-            &words(&["books", "list", "--owner=doe@example.org"])
-        ),
-        "shelf books list (not quoted) --all"
     );
 }
 

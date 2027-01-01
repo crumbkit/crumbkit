@@ -3,9 +3,9 @@
 
 use std::fmt;
 
+use crumbkit::Shown;
 use crumbkit::schemars::{JsonSchema, Schema, SchemaGenerator};
 use crumbkit::serde::Serializer;
-use crumbkit::{Elapsed, Shown};
 
 use super::{Book, Form};
 
@@ -39,11 +39,6 @@ impl Shown for Pages {
 
 crumbkit::shown!(Pages);
 
-/// Returns the time it takes to read `pages` at two minutes a page.
-pub(super) const fn reading(pages: u32) -> Elapsed {
-    Elapsed::new(std::time::Duration::from_secs(pages as u64 * 120))
-}
-
 /// The catalogue that shelf serves. Every book in it is in the public domain.
 pub(super) const CATALOGUE: [Book; 6] = [
     Book {
@@ -53,7 +48,7 @@ pub(super) const CATALOGUE: [Book; 6] = [
         year: 1813,
         form: Form::Novel,
         pages: Pages(432),
-        reading: reading(432),
+        reading_minutes: 432 * 2,
     },
     Book {
         id: 2,
@@ -62,7 +57,7 @@ pub(super) const CATALOGUE: [Book; 6] = [
         year: 1818,
         form: Form::Novel,
         pages: Pages(280),
-        reading: reading(280),
+        reading_minutes: 280 * 2,
     },
     Book {
         id: 3,
@@ -71,7 +66,7 @@ pub(super) const CATALOGUE: [Book; 6] = [
         year: 1851,
         form: Form::Novel,
         pages: Pages(635),
-        reading: reading(635),
+        reading_minutes: 635 * 2,
     },
     Book {
         id: 4,
@@ -80,7 +75,7 @@ pub(super) const CATALOGUE: [Book; 6] = [
         year: 1861,
         form: Form::Novel,
         pages: Pages(544),
-        reading: reading(544),
+        reading_minutes: 544 * 2,
     },
     Book {
         id: 5,
@@ -89,7 +84,7 @@ pub(super) const CATALOGUE: [Book; 6] = [
         year: 1871,
         form: Form::Novel,
         pages: Pages(880),
-        reading: reading(880),
+        reading_minutes: 880 * 2,
     },
     Book {
         id: 6,
@@ -98,6 +93,6 @@ pub(super) const CATALOGUE: [Book; 6] = [
         year: 1892,
         form: Form::ShortStories,
         pages: Pages(307),
-        reading: reading(307),
+        reading_minutes: 307 * 2,
     },
 ];

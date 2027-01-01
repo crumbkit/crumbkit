@@ -1,3 +1,0 @@
-error: invalid value '0' for '--limit <N>': --limit takes a whole number from 1 to 100
-  help:  run `shelf books list -h`
-  code:  shelf::cli::usage

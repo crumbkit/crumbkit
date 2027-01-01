@@ -102,6 +102,7 @@ impl View {
 
     /// Returns the names that `--fields` gave, or an empty slice when the
     /// flag was absent.
+    #[cfg(test)]
     pub(crate) fn fields(&self) -> &[String] {
         self.names().unwrap_or_default()
     }

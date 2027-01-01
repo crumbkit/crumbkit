@@ -1,5 +1,0 @@
-error: unexpected value '1' for '<ID>...' found; no more were expected
-  usage: shelf books show [OPTIONS] <ID>...
-  help:  run `shelf books list`
-  help:  run `shelf books show -h`
-  code:  shelf::cli::usage

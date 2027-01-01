@@ -18,7 +18,7 @@ fn responded<T: Rows>(
 ) -> u8 {
     let (spelling, document) = output.named(document);
     let result: Result<T, Error> = Ok(value);
-    respond(recorded, &mut output, spelling, document, result).0
+    respond(recorded, &mut output, spelling, document, result)
 }
 
 #[test]

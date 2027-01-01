@@ -1,3 +1,0 @@
-error: --full prints every field of every row in JSON, so it needs --json
-  help:  add --json, or drop --full
-  code:  shelf::cli::usage

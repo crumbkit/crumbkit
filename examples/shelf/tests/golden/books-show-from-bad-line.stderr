@@ -1,9 +1,0 @@
-error: the ids file holds a line that is not a book id
-  at:    ids.txt:3:1: invalid digit found in string
-     2 |
-     3 | five
-       | ^^^^
-     4 | 5
-  help:  make each line of the ids file one book id, then run the same command again
-  help:  run `shelf books show <ID>...`
-  code:  shelf::books::bad_ids_file

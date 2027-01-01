@@ -8,7 +8,7 @@ use serde::Serialize;
 use std::process::ExitCode;
 
 use super::{Cli, Finished, built_with};
-use crate::{Document, Error, Listing, Row, Rows, Run, Sink, Tool, finish_to};
+use crate::{Document, Error, Row, Rows, Run, Sink, Tool, finish_to};
 
 /// A book whose `isbn` is an identifier that a person copies, so the fit
 /// never cuts it.
@@ -29,8 +29,6 @@ impl Row for Book {
 }
 
 const BOOKS: Document<Vec<Book>> = Document::new("library", "books", 1, "The test rows.");
-const BOOK_LISTING: Document<Listing<Book>> =
-    Document::new("library", "book-listing", 1, "The test rows.");
 
 /// Returns two books with long titles.
 fn books() -> Vec<Book> {
@@ -126,33 +124,5 @@ fn json_at_a_narrow_terminal_prints_the_same_bytes_as_without_a_terminal() {
         narrow.out.contains("The Adventures of Sherlock Holmes"),
         "{}",
         narrow.out
-    );
-}
-
-#[test]
-fn the_output_budget_shows_the_same_rows_with_and_without_a_terminal_width() {
-    let tool =
-        Tool::new().output(crate::tool::Output::new().budget(1024, "the tests print little"));
-    let listing = || {
-        let rows: Vec<Book> = (0..30)
-            .map(|number| Book {
-                isbn: "978-0141439518",
-                title: format!("{number:02} {}", "a".repeat(60)),
-                author: "Jane Austen",
-            })
-            .collect();
-        Listing::new(rows, 30).described("books")
-    };
-
-    let narrow = finish_at(built(&tool, &[]), BOOK_LISTING, listing(), Some(40));
-    let piped = finish_at(built(&tool, &[]), BOOK_LISTING, listing(), None);
-
-    assert_ne!(narrow.out, piped.out, "the narrow table was not fitted");
-    assert_eq!(narrow.out.lines().count(), piped.out.lines().count());
-    assert_eq!(narrow.err, piped.err);
-    assert!(
-        piped.err.starts_with("Showing "),
-        "the budget cut no row: {}",
-        piped.err
     );
 }

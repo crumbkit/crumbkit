@@ -1,8 +1,0 @@
-GROUP     COMMANDS  ABOUT
-entries          4  Work with the entries of any reading list
-lists            2  Print the files of reading's lists
-commands         1  Explore reading's commands
-schemas          2  Explore the JSON documents that reading prints
-where            1  Print the directory that holds reading's lists
-finished         2  Books finished this year
-to-read          2  Books to read next

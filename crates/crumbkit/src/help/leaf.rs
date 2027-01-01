@@ -9,7 +9,7 @@ use super::view::{self, Unoffered, ViewFlag};
 use super::{Effects, write_line};
 use crate::refusal::Refusal;
 use crate::view::View;
-use crate::{Call, Document, Row, Rows, Stream};
+use crate::{Call, Document, Rows};
 
 mod children;
 mod column;
@@ -29,7 +29,6 @@ pub use column::Column;
 pub(crate) use document::Form;
 pub use document::LeafDocument;
 pub use example::Example;
-pub use lines::{BYTES_LINE, HEADED_LINE, STREAM_LINE};
 pub(crate) use notes::leaf_text;
 pub use refusal::RefusalContext;
 pub use text::text_line;
@@ -195,34 +194,14 @@ impl Leaf {
         self
     }
 
-    /// Sets the stream document that the command prints, the same constant
-    /// that the tool passes to [`stream`](crate::stream). The leaf then
-    /// holds the document as [`Leaf::document`] does, and also marks the
-    /// command as a stream: its `-h` and `--help` print an `Output:` line
-    /// after the effects, `commands list` writes the form `stream`, and
-    /// `schemas list` writes the form `stream` for its document (ADR-0041).
-    #[must_use]
-    pub const fn stream<R: Row>(mut self, document: Document<Stream<R>>) -> Self {
-        self.document = Some(LeafDocument::of_stream(document));
-        self
-    }
-
     /// Returns the `Output:` line that the leaf's `-h` and `--help` print
-    /// after the effects line: [`STREAM_LINE`] for a stream,
-    /// [`BYTES_LINE`] for a document that holds [`Bytes`](crate::Bytes),
-    /// [`HEADED_LINE`] for a headed document, a line that says the command
-    /// prints no result for a leaf that [`Leaf::prints_no_result`] declared,
-    /// and `None` for any other leaf.
+    /// after the effects line: a line that says the command prints no result
+    /// for a leaf that [`Leaf::prints_no_result`] declared, and `None`
+    /// otherwise.
     pub(crate) const fn output_line(&self) -> Option<&'static str> {
         match self.document {
             None if self.no_result => Some(no_result::NO_RESULT_LINE),
-            None => None,
-            Some(document) => match document.form() {
-                Form::Stream => Some(STREAM_LINE),
-                Form::Bytes => Some(BYTES_LINE),
-                Form::Headed => Some(HEADED_LINE),
-                Form::Document => None,
-            },
+            _ => None,
         }
     }
 
@@ -286,10 +265,9 @@ impl Leaf {
             .map(|refusal| refusal.to_string())
     }
 
-    /// Returns the document and row-type facts that [`Leaf::document`] or
-    /// [`Leaf::stream`] set, or `None` when the leaf has no document. The
-    /// name has clap's `get_` prefix, because `document` is the builder
-    /// method.
+    /// Returns the document and row-type facts that [`Leaf::document`] set,
+    /// or `None` when the leaf has no document. The name has clap's `get_`
+    /// prefix, because `document` is the builder method.
     #[must_use]
     pub const fn get_document(&self) -> Option<&LeafDocument> {
         self.document.as_ref()
@@ -316,7 +294,6 @@ pub(crate) fn columns(leaf: &Leaf, header: Style, literal: Style) -> Vec<String>
     let Some(document) = leaf.get_document() else {
         return Vec::new();
     };
-    let is_headed = document.document().is_headed();
     let text = if document.prints_text_columns() {
         document.text_column_descriptions()
     } else {
@@ -328,9 +305,7 @@ pub(crate) fn columns(leaf: &Leaf, header: Style, literal: Style) -> Vec<String>
         .into_iter()
         .filter(|column| !in_text(column))
         .partition(|column| column.long);
-    let compact_heading = if is_headed {
-        "JSON fields that --fields selects:"
-    } else if text.is_empty() {
+    let compact_heading = if text.is_empty() {
         "Columns:"
     } else {
         "Columns that --long or --json adds:"

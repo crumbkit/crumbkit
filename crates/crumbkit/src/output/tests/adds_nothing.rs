@@ -11,8 +11,7 @@ use serde::Serialize;
 
 use super::{Cli, Finished, PLANETS, Planet, finish_output, finish_with, mercury, saturn};
 use crate::answered::answered;
-use crate::tool::Output;
-use crate::{Batch, Code, Document, Envelope, Error, Failure, Listing, Recovery, Row, Tool};
+use crate::{Batch, Code, Document, Envelope, Error, Failure, Recovery, Row};
 
 /// The note that `--long` adds nothing to the JSON.
 const LONG_NOTE: &str =
@@ -165,28 +164,4 @@ fn the_note_is_the_only_line_on_standard_error_of_an_enveloped_batch_with_failur
     assert!(json.out.contains("Vulcan is gone"), "{}", json.out);
     assert_eq!(json.err, "");
     assert_eq!(full.err, FULL_NOTE);
-}
-
-#[test]
-fn the_note_follows_the_cut_line_of_an_unwrapped_listing_cut_at_the_budget() {
-    const LISTING: Document<Listing<Planet>> =
-        Document::new("solar", "planet-listing", 1, "The test rows.").envelope(Envelope::Without);
-    let tool = Tool::new().output(Output::new().budget(200, "the tests print little"));
-    let planets = || Listing::new((0..20).map(|_| saturn()).collect(), 20).described("planets");
-    let budgeted = |flags: &[&str]| {
-        let args: Vec<&str> = ["tool", "list"].iter().chain(flags).copied().collect();
-        finish_output(
-            super::built_with(Cli::command(), &tool, &args),
-            LISTING,
-            planets(),
-        )
-    };
-    let json = budgeted(&["--json"]);
-
-    let full = budgeted(&["--json", "--full"]);
-
-    assert_eq!(full.code, json.code);
-    assert_eq!(full.out, json.out);
-    assert!(!json.err.is_empty(), "the listing was not cut");
-    assert_eq!(full.err, format!("{}{FULL_NOTE}", json.err));
 }

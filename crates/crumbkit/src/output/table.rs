@@ -107,11 +107,6 @@ impl<'a> Table<'a> {
         self
     }
 
-    /// Reports whether any cell of the table has a style.
-    pub(super) const fn is_styled(&self) -> bool {
-        !self.styles.is_empty()
-    }
-
     /// Returns the table with `children`, the child lines that print under
     /// each row in order. They do not count toward the column widths. With
     /// `spaced`, a blank line follows a row's child lines when another row
@@ -252,22 +247,6 @@ impl<'a> Table<'a> {
         }
         Ok(())
     }
-}
-
-/// Writes one line of the table, as [`write_cells`] does with each cell of
-/// `cells` and the width at the same position in `widths`.
-pub(super) fn write_line(
-    out: &mut impl Write,
-    cells: &[Cow<'_, str>],
-    widths: &[usize],
-) -> io::Result<()> {
-    write_cells(
-        out,
-        cells
-            .iter()
-            .zip(widths)
-            .map(|(cell, &width)| (cell.as_ref(), width, None)),
-    )
 }
 
 /// Writes one line of the table from each cell's text, its column's width

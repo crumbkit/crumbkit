@@ -209,7 +209,7 @@ impl JsonSchema for CommandRow {
                     },
                 },
                 "columns": {
-                    "description": "The columns of the result that the command prints, from the document of the tool record's leaf for the command. A headed command's text has no columns, so it lists the JSON fields that `--fields` selects, ending with `text` and `base64` when the row type has them.",
+                    "description": "The columns of the result that the command prints, from the document of the tool record's leaf for the command.",
                     "type": "array",
                     "items": {
                         "type": "object",
@@ -231,7 +231,7 @@ impl JsonSchema for CommandRow {
                     },
                 },
                 "form": {
-                    "description": "stream when the command prints a stream, one row on each line as each arrives, bytes when it prints one document that holds bytes, which its text prints unchanged, headed when it prints one document whose text prints each answer's bytes under a header, document when it prints any other document, and null when the tool record's leaf for the command declares no document.",
+                    "description": "document when the command prints a document, and null when the tool record's leaf for the command declares no document.",
                     "enum": form_words(),
                 },
                 "line": {
@@ -254,7 +254,7 @@ impl JsonSchema for CommandRow {
                 "effects": effects::schema(),
                 "writes": effects::writes_schema(),
                 "built_in": {
-                    "description": "true for a command that the tool's command-line library or one of its add-on crates provides, because the tool record's leaf for the command declares a document that the library marks as its own, such as `commands list` or `self usage`, and for a group whose visible commands below it number at least one and are all built in. false for every other command, such as the tool's own command under its `self` group.",
+                    "description": "true for a command that the tool's command-line library or one of its add-on crates provides, because the tool record's leaf for the command declares a document that the library marks as its own, such as `commands list`, and for a group whose visible commands below it number at least one and are all built in. false for every other command.",
                     "type": "boolean",
                 },
                 "goals": {

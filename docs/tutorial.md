@@ -45,25 +45,18 @@ fn main() {
 ## Where to go next
 
 - A `show` command that takes many ids returns a [`Batch`], which holds a
-  row or a failure for each id ([output docs]).
-- The output budget caps the bytes that one run prints ([output budget docs]).
+  row or a failure for each id.
 - A command that changes something declares its effects, and takes
-  [`DryRun`] and [`Yes`] ([effects docs]).
+  [`DryRun`] and [`Yes`].
 - The `complete` feature answers a shell's completion request, and its
-  `completion install` writes the registration ([completion docs]).
-- The crumbkit-usage crate keeps a local log of the shape of each run
-  ([usage log docs]).
-- crumbkit-test's [README](../crates/crumbkit-test/README.md) lists the
-  other checks, such as help sizes, golden help pages, examples and
-  recoveries.
+  `completion print` prints the shell registration script.
+- The [crumbkit-usage](../crates/crumbkit-usage/README.md) crate keeps a
+  lean local JSONL log of each run.
+- [crumbkit-test](../crates/crumbkit-test/README.md) lists the structural
+  checks, including `check_skill` and `check_released_shapes`.
 - [shelf](../examples/shelf/src/cli.rs) is a fuller tool that uses most of
   crumbkit.
 
 [`Batch`]: ../crates/crumbkit/src/batch.rs
 [`DryRun`]: ../crates/crumbkit/src/output/dry_run.rs
 [`Yes`]: ../crates/crumbkit/src/output/confirm.rs
-[output docs]: behaviour/output/README.md
-[effects docs]: behaviour/effects/README.md
-[output budget docs]: behaviour/output/budget/README.md
-[completion docs]: behaviour/parsing/completion.md
-[usage log docs]: behaviour/usage-log/README.md

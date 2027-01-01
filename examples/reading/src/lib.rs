@@ -77,7 +77,7 @@ where
             command: ListCommand::Edit(args),
         } => {
             let editor = lists::editor(dir.as_deref(), &name, &args.editor);
-            crumbkit_child::hand_over(run, editor)
+            crumbkit::child::hand_over(run, editor)
         }
         Parsed::Static(cli) => {
             match cli.resource {
@@ -86,15 +86,6 @@ where
                 } => {
                     let result = lists::entries(dir.as_deref(), &args.list, &args.page);
                     crumbkit::finish(run, lists::ENTRIES_LIST, result)
-                }
-                Resource::Entries {
-                    command: EntriesCommand::Stream(args),
-                } => lists::stream_entries(run, dir.as_deref(), &args.list),
-                Resource::Entries {
-                    command: EntriesCommand::Export(args),
-                } => {
-                    let result = lists::export(dir.as_deref(), &args.list);
-                    crumbkit::finish(run, lists::ENTRIES_EXPORT, result)
                 }
                 // `set` reads `--dry-run` and asks for confirmation through
                 // `run`, so it runs before `finish` takes it.
@@ -114,18 +105,11 @@ where
                     let result = Ok::<_, lists::EntriesError>(summaries);
                     crumbkit::finish(run, lists::LISTS_LIST, result)
                 }
-                Resource::Lists {
-                    command: ListsCommand::Show(args),
-                } => {
-                    let result =
-                        Ok::<_, lists::EntriesError>(lists::show(dir.as_deref(), &args.names));
-                    crumbkit::finish(run, lists::LISTS_SHOW, result)
-                }
                 // `commands list` and `schemas` read the command tree
                 // through `&mut run`, so each runs before `finish`
                 // takes `run` in turn.
                 Resource::Commands { command } => {
-                    let CommandsCommand::List(args) = command.into_inner();
+                    let CommandsCommand::List(args) = command;
                     let result = crumbkit::commands::list(&mut run, &tool, &args);
                     let document = crumbkit::commands::COMMANDS_LIST;
                     crumbkit::finish(run, document, result)
@@ -137,7 +121,7 @@ where
                     let result = Ok::<_, crumbkit::Error>(crumbkit::Prose::new(location));
                     crumbkit::finish(run, lists::WHERE, result)
                 }
-                Resource::Schemas { command } => match command.into_inner() {
+                Resource::Schemas { command } => match command {
                     SchemasCommand::List(args) => {
                         let result = crumbkit::schemas::list(&mut run, &tool, &args);
                         let document = crumbkit::schemas::SCHEMAS_LIST;

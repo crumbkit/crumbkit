@@ -10,9 +10,7 @@ use crumbkit::help::{Effects, Example, Help, Leaf};
 use crumbkit::schemas::{SCHEMAS_LIST, SCHEMAS_SHOW, SchemasList, SchemasShow};
 use crumbkit::{DryRun, NoInput, Page, Tool, ViewFlags, Yes};
 
-use crate::lists::{
-    ENTRIES_EXPORT, ENTRIES_LIST, ENTRIES_SET, ENTRIES_STREAM, LISTS_LIST, LISTS_SHOW, WHERE,
-};
+use crate::lists::{ENTRIES_LIST, ENTRIES_SET, LISTS_LIST, WHERE};
 
 /// Keep reading lists, and print the entries of each.
 #[derive(Debug, Parser)]
@@ -47,29 +45,6 @@ pub const TOOL: Tool = Tool::new().help(Help::new().root_verbs(
         )])
         .effects(Effects::read_only())
         .document(ENTRIES_LIST),
-    Leaf::new(&["entries", "stream"])
-        .examples(&[
-            Example::new(
-                &["--list", "to-read"],
-                "Print each entry of the to-read list as reading reads it",
-            ),
-            Example::new(
-                &["--list", "to-read", "--json"],
-                "Print each entry of the to-read list as one JSON document on each line",
-            ),
-        ])
-        .effects(Effects::read_only())
-        .stream(ENTRIES_STREAM),
-    Leaf::new(&["entries", "export"])
-        .examples(&[
-            Example::new(&["--list", "to-read"], "Print the file of the to-read list"),
-            Example::new(
-                &["--list", "to-read", "--json"],
-                "Print the file of the to-read list as JSON text, or as base64 when it is not UTF-8",
-            ),
-        ])
-        .effects(Effects::read_only())
-        .document(ENTRIES_EXPORT),
     Leaf::new(&["entries", "set"])
         .examples(&[
             Example::new(
@@ -107,19 +82,6 @@ pub const TOOL: Tool = Tool::new().help(Help::new().root_verbs(
         ])
         .effects(Effects::read_only())
         .document(LISTS_LIST),
-    Leaf::new(&["lists", "show"])
-        .examples(&[
-            Example::new(
-                &["to-read", "finished"],
-                "Print the files of the to-read and finished lists, each under a header",
-            ),
-            Example::new(
-                &["to-read", "--json"],
-                "Print the file of the to-read list as JSON, with its text or base64 beside its name",
-            ),
-        ])
-        .effects(Effects::read_only())
-        .document(LISTS_SHOW),
     Leaf::new(&["commands", "list"])
         .examples(&[
             Example::new(&[], "List every command"),
@@ -170,13 +132,13 @@ pub(crate) enum Resource {
     Commands {
         /// What to do with the commands.
         #[command(subcommand)]
-        command: crumbkit::Lazy<CommandsCommand>,
+        command: CommandsCommand,
     },
     /// Explore the JSON documents that reading prints.
     Schemas {
         /// What to do with the documents.
         #[command(subcommand)]
-        command: crumbkit::Lazy<SchemasCommand>,
+        command: SchemasCommand,
     },
     /// Print the directory that holds reading's lists.
     Where,
@@ -187,12 +149,8 @@ pub(crate) enum Resource {
 pub(crate) enum EntriesCommand {
     /// List the entries of the reading list that --list names, in file order.
     List(EntriesList),
-    /// Print each entry of the reading list that --list names as reading reads it.
-    Stream(EntriesStream),
     /// Replace or append an entry of the reading list that --list names.
     Set(EntriesSet),
-    /// Print the file of the reading list that --list names, as the file holds it.
-    Export(EntriesExport),
 }
 
 /// The commands for reading's lists as a whole.
@@ -200,8 +158,6 @@ pub(crate) enum EntriesCommand {
 pub(crate) enum ListsCommand {
     /// List reading's lists, each as one line with its about text.
     List(ListsList),
-    /// Print the file of each reading list named, each under a header when there are several.
-    Show(ListsShow),
 }
 
 /// The commands for reading's own commands.
@@ -232,36 +188,12 @@ pub(crate) struct EntriesList {
     pub(crate) page: Page<3>,
 }
 
-/// The arguments of `reading entries stream`.
-#[derive(Debug, Args)]
-pub(crate) struct EntriesStream {
-    /// The name of the reading list, such as to-read
-    #[arg(long, value_name = "NAME")]
-    pub(crate) list: String,
-}
-
-/// The arguments of `reading entries export`.
-#[derive(Debug, Args)]
-pub(crate) struct EntriesExport {
-    /// The name of the reading list, such as to-read
-    #[arg(long, value_name = "NAME")]
-    pub(crate) list: String,
-}
-
 /// The arguments of `reading lists list`.
 #[derive(Debug, Args)]
 pub(crate) struct ListsList {
     /// How many lists to print.
     #[command(flatten)]
     pub(crate) page: Page<10>,
-}
-
-/// The arguments of `reading lists show`.
-#[derive(Debug, Args)]
-pub(crate) struct ListsShow {
-    /// The names of the reading lists, such as to-read
-    #[arg(required = true, num_args = 1..=100, value_name = "NAME")]
-    pub(crate) names: Vec<String>,
 }
 
 /// The arguments of `reading entries set`.

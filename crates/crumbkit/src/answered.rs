@@ -8,7 +8,7 @@ use crate::{AsFailure, Batch, Row};
 /// then every failure pushed in that order.
 pub(crate) fn answered<R: Row, E: AsFailure>(rows: Vec<R>, failures: Vec<E>) -> Batch<R, E> {
     let keys: Vec<usize> = (1..=rows.len() + failures.len()).collect();
-    let mut batch = Batch::new(&["show"], "names", &keys);
+    let mut batch = Batch::new(&keys);
     batch.extend(rows.into_iter().map(Ok));
     batch.extend(failures.into_iter().map(Err));
     batch

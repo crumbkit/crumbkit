@@ -1,6 +1,6 @@
 [package]
 name = "crumbkit-clock"
-description = "Read the monotonic clock and the wall clock through one crate, with saturating elapsed times and deadlines"
+description = "Injectable clocks, saturating deadlines, and manual test clocks"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -11,27 +11,9 @@ keywords = ["clock", "time", "deadline", "instant"]
 categories = ["date-and-time"]
 include = ["src/**/*.rs", "README.md", "LICENSE-APACHE", "LICENSE-MIT"]
 
-# The crate depends on no other crumbkit crate, so any tool, including one
-# that does not use crumbkit, can read the clock through it (ADR-0295).
-
 [features]
-# `jiff` adds `timestamp`, which reads the wall clock as a `jiff::Timestamp`.
-jiff = ["dep:jiff"]
-# `testing` adds `ManualClock`, which a crate's tests move by hand. A crate
-# turns it on in `[dev-dependencies]` alone, so its release build has no
-# clock that stands still.
 testing = []
-# `task` adds `task::serving` and `task::remaining`, which bound each call
-# that a request's async work makes by the request's deadline. It adds no
-# runtime and no dependency, because the future that `serving` returns
-# holds the deadline (ADR-0322).
 task = []
-
-[dependencies]
-# jiff gives `timestamp` its type, for a tool that writes RFC 3339 times. It
-# is optional, so a tool that reads only `Instant` and `SystemTime` builds no
-# jiff.
-jiff = { workspace = true, optional = true }
 
 [package.metadata.docs.rs]
 all-features = true

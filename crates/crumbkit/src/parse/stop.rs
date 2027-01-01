@@ -67,9 +67,6 @@ pub enum Printed {
     /// The version printed as the result on standard output, for
     /// `--version`.
     Version,
-    /// A help topic printed as the result on standard output, for the word
-    /// `help` at the tool record's root followed by the topic's name.
-    Topic,
     /// A refused command line printed as a message on standard error, or as
     /// the result on standard output in a JSON document when the caller
     /// asked for JSON or the tool chose JSON with

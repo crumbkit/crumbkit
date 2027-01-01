@@ -406,32 +406,6 @@ fn a_batch_records_only_its_first_failure_s_code() {
 }
 
 #[test]
-fn a_stream_records_its_first_failure_s_code_and_its_exit_code_on_the_finish_span() {
-    let document: Document<crate::Stream<Planet>> =
-        Document::new("solar", "planets-watch", 1, "The test rows.");
-
-    let seen = watch(|| {
-        if let Ok(output) = parse(&["solar", "planets", "show", "Saturn"]) {
-            let sink = &mut Sink::new(Vec::new(), Vec::new());
-            if let Ok(mut streaming) = crate::stream_to(sink, output, document) {
-                let _ = streaming.item(&Planet { name: "Saturn" });
-                let _ = streaming.failure(&Missing);
-                let _ = streaming.failure(&Error::from(Missing));
-                let _ = streaming.end(Ok::<(), Error>(()));
-            }
-        }
-    });
-
-    assert_eq!(
-        seen.fields("crumbkit.finish"),
-        [
-            ("error.type", "solar::planets::not_found".to_owned()),
-            ("process.exit.code", "1".to_owned())
-        ]
-    );
-}
-
-#[test]
 fn a_span_records_the_trace_id_and_the_run_s_id_that_the_observer_gives() {
     give_trace_ids(Some(TraceIds::new(
         "4bf92f3577b34da6a3ce929d0e0e4736".to_owned(),
@@ -502,24 +476,12 @@ fn a_failure_that_the_tool_maps_records_its_declared_exit_code_on_the_finish_spa
             Err(TimedOut),
         );
     });
-    let document: Document<crate::Stream<Planet>> =
-        Document::new("solar", "planets-watch", 1, "The test rows.");
-    let streamed = watch(|| {
-        if let Ok(output) = parse(&["solar", "planets", "show", "Saturn"]) {
-            let sink = &mut Sink::new(Vec::new(), Vec::new());
-            if let Ok(streaming) = crate::stream_to(sink, output, document) {
-                let _ = streaming.end(Err(TimedOut));
-            }
-        }
-    });
 
-    for seen in [finished, streamed] {
-        assert_eq!(
-            seen.fields("crumbkit.finish"),
-            [
-                ("error.type", "solar::charts::timed_out".to_owned()),
-                ("process.exit.code", "124".to_owned())
-            ]
-        );
-    }
+    assert_eq!(
+        finished.fields("crumbkit.finish"),
+        [
+            ("error.type", "solar::charts::timed_out".to_owned()),
+            ("process.exit.code", "124".to_owned())
+        ]
+    );
 }

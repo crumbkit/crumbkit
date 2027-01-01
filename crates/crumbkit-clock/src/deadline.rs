@@ -8,8 +8,7 @@ mod tests;
 /// An instant on the monotonic clock by which a piece of work, such as a
 /// request or one call that it makes, must end. A deadline never panics:
 /// the time left is zero once it has passed, and a wait too long for an
-/// [`Instant`] gives a deadline a century ahead, as [`crate::deadline_in`]
-/// does.
+/// [`Instant`] gives a deadline a century ahead.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct Deadline(Instant);
 
@@ -17,7 +16,7 @@ impl Deadline {
     /// Returns the deadline `wait` from now.
     #[must_use]
     pub fn after(wait: Duration) -> Self {
-        Self(crate::deadline_in(wait))
+        Self(crate::add_deadline(Instant::now(), wait))
     }
 
     /// Returns the deadline at `instant`.
@@ -30,7 +29,7 @@ impl Deadline {
     /// passed.
     #[must_use]
     pub fn left(self) -> Duration {
-        crate::left(self.0)
+        self.0.saturating_duration_since(Instant::now())
     }
 
     /// Returns whether the deadline has passed. A deadline at the present

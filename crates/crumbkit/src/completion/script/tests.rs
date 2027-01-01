@@ -1,6 +1,6 @@
 use clap::Command;
 
-use super::{installed, registration, written_by};
+use super::registration;
 use crate::completion::shell::Shell;
 
 fn shelf() -> Command {
@@ -37,56 +37,4 @@ fn every_shell_has_a_registration() {
         let script = registration(shell, "COMPLETE", &shelf()).unwrap();
         assert!(script.contains("shelf"), "{script}");
     }
-}
-
-#[test]
-fn the_installed_fish_and_bash_files_start_with_the_mark() {
-    for shell in [Shell::Fish, Shell::Bash] {
-        let script = registration(shell, "COMPLETE", &shelf()).unwrap();
-        let text = installed(shell, &shelf(), &script);
-
-        assert!(
-            text.starts_with(
-                "# shelf completion install wrote this file, and the next install replaces it.\n"
-            ),
-            "{text}"
-        );
-        assert!(text.ends_with(&script));
-    }
-}
-
-#[test]
-fn the_installed_zsh_file_keeps_compdef_first_and_answers_the_first_tab_press() {
-    let script = registration(Shell::Zsh, "COMPLETE", &shelf()).unwrap();
-
-    let text = installed(Shell::Zsh, &shelf(), &script);
-
-    let mut lines = text.lines();
-    assert_eq!(lines.next(), Some("#compdef shelf"));
-    assert_eq!(
-        lines.next(),
-        Some("# shelf completion install wrote this file, and the next install replaces it.")
-    );
-    assert!(script.contains("function _clap_dynamic_completer_shelf() {"));
-    assert!(
-        text.ends_with("\n_clap_dynamic_completer_shelf \"$@\"\n"),
-        "{text}"
-    );
-}
-
-#[test]
-fn a_file_is_the_tool_s_own_only_when_its_first_or_second_line_is_its_mark() {
-    for shell in [Shell::Fish, Shell::Zsh] {
-        let script = registration(shell, "COMPLETE", &shelf()).unwrap();
-        assert!(written_by(&installed(shell, &shelf(), &script), "shelf"));
-        assert!(!written_by(
-            &installed(shell, &Command::new("shelves"), &script),
-            "shelf"
-        ));
-        assert!(!written_by(&script, "shelf"));
-    }
-    assert!(!written_by(
-        "a\nb\n# shelf completion install wrote this file, and the next install replaces it.\n",
-        "shelf"
-    ));
 }

@@ -9,7 +9,7 @@ path. The crate depends on no other crumbkit crate.
 
 ```toml
 [dependencies]
-crumbkit-durable = "0.5"
+crumbkit-durable = "0.12"
 ```
 
 ## Example
@@ -84,10 +84,6 @@ rename. A lock file there cannot be removed or replaced while it is open,
 so the identity check does not run. Other Unix systems build but are
 untested, and network file systems are out of scope.
 
-The [durable files docs] describe the lifecycles, and [ADR-0221],
-[ADR-0222], [ADR-0285], [ADR-0286], [ADR-0291], [ADR-0299], [ADR-0307] and
-[ADR-0309] record why.
-
 ## License
 
 Licensed under either of Apache License, Version 2.0 or MIT license at your
@@ -105,6 +101,3 @@ option.
 [`PathLock::still_current`]: src/lock.rs
 [`PathLock::waited`]: src/lock.rs
 [`LockError`]: src/lock.rs
-[ADR-0221]: ../../docs/decisions/api/effects/durable/0221-the-durable-crate.md
-[ADR-0222]: ../../docs/decisions/api/effects/durable/0222-a-path-lock-checks-its-file-is-still-at-the-path.md
-[durable files docs]: ../../docs/behaviour/durable-files.md

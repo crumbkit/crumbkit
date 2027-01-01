@@ -23,10 +23,6 @@ mod tests;
 /// into the real home directory (ADR-0027).
 #[must_use]
 pub fn home() -> Option<PathBuf> {
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "the files module owns the reads of HOME and USERPROFILE that find the home directory"
-    )]
     home_in(|name| std::env::var_os(name))
 }
 

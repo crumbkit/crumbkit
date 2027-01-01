@@ -48,7 +48,6 @@ fn the_root_row_lists_the_five_goals_of_shelf_s_help_in_help_order_with_their_co
         json!([
             { "heading": "Browse the catalogue", "commands": ["books"] },
             { "heading": "Explore the commands", "commands": ["commands", "schemas"] },
-            { "heading": "Review how shelf is used", "commands": ["self"] },
             { "heading": "Install shelf's skill", "commands": ["skills"] },
             { "heading": "Set up shell completion", "commands": ["completion"] },
         ])

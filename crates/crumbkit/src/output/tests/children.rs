@@ -6,9 +6,8 @@ use std::process::ExitCode;
 use schemars::JsonSchema;
 use serde::Serialize;
 
-use super::{Cli, built_with, finish_output, finish_with};
-use crate::tool::Output;
-use crate::{Batch, Children, Document, Error, Line, Listing, Row, Tool};
+use super::finish_with;
+use crate::{Children, Document, Line, Row};
 
 /// A service and its components, each of which prints under the service.
 #[derive(Serialize, JsonSchema)]
@@ -49,10 +48,6 @@ impl Row for Service {
 }
 
 const SERVICES: Document<Vec<Service>> = Document::new("ops", "services", 1, "The test services.");
-const SERVICE_LISTING: Document<Listing<Service>> =
-    Document::new("ops", "service-listing", 1, "The test services.");
-const SERVICE_BATCH: Document<Batch<Service, Error>> =
-    Document::new("ops", "service-batch", 1, "The test services.");
 
 fn service(name: &str, components: &[(&str, bool)]) -> Service {
     Service {
@@ -238,92 +233,6 @@ fn child_lines_print_under_a_row_s_own_text_line() {
 }
 
 #[test]
-fn a_listing_that_the_budget_cuts_counts_each_row_s_child_lines() {
-    let tool = Tool::new().output(Output::new().budget(1024, "the tests print little"));
-    let output = built_with(
-        <Cli as clap::CommandFactory>::command(),
-        &tool,
-        &["tool", "list"],
-    );
-    // Each table line is short, and each row's child lines take about 600
-    // bytes, so only the first row fits in 1,024 bytes with its children.
-    let long = "x".repeat(600);
-    let rows = vec![
-        service("api", &[(&long, true)]),
-        service("web", &[(&long, true)]),
-    ];
-    let finished = finish_output(output, SERVICE_LISTING, Listing::new(rows, 2));
-
-    assert_eq!(finished.code, ExitCode::SUCCESS, "{}", finished.err);
-    assert_eq!(finished.out, format!("NAME  STATE\napi   up\n  + {long}\n"));
-    assert!(finished.err.contains("1 of 2"), "{}", finished.err);
-}
-
-/// Returns a batch of `tool show` that holds `rows`, one for each key.
-fn answered<R: Row>(rows: Vec<R>, keys: &[&str]) -> Batch<R, Error> {
-    let mut batch = Batch::new(&["show"], "names", keys);
-    batch.extend(rows.into_iter().map(Ok));
-    batch
-}
-
-#[test]
-fn room_counts_each_row_s_child_lines_under_its_table_row() {
-    let tool = Tool::new().output(Output::new().budget(1 << 20, "the tests print little"));
-    let output = built_with(
-        <Cli as clap::CommandFactory>::command(),
-        &tool,
-        &["tool", "list"],
-    );
-    let batch = answered(api_and_web(), &["api", "web"]);
-    let mut room = output.room(SERVICE_BATCH);
-    assert!(room.has_room(&batch));
-
-    let finished = finish_output(output, SERVICE_BATCH, batch);
-
-    assert!(finished.out.contains("  - cache\n"), "{}", finished.out);
-    assert_eq!(room.printed(), finished.out.len(), "{}", finished.out);
-}
-
-#[test]
-fn room_counts_each_row_s_child_lines_under_its_own_text_line() {
-    const LINED_BATCH: Document<Batch<Lined, Error>> =
-        Document::new("ops", "lined-batch", 1, "The test services.");
-    let tool = Tool::new().output(Output::new().budget(1 << 20, "the tests print little"));
-    let output = built_with(
-        <Cli as clap::CommandFactory>::command(),
-        &tool,
-        &["tool", "list"],
-    );
-    let rows = vec![lined("api", &["database\t1"]), lined("web", &[])];
-    let batch = answered(rows, &["api", "web"]);
-    let mut room = output.room(LINED_BATCH);
-    assert!(room.has_room(&batch));
-
-    let finished = finish_output(output, LINED_BATCH, batch);
-
-    assert_eq!(finished.out, "service api\n  database\\t1\nservice web\n");
-    assert_eq!(room.printed(), finished.out.len());
-}
-
-#[test]
-fn room_counts_the_children_field_in_compact_json() {
-    let tool = Tool::new().output(Output::new().budget(1 << 20, "the tests print little"));
-    let output = built_with(
-        <Cli as clap::CommandFactory>::command(),
-        &tool,
-        &["tool", "list", "--json"],
-    );
-    let batch = answered(api_and_web(), &["api", "web"]);
-    let mut room = output.room(SERVICE_BATCH);
-    assert!(room.has_room(&batch));
-
-    let finished = finish_output(output, SERVICE_BATCH, batch);
-
-    assert!(finished.out.contains("\"components\""), "{}", finished.out);
-    assert_eq!(room.printed(), finished.out.len(), "{}", finished.out);
-}
-
-#[test]
 fn a_row_type_without_children_has_no_child_lines_by_default() {
     assert!(<super::Planet as Row>::CHILDREN.is_none());
 }
@@ -384,8 +293,6 @@ impl Row for FlushLined {
 }
 
 const RECORDS: Document<Vec<Record>> = Document::new("ops", "records", 1, "The test records.");
-const RECORD_BATCH: Document<Batch<Record, Error>> =
-    Document::new("ops", "record-batch", 1, "The test records.");
 
 fn records() -> Vec<Record> {
     vec![
@@ -449,75 +356,4 @@ fn a_row_type_with_a_child_indent_of_four_prints_four_spaces_before_each_child_l
 #[test]
 fn a_row_type_that_sets_no_child_indent_indents_its_child_lines_by_two_spaces() {
     assert_eq!(Children::<()>::field("components").get_indent(), 2);
-}
-
-#[test]
-fn room_counts_child_lines_with_the_indent_that_the_row_type_chooses() {
-    const DEEP_BATCH: Document<Batch<Deep, Error>> =
-        Document::new("ops", "deep-batch", 1, "The test records.");
-    let tool = Tool::new().output(Output::new().budget(1 << 20, "the tests print little"));
-    let parse = || {
-        built_with(
-            <Cli as clap::CommandFactory>::command(),
-            &tool,
-            &["tool", "list"],
-        )
-    };
-
-    let output = parse();
-    let batch = answered(records(), &["api", "web"]);
-    let mut room = output.room(RECORD_BATCH);
-    assert!(room.has_room(&batch));
-    let flush = finish_output(output, RECORD_BATCH, batch);
-    assert!(flush.out.contains("\nref:api/1\n"), "{}", flush.out);
-    assert_eq!(room.printed(), flush.out.len(), "{}", flush.out);
-
-    let output = parse();
-    let deep: Vec<Deep> = records().into_iter().map(Deep).collect();
-    let batch = answered(deep, &["api", "web"]);
-    let mut room = output.room(DEEP_BATCH);
-    assert!(room.has_room(&batch));
-    let deep = finish_output(output, DEEP_BATCH, batch);
-    assert!(deep.out.contains("\n    ref:api/1\n"), "{}", deep.out);
-    assert_eq!(room.printed(), deep.out.len(), "{}", deep.out);
-}
-
-/// A job with the length of each of its steps, which keeps the default
-/// child lines.
-#[derive(Serialize, JsonSchema)]
-struct Job {
-    /// The job's name.
-    name: &'static str,
-    /// How long each step took.
-    steps: Vec<crate::Elapsed>,
-}
-
-impl Row for Job {
-    const COLUMNS: &'static [&'static str] = &["name"];
-    const CHILDREN: Option<Children<Self>> = Some(Children::field("steps"));
-}
-
-#[test]
-fn room_counts_the_default_child_lines_of_shown_values() {
-    const JOB_BATCH: Document<Batch<Job, Error>> =
-        Document::new("ops", "job-batch", 1, "The test jobs.");
-    let tool = Tool::new().output(Output::new().budget(1 << 20, "the tests print little"));
-    let output = built_with(
-        <Cli as clap::CommandFactory>::command(),
-        &tool,
-        &["tool", "list"],
-    );
-    let seconds = |count| crate::Elapsed::new(std::time::Duration::from_secs(count));
-    let rows = vec![Job {
-        name: "nightly",
-        steps: vec![seconds(3), seconds(250)],
-    }];
-    let batch = answered(rows, &["nightly"]);
-    let mut room = output.room(JOB_BATCH);
-    assert!(room.has_room(&batch));
-
-    let finished = finish_output(output, JOB_BATCH, batch);
-
-    assert_eq!(finished.out, "NAME\nnightly\n  3s\n  4m 10s\n");
-    assert_eq!(room.printed(), finished.out.len());
 }

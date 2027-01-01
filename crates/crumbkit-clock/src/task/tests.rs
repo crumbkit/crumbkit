@@ -5,7 +5,8 @@ use std::task::{Context, Poll, Waker};
 use std::time::Duration;
 
 use super::{remaining, serving};
-use crate::{Deadline, now};
+use crate::Deadline;
+use std::time::Instant;
 
 const LIMIT: Duration = Duration::from_secs(20);
 
@@ -62,7 +63,7 @@ fn a_request_with_more_time_than_the_limit_gives_the_limit() {
 
 #[test]
 fn a_call_after_the_deadline_has_no_time() {
-    let passed = Deadline::at(now());
+    let passed = Deadline::at(Instant::now());
     assert_eq!(
         block_on(serving(passed, async { remaining(LIMIT) })),
         Duration::ZERO

@@ -6,8 +6,8 @@ use std::io::{self, BufRead, BufReader};
 use std::path::Path;
 
 use crumbkit::{
-    Batch, Call, Code, Document, Elapsed, Failure, FieldValue, Listing, Program, Recovery, Room,
-    Row, Step, Style, Then,
+    Batch, Call, Code, Document, Failure, FieldValue, Listing, Program, Recovery, Row, Step, Style,
+    Then,
 };
 use miette::{Diagnostic, LabeledSpan, NamedSource, SourceCode, SourceSpan};
 use schemars::JsonSchema;
@@ -65,13 +65,13 @@ pub(crate) struct Book {
     pub(crate) form: Form,
     /// The number of pages in a common edition.
     pub(crate) pages: Pages,
-    /// The time it takes to read the book at two minutes a page.
-    pub(crate) reading: Elapsed,
+    /// The estimated reading time in minutes at two minutes a page.
+    pub(crate) reading_minutes: u32,
 }
 
 impl Row for Book {
     const COLUMNS: &'static [&'static str] = &["id", "title", "author", "year"];
-    const LONG_COLUMNS: &'static [&'static str] = &["form", "pages", "reading"];
+    const LONG_COLUMNS: &'static [&'static str] = &["form", "pages", "reading_minutes"];
     // A person copies a book's id into `shelf books show`, so a table at a
     // narrow terminal never cuts it.
     const UNCUT_COLUMNS: &'static [&'static str] = &["id"];
@@ -162,19 +162,15 @@ pub(crate) fn show_call() -> Call {
 pub(crate) fn show(
     args: &BooksShow,
     removed: Option<&Path>,
-    mut room: Room<Batch<Book, BooksError>>,
 ) -> Result<Batch<Book, BooksError>, BooksError> {
     let ids = match &args.from {
         Some(path) => read_ids(path)?,
         None => args.ids.clone(),
     };
     let removed = read_removed(removed)?;
-    let mut batch = Batch::new(&["books", "show"], "ids", &ids);
+    let mut batch = Batch::new(&ids);
     let mut lookups = Lookups::default();
     for &id in &ids {
-        if !room.has_room(&batch) {
-            break;
-        }
         let found = find(id, &removed).map_err(|id| BooksError::NotFound { ids: vec![id] });
         lookups.add(&found);
         batch.push(found);

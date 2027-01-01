@@ -2,9 +2,7 @@
 //! a run to fail with one of them.
 //!
 //! Each constant is the code that crumbkit returns for one of its own
-//! failures, and [`ALL`] lists them, so crumbkit-test's recovery check
-//! follows a chain through a crumbkit failure without asking the tool to
-//! declare its codes ([ADR-0001]). A tool still spells each code with its own
+//! failures, and [`ALL`] lists them. A tool still spells each code with its own
 //! [`Spelling`](crate::Spelling), such as `<tool>::cli::usage` in the colon
 //! spelling.
 //!
@@ -14,8 +12,6 @@
 //!
 //! assert_eq!(Spelling::COLONS.spell(CLI_USAGE), "crumbkit::cli::usage");
 //! ```
-//!
-//! [ADR-0001]: https://github.com/crumbkit/crumbkit/blob/main/docs/decisions/api/failures/0001-error-model.md
 
 use crate::Code;
 
@@ -49,12 +45,6 @@ pub const CONFIRM_NEEDS_YES: Code<'static> =
 /// names, so the command changed nothing (ADR-0047).
 pub const VERSION_CONFLICT: Code<'static> = Code::from_spelling("crumbkit::version::conflict");
 
-/// The code of a result that does not fit in the output budget: a single
-/// row or a prose result that crumbkit refused, the ids of a batch that it
-/// left out, a stream that it stopped, and the mark of a listing that it cut
-/// short. A document can set its own code in place of this one (ADR-0046).
-pub const OUTPUT_OVER_BUDGET: Code<'static> = Code::from_spelling("crumbkit::output::over_budget");
-
 /// The code of a failure that the tool did not classify: an error passed to
 /// [`Error::unclassified`](crate::Error::unclassified), and a
 /// `miette::Report` converted into an [`Error`](crate::Error) under the
@@ -69,17 +59,6 @@ pub const SHELL_UNSET: Code<'static> = Code::from_spelling("crumbkit::shell::uns
 /// completion does not serve, such as `tcsh` (ADR-0195).
 pub const SHELL_UNKNOWN: Code<'static> = Code::from_spelling("crumbkit::shell::unknown");
 
-/// The code of a `completion install` or `completion check` for a shell
-/// without a completion directory that install knows, such as elvish
-/// (ADR-0195).
-pub const SHELL_NO_DIRECTORY: Code<'static> = Code::from_spelling("crumbkit::shell::no_directory");
-
-/// The code of a command that stopped before its next item because the
-/// person pressed Ctrl-C once, under the `interrupt` feature. The run exits
-/// with 130 unless the tool record lists another exit for the code
-/// (ADR-0240).
-pub const RUN_INTERRUPTED: Code<'static> = Code::from_spelling("crumbkit::run::interrupted");
-
 /// Every code above, in the order this module declares them.
 pub const ALL: &[Code<'static>] = &[
     CLI_USAGE,
@@ -88,10 +67,7 @@ pub const ALL: &[Code<'static>] = &[
     CONFIRM_DECLINED,
     CONFIRM_NEEDS_YES,
     VERSION_CONFLICT,
-    OUTPUT_OVER_BUDGET,
     REPORT_UNCHECKED,
     SHELL_UNSET,
     SHELL_UNKNOWN,
-    SHELL_NO_DIRECTORY,
-    RUN_INTERRUPTED,
 ];

@@ -6,12 +6,8 @@ use std::fmt;
 use clap::{CommandFactory as _, Parser, Subcommand};
 
 use super::{PLANETS, Planet};
-use crate::{Code, Document, Failure, Recovery, Run, Sink, Stream, Tool, ViewFlags};
-use crate::{finish_to, parse_to, stream_to};
-
-/// A stream of planets, one line for each planet as it arrives.
-const PLANETS_WATCH: Document<Stream<Planet>> =
-    Document::new("solar", "planets-watch", 1, "Each planet as it arrives.");
+use crate::{Code, Failure, Recovery, Run, Sink, Tool, ViewFlags};
+use crate::{finish_to, parse_to};
 
 const MISSING: Code<'static> = Code::from_spelling("tool::planets::missing");
 
@@ -88,20 +84,6 @@ fn a_tool_prints_colon_spelled_codes_with_the_tools_name() {
         failed.ends_with("  code:  tool::planets::missing\n"),
         "{failed}"
     );
-}
-
-#[test]
-fn a_stream_prints_its_failure_s_code_in_colons() {
-    let output = parse(&Tool::new(), &["tool", "list"]).unwrap();
-    let mut out = Vec::new();
-    let mut err = Vec::new();
-
-    let mut sink = Sink::new(&mut out, &mut err);
-    let streaming = stream_to(&mut sink, output, PLANETS_WATCH).unwrap();
-    let _ = streaming.end(Err::<(), Missing>(Missing));
-
-    let err = String::from_utf8(err).unwrap();
-    assert!(err.ends_with("  code:  tool::planets::missing\n"), "{err}");
 }
 
 #[test]

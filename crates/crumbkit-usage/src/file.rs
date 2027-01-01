@@ -34,7 +34,7 @@ pub(super) const LOCK: &str = "usage.lock";
 /// Returns the usage log of the tool named `tool`: `usage.jsonl` in the
 /// tool's directory under the state directory, or `None` when there is no
 /// state directory. [`start`](crate::start) writes the log there, and
-/// `self usage` and `self figures list` read it there.
+/// external readers read it there.
 #[must_use]
 pub fn log_path(tool: &str) -> Option<PathBuf> {
     Some(platform::state_home()?.join(tool).join(LOG))
@@ -94,10 +94,6 @@ pub(super) fn append(dir: &Path, line: &[u8], limits: &Limits) -> io::Result<()>
 /// Opens the log `usage.jsonl` in `dir` to read and append, and creates it
 /// so that only the user can read it.
 fn open_log(dir: &Path) -> io::Result<File> {
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "the usage log owns its file, which only this module writes"
-    )]
     platform::private_file(OpenOptions::new().read(true).append(true).create(true))
         .open(dir.join(LOG))
 }

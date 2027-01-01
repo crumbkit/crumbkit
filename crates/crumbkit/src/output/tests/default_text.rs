@@ -4,14 +4,12 @@
 use std::fmt;
 use std::process::ExitCode;
 
-use clap::CommandFactory as _;
 use schemars::JsonSchema;
 use serde::Serialize;
 use serde_json::Value;
 
-use super::{Cli, built_with, finish_output, finish_with};
-use crate::tool::Output;
-use crate::{Document, Line, Listing, Problem, Row, Tool};
+use super::finish_with;
+use crate::{Document, Line, Listing, Problem, Row};
 
 /// An item of a cleanup run: a dry run removes nothing, and a real run
 /// removes each item unless removing it needs the caller's own step.
@@ -269,27 +267,5 @@ fn the_footer_of_a_page_counts_every_row_of_the_page() {
     assert_eq!(
         finished.err,
         "3 of 5 items; `tool list --all` prints every one\n"
-    );
-}
-
-#[test]
-fn the_budget_cut_line_counts_the_printed_rows_against_the_listing_total() {
-    let kept = (0..10).map(|_| item("cache/lock", Some("stop the server")));
-    let removed = (0..10).map(|_| item("cache/a", None));
-    let listing = summed(kept.chain(removed).collect());
-    let tool = Tool::new().output(Output::new().budget(120, "the tests print little"));
-    let output = built_with(Cli::command(), &tool, &["tool", "list"]);
-
-    let finished = finish_output(output, CLEANUP, listing);
-
-    let rows = "cache/lock  false    stop the server\n".repeat(2);
-    assert_eq!(
-        finished.out,
-        format!("Removed 10 items.\nPATH        REMOVED  STEP\n{rows}")
-    );
-    assert_eq!(
-        finished.err,
-        "Showing 2 of 20 items, because output stops at 120 bytes. \
-         Ask for less with --limit or --fields.\n"
     );
 }

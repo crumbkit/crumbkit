@@ -16,9 +16,7 @@ use crate::{Call, Document, Error, Listing, Row, Rows, Sink, Step, Stop, Tool, V
 mod about;
 mod adds_nothing;
 mod batch;
-mod budget;
 mod built;
-mod bytes;
 mod capped;
 mod characters;
 mod children;
@@ -31,7 +29,6 @@ mod empty_columns;
 mod exits;
 mod failed;
 mod fitted;
-mod headed;
 mod layout;
 mod lines;
 mod listing;

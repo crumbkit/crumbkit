@@ -13,14 +13,11 @@ use std::rc::Rc;
 use clap::CommandFactory as _;
 
 use super::{
-    Cli, PLANET_LISTING, PLANETS, Planet, SHOW_STEP_LINES, built_with, finish_output, finish_with,
-    mercury, parse_against, saturn, show_step,
+    Cli, PLANET_LISTING, PLANETS, Planet, SHOW_STEP_LINES, finish_output, finish_with, mercury,
+    parse_against, saturn, show_step,
 };
 use crate::answered::answered;
-use crate::tool::Output;
-use crate::{
-    Batch, Code, Document, Error, Failure, Listing, Prose, Recovery, Sink, Tool, finish_to,
-};
+use crate::{Batch, Code, Document, Error, Failure, Listing, Prose, Recovery, Sink, finish_to};
 
 /// Returns a listing of Mercury and Saturn out of 8 planets, with a note and
 /// a next step.
@@ -286,24 +283,4 @@ fn a_batchs_json_leaves_its_note_out() {
 
     assert!(!finished.out.contains("Pluto"), "{}", finished.out);
     assert_eq!(finished.err, "");
-}
-
-#[test]
-fn a_batch_that_the_output_budget_cuts_prints_its_note_before_the_failure_that_names_the_keys_left_out()
- {
-    let tool = Tool::new().output(Output::new().budget(1024, "the tests print little"));
-    let output = built_with(Cli::command(), &tool, &["tool", "list"]);
-    let rows: Vec<Planet> = (0..100).map(|_| mercury()).collect();
-    let batch = answered::<Planet, Gone>(rows, Vec::new()).note("Pluto is not a planet.");
-    let finished = finish_output(output, SHOWN, batch);
-
-    assert_eq!(finished.code, ExitCode::FAILURE);
-    assert!(
-        finished.err.starts_with("Pluto is not a planet.\nerror: ")
-            && finished
-                .err
-                .contains("more answers did not fit in the output budget"),
-        "{}",
-        finished.err
-    );
 }

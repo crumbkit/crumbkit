@@ -33,9 +33,8 @@ const VARIABLE: &str = "RELEASED_SHAPES";
 ///
 /// `dir`, such as `tests/released`, holds a frozen copy of the JSON Schema of
 /// each released document, and its folder `full` holds the frozen copies of
-/// the full forms (ADR-0281). A copy is named as
-/// [`check_schema_goldens`](crate::check_schema_goldens) names the golden
-/// file, such as `shelf-books-list-v1.json` for `shelf/books-list/v1`.
+/// the full forms. A copy is named `<component>-<name>-v<version>.json`,
+/// such as `shelf-books-list-v1.json` for `shelf/books-list/v1`.
 /// `breaks`, such as `tests/released-breaks.json`, lists the agreed breaks
 /// and the ids that no release holds yet, and may be missing. Relative paths
 /// start in the package that runs the test.
@@ -124,10 +123,6 @@ pub fn check_released_shapes(
     dir: impl AsRef<Path>,
     breaks: impl AsRef<Path>,
 ) {
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "the released shape check owns RELEASED_SHAPES, which turns on its writes"
-    )]
     let mode = std::env::var_os(VARIABLE).unwrap_or_default();
     assert!(
         mode.is_empty() || mode == "freeze",
@@ -398,10 +393,6 @@ fn write(files: Files<'_>, shapes: &[(String, Served)], problems: &mut Vec<Strin
         match served.full_schema() {
             Some(schema) => texts.push((full, golden_text(&schema))),
             None if full.exists() => {
-                #[expect(
-                    clippy::disallowed_methods,
-                    reason = "the released shape check owns its directory, and a freeze deletes the copy of a full form that the document no longer has"
-                )]
                 let removed = fs::remove_file(&full);
                 if let Err(error) = removed {
                     problems.push(format!("`{}` cannot be deleted: {error}", full.display()));

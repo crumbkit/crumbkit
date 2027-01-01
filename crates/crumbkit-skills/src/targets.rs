@@ -20,10 +20,6 @@ mod tests;
 /// `HOME`, or `USERPROFILE` on Windows, and never the password database
 /// (ADR-0027). This function reads `CODEX_HOME`.
 pub(crate) fn agent_dirs_from_env() -> Option<Vec<PathBuf>> {
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "this module owns the read of CODEX_HOME that finds Codex's skills directory"
-    )]
     let codex_home = std::env::var_os("CODEX_HOME");
     agent_dirs(crumbkit::files::home(), codex_home)
 }

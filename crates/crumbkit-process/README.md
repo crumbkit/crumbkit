@@ -13,7 +13,7 @@ nothing and parses no command line.
 
 ```toml
 [dependencies]
-crumbkit-process = "0.4"
+crumbkit-process = "0.12"
 ```
 
 ## Example
@@ -88,8 +88,6 @@ is not an error.
   forwards the tool's signals.
 - `RunOptions::overdue` reports a child that still runs at a time and keeps
   waiting, so a tool that must never signal its child needs no wait loop.
-- The [processes docs] describe the current behaviour, and [ADR-0171],
-  [ADR-0172], [ADR-0174], [ADR-0276] and [ADR-0278] record why.
 
 Licensed under either of Apache License, Version 2.0 or MIT license at your
 option.
@@ -100,9 +98,3 @@ option.
 [`forward`]: src/forward.rs
 [`Escalation`]: src/escalation.rs
 [`Outcome`]: src/outcome.rs
-[ADR-0171]: ../../docs/decisions/api/processes/0171-the-process-crate.md
-[ADR-0172]: ../../docs/decisions/api/processes/0172-process-crate-additions.md
-[ADR-0174]: ../../docs/decisions/api/processes/0174-stopped-run-keeps-child-status.md
-[ADR-0276]: ../../docs/decisions/api/processes/secret-output/0276-a-run-clears-its-pipe-reads-and-keeps-a-secret-in-one-buffer.md
-[ADR-0278]: ../../docs/decisions/api/processes/session-scope/0278-a-session-scope-signals-the-child-and-the-session-it-starts.md
-[processes docs]: ../../docs/behaviour/processes.md

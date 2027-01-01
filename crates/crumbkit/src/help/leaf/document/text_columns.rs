@@ -41,7 +41,7 @@ impl LeafDocument {
     /// with `--long`. A headed document's text prints each row's bytes, so
     /// it has no such table.
     pub(crate) const fn prints_text_columns(&self) -> bool {
-        !self.text.is_empty() && !self.document.is_headed()
+        !self.text.is_empty()
     }
 
     /// Returns the names of [`Row::TEXT_COLUMNS`] that are in neither

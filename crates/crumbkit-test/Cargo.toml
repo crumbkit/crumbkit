@@ -1,6 +1,6 @@
 [package]
 name = "crumbkit-test"
-description = "Tests that check a clap tool's command tree and help pages, and a crumbkit tool's failure codes, help and examples, against the crumbkit conventions"
+description = "Fast, zero-ceremony convention checks for clap and crumbkit command-line tools"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -12,85 +12,15 @@ categories = ["command-line-interface", "development-tools::testing"]
 include = ["src/**/*.rs", "README.md", "LICENSE-APACHE", "LICENSE-MIT"]
 
 [dependencies]
-# The checks read a tool's `Tool` record, and spell each `Code` with the tool's
-# name, as the tool's `finish` prints it.
 crumbkit = { workspace = true }
-# The command reference check renders a tool's `commands list` document with
-# crumbkit-markdown, which `cargo crumbkit docs` also calls, so the two write
-# the same file (ADR-0044).
-crumbkit-markdown = { workspace = true }
-# The command tree checks read a tool's `clap::Command` through clap's public
-# getters. `Pages::clap` renders each help page by parsing the help flag,
-# which needs `help`. crumbkit already enables it, so it adds no crate.
-clap = { workspace = true, features = ["help"] }
-# The help golden check and the example check compare each help page and
-# each example's output with its golden file and rewrite the file with
-# `SNAPSHOTS=overwrite`, as shelf's other golden files do (ADR-0004). The
-# checks run the tool's binary through `std::process` and not through
-# snapbox's `cmd` module, because they must know whether a run's timeout
-# stopped it (ADR-0005). Without `diff`, a mismatch shows the expected and the
-# actual text in full.
-snapbox = { workspace = true }
-# `SNAPSHOTS=overwrite` writes each golden file through a temporary file and
-# a rename, so a check in another test process never reads a partial file.
-# crumbkit already depends on it for its own atomic writes (ADR-0003).
 crumbkit-durable = { workspace = true }
-# The schema golden check writes each document's JSON Schema as
-# pretty-printed JSON, as crumbkit's checked-in schema files hold it.
-# serde_json needs `std` or `alloc` to build at all.
-serde_json = { workspace = true, features = ["std"] }
-# The opt-out report derives `Serialize` for its entries, so the JSON report
-# keeps its fields in the order a reader expects: the schema id first. The
-# help check's tests also give leaves row types that derive `Serialize`.
+clap = { workspace = true, features = ["help"] }
 serde = { workspace = true, features = ["derive"] }
-# The `contracts` feature reads a reader's fixtures as the reader's
-# `crumbkit_client::Answer` and serialises the reading back (ADR-0264).
-crumbkit-client = { workspace = true, features = ["envelope"], optional = true }
-# The `contracts` feature validates a fixture and each probe of it against
-# the pinned producer schema.
-jsonschema = { workspace = true, optional = true }
-
-# The process start check (KIT-9) parses the package's own source to read the
-# reasons of clippy's disallowed-method attributes and each `RunOptions`.
-# clap's derive already builds syn with `full` and `parsing`, so it adds no
-# crate (ADR-0003); `visit` walks the tree and `printing` gives `Spanned`.
-syn = { workspace = true, features = ["full", "parsing", "printing", "visit"] }
-# `span-locations` gives the line of each place that the check names.
-proc-macro2 = { workspace = true, features = ["span-locations"] }
+serde_json = { workspace = true, features = ["std"] }
 
 [dev-dependencies]
-# The help check's tests give leaves row types, which derive `JsonSchema`.
 schemars = { workspace = true, features = ["derive"] }
-# The tests of the recovery check's command-line reading generate words with
-# proptest and check that the reading returns each word that `help::quote`
-# wrote. `std` gives the strategies that generate strings from a regular
-# expression. The default features add forking, timeouts and bit-set
-# strategies, which the tests do not use.
-proptest = { workspace = true, features = ["std"] }
-# The recovery check's tests compare its list of the add-on crates' codes with
-# the codes that crumbkit-child declares, so the list follows them (ADR-0079).
-# Paths with no version, because `cargo publish` then leaves these out and
-# the crates need no publish order among their dev-dependencies (ADR-0012).
-crumbkit-child = { path = "../crumbkit-child" }
-# The library-codes test is a tool whose failure forwards a library's failure,
-# which the library derives through crumbkit-codes alone, and the tool's
-# derive comes through crumbkit's `derive` feature (ADR-0284).
-crumbkit-codes = { path = "../crumbkit-codes", features = ["derive"] }
-crumbkit = { workspace = true, features = ["derive"] }
-
-# The library-codes test runs its own binary as the tool that the recovery
-# and twin checks run, so it has no harness: the standard harness would read
-# the tool's words as test filters.
-[[test]]
-name = "library_codes"
-harness = false
-
-[features]
-# `check_reader_fixture` and `check_vectors`, which check a reader of another
-# tool's documents against a producer schema pinned at a version (ADR-0264).
-# Off by default, so a tool that only checks its own conventions builds no
-# JSON Schema validator.
-contracts = ["dep:crumbkit-client", "dep:jsonschema"]
+tempfile = { workspace = true }
 
 [package.metadata.docs.rs]
 all-features = true

@@ -1,10 +1,8 @@
 //! Tests for declared exit codes: which commands a code covers, which
-//! codes a range holds, the text of `help exit-codes` and the note of
-//! `commands list`.
+//! codes a range holds and the note of `commands list`.
 
-use super::{Exit, note, text};
+use super::{Exit, note};
 use crate::codes::{CLI_USAGE, VERSION_CONFLICT};
-use crate::help::{Help, Leaf};
 use crate::tool::Failures;
 use crate::{Code, Tool};
 
@@ -37,28 +35,6 @@ fn a_single_code_holds_only_itself() {
 }
 
 #[test]
-fn the_topic_prints_a_range_as_its_first_and_last_code_joined_by_a_dash_beside_a_single_code() {
-    const TOOL: Tool = Tool::new().failures(Failures::new().exits(&[
-        BUSY,
-        PASSED_ON,
-        Exit::new(130, "Ctrl-C ended the run."),
-    ]));
-
-    let expected = "\
-Exit codes
-  0        The command did what it was asked.
-  1        The command failed, or a row of its result reports a problem. A failure names its code and the next step.
-  2        The command line was refused. The refusal names the help to read.
-  3        The catalogue was locked by another run.
-  124-125  The downloader ended with its own code.
-  130      Ctrl-C ended the run.
-
-A shell reports 126 and above for its own reasons, such as 127 when it cannot find shelf and 130 when Ctrl-C ends it.
-";
-    assert_eq!(text("shelf", &TOOL), expected);
-}
-
-#[test]
 fn the_note_names_a_range_by_its_first_and_last_code() {
     const TOOL: Tool = Tool::new().failures(Failures::new().exits(&[BUSY, PASSED_ON]));
 
@@ -81,36 +57,6 @@ fn a_code_with_commands_covers_each_named_command_and_the_commands_below_it() {
     assert!(!TIMED_OUT.covers(&["books"]));
     assert!(!TIMED_OUT.covers(&["books", "list"]));
     assert!(!TIMED_OUT.covers(&[]));
-}
-
-#[test]
-fn the_topic_lists_crumbkit_s_codes_when_the_tool_declares_none() {
-    let expected = "\
-Exit codes
-  0  The command did what it was asked.
-  1  The command failed, or a row of its result reports a problem. A failure names its code and the next step.
-  2  The command line was refused. The refusal names the help to read.
-
-A shell reports 126 and above for its own reasons, such as 127 when it cannot find shelf and 130 when Ctrl-C ends it.
-";
-    assert_eq!(text("shelf", &Tool::new()), expected);
-}
-
-#[test]
-fn the_topic_lists_the_tool_s_codes_after_crumbkit_s_with_the_commands_that_return_them() {
-    const TOOL: Tool = Tool::new().failures(Failures::new().exits(&[BUSY, TIMED_OUT]));
-
-    let expected = "\
-Exit codes
-  0    The command did what it was asked.
-  1    The command failed, or a row of its result reports a problem. A failure names its code and the next step.
-  2    The command line was refused. The refusal names the help to read.
-  3    The catalogue was locked by another run.
-  124  The download ran out of time. Commands: `shelf books import`, `shelf sync`.
-
-A shell reports 126 and above for its own reasons, such as 127 when it cannot find shelf and 130 when Ctrl-C ends it.
-";
-    assert_eq!(text("shelf", &TOOL), expected);
 }
 
 #[test]
@@ -147,48 +93,12 @@ const USAGE_64: Tool = Tool::new().failures(
 );
 
 #[test]
-fn the_topic_leaves_out_crumbkit_s_2_when_the_tool_gives_a_refusal_another_code() {
-    let expected = "\
-Exit codes
-  0   The command did what it was asked.
-  1   The command failed, or a row of its result reports a problem. A failure names its code and the next step.
-  64  The command line was refused. The refusal names the help to read.
-
-A shell reports 126 and above for its own reasons, such as 127 when it cannot find shelf and 130 when Ctrl-C ends it.
-";
-    assert_eq!(text("shelf", &USAGE_64), expected);
-}
-
-#[test]
 fn the_note_names_0_and_1_as_applying_to_every_command_when_the_tool_gives_a_refusal_another_code()
 {
     assert_eq!(
         note("shelf", &USAGE_64),
         "Exit codes: 0 and 1 apply to every command, and shelf adds 64. `shelf help exit-codes` describes them."
     );
-}
-
-#[test]
-fn the_topic_names_each_command_that_passes_on_a_program_s_exit_code() {
-    const TOOL: Tool = Tool::new()
-        .help(Help::new().leaves(&[
-            Leaf::new(&["books", "edit"]).passes_on_exit("the editor"),
-            Leaf::new(&["books", "list"]),
-        ]))
-        .failures(Failures::new().exits(&[BUSY]));
-
-    let expected = "\
-Exit codes
-  0  The command did what it was asked.
-  1  The command failed, or a row of its result reports a problem. A failure names its code and the next step.
-  2  The command line was refused. The refusal names the help to read.
-  3  The catalogue was locked by another run.
-
-`shelf books edit` passes on the exit code of the editor.
-
-A shell reports 126 and above for its own reasons, such as 127 when it cannot find shelf and 130 when Ctrl-C ends it.
-";
-    assert_eq!(text("shelf", &TOOL), expected);
 }
 
 const USAGE_EXIT: Tool = Tool::new().failures(Failures::new().exits(&[

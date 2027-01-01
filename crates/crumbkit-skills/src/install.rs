@@ -379,10 +379,6 @@ fn failed(skill: &Skill, dirs: &[PathBuf], path: &Path, reason: &str) -> Install
 
 /// Removes the link or file at `path` and creates a folder there.
 fn replace_with_folder(path: &Path) -> io::Result<()> {
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "this module owns the file writes of skills install, and --force removes a link or a file that stands where the skill's folder belongs"
-    )]
     let removed = fs::remove_file(path);
     // Windows removes a symbolic link to a directory as a directory.
     if removed.is_err() {

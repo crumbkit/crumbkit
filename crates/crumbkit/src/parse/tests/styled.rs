@@ -103,18 +103,6 @@ fn a_styled_sink_receives_the_version_as_clap_renders_it() {
 }
 
 #[test]
-fn a_styled_sink_receives_a_topic_as_plain_text() {
-    let args = &["tool", "help", "exit-codes"];
-    let styled = page(args, true);
-
-    assert!(
-        !styled.contains('\u{1b}'),
-        "{args:?} printed escapes:\n{styled}"
-    );
-    assert_eq!(styled, page(args, false));
-}
-
-#[test]
 fn a_styled_sink_receives_the_help_word_as_it_receives_the_help_flag() {
     assert_eq!(
         page(&["tool", "help"], true),

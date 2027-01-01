@@ -21,6 +21,7 @@ mod quote;
 mod report;
 mod segment;
 pub mod shown;
+mod text_type;
 mod tool_name;
 mod unclassified;
 
