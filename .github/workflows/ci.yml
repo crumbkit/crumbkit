@@ -25,8 +25,17 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 0
           persist-credentials: false
+      - if: github.event_name == 'pull_request'
+        name: commit-check
+        env:
+          COMMIT_PATTERN: ${{ secrets.COMMIT_PATTERN }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: .github/scripts/commit-check.sh "$BASE_SHA" "$HEAD_SHA"
       - run: rustup toolchain install
+      - run: rustup toolchain install 1.89.0 --profile minimal
       - uses: taiki-e/install-action@f3a5dec8ce3745cc672898b7480dc5425573cb87 # v2.91.8
         with:
           tool: cargo-nextest@0.9.140,cargo-deny@0.20.2,cargo-shear@1.14.0,zizmor@1.30.1
@@ -42,6 +51,10 @@ jobs:
         run: cargo deny --locked check bans licenses sources
       - name: shear
         run: cargo shear
+      - name: default-features
+        run: cargo check --locked --workspace --all-targets
+      - name: msrv
+        run: cargo +1.89.0 check --locked --workspace --all-features
       - name: clippy
         run: cargo clippy --locked --workspace --all-targets --all-features
       - name: tests
@@ -49,6 +62,6 @@ jobs:
       - name: doctests
         run: cargo test --locked --doc --workspace --all-features
       - name: rustdoc
-        run: cargo doc --locked --workspace --no-deps
+        run: cargo doc --locked --workspace --no-deps --all-features
         env:
           RUSTDOCFLAGS: -D warnings

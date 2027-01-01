@@ -73,18 +73,12 @@ deny = [
         "clap",
     ], reason = "ADR-0284 keeps clap out of crumbkit-codes" },
 ]
-# gungraun, which only the benchmarks use (ADR-0008), reaches syn 2 through
-# derive_more, while the rest of the graph uses syn 3. The skip lasts until
-# derive_more moves to syn 3, and it names the exact version, so another syn 2
-# release still fails the check.
-#
-# On Windows, process-wrap 11.1 reaches windows-link 0.101 through the windows
-# 0.101 crates, while rustix, tempfile and the other crates that use
-# windows-sys 0.61 reach windows-link 0.2. windows-link holds only a macro, so
-# the second copy adds almost no compile time. The skip lasts until those
-# crates move to windows-sys 0.101.
+# On Windows, windows-implement (reached through process-wrap) still depends
+# on syn 2 while the rest of the graph uses syn 3, and windows-sys 0.61 (used
+# by rustix and tempfile) reaches windows-link 0.2 while process-wrap 11.1 uses
+# windows-link 0.101.
 skip = [
-    { crate = "syn@2.0.119", reason = "derive_more, which gungraun uses, and windows-implement, which process-wrap reaches on Windows, still depend on syn 2" },
+    { crate = "syn@2.0.119", reason = "windows-implement, which process-wrap reaches on Windows, still depends on syn 2" },
     { crate = "windows-link@0.2.1", reason = "windows-sys 0.61, which rustix and tempfile use on Windows, still depends on windows-link 0.2, while process-wrap 11.1 uses windows-link 0.101" },
 ]
 

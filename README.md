@@ -44,11 +44,6 @@ and share one version. Before 1.0, a minor release, such as 0.12, may change
 the API, and the [changelog](CHANGELOG.md) names each breaking change. A
 patch release, such as 0.11.1, makes no breaking change.
 
-## Rules for adopters
-
-[Adopting crumbkit's standard](docs/standards/adoption.md) lists the rules
-that each crate brings and how a repository adopts them.
-
 ## Licence
 
 Licensed under either of [Apache License, Version 2.0](LICENSE-APACHE) or

@@ -82,7 +82,7 @@ fn has_placeholder(argv: &[String]) -> bool {
 fn extract_invocations(markdown: &str, bin: &str) -> Vec<(usize, String, Vec<String>)> {
     let mut out = Vec::new();
     let mut in_shell_fence = false;
-    let mut fence_marker: Option<&str> = None;
+    let mut fence: Option<(char, usize)> = None;
     let mut pending = String::new();
     let mut pending_line = 0usize;
 
@@ -101,7 +101,7 @@ fn extract_invocations(markdown: &str, bin: &str) -> Vec<(usize, String, Vec<Str
             if seg.is_empty() || seg.starts_with('#') {
                 continue;
             }
-            let words = split_words(seg);
+            let words = strip_redirections(split_words(seg));
             // Skip leading env assignments like `FOO=bar tool ...`.
             let start = words
                 .iter()
@@ -120,10 +120,10 @@ fn extract_invocations(markdown: &str, bin: &str) -> Vec<(usize, String, Vec<Str
     for (idx, line) in markdown.lines().enumerate() {
         let line_no = idx + 1;
         let trimmed = line.trim_start();
-        if let Some(marker) = fence_marker {
-            if trimmed.starts_with(marker) && trimmed.trim_end() == marker {
+        if let Some((fence_char, fence_len)) = fence {
+            if is_closing_fence(trimmed, fence_char, fence_len) {
                 flush(&mut pending, pending_line, bin, &mut out);
-                fence_marker = None;
+                fence = None;
                 in_shell_fence = false;
                 continue;
             }
@@ -143,33 +143,41 @@ fn extract_invocations(markdown: &str, bin: &str) -> Vec<(usize, String, Vec<Str
                 pending.push_str(line);
                 flush(&mut pending, pending_line, bin, &mut out);
             }
-        } else if trimmed.starts_with("```") {
-            let lang = trimmed.trim_start_matches('`').trim();
-            let lang_word = lang.split_whitespace().next().unwrap_or("");
+        } else if let Some((fence_char, fence_len, lang_word)) = parse_opening_fence(trimmed) {
             in_shell_fence = matches!(
                 lang_word,
                 "" | "sh" | "bash" | "shell" | "zsh" | "fish" | "console"
             );
-            fence_marker = Some("```");
-        } else {
-            // Also extract inline backtick spans starting with `<bin> `.
-            let mut rest = line;
-            while let Some(open) = rest.find('`') {
-                let after = &rest[open + 1..];
-                let Some(close) = after.find('`') else {
-                    break;
-                };
-                let span = after[..close].trim();
-                let words = split_words(span);
-                if words.first().is_some_and(|w| w == bin) && words.len() > 1 {
-                    out.push((line_no, span.to_owned(), words));
-                }
-                rest = &after[close + 1..];
-            }
+            fence = Some((fence_char, fence_len));
         }
     }
     flush(&mut pending, pending_line, bin, &mut out);
     out
+}
+
+fn parse_opening_fence(trimmed: &str) -> Option<(char, usize, &str)> {
+    let first = trimmed.chars().next()?;
+    if first != '`' && first != '~' {
+        return None;
+    }
+    let len = trimmed.bytes().take_while(|&b| b == first as u8).count();
+    if len < 3 {
+        return None;
+    }
+    let info = trimmed[len..].trim();
+    if first == '`' && info.contains('`') {
+        return None;
+    }
+    let lang_word = info.split_whitespace().next().unwrap_or("");
+    Some((first, len, lang_word))
+}
+
+fn is_closing_fence(trimmed: &str, fence_char: char, fence_len: usize) -> bool {
+    let count = trimmed
+        .bytes()
+        .take_while(|&b| b == fence_char as u8)
+        .count();
+    count >= fence_len && trimmed[count..].trim().is_empty()
 }
 
 fn is_env_assignment(word: &str) -> bool {
@@ -181,7 +189,32 @@ fn is_env_assignment(word: &str) -> bool {
         && !name.as_bytes()[0].is_ascii_digit()
 }
 
-/// Splits a shell line on unquoted `|`, `&&`, `||`, or `;` and drops inline `#` comments.
+/// Drops shell I/O redirections (`> out.json`, `2>&1`, `<in.txt`, etc.) from a
+/// split command word list so they are not passed to clap as positional args.
+fn strip_redirections(words: Vec<String>) -> Vec<String> {
+    let mut out = Vec::with_capacity(words.len());
+    let mut skip_next = false;
+
+    for word in words {
+        if skip_next {
+            skip_next = false;
+            continue;
+        }
+        let body = word.trim_start_matches(|c: char| c.is_ascii_digit());
+        if matches!(body, ">" | ">>" | ">|" | "<" | "<>" | "&>" | "&>>") {
+            skip_next = true;
+            continue;
+        }
+        if body.starts_with('>') || body.starts_with('<') || body.starts_with("&>") {
+            continue;
+        }
+        out.push(word);
+    }
+    out
+}
+
+/// Splits a shell line on unquoted `|`, `&&`, `||`, `;`, or standalone `&`,
+/// and drops inline `#` comments.
 fn split_shell_chain(line: &str) -> Vec<String> {
     let mut parts = Vec::new();
     let mut cur = String::new();
@@ -218,9 +251,17 @@ fn split_shell_chain(line: &str) -> Vec<String> {
                     }
                     parts.push(std::mem::take(&mut cur));
                 }
-                '&' if chars.peek() == Some(&'&') => {
-                    let _ = chars.next();
-                    parts.push(std::mem::take(&mut cur));
+                '&' => {
+                    if chars.peek() == Some(&'&') {
+                        let _ = chars.next();
+                        parts.push(std::mem::take(&mut cur));
+                    } else if chars.peek() == Some(&'>') || cur.ends_with(['>', '<']) {
+                        // Part of a redirection such as `&>out` or `2>&1`.
+                        cur.push(c);
+                    } else {
+                        // Standalone background terminator `&`.
+                        parts.push(std::mem::take(&mut cur));
+                    }
                 }
                 _ => cur.push(c),
             },
@@ -305,11 +346,24 @@ mod tests {
         let md = "
 # Shelf
 
+Use `shelf books` to browse the catalogue.
+
 ```sh
 $ shelf books list --json --limit 5 | jq .
 SHELF_USAGE_LOG=off shelf books list \\
-  --limit 10
+  --limit 10 > out.json 2>&1 &
 ```
+
+````bash
+shelf books list --json
+```
+nested triple backticks do not close a 4-backtick fence
+```
+````
+
+~~~sh
+shelf books list --limit 3 2>/dev/null
+~~~
 ";
         check_skill(&sample_cmd(), md);
     }
@@ -318,6 +372,13 @@ SHELF_USAGE_LOG=off shelf books list \\
     #[should_panic(expected = "line 3")]
     fn unknown_flag_in_skill_fails_naming_line() {
         let md = "```sh\n\nshelf books list --bogus\n```\n";
+        check_skill(&sample_cmd(), md);
+    }
+
+    #[test]
+    #[should_panic(expected = "line 2")]
+    fn tilde_fence_checks_invocations() {
+        let md = "~~~sh\nshelf books list --bogus\n~~~\n";
         check_skill(&sample_cmd(), md);
     }
 }

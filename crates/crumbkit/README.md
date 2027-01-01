@@ -11,7 +11,7 @@ A tool adds these dependencies:
 ```toml
 [dependencies]
 clap = { version = "4", features = ["derive"] }
-crumbkit = { version = "0.4", features = ["derive"] }
+crumbkit = { version = "0.12", features = ["derive"] }
 schemars = { version = "1", features = ["derive"] }
 serde = { version = "1", features = ["derive"] }
 ```
@@ -117,11 +117,9 @@ Enums and rows with a hand-written `Serialize` or other `Row` items write
 
 ## Where to read more
 
-The [behaviour docs] describe each part.
-
 - Output: [`Run`], [`finish`], [`Row`], [`Document`], [`Listing`],
   [`Page`], [`Batch`] and [`Prose`].
-- Value types of your own: [`Shown`] and `Age`.
+- Value types of your own: `Age` and `crumbkit_codes::text_type!`.
 - Text: `hex`, `line_of`, `parse_duration`, and `toml_problem`
   with the `toml` feature.
 - Failures: [`Failure`], [`Recovery`], [`Code`], [`CodeBuf`],
@@ -148,12 +146,11 @@ Licensed under Apache-2.0 or MIT, at your option.
 [`Page`]: src/page.rs
 [`Batch`]: src/batch.rs
 [`Prose`]: src/prose.rs
-[`Shown`]: src/shown.rs
 [`Failure`]: src/failure.rs
 [`Recovery`]: src/failure.rs
-[`Code`]: src/code.rs
-[`CodeBuf`]: src/code/runtime.rs
-[`Spelling`]: src/code.rs
+[`Code`]: ../crumbkit-codes/src/code.rs
+[`CodeBuf`]: ../crumbkit-codes/src/code/runtime.rs
+[`Spelling`]: ../crumbkit-codes/src/code.rs
 [`Error`]: src/failure.rs
 [`parse`]: src/parse.rs
 [`Sink`]: src/sink.rs
@@ -166,4 +163,3 @@ Licensed under Apache-2.0 or MIT, at your option.
 [`trace`]: src/trace.rs
 [crumbkit-test]: ../crumbkit-test/README.md
 [crumbkit-derive]: ../crumbkit-derive/README.md
-[behaviour docs]: ../../docs/behaviour/README.md

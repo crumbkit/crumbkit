@@ -7,10 +7,12 @@ description: Browse shelf's small catalogue of public-domain books. Use it to li
 
 shelf browses a built-in catalogue of six public-domain books.
 
-- `shelf books list --all` prints every book with its id.
-- `shelf books show ID` prints the books with those ids.
-- `shelf books summarize` describes the whole catalogue in one sentence.
-- `shelf books remove ID --dry-run` prints what a removal would remove.
+```sh
+shelf books list --all
+shelf books show ID
+shelf books summarize
+shelf books remove ID --dry-run
+shelf schemas show shelf/books-list/v1
+```
 
-Add `--json` to any command for a JSON document, and run
-`shelf schemas show shelf/books-list/v1` for its schema.
+Add `--json` to any command for a JSON document.

@@ -26,12 +26,6 @@ const TOOL: Tool = Tool::new().help(
 
 `pantry jars list -h` now lists the examples and the line
 `Effects: read-only, closed-world.`, and `--help` describes each column
-with its field's doc comment. The [examples docs] cover examples and
-columns, and the [effects docs] cover effects. A tool record also takes goal
-headings and help topics ([help docs]).
+with its field's doc comment. A tool record also takes goal headings.
 
 Next: [4. Convention tests](convention-tests.md).
-
-[examples docs]: ../behaviour/help/examples.md
-[effects docs]: ../behaviour/effects/README.md
-[help docs]: ../behaviour/help/README.md

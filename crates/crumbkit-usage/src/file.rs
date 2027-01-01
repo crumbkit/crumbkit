@@ -34,7 +34,7 @@ pub(super) const LOCK: &str = "usage.lock";
 /// Returns the usage log of the tool named `tool`: `usage.jsonl` in the
 /// tool's directory under the state directory, or `None` when there is no
 /// state directory. [`start`](crate::start) writes the log there, and
-/// `self usage` and `self figures list` read it there.
+/// external readers read it there.
 #[must_use]
 pub fn log_path(tool: &str) -> Option<PathBuf> {
     Some(platform::state_home()?.join(tool).join(LOG))
