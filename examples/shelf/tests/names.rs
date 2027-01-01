@@ -46,27 +46,3 @@ fn a_refused_command_line_prints_shelfs_code_in_text() {
     let err = String::from_utf8_lossy(&output.get_output().stderr).into_owned();
     assert!(err.contains("code:  shelf::cli::usage"), "{err}");
 }
-
-#[test]
-fn the_output_budget_variable_takes_shelfs_name() {
-    let dir = tempfile::tempdir().unwrap();
-    let output = shelf(
-        dir.path(),
-        &["books", "show", "1", "2", "3", "4", "5", "6", "--json"],
-        &[("SHELF_OUTPUT_BUDGET", "400")],
-    );
-    let batch = document(&output.code(1)).unwrap();
-    assert_eq!(batch["failures"][0]["code"], "shelf::output::over_budget");
-}
-
-#[test]
-fn the_old_output_budget_variable_has_no_effect() {
-    let dir = tempfile::tempdir().unwrap();
-    let output = shelf(
-        dir.path(),
-        &["books", "show", "1", "2", "3", "4", "5", "6", "--json"],
-        &[("CRUMBKIT_OUTPUT_BUDGET", "400")],
-    );
-    let batch = document(&output.code(0)).unwrap();
-    assert_eq!(batch["failures"], serde_json::json!([]));
-}

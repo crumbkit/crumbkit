@@ -10,7 +10,6 @@
 //! [`Batch`]: crate::Batch
 //! [`Prose`]: crate::Prose
 //! [`Shown`]: crate::Shown
-//! [`Elapsed`]: crate::Elapsed
 //! [`Sink`]: crate::Sink
 //! [`Failure`]: crate::Failure
 //! [`Recovery`]: crate::Recovery
@@ -45,7 +44,6 @@ pub mod agent;
 #[cfg(test)]
 mod answered;
 mod batch;
-mod bytes;
 mod call;
 #[cfg(feature = "child")]
 #[cfg_attr(docsrs, doc(cfg(feature = "child")))]
@@ -58,7 +56,6 @@ pub mod completion;
 #[cfg(test)]
 mod conforms;
 mod document;
-mod elapsed;
 pub mod events;
 mod exit;
 mod failure;
@@ -66,7 +63,6 @@ mod failure;
 mod field;
 pub mod files;
 pub mod help;
-mod lazy;
 mod lines;
 mod listing;
 mod no_input;
@@ -75,14 +71,11 @@ mod page;
 mod parse;
 mod printable;
 mod prose;
-pub mod queries;
-mod quoted;
 mod refusal;
 mod row;
 pub mod schemas;
 mod sink;
 mod step;
-mod stream;
 mod style;
 mod text;
 pub mod tool;
@@ -96,24 +89,15 @@ mod view;
 
 pub use crate::age::Age;
 pub use crate::batch::Batch;
-pub use crate::bytes::Bytes;
 pub use crate::call::RenderCall;
 #[cfg(feature = "complete")]
 pub use crate::complete::complete;
 pub use crate::document::{Document, Envelope};
-pub use crate::elapsed::Elapsed;
-pub use crate::lazy::Lazy;
 pub use crate::lines::Lines;
 pub use crate::listing::{Listing, NoSummary, Total};
 pub use crate::no_input::NoInput;
-pub use crate::output::{
-    DryRun, JsonLayout, Room, Run, Streaming, ViewFlags, Yes, finish, finish_to, stream, stream_to,
-};
+pub use crate::output::{DryRun, JsonLayout, Run, ViewFlags, Yes, finish, finish_to};
 pub use crate::page::{Page, TEXT_ROWS};
-pub use crate::parse::reach::reach;
-// crumbkit-test walks a tool's tree with each lazy group expanded.
-#[doc(hidden)]
-pub use crate::parse::reach::expanded_clone;
 pub use crate::parse::walk::command_path;
 pub use crate::parse::{
     Printed, Refused, Stop, Unparsed, parse, parse_from, parse_to, try_parse_to,
@@ -122,22 +106,18 @@ pub use crate::parse::{
 #[doc(hidden)]
 pub use crate::output::failure::RecoveryStep;
 pub use crate::prose::Prose;
-pub use crate::quoted::{Quoted, QuotedPath};
-pub use crate::row::{
-    Children, Headed, Line, NoRow, Problem, Row, RowReports, Rows, Shape, Warning,
-};
+pub use crate::row::{Children, Line, NoRow, Problem, Row, RowReports, Rows, Shape, Warning};
 // The code of `#[derive(Row)]` calls this to splice a flattened field's columns.
 #[doc(hidden)]
 pub use crate::row::{__row_columns, __text_columns};
 pub use crate::sink::Sink;
 pub use crate::step::Step;
-pub use crate::stream::Stream;
 pub use crate::style::Style;
 #[cfg(feature = "toml")]
 pub use crate::text::{TomlProblem, toml_problem};
 pub use crate::text::{hex, line_of};
 pub use crate::tool::Tool;
-pub use crate::units::{Size, parse_duration};
+pub use crate::units::parse_duration;
 // The failure model, the codes, the calls and the names that compile without
 // clap live in crumbkit-codes, and crumbkit re-exports each at the path it had
 // before the split, so a tool's imports do not change (ADR-0284).

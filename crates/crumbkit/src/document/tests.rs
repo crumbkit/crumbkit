@@ -138,23 +138,6 @@ fn an_untyped_document_keeps_the_id_and_the_description() {
 }
 
 #[test]
-fn a_new_document_may_refuse_its_first_answer() {
-    let document: Document<()> = Document::new("shelf", "books-list", 1, "Books.");
-
-    assert!(!document.get_always_print_first());
-}
-
-#[test]
-fn an_untyped_document_keeps_its_first_answer_setting() {
-    let document: Document<u32> =
-        Document::new("shelf", "books-show", 1, "Books.").always_print_first();
-
-    let untyped = document.untyped();
-
-    assert!(untyped.get_always_print_first());
-}
-
-#[test]
 fn a_document_has_no_empty_note_until_the_tool_sets_one() {
     let document: Document<()> = Document::new("shelf", "books-list", 1, "Books.");
 
@@ -180,55 +163,13 @@ fn an_empty_note_with_a_line_break_is_rejected() {
         Document::new("shelf", "books-list", 1, "Books.").when_empty("no books\nat all");
 }
 
-/// A file of the headed batches in these tests, which holds bytes unless it
-/// holds a record.
 #[derive(serde::Serialize, schemars::JsonSchema)]
 struct Page {
-    /// The page's name.
     name: &'static str,
-    #[serde(flatten)]
-    content: Option<crate::Bytes>,
 }
 
 impl crate::Row for Page {
     const COLUMNS: &'static [&'static str] = &["name"];
-}
-
-impl crate::Headed for Page {
-    fn bytes(&self) -> Option<&crate::Bytes> {
-        self.content.as_ref()
-    }
-}
-
-/// The document of the headed batches in these tests.
-const PAGES: Document<crate::Batch<Page, crate::Error>> =
-    Document::new("book", "pages-show", 1, "Pages.");
-
-#[test]
-fn a_batch_prints_as_a_table_until_the_tool_marks_its_document_headed() {
-    assert!(!PAGES.is_headed());
-    assert!(PAGES.headed_bytes().is_none());
-    assert!(PAGES.headed().is_headed());
-    assert!(PAGES.headed().untyped().is_headed());
-    assert!(!PAGES.untyped().is_headed());
-}
-
-#[test]
-fn a_headed_document_reads_the_bytes_of_each_row_by_its_position() {
-    let mut batch = crate::Batch::new(&["pages", "show"], "names", &["one", "two", "three"]);
-    batch.push(Ok(Page {
-        name: "one",
-        content: Some(crate::Bytes::from("first\n".to_owned())),
-    }));
-    batch.push(Ok(Page {
-        name: "two",
-        content: None,
-    }));
-    let bytes_of = PAGES.headed().headed_bytes().unwrap();
-
-    assert_eq!(bytes_of(&batch, 0), Some(&b"first\n"[..]));
-    assert_eq!(bytes_of(&batch, 1), None);
-    assert_eq!(bytes_of(&batch, 2), None);
 }
 
 #[test]

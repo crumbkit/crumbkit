@@ -178,7 +178,7 @@ pub fn documents(command: &Command, tool: &Tool) -> Vec<Served> {
                     Kind::Unwrapped
                 },
                 commands: vec![line],
-                stream: declared.is_stream(),
+                stream: false,
                 schema,
                 full: Some(declared.full),
                 tool: tool_name,

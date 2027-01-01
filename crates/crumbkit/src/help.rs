@@ -5,7 +5,6 @@
 //! `<tool> help <TOPIC>` prints, and file formats, whose schemas
 //! `<tool> schemas show` prints.
 
-mod aliases;
 pub(crate) mod effects;
 pub(crate) mod exit;
 mod format;
@@ -14,21 +13,15 @@ pub(crate) mod leaf;
 mod list;
 mod root_verbs;
 mod runtime;
-pub(crate) mod topic;
 pub(crate) mod view;
 
 use clap::Command;
 
-pub use self::aliases::Scope;
 pub use self::effects::{Effects, Items};
 pub use self::format::FileFormat;
 pub use self::group::{Goal, Group};
-pub use self::leaf::{
-    BYTES_LINE, Column, Example, HEADED_LINE, Leaf, LeafDocument, STREAM_LINE, children_line,
-    text_line,
-};
+pub use self::leaf::{Column, Example, Leaf, LeafDocument, children_line, text_line};
 pub use self::runtime::RuntimeLeaf;
-pub use self::topic::{Step, Topic};
 pub use self::view::ViewFlag;
 
 pub(crate) use self::leaf::Form;
@@ -38,7 +31,6 @@ pub(crate) use self::group::{apply, apply_root_verbs};
 pub(crate) use self::list::goal_sections;
 use self::list::write_line;
 use crate::Tool;
-use crate::parse::reach::reach_all;
 
 #[cfg(test)]
 mod tests;
@@ -46,10 +38,8 @@ mod tests;
 /// What a tool declares about its help pages: one [`Group`] for each
 /// command whose help lists its subcommands under goals, one [`Leaf`] for
 /// each command whose help shows examples and describes its columns, the
-/// tool's [`Topic`]s, the [`FileFormat`]s of the files that users write for
-/// the tool, the command that callers run first, the verbs directly under
-/// the root, and the function that names a person's aliases on the root's
-/// help.
+/// [`FileFormat`]s of the files that users write for the tool, the command
+/// that callers run first, and the verbs directly under the root.
 ///
 /// [`Tool::help`](crate::Tool::help) takes it. A tool that sets nothing
 /// here prints clap's help with crumbkit's lines.
@@ -70,39 +60,27 @@ pub struct Help {
     groups: &'static [Group],
     /// The commands whose help shows examples and describes their columns.
     leaves: &'static [Leaf],
-    /// The topics that `<tool> help <TOPIC>` prints and that the root's
-    /// help names, in order.
-    topics: &'static [Topic],
     /// The file formats that the schema commands serve, in order.
     file_formats: &'static [FileFormat],
-    /// The path from the clap root to the command that callers run first,
-    /// which answers `help` with the topics.
+    /// The path from the clap root to the command that callers run first.
     root: &'static [&'static str],
     /// The verbs directly under the root, which root help lists under their
     /// own heading, with the tool's reason, or `None` when the tool declares
     /// none.
     root_verbs: Option<(&'static [&'static str], &'static str)>,
-    /// The function that returns the names of the aliases, which the root's
-    /// help names, or `None` when help names no aliases.
-    aliases: Option<fn(&Command, Scope) -> Vec<String>>,
-    /// Which aliases the function returns when the root's help prints.
-    alias_scope: Scope,
 }
 
 impl Help {
-    /// Returns help with no groups, no leaves, no topics, no file formats,
-    /// no root verbs and no aliases, rooted at the clap root.
+    /// Returns help with no groups, no leaves, no file formats and no root
+    /// verbs, rooted at the clap root.
     #[must_use]
     pub const fn new() -> Self {
         Self {
             groups: &[],
             leaves: &[],
-            topics: &[],
             file_formats: &[],
             root: &[],
             root_verbs: None,
-            aliases: None,
-            alias_scope: Scope::Shipped,
         }
     }
 
@@ -135,22 +113,6 @@ impl Help {
     #[must_use]
     pub const fn get_leaves(&self) -> &'static [Leaf] {
         self.leaves
-    }
-
-    /// Sets the topics that `<tool> help <TOPIC>` prints. The root's help
-    /// names them on its `Topics:` line in this order.
-    #[must_use]
-    pub const fn topics(mut self, topics: &'static [Topic]) -> Self {
-        self.topics = topics;
-        self
-    }
-
-    /// Returns the topics that [`Help::topics`](crate::help::Help::topics) set.
-    /// The name has clap's `get_` prefix, because `topics` is the builder
-    /// method.
-    #[must_use]
-    pub const fn get_topics(&self) -> &'static [Topic] {
-        self.topics
     }
 
     /// Sets the file formats that users write and no command prints, such
@@ -342,8 +304,6 @@ impl Default for Help {
 /// [shelf-help]: https://github.com/crumbkit/crumbkit/blob/main/examples/shelf/tests/golden/help/shelf-help.txt
 #[must_use]
 pub fn extend(mut command: Command, tool: &Tool) -> Command {
-    // A lazy group holds no leaf until it expands.
-    reach_all(&mut command);
     // clap copies the root's styles to every subcommand when it builds the
     // tree, so every page with goal headings prints with the root's styles.
     let styles = command.get_styles();

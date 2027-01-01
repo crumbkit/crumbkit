@@ -144,21 +144,6 @@ fn a_batch_failure_decides_the_exit_before_a_row_that_reports_a_problem() {
 }
 
 #[test]
-fn a_row_that_the_output_budget_left_unprinted_still_decides_the_exit() {
-    let mut rows: Vec<Check> = (0..40).map(|n| passing(&"a".repeat(n + 60))).collect();
-    rows.push(broken("last"));
-    let output = output_of(
-        &Tool::new().output(crate::tool::Output::new().budget(1024, "the tests print little")),
-        &[],
-    );
-
-    let finished = finish_output(output, CHECKS, Listing::new(rows, 41));
-
-    assert!(!finished.out.contains("last"), "{}", finished.out);
-    assert_eq!(finished.code, ExitCode::FAILURE);
-}
-
-#[test]
 fn a_listing_with_problem_rows_exits_with_1_after_the_reader_closed_the_pipe() {
     let mut err = Vec::new();
     let mut sink = Sink::new(Failing(io::ErrorKind::BrokenPipe), &mut err);

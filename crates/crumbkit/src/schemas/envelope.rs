@@ -6,7 +6,7 @@ use schemars::{JsonSchema, Schema, SchemaGenerator, json_schema};
 use serde_json::{Value, json};
 
 use crate::output::failure;
-use crate::{Bytes, Document, Row, Rows, Shape};
+use crate::{Document, Row, Rows, Shape};
 
 /// Returns the 2020-12 JSON Schema of the document that
 /// [`finish`](crate::finish) prints for `document` with `--json`.
@@ -17,8 +17,7 @@ use crate::{Bytes, Document, Row, Rows, Shape};
 /// - `schema` holds the id.
 /// - `dry_run` is `true` on a dry run, and absent otherwise.
 /// - `data` holds the row for [`Shape::Row`], the value for
-///   [`Shape::Prose`], the text or base64 object of [`Bytes`] for
-///   [`Shape::Bytes`], and an array of rows for every other shape.
+///   [`Shape::Prose`], and an array of rows for every other shape.
 /// - `total` holds the number of rows that matched, for [`Shape::Listing`],
 ///   and is absent when the tool did not count the rows.
 /// - `truncated` is true when the document leaves out rows that matched,
@@ -99,22 +98,6 @@ pub fn full_document_schema<T: Rows>(document: Document<T>) -> Schema {
     uncut::<T>(document.untyped())
 }
 
-/// Returns the 2020-12 JSON Schema of one line of the stream that
-/// [`stream`](crate::stream) prints for `document` with `--json`.
-///
-/// Each line is a whole document, so the schema is the one that
-/// [`document_schema`] returns for a document of one row of type `R`:
-/// `schema` holds the id, `dry_run` is `true` on a dry run, and `data` holds
-/// one item. A document without crumbkit's envelope has the schema of one
-/// item at the top (ADR-0041). `schemas show` serves it through the leaf,
-/// which holds the document without its row type, so only the tests call
-/// this function.
-#[cfg(test)]
-#[must_use]
-pub(crate) fn stream_schema<R: Row>(document: Document<crate::Stream<R>>) -> Schema {
-    envelope::<R>(document.untyped())
-}
-
 /// Returns the schema that [`document_schema`] describes for the document
 /// `document` of the result type `T`: the schema of [`uncut`] with its row
 /// cut to the columns. A help leaf keeps a pointer to it, because the leaf
@@ -122,13 +105,9 @@ pub(crate) fn stream_schema<R: Row>(document: Document<crate::Stream<R>>) -> Sch
 pub(crate) fn envelope<T: Rows>(document: Document<()>) -> Schema {
     let mut schema = uncut::<T>(document);
     // Without `--full`, the JSON of a document with the envelope holds only
-    // the row's columns and its children field, unless it is a headed
-    // batch, a prose result or bytes, or its row type prints whole
-    // (ADR-0110, ADR-0120).
-    let by_columns = document.get_envelope().wraps()
-        && !document.is_headed()
-        && !T::Row::WHOLE
-        && !matches!(T::SHAPE, Shape::Prose | Shape::Bytes);
+    // the row's columns and its children field, unless it is a prose result
+    // or its row type prints whole.
+    let by_columns = document.get_envelope().wraps() && !T::Row::WHOLE && T::SHAPE != Shape::Prose;
     if by_columns {
         let mut columns = T::Row::COLUMNS.to_vec();
         columns.extend(T::Row::CHILDREN.map(crate::Children::get_field));
@@ -151,7 +130,6 @@ pub(crate) fn uncut<T: Rows>(document: Document<()>) -> Schema {
     let data = match T::prose_schema(&mut generator) {
         Some(value) => value,
         None if T::SHAPE == Shape::Row => generator.subschema_for::<T::Row>(),
-        None if T::SHAPE == Shape::Bytes => generator.subschema_for::<Bytes>(),
         None => json_schema!({
             "description": data_description(T::SHAPE),
             "type": "array",
@@ -193,7 +171,7 @@ pub(crate) fn uncut<T: Rows>(document: Document<()>) -> Schema {
         properties.insert(
             "truncated".to_owned(),
             json!({
-                "description": "True when the document leaves out rows that matched, because of the limit or the output budget, and false when data holds every row.",
+                "description": "True when the document leaves out rows that matched, and false when data holds every row.",
                 "type": "boolean",
             }),
         );
@@ -205,9 +183,6 @@ pub(crate) fn uncut<T: Rows>(document: Document<()>) -> Schema {
             required.push("summary");
         }
         properties.insert("next".to_owned(), next_schema());
-    }
-    if T::SHAPE == Shape::Listing || T::SHAPE == Shape::List {
-        properties.insert("cut".to_owned(), cut_schema());
     }
     if T::SHAPE == Shape::Batch || T::SHAPE == Shape::Prose {
         properties.insert(
@@ -226,28 +201,6 @@ pub(crate) fn uncut<T: Rows>(document: Document<()>) -> Schema {
         "required": required,
     });
     top(document, body, meta_schema.as_deref(), &mut generator)
-}
-
-/// Returns the schema of `cut`, which a listing's or a list's document holds
-/// when the output budget cut it short (ADR-0046).
-fn cut_schema() -> Value {
-    json!({
-        "description": "Present when the output budget cut the result short, so data holds only its first rows.",
-        "type": "object",
-        "properties": {
-            "code": {
-                "description": "The over-budget code.",
-                "type": "string",
-            },
-            "budget": {
-                "description": "The most bytes that the run printed on standard output.",
-                "type": "integer",
-                "minimum": 0,
-            },
-        },
-        "required": ["code", "budget"],
-        "additionalProperties": false,
-    })
 }
 
 /// Returns the schema of `next`, which a listing's document holds when it

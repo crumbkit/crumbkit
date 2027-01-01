@@ -13,7 +13,7 @@ use crate::recorder::{
 use crate::testing::TempDir;
 use crumbkit::events::Observing;
 use crumbkit::tool::{Exit, Failures};
-use crumbkit::{Code, Document, Run, Sink, Spelling, Stream, Tool, ToolName, ViewFlags, stream_to};
+use crumbkit::{Code, Document, Run, Sink, Spelling, Tool, ToolName, ViewFlags, finish_to};
 
 /// Tells the usage log that the tool `command` received `args`, as
 /// crumbkit's `parse` does, so the line has a tool name.
@@ -189,7 +189,7 @@ fn a_stream_that_ends_with_a_mapped_failure_records_the_declared_exit_and_its_by
     assert_eq!(lines.len(), 1);
     assert_eq!(lines[0]["exit"], 124);
     assert_eq!(lines[0]["code"], "watching::watch::timed_out");
-    assert_eq!(lines[0]["out_bytes"], "NUMBER\n1\n".len());
+    assert_eq!(lines[0]["out_bytes"], 0);
 }
 
 /// The code of the failure that the stream-exit test's child ends with,
@@ -238,7 +238,7 @@ fn the_stream_exit_test_s_child_streams_one_row_and_times_out() {
         Failures::new()
             .exits(&[Exit::new(124, "The watch ran out of time.").failures(&[TIMED_OUT])]),
     );
-    const NUMBERS: Document<Stream<Numbered>> =
+    const NUMBERS: Document<Vec<Numbered>> =
         Document::new("watching", "numbers", 1, "Each number as it arrives.");
     if !is_child() {
         return;
@@ -255,15 +255,14 @@ fn the_stream_exit_test_s_child_streams_one_row_and_times_out() {
     )
     .unwrap();
     let mut sink = Sink::new(Vec::new(), Vec::new());
-    let mut streaming = stream_to(&mut sink, output, NUMBERS).unwrap();
-    let _ = streaming.item(&Numbered { number: 1 });
-    let code = streaming.end(Err(TimedOut));
+    let code = finish_to(
+        &mut sink,
+        output,
+        NUMBERS,
+        Err::<Vec<Numbered>, _>(TimedOut),
+    );
     drop(log);
-    std::process::exit(if code == std::process::ExitCode::from(124) {
-        124
-    } else {
-        1
-    });
+    std::process::exit(if code == 124 { 124 } else { 1 });
 }
 
 #[test]

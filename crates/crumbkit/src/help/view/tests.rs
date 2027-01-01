@@ -5,21 +5,19 @@ use super::{
 };
 use crate::document::ListingText;
 
-/// A listing's text that does nothing beyond its columns.
 const PLAIN: ListingText = ListingText {
     only_problems: false,
     long_note: false,
 };
 
 #[test]
-fn a_stream_without_the_envelope_offers_fields_and_refuses_full() {
+fn a_document_without_the_envelope_offers_fields_and_refuses_full() {
     let printed = Printed {
-        kind: Kind::Stream,
+        kind: Kind::Document(crate::Shape::Listing),
         columns: &["id"],
         long: &[],
         text: &[],
         envelope: false,
-        headed: false,
         whole: false,
         listing: PLAIN,
     };
@@ -39,7 +37,6 @@ fn a_document_that_lists_only_problems_offers_long_without_long_columns() {
         long: &[],
         text: &[],
         envelope: true,
-        headed: false,
         whole: false,
         listing: ListingText {
             only_problems: true,
@@ -66,7 +63,6 @@ fn a_document_that_declares_a_long_note_offers_long_without_long_columns() {
         long: &[],
         text: &[],
         envelope: true,
-        headed: false,
         whole: false,
         listing: ListingText {
             long_note: true,
@@ -85,8 +81,6 @@ fn a_document_that_declares_a_long_note_offers_long_without_long_columns() {
     );
 }
 
-/// Returns what a listing of whole rows with one column and no long
-/// columns prints.
 const fn whole_listing() -> Printed {
     Printed {
         kind: Kind::Document(crate::Shape::Listing),
@@ -94,7 +88,6 @@ const fn whole_listing() -> Printed {
         long: &[],
         text: &[],
         envelope: true,
-        headed: false,
         whole: true,
         listing: PLAIN,
     }
@@ -140,33 +133,16 @@ fn the_note_names_the_flag_that_adds_nothing() {
     );
 }
 
-/// A stream of rows without the envelope, which offers `--fields` and
-/// refuses `--full`.
-const UNWRAPPED_STREAM: Printed = Printed {
-    kind: Kind::Stream,
-    columns: &["id"],
-    long: &[],
-    text: &[],
-    envelope: false,
-    headed: false,
-    whole: false,
-    listing: PLAIN,
-};
-
-/// A headed document, whose text prints each answer's bytes.
-const HEADED: Printed = Printed {
+const UNWRAPPED: Printed = Printed {
     kind: Kind::Document(crate::Shape::Listing),
     columns: &["id"],
     long: &[],
     text: &[],
-    envelope: true,
-    headed: true,
+    envelope: false,
     whole: false,
     listing: PLAIN,
 };
 
-/// Returns the refusal message of `typed_refusal` for `printed` when the
-/// caller typed `flags`, or `None` when it admits them.
 fn typed_refusal_message(printed: &Printed, flags: &[ViewFlag], json: bool) -> Option<String> {
     typed_refusal(
         Some(printed),
@@ -179,7 +155,7 @@ fn typed_refusal_message(printed: &Printed, flags: &[ViewFlag], json: bool) -> O
 
 #[test]
 fn a_typed_view_flag_that_the_command_does_not_offer_is_refused() {
-    let message = typed_refusal_message(&UNWRAPPED_STREAM, &[ViewFlag::Full], false);
+    let message = typed_refusal_message(&UNWRAPPED, &[ViewFlag::Full], false);
 
     assert_eq!(
         message.as_deref(),
@@ -191,40 +167,9 @@ fn a_typed_view_flag_that_the_command_does_not_offer_is_refused() {
 
 #[test]
 fn a_typed_view_flag_that_adds_nothing_to_the_json_is_admitted() {
-    let message = typed_refusal_message(&UNWRAPPED_STREAM, &[ViewFlag::Full], true);
+    let message = typed_refusal_message(&UNWRAPPED, &[ViewFlag::Full], true);
 
     assert_eq!(message, None);
-}
-
-#[test]
-fn fields_without_json_on_a_headed_document_is_refused() {
-    let message = typed_refusal_message(&HEADED, &[ViewFlag::Fields], false);
-
-    assert_eq!(
-        message.as_deref(),
-        Some(
-            "--fields selects the fields of JSON rows, and this command's text prints each answer's bytes"
-        )
-    );
-}
-
-#[test]
-fn fields_with_json_on_a_headed_document_is_admitted() {
-    let message = typed_refusal_message(&HEADED, &[ViewFlag::Fields], true);
-
-    assert_eq!(message, None);
-}
-
-#[test]
-fn an_unoffered_flag_is_refused_before_fields_without_json_on_a_headed_document() {
-    let message = typed_refusal_message(&HEADED, &[ViewFlag::Fields, ViewFlag::Long], false);
-
-    assert_eq!(
-        message.as_deref(),
-        Some(
-            "--long adds the long columns of a table, and this command's text prints each answer's bytes"
-        )
-    );
 }
 
 #[test]

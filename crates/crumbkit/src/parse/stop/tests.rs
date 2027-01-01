@@ -105,16 +105,6 @@ fn a_help_page_reports_no_value_for_an_option_that_the_words_leave_out() {
     assert_eq!(stop.value("sort"), Some(OsStr::new("name")));
 }
 
-#[test]
-fn a_topic_page_reports_an_empty_path_and_reads_the_words_after_the_program_name() {
-    let stop = stopped(&["tool", "--format", "json", "help", "exit-codes"]);
-
-    assert_eq!(stop.printed(), crate::Printed::Topic);
-    assert_eq!(stop.path(), Vec::<String>::new());
-    assert_eq!(stop.flags(), ["format"]);
-    assert_eq!(stop.value("format"), Some(OsStr::new("json")));
-}
-
 /// A tool with a global `--format` option whose `list` flattens the view
 /// flags.
 #[derive(clap::Parser)]

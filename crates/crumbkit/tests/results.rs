@@ -79,18 +79,17 @@ fn an_uncounted_listing_has_no_total() {
 }
 
 #[test]
-fn a_tool_reads_the_rows_of_a_batch_and_the_keys_it_leaves_out() {
-    let mut batch: Batch<Book, Error> = Batch::new(&["books", "show"], "ids", &[1, 2, 3]);
+fn a_tool_reads_the_rows_of_a_batch() {
+    let mut batch: Batch<Book, Error> = Batch::new(&[1, 2, 3]);
     batch.push(Ok(Book { id: 1 }));
     batch.push(Ok(Book { id: 2 }));
 
     assert_eq!(batch.rows(), books(&[1, 2]));
-    assert_eq!(batch.left_out(1), [Some("2"), Some("3")]);
 }
 
 #[test]
 fn a_tool_reads_the_failures_and_the_note_of_a_batch() {
-    let mut batch: Batch<Book, Missing> = Batch::new(&["books", "show"], "ids", &[1, 7]);
+    let mut batch: Batch<Book, Missing> = Batch::new(&[1, 7]);
     batch.push(Ok(Book { id: 1 }));
     batch.push(Err(Missing(7)));
     let batch = batch.note("note: book 1 is on loan.");
@@ -102,7 +101,7 @@ fn a_tool_reads_the_failures_and_the_note_of_a_batch() {
 
 #[test]
 fn a_batch_without_a_note_has_none() {
-    let batch: Batch<Book, Missing> = Batch::new(&["books", "show"], "ids", &[1]);
+    let batch: Batch<Book, Missing> = Batch::new(&[1]);
 
     assert_eq!(batch.get_note(), None);
 }

@@ -8,7 +8,7 @@ use std::io::Write;
 use clap::{ArgMatches, Args, Command};
 
 use super::failure::Printing;
-use super::{DryRun, Run, budget};
+use super::{DryRun, Run};
 use crate::parse::{Printed, Stop};
 use crate::view::View;
 use crate::{Sink, Spelling, Tool};
@@ -357,10 +357,6 @@ impl Run {
     /// printed help, the version or a refusal.
     pub(crate) fn stopped(view: View, command: Command, tool: &Tool) -> Self {
         let tool_name = tool.tool_name(&command);
-        let budget = match tool.get_output().get_budget() {
-            Some((bytes, _)) => bytes,
-            None => budget::DEFAULT,
-        };
         Self {
             view,
             command,
@@ -369,7 +365,6 @@ impl Run {
             no_input: false,
             no_terminal: !tool.get_output().terminal_detection(),
             json_layout: tool.get_output().get_json_layout(),
-            budget: budget::from_environment(budget, tool_name),
             spelling: Spelling::COLONS.for_tool(tool_name),
             exits: tool.get_failures().get_exits(),
         }

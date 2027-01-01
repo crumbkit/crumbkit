@@ -66,19 +66,15 @@ fn the_count_line_keeps_the_other_words_that_the_caller_typed() {
 }
 
 #[test]
-fn the_count_line_withholds_a_typed_value_that_a_message_would_not_quote() {
+fn the_count_line_withholds_a_typed_value_with_control_characters() {
     let command =
         Cli::command().mut_subcommand("list", |list| list.arg(Arg::new("owner").long("owner")));
-    let output = parse_against(command, &["--owner", "doe@example.org"]);
+    let output = parse_against(command, &["--owner", "bad\nvalue"]);
     let listing = Listing::new(planets(2), 8).described("planets");
 
     let finished = finish_output(output, PLANET_LISTING, listing);
 
-    assert!(
-        !finished.err.contains("doe@example.org"),
-        "{}",
-        finished.err
-    );
+    assert!(!finished.err.contains("bad\nvalue"), "{}", finished.err);
     assert_eq!(
         finished.err,
         "2 of 8 planets; `tool list --owner (not quoted) --all` prints every one\n"

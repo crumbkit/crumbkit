@@ -2,15 +2,12 @@
 //! sink the width of its terminal, so `finish_to` fits a text table to that
 //! width as `finish` fits it to the terminal (ADR-0121, ADR-0134).
 
-use std::ops::ControlFlow;
-use std::process::ExitCode;
-
 use clap::{Parser, Subcommand};
-use crumbkit::{Children, Document, Error, Listing, Row, Run, Sink, Stream, Tool, ViewFlags};
+use crumbkit::{Children, Document, Error, Row, Run, Sink, Tool, ViewFlags};
 use schemars::JsonSchema;
 use serde::Serialize;
 
-/// A tool with a `list` command and a `watch` command.
+/// A tool with a `list` command.
 #[derive(Parser)]
 #[command(name = "library")]
 struct Cli {
@@ -24,8 +21,6 @@ struct Cli {
 enum Command {
     /// Lists the books.
     List,
-    /// Prints each book as it arrives.
-    Watch,
 }
 
 /// A book whose `isbn` is an identifier that a person copies, so a fitted
@@ -44,12 +39,6 @@ impl Row for Book {
 }
 
 const BOOKS: Document<Vec<Book>> = Document::new("library", "books", 1, "The books.");
-
-const BOOK_LISTING: Document<Listing<Book>> =
-    Document::new("library", "book-listing", 1, "One page of the books.");
-
-const BOOK_STREAM: Document<Stream<Book>> =
-    Document::new("library", "book-stream", 1, "Each book as it arrives.");
 
 /// Returns two books with long titles.
 fn books() -> Vec<Book> {
@@ -170,57 +159,6 @@ fn json_through_a_fitted_sink_is_the_same_as_through_an_unfitted_sink() {
         fitted.out.contains("The Adventures of Sherlock Holmes"),
         "{}",
         fitted.out
-    );
-}
-
-#[test]
-fn the_output_budget_counts_the_unfitted_table_through_a_fitted_sink() {
-    let tool =
-        Tool::new().output(crumbkit::tool::Output::new().budget(1024, "the tests print little"));
-    let listing = || {
-        let rows: Vec<Book> = (0..30)
-            .map(|number| Book {
-                isbn: "978-0141439518",
-                title: format!("{number:02} {}", "a".repeat(60)),
-            })
-            .collect();
-        Listing::new(rows, 30).described("books")
-    };
-
-    let fitted = list(&tool, &[], BOOK_LISTING, listing(), Some(40)).unwrap();
-    let unfitted = list(&tool, &[], BOOK_LISTING, listing(), None).unwrap();
-
-    assert_ne!(fitted.out, unfitted.out, "the table was not fitted");
-    assert_eq!(fitted.out.lines().count(), unfitted.out.lines().count());
-    assert_eq!(fitted.err, unfitted.err);
-    assert!(
-        unfitted.err.starts_with("Showing "),
-        "the budget cut no row: {}",
-        unfitted.err
-    );
-}
-
-#[test]
-fn a_stream_through_a_fitted_sink_prints_its_table_unfitted() {
-    let watch = |width: Option<usize>| {
-        let output = parse(&Tool::new(), &["watch"]).unwrap();
-        let mut out = Vec::new();
-        let mut err = Vec::new();
-        let mut sink = Sink::new(&mut out, &mut err).fitted(width);
-        let mut streaming = crumbkit::stream_to(&mut sink, output, BOOK_STREAM).unwrap();
-        for book in books() {
-            assert_eq!(streaming.item(&book), ControlFlow::Continue(()));
-        }
-        assert_eq!(streaming.end(Ok::<(), Error>(())), ExitCode::SUCCESS);
-        String::from_utf8(out).unwrap()
-    };
-
-    let fitted = watch(Some(20));
-
-    assert_eq!(fitted, watch(None));
-    assert!(
-        fitted.contains("The Adventures of Sherlock Holmes"),
-        "{fitted}"
     );
 }
 

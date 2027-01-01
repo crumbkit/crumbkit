@@ -11,11 +11,10 @@ pub use self::refused::{Refused, Unparsed};
 pub use self::stop::{Printed, Stop};
 
 use self::attempt::{Attempt, attempt};
-use self::help_word::{ask_for_help, has_topics, print_topic, topic_page, without_help};
+use self::help_word::{ask_for_help, without_help};
 use self::lines::add_help_lines;
 use self::message::{command_line_refusal, names_group};
 use self::page::print_page;
-use self::reach::reach;
 use self::walk::{help_word, program_stem, walk};
 use crate::{Run, Sink, Spelling, Tool};
 
@@ -25,7 +24,6 @@ mod help_word;
 mod lines;
 mod message;
 pub(crate) mod page;
-pub(crate) mod reach;
 mod refused;
 mod stop;
 pub(crate) mod suggestion;
@@ -143,16 +141,6 @@ pub fn parse_from<C: CommandFactory + FromArgMatches>(
 ///   flags: --json, --fields <FIELD>, --long, --full. `shelf books list
 ///   --help` describes them.`` crumbkit hides those flags from `-h`, so `-h`
 ///   stays short and `--help` lists them in full.
-/// - The root's help names the tool record's topics and crumbkit's `exit-codes`
-///   topic on one line, such as ``Topics: catalogue, exit-codes. `shelf
-///   help <TOPIC>` prints one.``, in `-h` and in `--help`. A root without
-///   subcommands and without topics of the tool's own has no such line.
-/// - When `tool` has
-///   [`Help::aliases`](crate::help::Help::aliases), the clap
-///   root's `-h` and `--help` name the aliases on one line, such as
-///   ``Aliases: firsts, mine. `shelf aliases list` shows what each
-///   runs.`` Only a run that prints the clap root's help calls the tool
-///   record's function.
 /// - The help of a command with a visible subcommand ends with a line that
 ///   opens one of them, such as `Next: shelf books <COMMAND> -h`, in `-h`
 ///   and in `--help`.
@@ -431,28 +419,11 @@ where
     // subcommand, so no `Commands:` list shows clap's `help` line, and
     // `Command::build` copies no subtree into a generated help tree.
     command = command.disable_help_subcommand(true);
-    // A lazy group builds its subcommands when the typed words name it, and
-    // before anything below reads them (ADR-0246).
-    reach(&mut command, args.get(1..).unwrap_or_default());
     crate::events::typed(&command, &args, spelling);
-    // The tool record's root, which is the clap root unless `Help::root` names
-    // a subcommand, answers `help` with topics when it has subcommands or
-    // the tool declares topics, and then it also has crumbkit's
-    // `exit-codes` topic. A command named or aliased `help` below the root
-    // takes the word, so no topic can print.
     let root = tool.get_help().root_in(&command);
-    let has_topics = has_topics(&command, root, tool);
-    if let Some(help) = help_word(&command, root, has_topics, &args) {
-        if help.at_root
-            && let Some(page) = topic_page(&command, tool, &args, help.position)
-        {
-            let stop = print_topic(sink, command, tool, &args, help.position, &page);
-            return Err(Unparsed::Stopped(stop));
-        }
+    if let Some(help) = help_word(&command, root, false, &args) {
         typed.get_or_insert_with(|| args.get(1..).unwrap_or_default().to_vec());
         caller = Some(without_help(&args, help.position));
-        // The words after `help` can name a lazy group too.
-        reach(&mut command, caller.as_deref().unwrap_or_default());
         ask_for_help(&command, &mut args, help.position);
     }
     // A leaf's `--help` describes its columns from the row type's JSON
@@ -464,9 +435,7 @@ where
     let (path, long_help, json) = (walked.path, walked.long_help, walked.json);
     #[cfg(feature = "tracing")]
     crate::trace::spans::command(&path);
-    // Only a run that prints the clap root's help reads the aliases.
-    let at_root = walked.help && path.is_empty();
-    add_help_lines(&mut command, tool, has_topics, at_root, &path, long_help);
+    add_help_lines(&mut command, tool, &path, long_help);
 
     // `Run::confirm` repeats the typed words, so they outlive parsing.
     let words = args.get(1..).unwrap_or_default().to_vec();

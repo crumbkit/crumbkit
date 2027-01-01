@@ -96,12 +96,6 @@ impl Age {
     /// Returns a value whose `Display` writes `elapsed` as a compact age, in
     /// the same units and with the same boundaries as `Age`'s `Display`.
     ///
-    /// It is for a duration that the tool measured, such as with
-    /// [`Instant::elapsed`](std::time::Instant::elapsed), when the tool has
-    /// no time that the duration counts from. A row field that JSON should
-    /// hold as a length of time is an [`Elapsed`](crate::Elapsed), whose
-    /// text form shows two units, such as `4m 10s`.
-    ///
     /// ```
     /// use std::time::Duration;
     ///
@@ -115,14 +109,38 @@ impl Age {
     /// ```
     #[must_use]
     pub const fn compact(elapsed: Duration) -> impl fmt::Display {
-        crate::elapsed::Largest(elapsed)
+        Largest(elapsed)
+    }
+}
+
+/// Formats a duration in its largest whole unit (`s`, `m`, `h`, `d`, `w`).
+struct Largest(Duration);
+
+impl fmt::Display for Largest {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        const MINUTE: u64 = 60;
+        const HOUR: u64 = 60 * MINUTE;
+        const DAY: u64 = 24 * HOUR;
+        const WEEK: u64 = 7 * DAY;
+        let secs = self.0.as_secs();
+        if secs < MINUTE {
+            write!(f, "{secs}s")
+        } else if secs < HOUR {
+            write!(f, "{}m", secs / MINUTE)
+        } else if secs < DAY {
+            write!(f, "{}h", secs / HOUR)
+        } else if secs < WEEK {
+            write!(f, "{}d", secs / DAY)
+        } else {
+            write!(f, "{}w", secs / WEEK)
+        }
     }
 }
 
 /// Writes the compact age, such as `3h`, in the largest whole unit.
 impl fmt::Display for Age {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        crate::elapsed::Largest(self.elapsed).fmt(f)
+        Largest(self.elapsed).fmt(f)
     }
 }
 

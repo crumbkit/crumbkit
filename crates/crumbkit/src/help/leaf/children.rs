@@ -28,9 +28,6 @@ impl Leaf {
     pub(crate) fn children_help_line(&self) -> Option<String> {
         let document = self.get_document()?;
         let children = document.children()?;
-        if document.document().is_headed() {
-            return None;
-        }
         Some(children_line(&children.text()))
     }
 }

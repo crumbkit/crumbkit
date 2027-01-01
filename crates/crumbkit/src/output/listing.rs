@@ -121,32 +121,6 @@ fn counted(shown: usize, description: Option<&str>, singular: Option<&str>) -> S
     format!("{shown} {noun}")
 }
 
-/// Returns the start of the cut line: `Showing {shown} of
-/// {total} {description}`, with no description when there is none, or
-/// `Showing {shown} {description}` without a total, with `rows` when there
-/// is no description. Without a total, one shown row takes `singular`, or
-/// `row` when there is no description, so the line reads `Showing 1 book`.
-pub(super) fn shown_start(
-    shown: usize,
-    total: Option<usize>,
-    description: Option<&str>,
-    singular: Option<&str>,
-) -> String {
-    let Some(total) = total else {
-        let noun = match (shown, singular, description) {
-            (1, Some(one), _) => one,
-            (1, None, None) => "row",
-            (_, _, Some(many)) => many,
-            (_, _, None) => "rows",
-        };
-        return format!("Showing {shown} {noun}");
-    };
-    match description {
-        Some(description) => format!("Showing {shown} of {total} {description}"),
-        None => format!("Showing {shown} of {total}"),
-    }
-}
-
 /// Writes the note that describes the table when `value` is a listing with no
 /// matching rows: `note: ` and `wording`, the document's own wording, or
 /// `no {description} match`, such as `note: no books match`, or `note: no

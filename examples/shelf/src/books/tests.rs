@@ -1,25 +1,10 @@
 //! Tests for the catalogue, its failures and the calls that shelf prints.
 
 use clap::CommandFactory as _;
-use crumbkit::{Batch, Failure as _, Recovery, RenderCall as _, Room, Run, Tool, ViewFlags};
+use crumbkit::{Failure as _, Recovery, RenderCall as _};
 
-use super::{
-    BOOKS_SHOW, Book, BooksError, IdsFileProblem, MOST_IDS, parse_ids, show, show_call, summarize,
-};
+use super::{BooksError, IdsFileProblem, parse_ids, show, show_call, summarize};
 use crate::cli::{BooksShow, BooksSummarize, Cli};
-
-/// Returns the room of `books show` with crumbkit's default output budget.
-fn roomy() -> Room<Batch<Book, BooksError>> {
-    Run::new(
-        ViewFlags::new(),
-        crumbkit::DryRun::default(),
-        Cli::command(),
-        &Tool::new(),
-        ["shelf"],
-    )
-    .unwrap()
-    .room(BOOKS_SHOW)
-}
 
 #[test]
 fn every_call_that_shelf_prints_resolves_in_its_command_tree() {
@@ -42,7 +27,7 @@ fn show_returns_the_books_in_the_order_given_and_repeats_a_repeated_id() {
         from: None,
     };
 
-    let batch = show(&args, None, roomy()).unwrap();
+    let batch = show(&args, None).unwrap();
 
     let titles: Vec<&str> = batch.rows().iter().map(|book| book.title).collect();
     assert_eq!(titles, ["Middlemarch", "Frankenstein", "Middlemarch"]);
@@ -56,7 +41,7 @@ fn show_returns_one_failure_naming_one_missing_id_as_a_book_and_no_books() {
         from: None,
     };
 
-    let batch = show(&args, None, roomy()).unwrap();
+    let batch = show(&args, None).unwrap();
 
     let failures: Vec<String> = batch.failures().iter().map(ToString::to_string).collect();
     assert!(batch.rows().is_empty());
@@ -70,7 +55,7 @@ fn show_returns_the_books_found_and_one_failure_for_each_missing_id_in_the_order
         from: None,
     };
 
-    let batch = show(&args, None, roomy()).unwrap();
+    let batch = show(&args, None).unwrap();
 
     let titles: Vec<&str> = batch.rows().iter().map(|book| book.title).collect();
     let failures: Vec<String> = batch.failures().iter().map(ToString::to_string).collect();
@@ -83,23 +68,6 @@ fn show_returns_the_books_found_and_one_failure_for_each_missing_id_in_the_order
             "the catalogue has no book 9"
         ]
     );
-}
-
-#[test]
-fn show_stops_looking_up_ids_once_its_books_fill_the_budget() {
-    let args = BooksShow {
-        ids: vec![1; MOST_IDS],
-        from: None,
-    };
-    let tool = Tool::new().output(crumbkit::tool::Output::new().budget(1024, "the test fills it"));
-    let words = ["shelf", "books", "show", "1"];
-    let (_, output) = crumbkit::parse_from::<Cli>(&tool, words).unwrap();
-
-    let batch = show(&args, None, output.room(BOOKS_SHOW)).unwrap();
-
-    let shown = batch.rows().len();
-    assert!((1..MOST_IDS).contains(&shown), "{shown}");
-    assert_eq!(batch.left_out(shown).len(), MOST_IDS - shown);
 }
 
 #[test]
@@ -214,7 +182,7 @@ fn show_notes_which_of_the_missing_ids_name_books_removed_from_the_shelf() {
         from: None,
     };
 
-    let batch = show(&args, Some(&removed), roomy()).unwrap();
+    let batch = show(&args, Some(&removed)).unwrap();
 
     assert_eq!(
         batch.get_note(),
@@ -230,7 +198,7 @@ fn show_has_no_note_when_no_id_names_a_removed_book() {
         from: None,
     };
 
-    let batch = show(&args, Some(&removed), roomy()).unwrap();
+    let batch = show(&args, Some(&removed)).unwrap();
 
     assert_eq!(batch.get_note(), None);
 }

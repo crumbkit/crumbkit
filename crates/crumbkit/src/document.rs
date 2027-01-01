@@ -3,7 +3,7 @@
 use std::fmt;
 use std::marker::PhantomData;
 
-use crate::{AsFailure, Batch, Headed, Listing, Row};
+use crate::{Listing, Row};
 use crumbkit_codes::{is_component, is_segment};
 
 mod envelope;
@@ -64,18 +64,9 @@ pub struct Document<T> {
     /// The envelope that `crumbkit::finish` prints the result in with
     /// `--json`, which the tool chose with `envelope`.
     envelope: Envelope,
-    /// Whether the first answer prints even when it alone passes the output
-    /// budget.
-    first_always: bool,
-    /// The wording of the note that a listing or a stream with no rows
-    /// prints, or `None` for crumbkit's default wording.
+    /// The wording of the note that a listing with no rows prints, or `None`
+    /// for crumbkit's default wording.
     empty: Option<&'static str>,
-    /// Whether a batch prints each row's bytes in text under a `head`-style
-    /// header, which the tool chose with `headed`.
-    headed: bool,
-    /// The function that returns the bytes of the row at a position of a
-    /// headed batch, which `headed` sets. An untyped document has none.
-    bytes_of: Option<RowBytes<T>>,
     /// What the text of a listing does beyond its columns, which the tool
     /// chose with `only_problems` and `long_noted`.
     listing: ListingText,
@@ -134,10 +125,7 @@ impl<T> Document<T> {
             version,
             description,
             envelope: Envelope::Crumbkit,
-            first_always: false,
             empty: None,
-            headed: false,
-            bytes_of: None,
             listing: ListingText {
                 only_problems: false,
                 long_note: false,
@@ -170,28 +158,6 @@ impl<T> Document<T> {
     #[must_use]
     pub const fn is_built_in(&self) -> bool {
         self.built_in
-    }
-
-    /// Returns the same document with its first answer always printed: a
-    /// single row or a prose result prints whole even when it passes the
-    /// tool's output budget, a listing or a list prints at least its first
-    /// row, and a batch prints its first answer. Without it,
-    /// `crumbkit::finish` refuses a single result that passes the budget
-    /// (ADR-0046), and refuses a batch's first answer that passes the
-    /// budget alone with that answer's own failure, in text and with
-    /// `--json` (ADR-0084).
-    #[must_use]
-    pub const fn always_print_first(mut self) -> Self {
-        self.first_always = true;
-        self
-    }
-
-    /// Reports whether [`Document::always_print_first`] was called. It is
-    /// hidden because only crumbkit and crumbkit-test read it.
-    #[doc(hidden)]
-    #[must_use]
-    pub const fn get_always_print_first(&self) -> bool {
-        self.first_always
     }
 
     /// Returns the same document with `text` as the wording of the note that
@@ -250,26 +216,6 @@ impl<T> Document<T> {
         self.description
     }
 
-    /// Reports whether [`Document::headed`] was called, so a batch prints
-    /// each row's bytes in text under a `head`-style header. It is hidden
-    /// because only crumbkit and crumbkit-test read it.
-    #[doc(hidden)]
-    #[must_use]
-    pub const fn is_headed(&self) -> bool {
-        self.headed
-    }
-
-    /// Returns the function that [`Document::headed`] set, which returns
-    /// the bytes of the row at a position among a batch's rows, or `None`
-    /// for that row's place when the row holds no bytes or the position is
-    /// past the last row. It is `None` for a document that is not headed,
-    /// and for every untyped document. `crumbkit::finish` calls it to print
-    /// a headed batch.
-    #[must_use]
-    pub(crate) const fn headed_bytes(&self) -> Option<RowBytes<T>> {
-        self.bytes_of
-    }
-
     /// Reports whether [`Document::only_problems`] was called, so the
     /// default text of the listing lists only the rows that report a
     /// problem.
@@ -305,49 +251,11 @@ impl<T> Document<T> {
             version: self.version,
             description: self.description,
             envelope: self.envelope,
-            first_always: self.first_always,
             empty: self.empty,
-            headed: self.headed,
-            bytes_of: None,
             listing: self.listing,
             built_in: self.built_in,
             result: PhantomData,
         }
-    }
-}
-
-impl<R: Headed, E: AsFailure> Document<Batch<R, E>> {
-    /// Returns the same batch document with each row's bytes printed in text
-    /// the way `head` prints several files, in place of a table.
-    ///
-    /// When the caller gave more than one key, `crumbkit::finish` prints a
-    /// line `==> KEY <==` before each row that prints, with a blank line
-    /// before every such line but the first, and then the row's bytes
-    /// unchanged with no line feed added. With one key it prints the bytes
-    /// alone. A row whose [`Headed::bytes`] returns `None` prints as one
-    /// line of compact JSON with every field. A key whose lookup failed gets
-    /// no header, and its failure prints on standard error.
-    ///
-    /// Each row prints whole or not at all. The first row prints past the
-    /// output budget when the document is marked with
-    /// [`Document::always_print_first`]. Otherwise a first row that passes
-    /// the budget alone is refused with its own failure, as the first row
-    /// of every batch is, and every later row and every unfetched key are
-    /// left out. From the first later row that does not fit, that row,
-    /// every later row and every unfetched key are left out. One
-    /// over-budget failure names the keys left out.
-    ///
-    /// With `--json` the batch prints as its ordinary document, with every
-    /// field of each row unless `--fields` names some. The leaf offers
-    /// neither `--long` nor `--full`, and `parse` refuses `--fields` and
-    /// `--long` without `--json`, because the text has no columns
-    /// (ADR-0062). `--long` or `--full` with `--json` prints what `--json`
-    /// alone prints, with a note that the flag adds nothing (ADR-0149).
-    #[must_use]
-    pub const fn headed(mut self) -> Self {
-        self.headed = true;
-        self.bytes_of = Some(row_bytes::<R, E>);
-        self
     }
 }
 
@@ -443,17 +351,6 @@ impl ListingText {
     pub(crate) const fn changed_by_long(self) -> bool {
         self.only_problems || self.long_note
     }
-}
-
-/// A function that returns the bytes of the row at a position among the
-/// rows of a result, or `None` when that row holds none.
-type RowBytes<T> = fn(&T, usize) -> Option<&[u8]>;
-
-/// Returns the bytes of the row at `index` among the rows of `batch`, or
-/// `None` when that row holds none or `index` is past the last row.
-fn row_bytes<R: Headed, E: AsFailure>(batch: &Batch<R, E>, index: usize) -> Option<&[u8]> {
-    let row = batch.rows().get(index)?;
-    row.bytes().map(crate::Bytes::as_slice)
 }
 
 /// Returns whether `text` is non-empty and holds no `\n` or `\r`.

@@ -540,11 +540,11 @@ fn a_failed_write_of_a_batch_exits_with_code_1_and_reports_the_cause_before_the_
 
 #[test]
 fn a_failure_pushed_after_the_last_key_prints_without_a_key_or_an_index() {
-    let mut batch = Batch::new(&["show"], "names", &["Saturn"]);
+    let mut batch = Batch::new(&["Saturn"]);
     batch.extend([Ok(saturn()), Err(missing("Vulcan"))]);
 
     let text = finish_with(&[], batch);
-    let mut batch = Batch::new(&["show"], "names", &["Saturn"]);
+    let mut batch = Batch::new(&["Saturn"]);
     batch.extend([Ok(saturn()), Err(missing("Vulcan"))]);
     let json = finish_with(&["--json"], batch);
 

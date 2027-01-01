@@ -7,19 +7,10 @@ use schemars::JsonSchema;
 use serde::Serialize;
 use serde_json::{Value, json};
 
-use std::ops::ControlFlow;
-
-use clap::CommandFactory as _;
-
-use super::{Cli, Failing, finish_with, parse_against};
-use crate::{
-    Batch, Bytes, Document, Error, Headed, Listing, Problem, Row, Run, Sink, Stream, Warning,
-    finish_to, stream_to,
-};
+use super::{Failing, finish_with};
+use crate::{Batch, Document, Error, Listing, Problem, Row, Run, Sink, Warning, finish_to};
 
 const CHECKS: Document<Listing<Check>> = Document::new("lint", "checks", 1, "The test rows.");
-const CHECK_PAGES: Document<Batch<Page, Error>> =
-    Document::new("lint", "pages", 1, "The test pages.").headed();
 const ONLY_WARNED: Document<Listing<Check>> =
     Document::new("lint", "checks", 1, "The test rows.").only_problems();
 
@@ -119,12 +110,14 @@ fn the_warning_note_follows_the_problem_note_and_precedes_the_tools_note() {
 
 #[test]
 fn a_run_with_a_failure_prints_no_warning_note() {
-    let mut batch = Batch::new(&["show"], "names", &["a", "b"]);
-    batch.extend([Ok(page("a", true)), Err(Error::unclassified("no page b"))]);
+    const CHECK_BATCH: Document<Batch<Check, Error>> =
+        Document::new("lint", "checks-batch", 1, "The test checks.");
+    let mut batch = Batch::new(&["a", "b"]);
+    batch.extend([Ok(warned("a")), Err(Error::unclassified("no check b"))]);
 
-    let finished = finish_with(&[], CHECK_PAGES, batch);
+    let finished = finish_with(&[], CHECK_BATCH, batch);
 
-    assert!(finished.err.contains("no page b"), "{}", finished.err);
+    assert!(finished.err.contains("no check b"), "{}", finished.err);
     assert!(!finished.err.contains("warning"), "{}", finished.err);
 }
 
@@ -212,68 +205,4 @@ fn warnings_add_no_key_to_the_json_document() {
         )
     );
     assert_eq!(finished.err, "");
-}
-
-/// A page of a headed batch that reports a warning when it is `worn`.
-#[derive(Serialize, JsonSchema)]
-struct Page {
-    /// The page's name.
-    name: String,
-    /// Whether the page is worn.
-    worn: bool,
-    /// The page's bytes.
-    #[serde(flatten)]
-    content: Option<Bytes>,
-}
-
-impl Row for Page {
-    const COLUMNS: &'static [&'static str] = &["name", "worn"];
-    const WARNING: Option<Warning<Self>> = Some(Warning::field("worn"));
-}
-
-impl Headed for Page {
-    fn bytes(&self) -> Option<&Bytes> {
-        self.content.as_ref()
-    }
-}
-
-/// Returns a page `name` that is `worn` or not.
-fn page(name: &str, worn: bool) -> Page {
-    Page {
-        name: name.to_owned(),
-        worn,
-        content: Some(Bytes::from(b"text\n".to_vec())),
-    }
-}
-
-#[test]
-fn a_headed_batch_notes_its_warning_rows() {
-    let mut batch = Batch::new(&["show"], "names", &["a", "b"]);
-    batch.extend([Ok(page("a", true)), Ok::<_, Error>(page("b", false))]);
-
-    let finished = finish_with(&[], CHECK_PAGES, batch);
-
-    assert_eq!(finished.code, ExitCode::SUCCESS);
-    assert_eq!(finished.err, "note: 1 of the rows reports a warning.\n");
-}
-
-#[test]
-fn a_stream_whose_items_report_warnings_exits_with_0_and_notes_them() {
-    let checks: Document<Stream<Check>> = Document::new("lint", "stream", 1, "Each check.");
-    let output = parse_against(Cli::command(), &[]);
-    let mut out = Vec::new();
-    let mut err = Vec::new();
-    let mut sink = Sink::new(&mut out, &mut err);
-    let mut streaming = stream_to(&mut sink, output, checks).unwrap();
-    for check in [passing("one"), warned("two"), warned("three")] {
-        assert_eq!(streaming.item(&check), ControlFlow::Continue(()));
-    }
-
-    let code = streaming.end(Ok::<(), Error>(()));
-
-    assert_eq!(code, ExitCode::SUCCESS);
-    assert_eq!(
-        String::from_utf8(err).unwrap(),
-        "note: 2 of the rows report a warning.\n"
-    );
 }

@@ -12,7 +12,7 @@
 
 use std::process::Command;
 
-use crumbkit::{Document, DryRun, Error, Failure, Row, Run, Sink, Stream, Style, Tool, ViewFlags};
+use crumbkit::{Document, DryRun, Error, Failure, Row, Run, Style, Tool, ViewFlags};
 use schemars::JsonSchema;
 use serde::Serialize;
 
@@ -46,8 +46,6 @@ impl Row for Entry {
 }
 
 const ENTRIES: Document<Vec<Entry>> = Document::new("tool", "entries", 1, "The test rows.");
-const ENTRY_STREAM: Document<Stream<Entry>> =
-    Document::new("tool", "entry-stream", 1, "The test rows.");
 
 /// The failure that each child prints.
 #[derive(Debug)]
@@ -122,35 +120,6 @@ fn finish_styles_a_failure() {
     let name = "finish_styles_a_failure";
     let text = printed_failure(name, || {
         let _ = crumbkit::finish(run(&TOOL), ENTRIES, failure());
-    });
-
-    assert!(
-        text.as_ref().is_none_or(|text| text.contains(LABEL)),
-        "{text:?}"
-    );
-}
-
-#[test]
-fn stream_styles_the_failure_that_ends_it() {
-    let name = "stream_styles_the_failure_that_ends_it";
-    let text = printed_failure(name, || {
-        let streaming = crumbkit::stream(run(&TOOL), ENTRY_STREAM).unwrap();
-        let _ = streaming.end(failure());
-    });
-
-    assert!(
-        text.as_ref().is_none_or(|text| text.contains(LABEL)),
-        "{text:?}"
-    );
-}
-
-#[test]
-fn stream_to_styles_the_failure_that_ends_it_on_a_standard_sink() {
-    let name = "stream_to_styles_the_failure_that_ends_it_on_a_standard_sink";
-    let text = printed_failure(name, || {
-        let mut sink = Sink::standard();
-        let streaming = crumbkit::stream_to(&mut sink, run(&TOOL), ENTRY_STREAM).unwrap();
-        let _ = streaming.end(failure());
     });
 
     assert!(

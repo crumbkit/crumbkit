@@ -5,11 +5,8 @@ use std::path::PathBuf;
 use clap::error::ErrorKind;
 use clap::{Args, Parser, Subcommand};
 use crumbkit::commands::{COMMANDS_LIST, CommandsList};
-use crumbkit::completion::{
-    COMPLETION_CHECK, COMPLETION_INSTALL, COMPLETION_PRINT, CompletionCheck, CompletionInstall,
-    CompletionPrint,
-};
-use crumbkit::help::{Effects, Example, Goal, Group, Help, Leaf, Topic};
+use crumbkit::completion::{COMPLETION_PRINT, CompletionPrint};
+use crumbkit::help::{Effects, Example, Goal, Group, Help, Leaf};
 use crumbkit::schemas::{SCHEMAS_LIST, SCHEMAS_SHOW, SchemasList, SchemasShow};
 use crumbkit::tool::RefusalContext;
 use crumbkit::{Call, DryRun, NoInput, Page, Tool, ViewFlags, Yes};
@@ -135,23 +132,6 @@ pub const TOOL: Tool = Tool::new().help(
             SkillsCommand::install_leaf(&["skills", "install"]),
             SkillsCommand::check_leaf(&["skills", "check"]),
             SkillsCommand::print_leaf(&["skills", "print"]),
-            Leaf::new(&["completion", "install"])
-                .examples(&[
-                    Example::new(&["--shell", "fish"], "Install shelf's completion for fish"),
-                    Example::new(
-                        &["--shell", "zsh", "--force"],
-                        "Install it for zsh, replacing a file or a link that install did not write",
-                    ),
-                ])
-                .effects(Effects::additive().idempotent())
-                .document(COMPLETION_INSTALL),
-            Leaf::new(&["completion", "check"])
-                .examples(&[Example::new(
-                    &["--shell", "zsh"],
-                    "Report zsh's completion file when it is missing or differs",
-                )])
-                .effects(Effects::read_only())
-                .document(COMPLETION_CHECK),
             Leaf::new(&["completion", "print"])
                 .examples(&[Example::new(
                     &["--shell", "fish"],
@@ -159,12 +139,7 @@ pub const TOOL: Tool = Tool::new().help(
                 )])
                 .effects(Effects::read_only())
                 .document(COMPLETION_PRINT),
-        ])
-        .topics(&[Topic::new(
-            "catalogue",
-            "Where shelf's books come from and how their ids work",
-            include_str!("cli/catalogue.txt"),
-        )]),
+        ]),
 );
 
 crumbkit_skills::skills_command!(
@@ -194,25 +169,25 @@ pub(crate) enum Resource {
     Commands {
         /// What to do with the commands.
         #[command(subcommand)]
-        command: crumbkit::Lazy<CommandsCommand>,
+        command: CommandsCommand,
     },
     /// Explore the JSON documents that shelf prints.
     Schemas {
         /// What to do with the documents.
         #[command(subcommand)]
-        command: crumbkit::Lazy<SchemasCommand>,
+        command: SchemasCommand,
     },
     /// Give coding agents shelf's skill.
     Skills {
         /// What to do with the skill.
         #[command(subcommand)]
-        command: crumbkit::Lazy<SkillsCommand>,
+        command: SkillsCommand,
     },
     /// Set up shelf's completion in a shell.
     Completion {
         /// What to do with the completion.
         #[command(subcommand)]
-        command: crumbkit::Lazy<CompletionCommand>,
+        command: CompletionCommand,
     },
 }
 
@@ -251,10 +226,6 @@ pub(crate) enum SchemasCommand {
 /// The commands for shelf's shell completion.
 #[derive(Debug, Subcommand)]
 pub(crate) enum CompletionCommand {
-    /// Install shelf's completion where the shell loads it.
-    Install(CompletionInstall),
-    /// Check that shelf's installed completion file matches this shelf.
-    Check(CompletionCheck),
     /// Print shelf's completion registration script for a shell.
     Print(CompletionPrint),
 }

@@ -4,7 +4,6 @@ use proptest::prelude::*;
 use serde_json::{Value, json};
 
 use super::cell;
-use crate::Bytes;
 use crate::printable::is_escaped;
 
 /// Returns the text of the cell of `value` in a column without a word for
@@ -75,24 +74,6 @@ fn a_map_that_holds_null_an_empty_text_or_a_nested_value_prints_as_json() {
         json!({"a": []}),
     ] {
         assert_eq!(text(&value), value.to_string());
-    }
-}
-
-#[test]
-fn bytes_that_are_not_utf_8_print_as_json_and_a_map_with_other_keys_or_values_does_not() {
-    let bytes = serde_json::to_value(Bytes::new(vec![0xff])).unwrap();
-    assert_eq!(text(&bytes), r#"{"base64":"/w=="}"#);
-
-    for (value, expected) in [
-        (json!({"base64": 22157}), "base64=22157"),
-        (json!({"base64": "off"}), "base64=off"),
-        (json!({"Base64": "/w=="}), "Base64=/w=="),
-        (
-            json!({"base64": "/w==", "hex": "ff"}),
-            "base64=/w==, hex=ff",
-        ),
-    ] {
-        assert_eq!(text(&value), expected);
     }
 }
 

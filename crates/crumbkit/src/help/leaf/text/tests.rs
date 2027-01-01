@@ -8,8 +8,8 @@ use clap::{Arg, ArgAction, Command};
 use schemars::JsonSchema;
 use serde::Serialize;
 
-use crate::help::{Effects, Example, Help, Leaf, STREAM_LINE};
-use crate::{Document, Line, Row, Sink, Stream, Tool};
+use crate::help::{Effects, Example, Help, Leaf};
+use crate::{Document, Line, Row, Sink, Tool};
 
 /// A tool with a global `--json` and one leaf, `tool links check`.
 fn tree() -> Command {
@@ -73,18 +73,12 @@ const fn tool(leaf: &'static [Leaf]) -> Tool {
 }
 
 const LINKS: Document<Vec<Link>> = Document::new("tool", "links-check", 1, "The links.");
-const LINK_STREAM: Document<Stream<Link>> =
-    Document::new("tool", "links-check", 1, "Each link as it is checked.");
 const SHORTS: Document<Vec<Short>> = Document::new("tool", "links-check", 1, "The links.");
 
 const LINKS_LEAF: &[Leaf] = &[Leaf::new(&["links", "check"])
     .examples(&[Example::new(&[], "Check every link")])
     .effects(Effects::read_only())
     .document(LINKS)];
-const STREAM_LEAF: &[Leaf] = &[Leaf::new(&["links", "check"])
-    .examples(&[Example::new(&[], "Check every link")])
-    .effects(Effects::read_only())
-    .stream(LINK_STREAM)];
 const SHORT_LEAF: &[Leaf] = &[Leaf::new(&["links", "check"])
     .examples(&[Example::new(&[], "Check every link")])
     .effects(Effects::read_only())
@@ -107,16 +101,6 @@ fn the_help_of_a_leaf_whose_rows_print_their_own_line_names_the_line_after_the_e
     assert!(short.contains(expected), "{short}");
     assert!(long.contains(expected), "{long}");
     assert!(long.contains("Columns:"), "{long}");
-}
-
-#[test]
-fn the_text_line_of_a_stream_follows_its_output_line() {
-    let page = help(&tool(STREAM_LEAF), &["tool", "links", "check", "-h"]);
-
-    let expected = format!(
-        "{STREAM_LINE}\nText: one line per row, <POINTER> -> <TARGET>; --fields and --long print a table.\n"
-    );
-    assert!(page.contains(&expected), "{page}");
 }
 
 #[test]

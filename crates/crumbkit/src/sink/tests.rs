@@ -145,16 +145,6 @@ fn a_sink_from_new_or_with_input_styles_no_message() {
     }
 }
 
-#[test]
-fn a_borrowed_or_buffering_sink_keeps_the_error_styles_of_the_sink_it_borrows() {
-    let mut buffer = Vec::new();
-    let mut sink = Sink::new(Vec::new(), Vec::new()).styled_errors(true);
-    let refusal = Role::Message(Message::Refusal);
-
-    assert!(sink.by_ref().styles(refusal));
-    assert!(sink.buffering_result(&mut buffer).styles(refusal));
-}
-
 /// The colour variables of an environment that sets none of them.
 const UNSET: ColorVariables = ColorVariables {
     no_color: false,
@@ -336,44 +326,6 @@ fn the_width_that_fitted_sets_is_the_width_that_fitted_width_returns() {
 
     let sink = sink.fitted(None);
     assert_eq!(sink.fitted_width(), None);
-}
-
-#[test]
-fn a_borrowed_or_buffering_sink_keeps_the_width_of_the_sink_it_borrows() {
-    let mut buffer = Vec::new();
-    let mut sink = Sink::new(Vec::new(), Vec::new()).fitted(Some(40));
-
-    assert_eq!(sink.by_ref().fitted_width(), Some(40));
-    assert_eq!(sink.buffering_result(&mut buffer).fitted_width(), Some(40));
-}
-
-#[test]
-fn a_sink_over_a_buffer_sends_the_result_to_the_buffer_and_messages_to_the_error_writer() {
-    let (mut out, mut err, mut buffer) = (Vec::new(), Vec::new(), Vec::new());
-    let mut sink = Sink::new(&mut out, &mut err);
-
-    let mut buffering = sink.buffering_result(&mut buffer);
-    buffering.result(b"{}\n").unwrap();
-    buffering
-        .message(Message::Refusal, &line("error: no"))
-        .unwrap();
-
-    assert_eq!(
-        (out, err, buffer),
-        (Vec::new(), b"error: no\n".to_vec(), b"{}\n".to_vec())
-    );
-}
-
-#[test]
-fn a_borrowed_sink_writes_to_the_writers_of_the_sink_it_borrows() {
-    let (mut out, mut err) = (Vec::new(), Vec::new());
-    let mut sink = Sink::new(&mut out, &mut err);
-
-    let mut borrowed = sink.by_ref();
-    borrowed.result(b"rows\n").unwrap();
-    borrowed.message(Message::Note, &line("note")).unwrap();
-
-    assert_eq!((out, err), (b"rows\n".to_vec(), b"note\n".to_vec()));
 }
 
 /// A writer that takes `room` bytes and then takes none.

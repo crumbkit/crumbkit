@@ -1,7 +1,6 @@
 //! The output flags, and `finish`, which prints a result or a failure in the
 //! format they choose.
 
-mod budget;
 mod build;
 mod children;
 mod columns;
@@ -19,11 +18,8 @@ mod problems;
 mod prose;
 mod respond;
 mod result;
-mod room;
-mod stream;
 pub(crate) mod table;
 mod terminal;
-mod unwrapped;
 
 use std::ffi::OsString;
 use std::io::Write;
@@ -36,8 +32,6 @@ pub use self::confirm::Yes;
 pub use self::dry_run::DryRun;
 use self::failure::Printing;
 pub use self::layout::JsonLayout;
-pub use self::room::Room;
-pub use self::stream::{Streaming, stream, stream_to};
 use crate::tool::Exit;
 use crate::view::View;
 use crate::{AsFailure, Document, Rows, Sink, Spelling};
@@ -52,8 +46,8 @@ mod tests;
 /// [`parse`](crate::parse()) returns it beside the tool's parsed type, and
 /// a tool that parses with clap alone builds it with [`Run::new`]. Both
 /// record `--dry-run`, which [`Run::is_dry_run`] reports. A tool's
-/// `main` passes it by value to [`finish`] or [`stream`] with the handler's
-/// result, as the last call of the run (ADR-0094).
+/// `main` passes it by value to [`finish`] with the handler's result, as
+/// the last call of the run (ADR-0094).
 ///
 /// [`ViewFlags`] describes the view flags. A leaf whose document cannot use
 /// `--fields`, `--long` or `--full` leaves that flag out of its help, and
@@ -104,10 +98,6 @@ pub struct Run {
     /// The layout of a whole JSON document (ADR-0052).
     json_layout: JsonLayout,
 
-    /// The most bytes that the run prints on standard output: the tool record's
-    /// budget or crumbkit's default, lowered by the environment (ADR-0046).
-    budget: usize,
-
     /// The exit codes that the tool record declares. A failure whose code
     /// one of them lists ends the run with that exit code (ADR-0037).
     exits: &'static [Exit],
@@ -119,26 +109,6 @@ pub struct Run {
 }
 
 impl Run {
-    /// The output budget of a tool whose tool record sets none: 1 MiB, the most
-    /// bytes that one run prints on standard output (ADR-0046).
-    pub const DEFAULT_BUDGET: usize = budget::DEFAULT;
-
-    /// Returns the output budget: the most bytes that the run prints on
-    /// standard output.
-    ///
-    /// The budget is the one that the tool's
-    /// [`tool::Output::budget`](crate::tool::Output::budget) sets, or
-    /// [`Run::DEFAULT_BUDGET`], lowered by the variable
-    /// `<TOOL>_OUTPUT_BUDGET` when it holds a smaller whole number of
-    /// bytes. A handler reads it before `finish` to fetch no more rows than
-    /// can print. `finish` prints a result within it, as [`finish_to`]
-    /// describes, and a stream prints within it from the first line, as
-    /// [`Streaming::budget`] reports (ADR-0046).
-    #[must_use]
-    pub const fn budget(&self) -> usize {
-        self.budget
-    }
-
     /// Builds the whole command tree that the run parsed against and
     /// returns it.
     ///
@@ -214,12 +184,6 @@ impl Run {
             exits: self.exits,
         }
     }
-}
-
-/// Reports whether the caller gave `value`, a batch, more than one key.
-/// A headed batch prints its `==> KEY <==` headers by this rule.
-fn several_keys<T: Rows>(value: &T) -> bool {
-    value.key(1).is_some()
 }
 
 /// Prints a command's result in the format that `run` chooses, and
@@ -343,13 +307,7 @@ pub fn finish<T: Rows, E: AsFailure>(
 /// other than a line feed or a tab escaped and a line feed added when the
 /// text lacks one, and its JSON document holds its value under `data`.
 /// Its failures print as a batch's do. `--fields`, and `--long` without
-/// `--json`, are refused, because it has no columns.
-///
-/// A [`Bytes`](crate::Bytes) prints its bytes unchanged, with no escaping
-/// and no added line feed, and its JSON document holds `{"text": "..."}`
-/// under `data` when the bytes are valid UTF-8 and `{"base64": "..."}`
-/// otherwise. `--fields`, and `--long` without `--json`, are refused with
-/// exit code 2, because it has no columns. For prose and bytes, `--long`
+/// `--json`, are refused, because it has no columns. For prose, `--long`
 /// or `--full` with `--json` prints what `--json` alone prints, with a note
 /// that the flag adds nothing (ADR-0149).
 ///
@@ -371,24 +329,6 @@ pub fn finish<T: Rows, E: AsFailure>(
 /// `--json`, the failure prints to the output writer as one
 /// `<tool>/failure/v1` document, on one line or in the tool record's layout,
 /// which `--full` and `--fields` do not change.
-///
-/// The result prints within [`Run::budget`] bytes on the output writer.
-/// `finish` measures it first, and prints a result that fits as described
-/// above. A listing or a `Vec` that does not fit prints the most rows that fit
-/// and exits 0: in text, a line on the error writer such as `Showing 812 of
-/// 5000 books, because output stops at 1048576 bytes. Ask for less with --limit
-/// or --fields.` says so, naming `--limit` only when the command has it, and
-/// its JSON document holds `cut` with the code
-/// `<tool>::output::over_budget` and the budget. A batch prints the rows that
-/// fit, ends with one over-budget failure whose fields are `left_out` and
-/// `budget`, and exits with code 1. A batch's first row prints even when it
-/// passes the budget alone if its document is marked with
-/// `Document::always_print_first`, and is refused with its own over-budget
-/// failure otherwise (ADR-0084). A single row, a prose result or a bytes result
-/// that does not fit prints nothing but the over-budget failure, and exits 1,
-/// unless its document is marked with `Document::always_print_first`
-/// (ADR-0046). A bytes result is measured in the form it prints, so with
-/// `--json` its base64 text counts.
 ///
 /// A single row, a `Vec` or a `Listing` whose row type has an empty
 /// [`Row::COLUMNS`](crate::Row::COLUMNS) fails to compile, because its table
@@ -465,10 +405,10 @@ pub fn finish_to<T: Rows, E: AsFailure, O: Write, W: Write>(
     let span = crate::trace::spans::finish();
     #[cfg(feature = "tracing")]
     let _entered = span.enter();
-    let (exit, cut) = respond::respond(sink, &mut run, spelling, document, result);
+    let exit = respond::respond(sink, &mut run, spelling, document, result);
     #[cfg(feature = "tracing")]
     crate::trace::spans::exited(&span, exit);
     let bytes = sink.result_bytes() - before;
-    crate::events::finished(exit, bytes, truncated || cut, empty);
+    crate::events::finished(exit, bytes, truncated, empty);
     exit
 }

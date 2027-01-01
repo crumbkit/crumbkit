@@ -1,7 +1,6 @@
 //! Tests for the document that a leaf declares.
 
-use super::{PLANETS, Planet};
-use crate::Document;
+use super::PLANETS;
 use crate::help::Leaf;
 
 #[test]
@@ -26,16 +25,11 @@ fn a_leaf_builds_the_schema_of_the_whole_document_it_declares() {
 }
 
 #[test]
-fn a_leaf_returns_the_shape_of_its_document_and_none_for_a_stream() {
-    const STREAM: Document<crate::Stream<Planet>> =
-        Document::new("tool", "planets-watch", 1, "Each planet.");
-
+fn a_leaf_returns_the_shape_of_its_document() {
     let listed = Leaf::new(&["planets", "list"]).document(PLANETS);
-    let streamed = Leaf::new(&["planets", "watch"]).stream(STREAM);
 
     assert_eq!(
         listed.get_document().unwrap().shape(),
         Some(crate::Shape::List)
     );
-    assert_eq!(streamed.get_document().unwrap().shape(), None);
 }

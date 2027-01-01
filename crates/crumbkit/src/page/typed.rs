@@ -3,13 +3,12 @@
 //! the caller's own with `--all` in place of any `--limit`.
 
 use std::ffi::OsString;
-use std::path::Path;
 
 use clap::Command;
 
+use crate::Run;
 use crate::help::quote;
 use crate::view::{Table, View};
-use crate::{Quoted, QuotedPath, Run};
 
 #[cfg(test)]
 mod tests;
@@ -113,20 +112,8 @@ pub(crate) fn every_one(name: &str, words: &[OsString]) -> String {
     line
 }
 
-/// Reports whether a message would print `word`: a flag whose name, and
-/// value after `=`, would print, or a word that [`Quoted`] or
-/// [`QuotedPath`] prints.
+/// Reports whether a word is safe to echo in the count line's `--all` hint:
+/// short, no control characters, and no whitespace-only/unprintable control chars.
 fn printable(word: &str) -> bool {
-    if let Some(flag) = word.strip_prefix("--").or_else(|| word.strip_prefix('-')) {
-        return match flag.split_once('=') {
-            Some((name, value)) => quoted(name) && quoted(value),
-            None => flag.is_empty() || quoted(flag),
-        };
-    }
-    quoted(word)
-}
-
-/// Reports whether [`Quoted`] or [`QuotedPath`] prints `text`.
-fn quoted(text: &str) -> bool {
-    Quoted::new(text).is_quotable() || QuotedPath::new(Path::new(text)).is_quotable()
+    !word.is_empty() && word.len() <= 256 && !word.chars().any(char::is_control)
 }

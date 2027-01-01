@@ -6,6 +6,19 @@ the crates follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Breaking
+
+- Workspace slimmed from 16 crates to 9 focused crates:
+  - Removed `crumbkit-aliases`, `crumbkit-markdown`, `cargo-crumbkit`, and `crumbkit-client`.
+  - Folded `crumbkit-signal` into `crumbkit-process::signal` (`is_signal_ignored`), `crumbkit-value` into `crumbkit-codes::text_type!`, and `crumbkit-child` into `crumbkit::child` (behind the `child` feature).
+- crumbkit-usage: kept as a lean local JSONL usage recorder (`start`, `start_under`, `log_path`, `extend`, `context`, `lock_waited`, `Extension`, `Facts`, `Key`, `Label`), and removed the four `self *` subcommands (`self usage`, `self runs list`, `self runs export`, `self figures list`) and analytics report engine. Tools no longer mount `self` subcommands; external readers (such as Flightdeck) read `~/.local/state/<tool>/usage.jsonl` directly.
+- crumbkit-test: replaced the 22-check golden/opt-out/convention framework with fast, direct structural checks (`check_cli`, `check_mounts`, `check_document_ids`, `check_names`, `check_listings`, `check_skill`, and opt-in `check_released_shapes`). `check_skill` verifies embedded `SKILL.md` examples in-process against the clap `Command`, replacing `cargo crumbkit tool-skill check`.
+- crumbkit-clock: removed global free functions (`now`, `wall`, `pause`, `timestamp`, `since`, `left`, `deadline_in`); `since`, `left`, and `deadline_in` are now default methods on the `Clock` trait. Tools that do not need injectable time call `std::time` and `jiff` directly.
+- crumbkit: removed dynamic output byte-budgeting (`Run::budget`, `Run::DEFAULT_BUDGET`, `Run::room`, `Room`, `tool::Output::budget`, `Document::always_print_first`, `codes::OUTPUT_OVER_BUDGET`, and `cut` in listing/list envelopes).
+- crumbkit: simplified `Batch::new(keys)` to take only the keys (dropping unused command/arg/left-out rerun parameters).
+- crumbkit: removed `completion::install` and `completion::check` (and the optional `crumbkit-durable` dependency), keeping `completion::print` (`COMPLETION_PRINT`, `CompletionPrint`, `Script`) and `complete`.
+- crumbkit: removed 0-caller and single-caller modules (`Elapsed`, `Size`, `Quoted`, `QuotedPath`, `Lazy`, `reach`, `Bytes`, `Headed`, `Stream`, `Streaming`, `stream`, `stream_to`, `queries`, `interrupt`, `help::Topic`, `help::Scope`/`Help::aliases`, and `Printed::Topic`). Kept `Prose`, `Batch`, `Lines`, `Step`, `Children`, `Age`, `parse_duration`, `toml_problem`, `files`, `commands`, `schemas`, `agent`, `events`, and `trace`.
+
 ### Added
 
 - crumbkit-clock: `Deadline` holds the instant by which work must end,

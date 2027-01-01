@@ -34,7 +34,6 @@ pub const SKILLS_PRINT: Document<Prose<SkillText>> = Document::new(
     1,
     "One agent skill of the tool: the tool's name and version, the skill's name, the text of its SKILL.md and the names of its other files.",
 )
-.always_print_first()
 .built_in();
 
 /// A tool's skill as `skills print` prints it. The text output is the

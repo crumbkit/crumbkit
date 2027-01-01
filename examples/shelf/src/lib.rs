@@ -79,8 +79,7 @@ where
                     crumbkit::finish(run, books::BOOKS_LIST, books::list(&args, removed))
                 }
                 BooksCommand::Show(args) => {
-                    let room = run.room(books::BOOKS_SHOW);
-                    let result = books::show(&args, removed, room);
+                    let result = books::show(&args, removed);
                     crumbkit::finish(run, books::BOOKS_SHOW, result)
                 }
                 BooksCommand::Summarize(args) => crumbkit::finish(
@@ -99,14 +98,14 @@ where
         // `commands list`, `schemas`, `self` and `aliases list` read the
         // command tree through `&mut run`, so each runs before
         // `finish` takes `run` in turn.
-        Resource::Commands { command } => match command.into_inner() {
+        Resource::Commands { command } => match command {
             CommandsCommand::List(args) => {
                 let result = crumbkit::commands::list(&mut run, &TOOL, &args);
                 let document = crumbkit::commands::COMMANDS_LIST;
                 crumbkit::finish(run, document, result)
             }
         },
-        Resource::Schemas { command } => match command.into_inner() {
+        Resource::Schemas { command } => match command {
             SchemasCommand::List(args) => {
                 let result = crumbkit::schemas::list(&mut run, &TOOL, &args);
                 let document = crumbkit::schemas::SCHEMAS_LIST;
@@ -118,23 +117,14 @@ where
                 crumbkit::finish(run, document, result)
             }
         },
-        Resource::Skills { command } => crumbkit_skills::run(run, &[SKILL], command.into_inner()),
-        Resource::Completion { command } => completion(run, command.into_inner()),
+        Resource::Skills { command } => crumbkit_skills::run(run, &[SKILL], command),
+        Resource::Completion { command } => completion(run, command),
     }
 }
 
-/// Runs one of shelf's `completion` commands, which crumbkit's `complete`
-/// feature provides (ADR-0195), and returns the process's exit code.
+/// Runs one of shelf's `completion` commands and returns the process's exit code.
 fn completion(run: crumbkit::Run, command: CompletionCommand) -> ExitCode {
     match command {
-        CompletionCommand::Install(args) => {
-            let result = crumbkit::completion::install(Cli::command, &args);
-            crumbkit::finish(run, crumbkit::completion::COMPLETION_INSTALL, result)
-        }
-        CompletionCommand::Check(args) => {
-            let result = crumbkit::completion::check(Cli::command, &args);
-            crumbkit::finish(run, crumbkit::completion::COMPLETION_CHECK, result)
-        }
         CompletionCommand::Print(args) => {
             let result = crumbkit::completion::print(Cli::command, &args);
             crumbkit::finish(run, crumbkit::completion::COMPLETION_PRINT, result)

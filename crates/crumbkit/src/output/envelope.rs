@@ -7,56 +7,11 @@ use serde::Serialize;
 use serde::ser::{SerializeMap, Serializer};
 use serde_json::Value;
 
-use super::budget::Cut;
-use super::failure::{self, Entry, PreparedFailure};
+use super::failure::{Entry, PreparedFailure};
 use super::layout;
 use super::layout::JsonLayout;
 use crate::Document;
 use crate::step::RenderedStep;
-
-/// The failures of a batch or a prose result: the tool's own and the
-/// failure of a first answer that the output budget refused, in the order
-/// of their keys, and then the failure that names the answers that the
-/// output budget left out, when there is one.
-#[derive(Clone, Copy)]
-pub(super) struct Failures<'a> {
-    /// The failures that the tool returned.
-    pub(super) listed: &'a [PreparedFailure<'a>],
-    /// The failure of a batch's first answer, which passed the output budget
-    /// alone and whose document does not always print its first answer.
-    pub(super) first: Option<&'a PreparedFailure<'a>>,
-    /// The failure that names the answers that did not fit in the output
-    /// budget.
-    pub(super) over: Option<&'a PreparedFailure<'a>>,
-}
-
-impl<'a> Failures<'a> {
-    /// Returns the tool's failures `listed`, without a failure of the output
-    /// budget.
-    pub(super) const fn of(listed: &'a [PreparedFailure<'a>]) -> Self {
-        Self {
-            listed,
-            first: None,
-            over: None,
-        }
-    }
-
-    /// Returns every failure in the order it prints: the tool's failures
-    /// with the failure of the refused first answer among them in the order
-    /// of their keys, then the failure that names the answers left out.
-    pub(super) fn iter(self) -> impl Iterator<Item = &'a PreparedFailure<'a>> {
-        let before = self
-            .first
-            .and_then(PreparedFailure::index)
-            .map_or(0, |position| failure::before(self.listed, position));
-        let (earlier, later) = self.listed.split_at(before);
-        earlier
-            .iter()
-            .chain(self.first)
-            .chain(later)
-            .chain(self.over)
-    }
-}
 
 /// The parts of a JSON document beside `schema` and `data`, each of which
 /// the document leaves out when it is `None`.
@@ -67,34 +22,17 @@ pub(super) struct Extras<'a, M> {
     pub(super) truncated: Option<bool>,
     /// A listing's summary.
     pub(super) summary: Option<&'a M>,
-    /// A listing's next steps, when at least one rendered (ADR-0167).
+    /// A listing's next steps, when at least one rendered.
     pub(super) next: Option<&'a [RenderedStep<'a>]>,
-    /// The mark of a result that the output budget cut short.
-    pub(super) cut: Option<&'a Cut>,
     /// A batch's or a prose result's failures.
-    pub(super) failures: Option<Failures<'a>>,
-}
-
-impl Extras<'_, ()> {
-    /// Returns the extras of a document that has none.
-    pub(super) const fn none() -> Self {
-        Self {
-            total: None,
-            truncated: None,
-            summary: None,
-            next: None,
-            cut: None,
-            failures: None,
-        }
-    }
+    pub(super) failures: Option<&'a [PreparedFailure<'a>]>,
 }
 
 /// Writes the JSON document `{"schema": <id>, "data": <data>}` to `out` in
-/// `layout`, with `"dry_run": true`
-/// after `schema` when `dry_run` is set, `"total": <total>` after `data`
-/// when the extras hold a total, then `"truncated": <bool>`,
-/// `"summary": <summary>`, `"next": [...]`, `"cut": {...}`
-/// and `"failures": [...]` when the extras hold each of them.
+/// `layout`, with `"dry_run": true` after `schema` when `dry_run` is set,
+/// `"total": <total>` after `data` when the extras hold a total, then
+/// `"truncated": <bool>`, `"summary": <summary>`, `"next": [...]`, and
+/// `"failures": [...]` when the extras hold each of them.
 pub(super) fn write_document<T, D: Serialize, M: Serialize>(
     out: &mut impl Write,
     document: Document<T>,
@@ -130,7 +68,6 @@ impl<T, D: Serialize, M: Serialize> Serialize for Wrapped<'_, T, D, M> {
             + usize::from(extras.truncated.is_some())
             + usize::from(extras.summary.is_some())
             + usize::from(extras.next.is_some())
-            + usize::from(extras.cut.is_some())
             + usize::from(extras.failures.is_some());
         let document = self.document;
         let mut map = serializer.serialize_map(Some(len))?;
@@ -151,9 +88,6 @@ impl<T, D: Serialize, M: Serialize> Serialize for Wrapped<'_, T, D, M> {
         }
         if let Some(next) = extras.next {
             map.serialize_entry("next", next)?;
-        }
-        if let Some(cut) = extras.cut {
-            map.serialize_entry("cut", cut)?;
         }
         if let Some(failures) = extras.failures {
             map.serialize_entry("failures", &Entries(failures))?;
@@ -183,7 +117,7 @@ impl<C: AsRef<str>> Serialize for Selected<'_, C> {
 
 /// The entries of `failures`, written one by one so that nothing is
 /// collected first: each a failure document without `schema`.
-struct Entries<'a>(Failures<'a>);
+struct Entries<'a>(&'a [PreparedFailure<'a>]);
 
 impl Serialize for Entries<'_> {
     fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {

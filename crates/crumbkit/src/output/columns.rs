@@ -21,43 +21,7 @@ use crate::view::View;
 use crate::{Document, Row, Rows, Shape};
 
 /// Fails to compile when `T` is a single row, a `Vec` or a `Listing` whose
-/// row type's [`Row::COLUMNS`] is empty. `finish_to` calls it, so a tool
-/// that passes such a result to `finish` does not build:
-///
-/// ```compile_fail
-/// #[derive(serde::Serialize, schemars::JsonSchema)]
-/// struct Entry { position: u32 }
-/// impl crumbkit::Row for Entry { const COLUMNS: &'static [&'static str] = &[]; }
-/// use crumbkit::{Document, Error, Listing, Run};
-///
-/// const ENTRIES: Document<Listing<Entry>> =
-///     Document::new("reading", "entries", 1, "The entries of a reading list.");
-///
-/// let result: Result<Listing<Entry>, Error> = Ok(Listing::new(vec![Entry { position: 1 }], 1));
-/// # let run = Run::new(crumbkit::ViewFlags::new(), crumbkit::DryRun::default(), clap::Command::new("reading"), &crumbkit::Tool::new(), ["reading"]).unwrap();
-/// crumbkit::finish(run, ENTRIES, result);
-/// ```
-///
-/// A row type that sets [`Row::WHOLE`] may name no column only when it
-/// also declares [`Row::LINE`], so its text prints each row's own line
-/// (ADR-0072). Without a `LINE`, it does not build either:
-///
-/// ```compile_fail
-/// #[derive(serde::Serialize, schemars::JsonSchema)]
-/// struct Answer(u32, u32);
-/// impl crumbkit::Row for Answer {
-///     const COLUMNS: &'static [&'static str] = &[];
-///     const WHOLE: bool = true;
-/// }
-/// use crumbkit::{Document, Error, Run};
-///
-/// const ANSWERS: Document<Vec<Answer>> =
-///     Document::new("reading", "answers", 1, "The answers of a query.");
-///
-/// let result: Result<Vec<Answer>, Error> = Ok(vec![Answer(1, 2)]);
-/// # let run = Run::new(crumbkit::ViewFlags::new(), crumbkit::DryRun::default(), clap::Command::new("reading"), &crumbkit::Tool::new(), ["reading"]).unwrap();
-/// crumbkit::finish(run, ANSWERS, result);
-/// ```
+/// row type's [`Row::COLUMNS`] is empty.
 pub(super) const fn require<T: Rows>() {
     const {
         assert!(
@@ -69,64 +33,15 @@ pub(super) const fn require<T: Rows>() {
     }
 }
 
-/// Fails to compile when the row type `R` of a stream has an empty
-/// [`Row::COLUMNS`]. `stream` and `stream_to` call it, so a tool that
-/// opens such a stream does not build:
-///
-/// ```compile_fail
-/// #[derive(serde::Serialize, schemars::JsonSchema)]
-/// struct Entry { position: u32 }
-/// impl crumbkit::Row for Entry { const COLUMNS: &'static [&'static str] = &[]; }
-/// use crumbkit::{Document, Run, Stream};
-///
-/// const ENTRIES_STREAM: Document<Stream<Entry>> =
-///     Document::new("reading", "entries-stream", 1, "Each entry of a reading list.");
-///
-/// # let run = Run::new(crumbkit::ViewFlags::new(), crumbkit::DryRun::default(), clap::Command::new("reading"), &crumbkit::Tool::new(), ["reading"]).unwrap();
-/// let _ = crumbkit::stream(run, ENTRIES_STREAM);
-/// ```
-///
-/// A stream of a row type that sets [`Row::WHOLE`], names no column and
-/// declares no [`Row::LINE`] does not build either (ADR-0072):
-///
-/// ```compile_fail
-/// #[derive(serde::Serialize, schemars::JsonSchema)]
-/// struct Answer(u32, u32);
-/// impl crumbkit::Row for Answer {
-///     const COLUMNS: &'static [&'static str] = &[];
-///     const WHOLE: bool = true;
-/// }
-/// use crumbkit::{Document, Run, Stream};
-///
-/// const ANSWERS: Document<Stream<Answer>> =
-///     Document::new("reading", "answers-stream", 1, "Each answer of a query.");
-///
-/// # let run = Run::new(crumbkit::ViewFlags::new(), crumbkit::DryRun::default(), clap::Command::new("reading"), &crumbkit::Tool::new(), ["reading"]).unwrap();
-/// let _ = crumbkit::stream(run, ANSWERS);
-/// ```
-pub(super) const fn require_for_stream<R: Row>() {
-    const {
-        assert!(
-            !R::COLUMNS.is_empty() || (R::WHOLE && R::LINE.is_some()),
-            "a row type that a stream prints needs at least one name in Row::COLUMNS, because each line without --full prints only those fields, or needs Row::WHOLE with a Row::LINE"
-        );
-    }
-}
-
 /// Returns the columns that the table and the compact JSON show, or an
 /// empty list, which does not allocate, when the result prints whole with
 /// every field, is a prose result, which `prose` marks, or prints each
-/// row's own text line. Unwrapped or headed JSON, and the JSON of a row type
-/// that prints whole, hold every field unless `--fields` names some
-/// (ADR-0062, ADR-0065). The JSON without `--fields` holds the field that
-/// [`Row::CHILDREN`] names after the columns, and the text table does not
-/// (ADR-0120).
+/// row's own text line.
 pub(super) fn columns<T: Rows>(view: &View, document: Document<T>, prose: bool) -> Vec<&str> {
     if super::lines::chosen::<T::Row>(view) {
         return Vec::new();
     }
-    let unwrapped = view.is_json()
-        && (!document.get_envelope().wraps() || document.is_headed() || T::Row::WHOLE);
+    let unwrapped = view.is_json() && (!document.get_envelope().wraps() || T::Row::WHOLE);
     let selects = if unwrapped {
         view.names().is_some()
     } else {

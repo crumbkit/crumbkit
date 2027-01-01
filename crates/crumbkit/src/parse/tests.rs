@@ -12,7 +12,6 @@ use super::{Stop, Unparsed, try_parse_to};
 use crate::twins::assert_one_word_apart;
 use crate::{Run, Sink, Tool, ViewFlags};
 
-mod aliases;
 mod alternatives;
 mod fields;
 mod help_flag;
@@ -407,7 +406,6 @@ fn a_tool_s_own_after_help_prints_before_crumbkit_s_lines_in_short_and_long_help
 Report bugs at https://example.org/bugs.
 
 Global flags: --json, --fields <FIELD>. `tool --help` describes them.
-Topics: exit-codes. `tool help <TOPIC>` prints one.
 Next: tool <COMMAND> -h
 "
         ),
@@ -418,7 +416,6 @@ Next: tool <COMMAND> -h
             "\
 Report bugs at https://example.org/bugs.
 
-Topics: exit-codes. `tool help <TOPIC>` prints one.
 Next: tool <COMMAND> -h
 "
         ),
@@ -437,9 +434,7 @@ fn a_tool_s_own_after_long_help_prints_before_crumbkit_s_lines_in_long_help_only
 
     assert!(short.contains("\nReport bugs.\n\nGlobal flags:"), "{short}");
     assert!(
-        long.ends_with(
-            "\nReport bugs at https://example.org/bugs.\n\nTopics: exit-codes. `tool help <TOPIC>` prints one.\nNext: tool <COMMAND> -h\n"
-        ),
+        long.ends_with("\nReport bugs at https://example.org/bugs.\n\nNext: tool <COMMAND> -h\n"),
         "{long}"
     );
 }

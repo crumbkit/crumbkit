@@ -100,8 +100,6 @@ use std::fmt;
 use clap::Args;
 use schemars::generate::SchemaSettings;
 
-#[cfg(test)]
-pub(crate) use self::envelope::stream_schema;
 pub use self::envelope::{document_schema, full_document_schema};
 pub(crate) use self::envelope::{envelope, file_format, uncut};
 pub use self::row::{SchemaRow, SchemaShowRow};
@@ -241,8 +239,7 @@ pub fn show(
         .get_help()
         .below_root(root, LIST_PATH)
         .map_or(Call::new(LIST_PATH), Call::typed);
-    let mut batch =
-        Batch::new(SHOW_PATH, "ids", &args.ids).below(tool.get_help().root_for(root, SHOW_PATH));
+    let mut batch = Batch::new(&args.ids);
     for id in &args.ids {
         let result = match served.iter().find(|document| document.id() == *id) {
             Some(document) => Ok(SchemaShowRow::new(document)),

@@ -5,7 +5,7 @@
 
 use std::borrow::Cow;
 use std::fmt;
-use std::io::{self, Write};
+use std::io;
 
 use clap::Command;
 use clap::builder::StyledStr;
@@ -335,22 +335,6 @@ impl<'a> PreparedFailure<'a> {
         self.key = key;
         self
     }
-
-    /// Returns the position of the failure's key among a batch's keys, or
-    /// `None` for a failure that has no key.
-    pub(super) fn index(&self) -> Option<usize> {
-        self.key.map(|(index, _)| index)
-    }
-}
-
-/// Returns how many of `listed`, a batch's failures in the order of their
-/// keys, come before the key at `position`. A failure without a key comes
-/// after every key.
-pub(super) fn before(listed: &[PreparedFailure<'_>], position: usize) -> usize {
-    listed
-        .iter()
-        .take_while(|failure| failure.index().is_some_and(|index| index < position))
-        .count()
 }
 
 /// Returns the fields of `failure` whose names follow the rule and come
@@ -441,18 +425,6 @@ fn drop_repeated_keys(value: &mut FieldValue<'static>, repeated: &mut Vec<String
         // own arm in the release that adds it.
         _ => {}
     }
-}
-
-/// Writes `document` to `out` as the `<tool>/failure/v1` JSON document in
-/// `layout`, then flushes `out`. A stream passes `JsonLayout::OneLine`, so
-/// each of its failures stays one line.
-pub(super) fn write_json(
-    out: &mut impl Write,
-    layout: JsonLayout,
-    document: &PreparedFailure<'_>,
-) -> io::Result<()> {
-    layout::write(out, document, layout)?;
-    out.flush()
 }
 
 impl PreparedFailure<'_> {

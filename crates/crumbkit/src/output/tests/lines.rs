@@ -7,9 +7,8 @@ use schemars::JsonSchema;
 use serde::Serialize;
 use serde_json::Value;
 
-use super::{finish_output, finish_with};
-use crate::tool::Output;
-use crate::{Document, Line, Listing, Row, Tool};
+use super::finish_with;
+use crate::{Document, Line, Listing, Row};
 
 /// A link from a pointer to its target. A link without a target has no
 /// text line of its own.
@@ -145,24 +144,6 @@ fn a_listing_of_rows_with_their_own_text_line_keeps_its_footer_on_standard_error
 
     assert_eq!(finished.out, "a -> b\n");
     assert!(finished.err.contains("1 of 3"), "{}", finished.err);
-}
-
-#[test]
-fn a_listing_of_rows_with_their_own_text_line_over_the_budget_prints_the_lines_that_fit() {
-    let tool = Tool::new().output(Output::new().budget(1024, "the tests print little"));
-    let output = super::built_with(
-        <super::Cli as clap::CommandFactory>::command(),
-        &tool,
-        &["tool", "list"],
-    );
-    // Each line is 1,000 bytes, so only the first fits in 1,024 bytes.
-    let pointer = "x".repeat(990);
-    let rows = vec![link(&pointer, "b"), link(&pointer, "c")];
-    let finished = finish_output(output, LINK_LISTING, Listing::new(rows, 2));
-
-    assert_eq!(finished.code, ExitCode::SUCCESS, "{}", finished.err);
-    assert_eq!(finished.out, format!("{pointer} -> b\n"));
-    assert!(finished.err.contains("1 of 2"), "{}", finished.err);
 }
 
 /// A setting that serializes as an array of its key and value, so it has

@@ -1,7 +1,5 @@
 //! The settings of a run that a result prints with.
 
-use std::ffi::OsString;
-
 use clap::Command;
 
 use super::super::Run;
@@ -15,8 +13,6 @@ use crate::view::View;
 pub(super) struct Settings<'a> {
     /// The view that the view flags selected.
     pub(super) view: &'a View,
-    /// The words that the caller typed after the program name.
-    pub(super) words: &'a [OsString],
     /// Whether the text of a listing stops at `TEXT_ROWS`: the command takes
     /// `--limit` and `--all`, and the caller typed neither.
     pub(super) capped: bool,
@@ -24,13 +20,11 @@ pub(super) struct Settings<'a> {
     pub(super) dry_run: bool,
     /// The layout of a whole JSON document.
     pub(super) layout: JsonLayout,
-    /// The most bytes that the run prints on standard output.
-    pub(super) budget: usize,
     /// The number of columns that the sink gives the result, which a text
     /// table fits, or `None` when the table prints unfitted.
     pub(super) width: Option<usize>,
     /// Whether the sink wants styles for the result, which a text table's
-    /// cells then carry (ADR-0150).
+    /// cells then carry.
     pub(super) styled: bool,
     /// The command line that prints every row of a listing, which its
     /// count line names: the caller's own with `--all` in place of any
@@ -50,11 +44,9 @@ impl<'a> Settings<'a> {
         let every = every_row(output.command.get_name(), &output.words);
         let settings = Self {
             view: &output.view,
-            words: &output.words,
             capped: capped(&output.command, &output.words),
             dry_run: output.dry_mode,
             layout: output.json_layout,
-            budget: output.budget,
             width,
             styled,
             every,

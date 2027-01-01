@@ -87,7 +87,7 @@ fn asked(question: &str) -> Option<String> {
 fn noted<T: Into<String> + Clone>(note: T) -> Option<String> {
     let listing = Listing::new(Vec::<Book>::new(), 0).note(note.clone());
     let long = Listing::new(Vec::<Book>::new(), 0).long_note(note.clone());
-    let batch: Batch<Book, Error> = Batch::new(&["books", "show"], "ids", &[1]).note(note.clone());
+    let batch: Batch<Book, Error> = Batch::new(&[1]).note(note.clone());
     let prose: Prose<&str> = Prose::new("Two books.").note(note);
     assert_eq!(listing.get_note(), batch.get_note());
     assert_eq!(listing.get_note(), prose.get_note());
@@ -112,8 +112,7 @@ fn a_note_takes_every_argument_that_converts_into_a_string_as_one_line() {
     // `&mut str` is not `Clone`, so it goes to each builder once.
     let listing = Listing::new(Vec::<Book>::new(), 0).note(text.as_mut_str());
     let long = Listing::new(Vec::<Book>::new(), 0).long_note(text.as_mut_str());
-    let batch: Batch<Book, Error> =
-        Batch::new(&["books", "show"], "ids", &[1]).note(text.as_mut_str());
+    let batch: Batch<Book, Error> = Batch::new(&[1]).note(text.as_mut_str());
     let prose: Prose<&str> = Prose::new("Two books.").note(text.as_mut_str());
     drop(long);
     assert_eq!(listing.get_note(), one.as_deref());

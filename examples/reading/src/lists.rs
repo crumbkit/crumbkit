@@ -20,20 +20,14 @@ use serde::Serialize;
 
 use crate::cli::Resource;
 
-mod export;
 mod location;
 mod set;
-mod show;
-mod stream;
 mod summary;
 #[cfg(test)]
 mod tests;
 
-pub(crate) use self::export::{ENTRIES_EXPORT, export};
 pub(crate) use self::location::{Location, WHERE};
 pub(crate) use self::set::{ENTRIES_SET, set};
-pub(crate) use self::show::{LISTS_SHOW, show};
-pub(crate) use self::stream::{ENTRIES_STREAM, stream_entries};
 pub(crate) use self::summary::{LISTS_LIST, summaries};
 
 /// The document that `reading entries list` and the list command of each
@@ -338,15 +332,6 @@ pub(crate) enum EntriesError {
         /// Why the file cannot be read.
         error: io::Error,
     },
-    /// `entries export` cannot open or read the list's file.
-    CannotOpen {
-        /// The list's name.
-        name: String,
-        /// The path of the list's file.
-        path: PathBuf,
-        /// Why the file cannot be read.
-        error: io::Error,
-    },
     /// `--position` is more than one past the last entry of the list.
     OutOfRange {
         /// The list's name.
@@ -369,9 +354,7 @@ impl fmt::Display for EntriesError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::NotFound { name } => write!(f, "reading has no list named {name}"),
-            Self::Unreadable { name, .. } | Self::CannotOpen { name, .. } => {
-                write!(f, "cannot read the list {name}")
-            }
+            Self::Unreadable { name, .. } => write!(f, "cannot read the list {name}"),
             Self::OutOfRange { name, count } => write!(
                 f,
                 "the list {name} has {count} entries, so --position can be at most {}",
@@ -385,25 +368,23 @@ impl std::error::Error for EntriesError {
     fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
         match self {
             Self::NotFound { .. } | Self::OutOfRange { .. } => None,
-            Self::Unreadable { error, .. } | Self::CannotOpen { error, .. } => Some(error),
+            Self::Unreadable { error, .. } => Some(error),
         }
     }
 }
 
-/// Every failure carries the list's `name` as a field, an export that
-/// cannot open its file also its `path`, and a position past the end the
-/// list's entry `count`, so a caller reads them without parsing the message.
-/// A missing list's next step is `reading commands list`, which lists the
-/// command of each list. An unreadable list's next step is advice about its
-/// file, and an export that cannot open its file names the file's path. A
-/// position past the end's next step lists every entry of the list. An
+/// Every failure carries the list's `name` as a field, and a position past the
+/// end the list's entry `count`, so a caller reads them without parsing the
+/// message. A missing list's next step is `reading commands list`, which lists
+/// the command of each list. An unreadable list's next step is advice about its
+/// file. A position past the end's next step lists every entry of the list. An
 /// unreadable list also offers its `edit` command, which a person runs in a
 /// terminal because it opens their editor.
 impl Failure for EntriesError {
     fn code(&self) -> Code<'_> {
         match self {
             Self::NotFound { .. } => NOT_FOUND,
-            Self::Unreadable { .. } | Self::CannotOpen { .. } => UNREADABLE,
+            Self::Unreadable { .. } => UNREADABLE,
             Self::OutOfRange { .. } => OUT_OF_RANGE,
         }
     }
@@ -414,10 +395,6 @@ impl Failure for EntriesError {
             Self::Unreadable { .. } => {
                 Recovery::hint("make the list's file a UTF-8 text file that reading can read")
             }
-            Self::CannotOpen { path, .. } => Recovery::hint(format!(
-                "reading could not open {}, so check that the file exists and that reading may read it",
-                path.display()
-            )),
             Self::OutOfRange { name, .. } => Recovery::Run(every_entry(name)),
         }
     }
@@ -427,10 +404,6 @@ impl Failure for EntriesError {
             Self::NotFound { name } | Self::Unreadable { name, .. } => {
                 vec![Field::new("name", name.as_str())]
             }
-            Self::CannotOpen { name, path, .. } => vec![
-                Field::new("name", name.as_str()),
-                Field::new("path", path.display().to_string()),
-            ],
             Self::OutOfRange { name, count } => vec![
                 Field::new("name", name.as_str()),
                 Field::new("count", *count),

@@ -1,6 +1,6 @@
 use std::time::Duration;
 
-use super::{Size, parse_duration};
+use super::parse_duration;
 
 const MINUTE: u64 = 60;
 const HOUR: u64 = 60 * MINUTE;
@@ -41,106 +41,6 @@ fn a_refused_duration_gives_one_message_with_examples_and_never_repeats_the_text
     assert!(message.contains("1h 30m"), "{message}");
     assert!(!message.contains("soon"), "{message}");
     assert!(!message.contains('\n'), "{message}");
-}
-
-#[test]
-fn a_size_takes_binary_short_and_decimal_units() {
-    let cases = [
-        ("700B", 700),
-        ("2KiB", 2048),
-        ("512 MiB", 512 << 20),
-        ("50GiB", 50 << 30),
-        ("1TiB", 1 << 40),
-        ("1K", 1024),
-        ("3M", 3 << 20),
-        ("2G", 2 << 30),
-        ("1T", 1 << 40),
-        ("4KB", 4_000),
-        ("10MB", 10_000_000),
-        ("3GB", 3_000_000_000),
-        ("1TB", 1_000_000_000_000),
-        (" 5G ", 5 << 30),
-    ];
-    for (text, bytes) in cases {
-        assert_eq!(text.parse::<Size>(), Ok(Size(bytes)), "{text}");
-    }
-}
-
-#[test]
-fn a_size_with_a_decimal_rounds_down_to_whole_bytes() {
-    assert_eq!("1.5GiB".parse::<Size>(), Ok(Size(1_610_612_736)));
-    assert_eq!("0.5K".parse::<Size>(), Ok(Size(512)));
-    assert_eq!("1.0001K".parse::<Size>(), Ok(Size(1024)));
-    assert_eq!("2.5MB".parse::<Size>(), Ok(Size(2_500_000)));
-}
-
-#[test]
-fn a_size_refuses_text_that_names_no_size() {
-    for text in [
-        "", "50", "GiB", "50gigs", "50GB2", "-1GiB", ".5G", "5.G", "1.2.3G", "1e3K",
-    ] {
-        assert!(text.parse::<Size>().is_err(), "{text}");
-    }
-}
-
-#[test]
-fn a_size_past_what_a_u64_counts_is_refused() {
-    assert!("99999999999TiB".parse::<Size>().is_err());
-    assert!("18446744073709551616B".parse::<Size>().is_err());
-}
-
-#[test]
-fn a_refused_size_gives_one_message_with_examples_and_never_repeats_the_text() {
-    let message = "lots\u{1b}[2J".parse::<Size>().unwrap_err();
-
-    assert!(message.contains("1.5GiB"), "{message}");
-    assert!(!message.contains("lots"), "{message}");
-    assert!(!message.contains('\n'), "{message}");
-}
-
-#[test]
-fn a_size_prints_bytes_below_one_kibibyte_and_one_decimal_above() {
-    assert_eq!(Size(0).to_string(), "0 B");
-    assert_eq!(Size(1023).to_string(), "1023 B");
-    assert_eq!(Size(1024).to_string(), "1.0 KiB");
-    assert_eq!(Size(1536).to_string(), "1.5 KiB");
-    assert_eq!(
-        Size(5 * 1024 * 1024 * 1024 + 300 * 1024 * 1024).to_string(),
-        "5.3 GiB"
-    );
-    assert_eq!(Size(1024 * 1024 - 1).to_string(), "1.0 MiB");
-    assert_eq!(Size(u64::MAX).to_string(), "16.0 EiB");
-}
-
-#[test]
-fn a_printed_size_parses_back_to_within_its_rounding() {
-    let size = Size(1536);
-
-    assert_eq!(size.to_string().replace(' ', "").parse::<Size>(), Ok(size));
-}
-
-#[test]
-fn a_size_is_its_number_of_bytes_in_json() {
-    let mut json = Vec::new();
-    crumbkit_codes::Shown::json(&Size(1536), &mut serde_json::Serializer::new(&mut json)).unwrap();
-
-    assert_eq!(json, b"1536");
-}
-
-#[test]
-fn a_size_serializes_and_has_an_integer_schema_so_a_row_can_hold_one() {
-    assert_eq!(serde_json::to_string(&Size(1536)).unwrap(), "1536");
-    let schema = schemars::schema_for!(Size);
-
-    assert_eq!(
-        schema.get("type").and_then(serde_json::Value::as_str),
-        Some("integer")
-    );
-}
-
-#[test]
-fn a_size_with_nine_decimals_past_what_a_u64_counts_is_refused() {
-    assert!("99999999.999999999TiB".parse::<Size>().is_err());
 }
 
 #[test]

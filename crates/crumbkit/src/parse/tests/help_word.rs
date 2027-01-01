@@ -32,15 +32,6 @@ fn help_without_words_prints_the_root_s_long_help() {
 }
 
 #[test]
-fn help_with_a_topic_still_prints_the_topic() {
-    let parsed = parse(&["tool", "help", "exit-codes"]);
-
-    assert_eq!(parsed.code, Some(ExitCode::SUCCESS));
-    assert!(parsed.out.contains("  2  "), "{}", parsed.out);
-    assert_ne!(parsed.out, parse(&["tool", "--help"]).out);
-}
-
-#[test]
 fn help_inside_a_group_prints_the_long_help_of_the_command_after_it() {
     let parsed = parse(&["tool", "planets", "help", "show"]);
 

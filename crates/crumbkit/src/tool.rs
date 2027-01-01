@@ -26,13 +26,13 @@ mod tests;
 /// A tool sets only the records it needs, and each record it leaves out
 /// keeps crumbkit's behaviour. It passes the value to
 /// [`parse`](crate::parse()), which applies its goal headings to the help
-/// of the commands on the typed path, applies the leaf of the deepest
-/// command typed, and prints its topics:
+/// of the commands on the typed path and applies the leaf of the deepest
+/// command typed:
 ///
 /// ```
 /// use clap::{Parser, Subcommand};
 /// use crumbkit::Tool;
-/// use crumbkit::help::{Example, Goal, Group, Help, Leaf, Topic};
+/// use crumbkit::help::{Example, Goal, Group, Help, Leaf};
 ///
 /// /// Browse a small catalogue.
 /// #[derive(Parser)]
@@ -54,12 +54,7 @@ mod tests;
 ///             &[],
 ///             &[Goal::new("Browse the catalogue", &["books"])],
 ///         )])
-///         .leaves(&[Leaf::new(&["books"]).examples(&[Example::new(&[], "List the books")])])
-///         .topics(&[Topic::new(
-///             "catalogue",
-///             "Where the books come from",
-///             "The catalogue is built into the binary.\n",
-///         )]),
+///         .leaves(&[Leaf::new(&["books"]).examples(&[Example::new(&[], "List the books")])]),
 /// );
 ///
 /// let args = ["shelf", "books"];

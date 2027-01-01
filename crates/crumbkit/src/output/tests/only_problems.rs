@@ -9,11 +9,8 @@ use schemars::JsonSchema;
 use serde::Serialize;
 use serde_json::Value;
 
-use clap::CommandFactory as _;
-
-use super::{Cli, built_with, finish_output, finish_with};
-use crate::tool::Output;
-use crate::{Children, Document, Line, Listing, Problem, Row, Tool};
+use super::finish_with;
+use crate::{Children, Document, Line, Listing, Problem, Row};
 
 /// A check of one package, with the errors and warnings that it found.
 #[derive(Serialize, JsonSchema)]
@@ -311,29 +308,6 @@ fn the_count_line_of_a_page_counts_every_row_of_the_listing_under_the_filter() {
             .starts_with("2 of 5 checks; `tool list --all` prints every one\n"),
         "{}",
         finished.err
-    );
-}
-
-#[test]
-fn the_budget_cut_line_counts_the_printed_problem_rows_against_the_listing_total() {
-    let failing = (0..10).map(|_| check("web", &[(true, "missing licence")]));
-    let passing = (0..10).map(|_| check("cli", &[]));
-    let listing = tallied(failing.chain(passing).collect());
-    let tool = Tool::new().output(Output::new().budget(160, "the tests print little"));
-    let output = built_with(Cli::command(), &tool, &["tool", "list"]);
-
-    let finished = finish_output(output, CHECKS, listing);
-
-    let rows = "web      false\n  error: missing licence\n".repeat(3);
-    assert_eq!(
-        finished.out,
-        format!("10 of 20 checks passed.\nPACKAGE  PASSED\n{rows}")
-    );
-    assert_eq!(
-        finished.err,
-        "Showing 3 of 20 checks, because output stops at 160 bytes. \
-         Ask for less with --limit or --fields.\n\
-         note: 10 of the checks report a problem, so the command exits with 1.\n"
     );
 }
 

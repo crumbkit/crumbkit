@@ -6,7 +6,7 @@ use schemars::JsonSchema;
 use serde::Serialize;
 
 use super::finish_with;
-use crate::{Bytes, Document, Row};
+use crate::{Document, Row};
 
 /// The size of a cover, whose fields are not in the order of their names.
 #[derive(Serialize, JsonSchema)]
@@ -17,19 +17,17 @@ struct Size {
     height: u32,
 }
 
-/// A cover with an object of each kind.
+/// A cover with a map and a struct.
 #[derive(Serialize, JsonSchema)]
 struct Cover {
     /// The cover's labels.
     labels: BTreeMap<&'static str, &'static str>,
     /// The cover's size.
     size: Size,
-    /// The start of the cover's file.
-    head: Bytes,
 }
 
 impl Row for Cover {
-    const COLUMNS: &'static [&'static str] = &["labels", "size", "head"];
+    const COLUMNS: &'static [&'static str] = &["labels", "size"];
 }
 
 const COVERS: Document<Vec<Cover>> = Document::new("tool", "covers", 1, "The test rows.");
@@ -42,12 +40,11 @@ fn cover(labels: &[(&'static str, &'static str)]) -> Cover {
             width: 600,
             height: 800,
         },
-        head: Bytes::new(vec![0xff, 0xd8]),
     }
 }
 
 #[test]
-fn a_map_a_struct_and_bytes_print_in_text_in_the_key_order_of_compact_json() {
+fn a_map_and_a_struct_print_in_text_in_the_key_order_of_compact_json() {
     let text = finish_with(&[], COVERS, vec![cover(&[("ink", "red"), ("a", "b")])]);
     let json = finish_with(
         &["--json"],
@@ -57,13 +54,13 @@ fn a_map_a_struct_and_bytes_print_in_text_in_the_key_order_of_compact_json() {
 
     assert_eq!(
         text.out,
-        "LABELS        SIZE                   HEAD\n\
-         a=b, ink=red  height=800, width=600  {\"base64\":\"/9g=\"}\n"
+        "LABELS        SIZE\n\
+         a=b, ink=red  height=800, width=600\n"
     );
     assert_eq!(
         json.out,
         "{\"schema\":\"tool/covers/v1\",\"data\":[{\"labels\":{\"a\":\"b\",\"ink\":\"red\"},\
-         \"size\":{\"height\":800,\"width\":600},\"head\":{\"base64\":\"/9g=\"}}]}\n"
+         \"size\":{\"height\":800,\"width\":600}}]}\n"
     );
 }
 

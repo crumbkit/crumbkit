@@ -5,8 +5,8 @@ use schemars::JsonSchema;
 use serde::Serialize;
 use serde_json::{Value, json};
 
-use crate::schemas::{document_schema, stream_schema};
-use crate::{Batch, Bytes, Children, Document, Envelope, Error, Headed, Listing, Row, Stream};
+use crate::schemas::document_schema;
+use crate::{Batch, Children, Document, Envelope, Error, Listing, Row};
 
 /// A row with one field that is in neither column list.
 #[derive(Serialize, JsonSchema)]
@@ -35,27 +35,6 @@ struct WholeBook {
 impl Row for WholeBook {
     const COLUMNS: &'static [&'static str] = &["id"];
     const WHOLE: bool = true;
-}
-
-/// A file and its contents, for a headed batch.
-#[derive(Serialize, JsonSchema)]
-struct File {
-    /// The file's path.
-    path: String,
-    /// The file's size in bytes.
-    size: u64,
-    #[serde(flatten)]
-    content: Bytes,
-}
-
-impl Row for File {
-    const COLUMNS: &'static [&'static str] = &["path"];
-}
-
-impl Headed for File {
-    fn bytes(&self) -> Option<&Bytes> {
-        Some(&self.content)
-    }
 }
 
 /// A row that is a book or a film, with different fields in each variant.
@@ -122,17 +101,6 @@ fn a_listing_schema_requires_each_column_of_its_row_and_leaves_a_field_outside_t
 }
 
 #[test]
-fn a_stream_schema_requires_each_column_of_its_row_and_leaves_a_field_outside_the_columns_optional()
-{
-    const BOOKS_WATCH: Document<Stream<Book>> =
-        Document::new("shelf", "books-watch", 1, "Each book as it is shelved.");
-
-    let schema = stream_schema(BOOKS_WATCH).to_value();
-
-    assert_eq!(required_of(&schema, "Book"), json!(["id", "title"]));
-}
-
-#[test]
 fn a_single_row_schema_requires_each_column_of_its_row_and_leaves_a_field_outside_the_columns_optional()
  {
     const BOOK: Document<Book> = Document::new("shelf", "book", 1, "One book.");
@@ -164,18 +132,6 @@ fn a_row_that_prints_whole_keeps_every_field_required() {
     let schema = document_schema(WHOLE).to_value();
 
     assert_eq!(required_of(&schema, "WholeBook"), json!(["id", "isbn"]));
-}
-
-#[test]
-fn a_headed_batch_keeps_every_field_required() {
-    const FILES: Document<Batch<File, Error>> =
-        Document::new("files", "files-show", 1, "The files given.").headed();
-
-    let schema = document_schema(FILES).to_value();
-    let required = schema["$defs"]["File"]["required"].as_array().unwrap();
-
-    assert!(required.contains(&json!("path")));
-    assert!(required.contains(&json!("size")));
 }
 
 #[test]
@@ -324,21 +280,6 @@ fn a_column_that_the_row_skips_when_it_is_empty_admits_null_and_stays_optional()
     assert_eq!(
         novel["properties"]["subtitle"]["description"],
         "The novel's subtitle, which the row skips when it is empty."
-    );
-}
-
-#[test]
-fn a_stream_schema_lets_a_column_that_the_row_skips_when_it_is_empty_admit_null() {
-    const NOVELS_WATCH: Document<Stream<Novel>> =
-        Document::new("shelf", "novels-watch", 1, "Each novel as it is shelved.");
-
-    let schema = stream_schema(NOVELS_WATCH).to_value();
-    let novel = &schema["$defs"]["Novel"];
-
-    assert_eq!(novel["required"], json!(["id"]));
-    assert_eq!(
-        novel["properties"]["subtitle"]["type"],
-        json!(["string", "null"])
     );
 }
 

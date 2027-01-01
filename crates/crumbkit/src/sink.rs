@@ -294,42 +294,6 @@ impl<O, E, I> Sink<O, E, I> {
     pub(crate) const fn is_interactive(&self) -> bool {
         self.interactive
     }
-
-    /// Returns a sink over the writers of this one, which asks for the same
-    /// styles and width and reads no input.
-    pub(crate) const fn by_ref(&mut self) -> Sink<&mut O, &mut E> {
-        Sink {
-            out: &mut self.out,
-            err: &mut self.err,
-            input: io::empty(),
-            interactive: false,
-            styled: self.styled,
-            styled_errors: self.styled_errors,
-            standard: false,
-            width: self.width,
-            result_bytes: 0,
-        }
-    }
-
-    /// Returns a sink that writes the result to `buffer` and every message
-    /// to this sink's error writer, as a stream collects a refusal's
-    /// document into its line before it sends the line.
-    pub(crate) const fn buffering_result<'a>(
-        &'a mut self,
-        buffer: &'a mut Vec<u8>,
-    ) -> Sink<&'a mut Vec<u8>, &'a mut E> {
-        Sink {
-            out: buffer,
-            err: &mut self.err,
-            input: io::empty(),
-            interactive: false,
-            styled: self.styled,
-            styled_errors: self.styled_errors,
-            standard: false,
-            width: self.width,
-            result_bytes: 0,
-        }
-    }
 }
 
 /// The stream that a piece of output goes to.

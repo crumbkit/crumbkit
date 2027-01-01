@@ -8,8 +8,8 @@ use clap::{Arg, ArgAction, Command};
 use schemars::JsonSchema;
 use serde::Serialize;
 
-use crate::help::{Effects, Example, Help, Leaf, STREAM_LINE, children_line};
-use crate::{Batch, Bytes, Children, Document, Error, Headed, Line, Row, Sink, Stream, Tool};
+use crate::help::{Effects, Example, Help, Leaf, children_line};
+use crate::{Children, Document, Line, Row, Sink, Tool};
 
 /// A tool with a global `--json` and one leaf, `tool services list`.
 fn tree() -> Command {
@@ -98,34 +98,8 @@ impl Row for Lined {
     const CHILDREN: Option<Children<Self>> = Some(Children::field("components"));
 }
 
-/// A service's log file, which a headed batch prints under a header.
-#[derive(Serialize, JsonSchema)]
-struct Log {
-    /// The service's name.
-    name: String,
-    /// The parts that the service runs on.
-    components: Vec<String>,
-    #[serde(flatten)]
-    content: Bytes,
-}
-
-impl Row for Log {
-    const COLUMNS: &'static [&'static str] = &["name"];
-    const CHILDREN: Option<Children<Self>> = Some(Children::field("components"));
-}
-
-impl Headed for Log {
-    fn bytes(&self) -> Option<&Bytes> {
-        Some(&self.content)
-    }
-}
-
 const SERVICES: Document<Vec<Service>> = Document::new("tool", "services-list", 1, "The services.");
-const SERVICE_STREAM: Document<Stream<Service>> =
-    Document::new("tool", "services-list", 1, "Each service as it is found.");
 const LINED: Document<Vec<Lined>> = Document::new("tool", "services-list", 1, "The services.");
-const LOGS: Document<Batch<Log, Error>> =
-    Document::new("tool", "services-list", 1, "The services' logs.").headed();
 
 const WORKSPACES: Document<Vec<Workspace>> =
     Document::new("tool", "services-list", 1, "The workspaces.");
@@ -143,18 +117,10 @@ const SERVICES_LEAF: &[Leaf] = &[Leaf::new(&["services", "list"])
     .examples(&[Example::new(&[], "List every service")])
     .effects(Effects::read_only())
     .document(SERVICES)];
-const STREAM_LEAF: &[Leaf] = &[Leaf::new(&["services", "list"])
-    .examples(&[Example::new(&[], "List every service")])
-    .effects(Effects::read_only())
-    .stream(SERVICE_STREAM)];
 const LINED_LEAF: &[Leaf] = &[Leaf::new(&["services", "list"])
     .examples(&[Example::new(&[], "List every service")])
     .effects(Effects::read_only())
     .document(LINED)];
-const LOGS_LEAF: &[Leaf] = &[Leaf::new(&["services", "list"])
-    .examples(&[Example::new(&[], "List every service")])
-    .effects(Effects::read_only())
-    .document(LOGS)];
 
 const CHILDREN: &str = "Children: one indented line under each row for each of its components.\n";
 
@@ -253,28 +219,11 @@ fn the_help_of_a_leaf_whose_rows_print_children_names_the_field_after_the_effect
 }
 
 #[test]
-fn the_children_line_of_a_stream_follows_its_output_line() {
-    let page = help(STREAM_LEAF, &["tool", "services", "list", "-h"]);
-
-    assert!(
-        page.contains(&format!("{STREAM_LINE}\n{CHILDREN}")),
-        "{page}"
-    );
-}
-
-#[test]
 fn the_children_line_follows_the_text_line() {
     let page = help(LINED_LEAF, &["tool", "services", "list", "-h"]);
 
     let expected = format!("Text: one line per row, <NAME>; --fields prints a table.\n{CHILDREN}");
     assert!(page.contains(&expected), "{page}");
-}
-
-#[test]
-fn a_headed_leaf_has_no_children_line() {
-    let page = help(LOGS_LEAF, &["tool", "services", "list", "--help"]);
-
-    assert!(!page.contains("Children:"), "{page}");
 }
 
 #[test]

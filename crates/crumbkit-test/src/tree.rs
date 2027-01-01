@@ -4,9 +4,9 @@ use std::borrow::Cow;
 
 use clap::{Arg, Command};
 
-/// Returns `command` with every lazy group expanded, for a check to walk.
+/// Returns `command` as a borrowed reference for a check to walk.
 pub(crate) fn expanded(command: &Command) -> Cow<'_, Command> {
-    crumbkit::expanded_clone(command).map_or(Cow::Borrowed(command), Cow::Owned)
+    Cow::Borrowed(command)
 }
 
 /// One command that a walk visits.

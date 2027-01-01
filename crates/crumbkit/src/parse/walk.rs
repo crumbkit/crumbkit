@@ -14,9 +14,6 @@ mod tests;
 pub(super) struct HelpWord {
     /// The position of the word in the arguments.
     pub(super) position: usize,
-    /// Whether the word comes directly after the tool record's root, where it
-    /// can also print the tool's topics.
-    pub(super) at_root: bool,
 }
 
 /// What the walk read from the typed words.
@@ -175,7 +172,7 @@ pub(super) fn help_word(
                 if !(current.has_subcommands() || at_root && has_topics) {
                     return None;
                 }
-                return Some(HelpWord { position, at_root });
+                return Some(HelpWord { position });
             }
             None => return None,
         }

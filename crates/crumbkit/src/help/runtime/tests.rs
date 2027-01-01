@@ -8,7 +8,7 @@ use schemars::JsonSchema;
 use serde::Serialize;
 
 use super::RuntimeLeaf;
-use crate::help::{Column, Example, Goal, Group, Help, Leaf, Topic};
+use crate::help::{Column, Example, Goal, Group, Help, Leaf};
 use crate::tool::{Exit, Failures, RefusalContext};
 use crate::{Call, Document, Row, Sink, Tool};
 
@@ -18,12 +18,7 @@ const TOOL: Tool = Tool::new()
             .groups(&[Group::new(&[], &[Goal::new("Read", &["planets"])])])
             .leaves(&[
                 Leaf::new(&["planets", "list"]).examples(&[Example::new(&[], "List the planets")])
-            ])
-            .topics(&[Topic::new(
-                "orbits",
-                "How the orbits work",
-                "Planets orbit.\n",
-            )]),
+            ]),
     )
     .failures(Failures::new().exits(&[Exit::new(124, "The telescope ran out of time.")]));
 
@@ -68,11 +63,10 @@ fn runtime_leaves_follow_the_const_leaves_with_their_paths_and_examples_in_order
 }
 
 #[test]
-fn runtime_leaves_keep_the_groups_topics_and_exit_codes_of_the_const_tool() {
+fn runtime_leaves_keep_the_groups_and_exit_codes_of_the_const_tool() {
     let tool = TOOL.with_runtime_leaves(Vec::new());
 
     assert_eq!(tool.get_help().get_groups(), TOOL.get_help().get_groups());
-    assert_eq!(tool.get_help().get_topics(), TOOL.get_help().get_topics());
     assert_eq!(
         tool.get_failures().get_exits(),
         TOOL.get_failures().get_exits()

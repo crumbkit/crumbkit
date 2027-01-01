@@ -9,10 +9,7 @@ use super::{SCHEMAS_LIST, SCHEMAS_SHOW, Shelved, args, finish_show, output, outp
 use crate::conforms::conforms;
 use crate::help::{FileFormat, Help, Leaf};
 use crate::schemas::{SchemasShow, Served, document_schema, documents, full_document_schema, show};
-use crate::{
-    Batch, Bytes, Document, Envelope, Error, Headed, Listing, Prose, Row, Rows, Sink, Stream, Tool,
-    finish_to, stream_to,
-};
+use crate::{Batch, Document, Envelope, Error, Listing, Prose, Row, Rows, Sink, Tool, finish_to};
 
 /// A row with a column that it skips when it is empty and a field that is
 /// in neither column list.
@@ -80,27 +77,6 @@ impl Row for WholeNovel {
     const WHOLE: bool = true;
 }
 
-/// A file and its contents, for a headed batch.
-#[derive(Serialize, JsonSchema)]
-struct File {
-    /// The file's path.
-    path: String,
-    /// The file's size in bytes.
-    size: u64,
-    #[serde(flatten)]
-    content: Bytes,
-}
-
-impl Row for File {
-    const COLUMNS: &'static [&'static str] = &["path"];
-}
-
-impl Headed for File {
-    fn bytes(&self) -> Option<&Bytes> {
-        Some(&self.content)
-    }
-}
-
 const NOVELS_LIST: Document<Listing<Novel>> =
     Document::new("shelf", "novels-list", 1, "One page of the novels.");
 const NOVELS_PURGE: Document<Vec<Novel>> =
@@ -108,8 +84,6 @@ const NOVELS_PURGE: Document<Vec<Novel>> =
 const NOVELS_SHOW: Document<Batch<Novel, Error>> =
     Document::new("shelf", "novels-show", 1, "The novels for the ids given.");
 const NOVEL: Document<Novel> = Document::new("shelf", "novel", 1, "One novel.");
-const NOVELS_WATCH: Document<Stream<Novel>> =
-    Document::new("shelf", "novels-watch", 1, "Each novel as it is shelved.");
 const ITEMS_LIST: Document<Listing<Item>> =
     Document::new("shelf", "items-list", 1, "One page of the items.");
 
@@ -132,26 +106,6 @@ fn printed<T: Rows>(flags: &[&str], document: Document<T>, value: T) -> Value {
     serde_json::from_slice(&out).unwrap()
 }
 
-/// Returns the first line of the stream that a run with `flags` prints.
-fn streamed(flags: &[&str]) -> Value {
-    let (mut out, mut err) = (Vec::new(), Vec::new());
-    let mut sink = Sink::new(&mut out, &mut err);
-    let mut stream = stream_to(&mut sink, output_with(flags), NOVELS_WATCH).unwrap();
-    assert!(stream.item(&novels()[0]).is_continue());
-    drop(stream);
-    serde_json::from_slice(&out).unwrap()
-}
-
-/// Returns the schema of one line of `NOVELS_WATCH` with `--json --full`,
-/// as its leaf builds it.
-fn full_stream_schema() -> Value {
-    let leaf = Leaf::new(&["novels", "watch"]).stream(NOVELS_WATCH);
-    leaf.get_document()
-        .unwrap()
-        .full_document_schema()
-        .to_value()
-}
-
 /// Returns the document that a tool serves when its `books list` prints
 /// the document of `leaf`.
 fn served(tool: &Tool) -> Served {
@@ -165,7 +119,6 @@ fn the_full_schema_of_each_row_shape_requires_every_field_that_the_row_always_pr
         full_document_schema(NOVELS_PURGE).to_value(),
         full_document_schema(NOVELS_SHOW).to_value(),
         full_document_schema(NOVEL).to_value(),
-        full_stream_schema(),
     ] {
         assert_eq!(
             schema["$defs"]["Novel"]["required"],
@@ -220,7 +173,7 @@ fn assert_only_full_matches(schema: &Value, full: &Value, compact: &Value, missi
 fn full_json_matches_the_full_schema_and_compact_json_without_a_required_field_does_not() {
     let listing = || Listing::new(novels(), 2);
     let batch = || {
-        let mut batch: Batch<Novel, Error> = Batch::new(&["books", "show"], "ids", &[1, 2]);
+        let mut batch: Batch<Novel, Error> = Batch::new(&[1, 2]);
         for novel in novels() {
             batch.push(Ok(novel));
         }
@@ -253,12 +206,6 @@ fn full_json_matches_the_full_schema_and_compact_json_without_a_required_field_d
         &printed(&compact, NOVEL, novels().remove(0)),
         "isbn",
     );
-    assert_only_full_matches(
-        &full_stream_schema(),
-        &streamed(&full),
-        &streamed(&compact),
-        "isbn",
-    );
 }
 
 #[test]
@@ -284,18 +231,10 @@ fn full_json_of_an_enum_row_matches_the_full_schema_and_compact_json_does_not() 
 fn a_served_document_has_a_full_schema_when_its_row_prints_more_than_the_compact_columns() {
     const LISTED: Tool = Tool::new()
         .help(Help::new().leaves(&[Leaf::new(&["books", "list"]).document(NOVELS_LIST)]));
-    const STREAMED: Tool =
-        Tool::new().help(Help::new().leaves(&[Leaf::new(&["books", "list"]).stream(NOVELS_WATCH)]));
 
     assert_eq!(
         served(&LISTED).full_schema(),
         Some(full_document_schema(NOVELS_LIST))
-    );
-    assert_eq!(
-        served(&STREAMED)
-            .full_schema()
-            .map(schemars::Schema::to_value),
-        Some(full_stream_schema())
     );
 }
 
@@ -316,18 +255,13 @@ fn a_full_schema_names_the_tool_where_crumbkit_s_own_document_names_crumbkit() {
 #[test]
 fn a_document_whose_schema_already_describes_the_full_form_has_no_full_schema() {
     const WHOLE: Document<Listing<WholeNovel>> = Document::new("shelf", "whole", 1, "Whole.");
-    const FILES: Document<Batch<File, Error>> =
-        Document::new("shelf", "files-show", 1, "The files given.").headed();
     const PROSE: Document<Prose<Shelved>> = Document::new("shelf", "prose", 1, "A summary.");
-    const FILE: Document<Bytes> = Document::new("shelf", "file", 1, "The bytes of a file.");
     const AUTHORS: Document<Listing<Author>> =
         Document::new("shelf", "authors-list", 1, "One page of the authors.");
     const LEAF: Leaf = Leaf::new(&["books", "list"]);
-    const TOOLS: [Tool; 6] = [
+    const TOOLS: [Tool; 4] = [
         Tool::new().help(Help::new().leaves(&[LEAF.document(WHOLE)])),
-        Tool::new().help(Help::new().leaves(&[LEAF.document(FILES)])),
         Tool::new().help(Help::new().leaves(&[LEAF.document(PROSE)])),
-        Tool::new().help(Help::new().leaves(&[LEAF.document(FILE)])),
         Tool::new().help(Help::new().leaves(&[LEAF.document(AUTHORS)])),
         Tool::new()
             .help(Help::new().leaves(&[LEAF.document(NOVELS_LIST.envelope(Envelope::Without))])),

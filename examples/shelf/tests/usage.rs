@@ -269,21 +269,6 @@ fn a_run_that_a_program_marked_records_the_program_s_name() {
 }
 
 #[test]
-fn a_listing_cut_short_by_the_output_budget_records_truncated_with_the_over_budget_code() {
-    let dir = tempfile::tempdir().unwrap();
-    let home = dir.path();
-
-    let budget = [("SHELF_OUTPUT_BUDGET", "300")];
-    let run = shelf_with(home, &["books", "list", "--all"], &budget).success();
-
-    assert!(run.get_output().stdout.len() <= 300);
-    let line = stable(lines(home).unwrap().remove(0));
-    assert_eq!(line["exit"], 0);
-    assert_eq!(line["truncated"], true);
-    assert_eq!(line["code"], "shelf::output::over_budget");
-}
-
-#[test]
 fn a_listing_with_no_rows_records_empty_and_a_listing_with_rows_leaves_it_out() {
     let dir = tempfile::tempdir().unwrap();
     let home = dir.path();

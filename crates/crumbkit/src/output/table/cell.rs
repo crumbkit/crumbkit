@@ -4,7 +4,6 @@ use std::borrow::Cow;
 
 use serde_json::{Map, Value};
 
-use crate::bytes;
 use crate::printable::{escaped, escaped_json};
 
 #[cfg(test)]
@@ -72,9 +71,6 @@ fn list(items: &[Value]) -> Option<String> {
 /// empty, when [`plain`] does not write a value, or when `fields` stands for
 /// bytes that are not UTF-8.
 fn map(fields: &Map<String, Value>) -> Option<String> {
-    if bytes::is_base64_form(fields) {
-        return None;
-    }
     let texts = fields
         .iter()
         .map(|(key, value)| {

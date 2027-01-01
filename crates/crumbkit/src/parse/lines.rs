@@ -9,7 +9,7 @@ use clap::builder::StyledStr;
 use clap::builder::styling::Style;
 
 use crate::Tool;
-use crate::help::{self, Effects, Leaf, leaf, topic};
+use crate::help::{self, Effects, Leaf, leaf};
 
 mod view_flags;
 
@@ -39,33 +39,7 @@ use view_flags::{fit_view_flags, offers};
 /// command on the path down to it, the root's first. The parse that follows
 /// builds only the commands it reaches, which are the same commands, and
 /// `Command::build` would build the whole tree.
-pub(super) fn add_help_lines(
-    command: &mut Command,
-    tool: &Tool,
-    has_topics: bool,
-    name_aliases: bool,
-    path: &[String],
-    long_help: bool,
-) {
-    let root = tool.get_help().root_in(command);
-    let tool_name = command.get_name();
-    let help = tool.get_help();
-    let names = help
-        .get_aliases()
-        .filter(|_| name_aliases)
-        .map(|names| names(command, help.get_alias_scope()));
-    let aliases = match names {
-        Some(names) if !names.is_empty() => format!(
-            "Aliases: {}. `{tool_name} aliases list` shows what each runs.",
-            names.join(", ")
-        ),
-        _ => String::new(),
-    };
-    let topics = if has_topics {
-        topic::names(tool.get_help().get_topics()).join(", ")
-    } else {
-        String::new()
-    };
+pub(super) fn add_help_lines(command: &mut Command, tool: &Tool, path: &[String], long_help: bool) {
     // Every page with goal headings prints with the root's styles, as in
     // `help::extend`.
     let styles = command.get_styles();
@@ -98,15 +72,8 @@ pub(super) fn add_help_lines(
             Some(leaf) => leaf_sections(leaf, &text, long_help, header, literal),
             None => Sections::default(),
         };
-        let topics = if path[..depth] == *root {
-            topics.as_str()
-        } else {
-            ""
-        };
         let lines = Lines {
             flags: &flag_list.join(", "),
-            topics,
-            aliases: if depth == 0 { aliases.as_str() } else { "" },
         };
         set_help_lines(node, &text, &lines, sections);
         let Some(name) = path.get(depth) else {
@@ -253,13 +220,7 @@ fn leaf_sections(
         columns: leaf
             .get_document()
             .filter(|document| document.has_columns())
-            .map(|document| {
-                if document.document().is_headed() {
-                    "JSON field"
-                } else {
-                    "column"
-                }
-            }),
+            .map(|_| "column"),
         effects: leaf.get_effects().map(Effects::line),
         writes: leaf.get_effects().and_then(Effects::writes_line),
         output: leaf.output_line(),
@@ -280,38 +241,10 @@ fn leaf_sections(
 struct Lines<'a> {
     /// The visible global flags of the command and of the commands above it.
     flags: &'a str,
-    /// The names of the topics, which only the tool record's root has.
-    topics: &'a str,
-    /// The whole line that names a person's aliases, which only the clap
-    /// root has.
-    aliases: &'a str,
 }
 
-/// Sets the text that ends the help of `node`, whose path is `text`: the
-/// command's own `after_help` or `after_long_help`, the leaf's `sections`,
-/// and then crumbkit's `lines`. The lines are the leaf's effects line in
-/// `-h` and `--help` when it declares effects, its `Writes:` line in `-h`
-/// and `--help` when it guards what it writes, the `Output:` line in `-h`
-/// and `--help` when the leaf prints a stream or bytes, the `Text:` line in
-/// `-h` and `--help` when its rows print their own text line, the `Children:`
-/// line in `-h` and `--help` when its rows print their children under them,
-/// the `Exit code:` line in `-h` and `--help` when the leaf passes on a program's exit code,
-/// the `Problems:` line in `-h` and `--help` when its rows name a problem
-/// field, the `Warnings:` line in `-h` and `--help` when its rows name a
-/// warning field, the `Rows:` line in `-h` and `--help` when its text lists
-/// only the rows that report a problem or a warning, the `Long note:` line in `-h` and `--help`
-/// when its document declares a long note, the global flags
-/// line in `-h`, the topics line and the aliases line in `-h` and `--help`, and a
-/// `Next:` line, each when it has text. The `Next:` line opens a
-/// subcommand in `-h` and `--help` when `node` has a visible subcommand, and
-/// names `--help` in `-h` when the leaf has columns. A blank line separates
-/// the command's own text, each section and the lines.
 fn set_help_lines(node: &mut Command, text: &str, lines: &Lines<'_>, sections: Sections) {
-    let Lines {
-        flags,
-        topics,
-        aliases,
-    } = *lines;
+    let Lines { flags } = *lines;
     let mut short = Vec::new();
     let mut long = Vec::new();
     if let Some(effects) = sections.effects {
@@ -358,15 +291,6 @@ fn set_help_lines(node: &mut Command, text: &str, lines: &Lines<'_>, sections: S
         short.push(format!(
             "Global flags: {flags}. `{text} --help` describes them."
         ));
-    }
-    if !topics.is_empty() {
-        let line = format!("Topics: {topics}. `{text} help <TOPIC>` prints one.");
-        short.push(line.clone());
-        long.push(line);
-    }
-    if !aliases.is_empty() {
-        short.push(aliases.to_owned());
-        long.push(aliases.to_owned());
     }
     if has_visible_subcommands(node) {
         let value_name = node.get_subcommand_value_name().unwrap_or("COMMAND");
